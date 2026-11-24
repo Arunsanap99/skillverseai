@@ -282,6 +282,7 @@ export const useInterviewStore = create((set, get) => ({
       const report = await interviewService.finalizeEvaluation({
         interviewId: activeSession?.interviewId || `intv_${Date.now()}`,
         config,
+        questions: activeSession?.questions || [],
         transcripts: candidateTranscripts,
         codeSubmissions,
         durationSeconds,

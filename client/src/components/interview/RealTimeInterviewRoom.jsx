@@ -238,7 +238,7 @@ export const RealTimeInterviewRoom = () => {
       recordAnswerTurn({
         questionId: currentQuestion.id,
         questionText: currentQuestion.question || currentQuestion.title,
-        candidateAnswer: candidateAnswer.trim() || 'Verbal answer provided during live session.',
+        candidateAnswer: candidateAnswer.trim(),
         durationSeconds: questionStandardSeconds - questionTimeLeft,
       });
     }
@@ -253,6 +253,14 @@ export const RealTimeInterviewRoom = () => {
   const handleFinishSession = async () => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
+    }
+    if (currentQuestion && candidateAnswer.trim()) {
+      recordAnswerTurn({
+        questionId: currentQuestion.id,
+        questionText: currentQuestion.question || currentQuestion.title,
+        candidateAnswer: candidateAnswer.trim(),
+        durationSeconds: questionStandardSeconds - questionTimeLeft,
+      });
     }
     setIsConfirmingEnd(false);
     await finishInterview(elapsedSeconds);
