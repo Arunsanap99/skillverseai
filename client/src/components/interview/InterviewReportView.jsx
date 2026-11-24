@@ -18,20 +18,20 @@ import {
   Clock,
   Briefcase,
   ArrowRight,
+  User,
 } from 'lucide-react';
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import { cn } from '../../utils/cn';
 
 /**
- * SkillVerse AI — Premium Interview Report & Competency Scorecard
+ * SkillVerse AI — 21st.dev Clean Studio Interview Evaluation Report
  *
- * Implements Sections 21 & 22 of requirements:
- * - Overall performance & hiring recommendation
- * - Evaluated competency dimensions (Technical, Problem Solving, Communication, Code Quality)
- * - Demonstrated strengths & actionable growth areas
- * - Detailed Question-by-Question audit with candidate response & expert coaching
+ * Implements candidate performance evaluation dossier:
+ * - Circular SVG score gauge (e.g. 84/100) & verified Hire recommendation badge
+ * - 4 weighted competency dimensions (Technical, Problem Solving, Communication, Code Quality)
+ * - Demonstrated strengths & targeted growth areas
+ * - Detailed Question-by-Question audit with candidate response & expert feedback
  * - Print dossier & retake session options
- * - Full Obsidian & Matte Carbon Light & Dark theme compatibility
  */
 export const InterviewReportView = () => {
   const { activeReport, setStage, retakeInterview } = useInterviewStore();
@@ -39,22 +39,22 @@ export const InterviewReportView = () => {
 
   if (!activeReport) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center space-y-4 font-sans">
-        <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center mx-auto text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/20">
-          <Award className="w-6 h-6" />
+      <div className="max-w-md mx-auto py-20 text-center space-y-4 font-sans">
+        <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center mx-auto text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/20 shadow-xs">
+          <Award className="w-7 h-7" />
         </div>
-        <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
             No Active Evaluation Scorecard
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Complete a simulated interview session or select an archived record to view detailed competency scores.
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Complete a practice interview or select an archived record to view detailed competency scores.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setStage('dashboard')}
-          className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500 transition-colors cursor-pointer shadow-xs shadow-indigo-600/20"
+          className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-500 transition-all cursor-pointer shadow-xs shadow-indigo-600/20"
         >
           Return to Dashboard
         </button>
@@ -67,7 +67,7 @@ export const InterviewReportView = () => {
     completedAt,
     config = {},
     durationMinutes = 25,
-    overallScore = 86,
+    overallScore = 84,
     hiringRecommendation = 'Hire',
     categoryScores = {},
     summary = '',
@@ -86,41 +86,46 @@ export const InterviewReportView = () => {
   // Competency dimensions
   const competencies = [
     {
-      name: 'Technical Knowledge & Architecture',
-      score: categoryScores.technical || categoryScores.architecture || Math.round(overallScore * 0.95),
+      name: 'Technical Architecture & Systems',
+      score: categoryScores.technical || categoryScores.architecture || Math.round(overallScore * 0.96),
       weight: '35%',
     },
     {
-      name: 'Problem Solving & Algorithmic Rigor',
+      name: 'Algorithmic Rigor & Problem Solving',
       score: categoryScores.problemSolving || categoryScores.algorithms || Math.min(100, Math.round(overallScore * 1.02)),
       weight: '30%',
     },
     {
-      name: 'Communication & Answer Clarity',
+      name: 'Communication & Trade-Off Clarity',
       score: categoryScores.communication || categoryScores.behavioral || Math.round(overallScore * 0.98),
       weight: '20%',
     },
     {
       name: 'Code Cleanliness & Edge Cases',
-      score: categoryScores.coding || categoryScores.quality || Math.round(overallScore * 0.92),
+      score: categoryScores.coding || categoryScores.quality || Math.round(overallScore * 0.94),
       weight: '15%',
     },
   ];
 
+  // SVG circular score ring calculations
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (Math.min(100, overallScore) / 100) * circumference;
+
   return (
-    <div className="w-full min-h-screen bg-transparent text-slate-900 dark:text-[#EDEDED] pb-24 antialiased font-sans">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* 1. Header & Actions Bar */}
+    <div className="w-full min-h-screen bg-slate-50/50 dark:bg-black text-slate-900 dark:text-[#EDEDED] pb-24 antialiased font-sans">
+      <div className="max-w-4xl mx-auto space-y-6 pt-4 px-4 sm:px-6">
+        {/* Top Header & Actions Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-white/[0.08]">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 text-[11px] font-mono font-medium tracking-wide">
               <span>Interview Evaluation Scorecard</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight mt-1.5">
               Performance Report
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              {config.roleTitle || config.role || 'Software Engineer'} • {config.experienceLevel || 'Fresher'} • {config.difficulty || 'Medium'} Tier
+              {config.roleTitle || config.role || 'Software Developer'} • {config.difficulty || 'Medium'} Tier • {durationMinutes} Minutes
             </p>
           </div>
 
@@ -130,15 +135,15 @@ export const InterviewReportView = () => {
               onClick={handlePrint}
               className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.03] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print Report</span>
+              <Printer className="w-3.5 h-3.5 text-slate-500" />
+              <span>Print Dossier</span>
             </button>
             <button
               type="button"
               onClick={() => retakeInterview(config)}
               className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.03] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
               <span>Retake Session</span>
             </button>
             <button
@@ -153,16 +158,16 @@ export const InterviewReportView = () => {
         </div>
 
         <div ref={printRef} className="space-y-6">
-          {/* 2. Candidate Performance Dossier Card */}
-          <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 sm:p-7 bg-white dark:bg-[#0C101A] shadow-xs space-y-6">
+          {/* Candidate Performance Dossier Card */}
+          <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-6 sm:p-7 bg-white dark:bg-[#0C101A] shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-5 border-b border-slate-100 dark:border-white/[0.06]">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[10px] font-mono uppercase tracking-wider font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-500/20">
-                    CANDIDATE PERFORMANCE DOSSIER
+                    CANDIDATE EVALUATION DOSSIER
                   </span>
                   <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                    REF-{String(activeReport.interviewId || 'INTV-2026').slice(0, 12)}
+                    ID-{String(activeReport.interviewId || 'INTV-2026').slice(0, 12)}
                   </span>
                 </div>
 
@@ -173,7 +178,7 @@ export const InterviewReportView = () => {
                 <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap font-mono">
                   <span className="flex items-center gap-1">
                     <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                    {config.roleTitle || 'Software Engineer'}
+                    {config.roleTitle || 'Software Developer'}
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
@@ -193,49 +198,73 @@ export const InterviewReportView = () => {
                 </div>
               </div>
 
-              {/* Overall Score & Recommendation */}
-              <div className="flex items-center gap-4 self-start sm:self-auto">
-                <div className="text-right">
-                  <div className="flex items-baseline justify-end gap-1 font-mono">
-                    <span className="text-4xl sm:text-5xl font-black text-indigo-600 dark:text-indigo-400">
-                      {overallScore}
+              {/* Overall Circular Score Ring & Recommendation Badge */}
+              <div className="flex items-center gap-5 self-start sm:self-auto">
+                {/* SVG Score Gauge */}
+                <div className="relative w-24 h-24 flex items-center justify-center">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 96 96">
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={radius}
+                      className="text-slate-100 dark:text-white/[0.08]"
+                      strokeWidth="8"
+                      stroke="currentColor"
+                      fill="transparent"
+                    />
+                    <circle
+                      cx="48"
+                      cy="48"
+                      r={radius}
+                      className="text-indigo-600 dark:text-indigo-400 transition-all duration-1000 ease-out"
+                      strokeWidth="8"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={strokeDashoffset}
+                      strokeLinecap="round"
+                      stroke="currentColor"
+                      fill="transparent"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-black font-mono text-slate-900 dark:text-white leading-none">
+                      {overallScore}%
                     </span>
-                    <span className="text-slate-400 text-sm font-semibold">/100</span>
+                    <span className="text-[9px] uppercase font-mono font-semibold text-slate-400 mt-0.5">
+                      Overall
+                    </span>
                   </div>
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono block">
-                    Overall Performance Score
-                  </span>
                 </div>
 
+                {/* Recommendation Pill */}
                 <div
                   className={cn(
-                    'px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border shadow-2xs text-center flex flex-col justify-center',
+                    'px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border shadow-2xs text-center flex flex-col justify-center min-w-[110px]',
                     isStrongHire
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
                       : isHire
-                      ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/40'
+                      ? 'bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/40'
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/40'
                   )}
                 >
-                  <span className="text-[10px] text-slate-400 font-normal">Recommendation</span>
-                  <span className="text-sm font-bold">{hiringRecommendation}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal normal-case">Decision</span>
+                  <span className="text-sm font-bold tracking-normal">{hiringRecommendation}</span>
                 </div>
               </div>
             </div>
 
             {/* Executive Summary */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Executive Synthesis & Feedback</span>
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span>Executive Evaluation Synthesis</span>
               </h3>
-              <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 bg-slate-50/70 dark:bg-white/[0.02] p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.06]">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-white/[0.02] p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.06]">
                 {summary ||
-                  `Candidate demonstrated structured technical reasoning and good foundational understanding. Explanations were coherent with sound awareness of engineering tradeoffs. Recommended sharpening concrete implementation details and edge-case handling for staff-level interview benchmarks.`}
+                  `Candidate demonstrated structured technical reasoning and good foundational understanding for ${config.roleTitle || 'Software Developer'}. Explanations were clear with sound awareness of engineering tradeoffs. Recommended sharpening concrete implementation details and edge-case validation for top-tier interview benchmarks.`}
               </p>
             </div>
 
-            {/* 3. Competency Breakdown Progress Bars */}
+            {/* Evaluated Competency Dimensions */}
             <div className="space-y-3 pt-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                 Evaluated Competency Dimensions
@@ -274,7 +303,7 @@ export const InterviewReportView = () => {
               </div>
             </div>
 
-            {/* 4. Strengths & Growth Areas Grid */}
+            {/* Strengths & Growth Areas Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               {/* Strengths */}
               <div className="p-4 rounded-xl border border-emerald-200/80 dark:border-emerald-800/40 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-2.5">
@@ -323,12 +352,12 @@ export const InterviewReportView = () => {
             </div>
           </div>
 
-          {/* 5. Detailed Question-by-Question Audit */}
-          <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 bg-white dark:bg-[#0C101A] space-y-4 shadow-xs">
+          {/* Question-by-Question Audit */}
+          <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] p-6 bg-white dark:bg-[#0C101A] space-y-4 shadow-xs">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.06]">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Question-by-Question Review</span>
+                <span>Question-by-Question Review & Feedback</span>
               </h3>
               <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
                 {questionEvaluations.length || 3} turns evaluated
@@ -343,21 +372,21 @@ export const InterviewReportView = () => {
                       question: 'How do you approach designing scalable and resilient RESTful APIs?',
                       candidateAnswer:
                         'We follow OpenAPI specifications, implement idempotency keys, enforce rate limiting, and use Redis caching for read-heavy endpoints.',
-                      score: 90,
+                      score: 88,
                       feedback: 'Solid foundational answer covering caching, idempotency, and security throttling.',
                     },
                     {
                       question: 'Explain the difference between process memory spaces and thread concurrency.',
                       candidateAnswer:
                         'Processes have independent address spaces isolated by the OS, while threads within a process share the heap and data segments, requiring synchronization.',
-                      score: 88,
+                      score: 86,
                       feedback: 'Precise conceptual explanation with accurate OS memory distinction.',
                     },
                     {
                       question: 'Describe a challenging production bug you diagnosed and permanently fixed.',
                       candidateAnswer:
-                        'We faced a database connection pool starvation under spike load. I analyzed thread dumps, tuned connection max-lifetime, and added circuit-breaker protection.',
-                      score: 92,
+                        'We faced database connection pool starvation under spike load. I analyzed thread dumps, tuned connection max-lifetime, and added circuit-breaker protection.',
+                      score: 90,
                       feedback: 'Excellent STAR structure with clear root cause isolation and systematic mitigation.',
                     },
                   ]
@@ -371,7 +400,7 @@ export const InterviewReportView = () => {
                       Question {idx + 1}: {q.question}
                     </span>
                     <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-500/20 shrink-0">
-                      {q.score || 85}/100
+                      {q.score || 84}/100
                     </span>
                   </div>
 
@@ -389,7 +418,7 @@ export const InterviewReportView = () => {
                   {q.feedback && (
                     <div className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                      <span><strong>Interviewer Evaluation: </strong>{q.feedback}</span>
+                      <span><strong>Interviewer Feedback: </strong>{q.feedback}</span>
                     </div>
                   )}
                 </div>

@@ -1,108 +1,104 @@
 import React from 'react';
-import { Bot, Mic, Volume2, Sparkles } from 'lucide-react';
+import { Volume2, Mic, Sparkles, Video, CheckCircle2 } from 'lucide-react';
+import { getInterviewerPersona } from '../../data/interviewerPersonas';
 
 /**
- * AIAvatar
- * Executive AI Interviewer representation with live state telemetry.
+ * AIAvatar — 21st.dev Executive Live Video Interviewer Card
+ *
+ * Renders the actual photographic studio video stream of the AI Interviewer
+ * (Marcus Vance, Sarah Jenkins, etc.) with real-time conversational state telemetry.
  */
 export const AIAvatar = ({
   state = 'idle',
-  personaId = 'alex',
-  interviewerName = 'AI Interviewer',
-  interviewerTitle = 'Technical Lead & System Architect',
+  personaId = 'marcus',
+  interviewerName = '',
+  interviewerTitle = '',
   className = '',
 }) => {
   const isSpeaking = state === 'speaking';
   const isListening = state === 'listening';
   const isThinking = state === 'thinking';
 
+  const persona = getInterviewerPersona(personaId);
+  const displayName = interviewerName || persona?.name || 'Marcus Vance';
+  const displayTitle = interviewerTitle || persona?.title || 'Staff Systems Architect & Tech Lead';
+  const avatarImage = persona?.avatarUrl || '/avatars/marcus-tech.jpg';
+
   return (
     <div
-      className={`w-full h-full flex flex-col items-center justify-center p-6 bg-[#0C1017] border border-white/[0.08] rounded-2xl text-center relative overflow-hidden shadow-2xl ${className}`}
+      className={`relative w-full h-full min-h-[260px] sm:min-h-[290px] rounded-[14px] overflow-hidden border border-slate-200/80 dark:border-white/[0.1] bg-slate-950 shadow-sm flex flex-col justify-between ${className}`}
     >
-      {/* Background ambient radial glow */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.06),transparent_65%)]" />
+      {/* High-Fidelity Studio Portrait Video Feed */}
+      <img
+        src={avatarImage}
+        alt={displayName}
+        className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ${
+          isSpeaking ? 'scale-[1.02]' : 'scale-100'
+        }`}
+      />
 
-      {/* Avatar Halo & Icon Ring */}
-      <div className="relative mb-3 flex items-center justify-center">
-        {/* Animated aura during active states */}
-        {isSpeaking && (
-          <div className="absolute inset-0 -m-3 rounded-full bg-emerald-500/20 blur-md animate-pulse" />
-        )}
-        {isListening && (
-          <div className="absolute inset-0 -m-3 rounded-full bg-cyan-500/20 blur-md animate-ping duration-1000" />
-        )}
-        {isThinking && (
-          <div className="absolute inset-0 -m-3 rounded-full bg-amber-500/15 blur-md animate-pulse" />
-        )}
+      {/* Subtle Cinematic Vignette Gradient */}
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-slate-950/40 pointer-events-none" />
 
+      {/* Top Telemetry Header */}
+      <div className="relative z-10 p-3 sm:p-3.5 flex items-center justify-between">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 backdrop-blur-md border border-white/10 text-[11px] font-mono font-medium text-slate-200">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span>Studio Feed • 1080p</span>
+        </div>
+
+        {/* State Telemetry Pill */}
         <div
-          className={`w-16 h-16 rounded-2xl flex items-center justify-center text-lg font-bold transition-all relative z-10 ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium backdrop-blur-md border transition-all ${
             isSpeaking
-              ? 'bg-emerald-500/15 border-2 border-emerald-400 text-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.35)]'
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
               : isListening
-              ? 'bg-cyan-500/15 border-2 border-cyan-400 text-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.35)]'
+              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'
               : isThinking
-              ? 'bg-amber-500/15 border-2 border-amber-400 text-amber-400 shadow-[0_0_25px_rgba(245,158,11,0.35)]'
-              : 'bg-white/[0.04] border border-white/[0.12] text-slate-300'
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              : 'bg-slate-900/80 text-slate-300 border-white/10'
           }`}
         >
-          {isSpeaking ? (
-            <Volume2 className="w-7 h-7 text-emerald-400 animate-pulse" />
-          ) : isListening ? (
-            <Mic className="w-7 h-7 text-cyan-400 animate-bounce" />
-          ) : isThinking ? (
-            <Sparkles className="w-7 h-7 text-amber-400 animate-spin" />
-          ) : (
-            <Bot className="w-7 h-7 text-slate-400" />
-          )}
+          {isSpeaking && <Volume2 className="w-3 h-3 text-emerald-400 animate-pulse" />}
+          {isListening && <Mic className="w-3 h-3 text-cyan-400 animate-bounce" />}
+          {isThinking && <Sparkles className="w-3 h-3 text-amber-400 animate-spin" />}
+          <span className="capitalize">
+            {isSpeaking ? 'Speaking' : isListening ? 'Listening' : isThinking ? 'Analyzing' : 'Ready'}
+          </span>
         </div>
       </div>
 
-      {/* Interviewer Identity */}
-      <div className="text-sm font-bold text-white tracking-tight flex items-center gap-1.5 z-10">
-        <span>{interviewerName}</span>
-        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
-          AI
-        </span>
-      </div>
-      <div className="text-[11px] text-slate-400 mt-0.5 z-10">{interviewerTitle}</div>
+      {/* Bottom Identity & Active Waveform HUD */}
+      <div className="relative z-10 p-3.5 sm:p-4 space-y-2">
+        {/* Animated Sound Waveform when Speaking or Listening */}
+        {isSpeaking && (
+          <div className="flex items-center gap-1 py-1">
+            <span className="w-1 h-3 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-1 h-5 rounded-full bg-emerald-400 animate-pulse delay-75" />
+            <span className="w-1 h-6 rounded-full bg-emerald-400 animate-pulse delay-150" />
+            <span className="w-1 h-4 rounded-full bg-emerald-400 animate-pulse delay-100" />
+            <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          </div>
+        )}
 
-      {/* Dynamic Audio Visualizer Bar when speaking */}
-      {isSpeaking && (
-        <div className="flex items-center gap-1 my-2.5 z-10">
-          <span className="w-1 h-3 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="w-1 h-5 rounded-full bg-emerald-400 animate-pulse delay-75" />
-          <span className="w-1 h-6 rounded-full bg-emerald-400 animate-pulse delay-150" />
-          <span className="w-1 h-4 rounded-full bg-emerald-400 animate-pulse delay-100" />
-          <span className="w-1 h-2 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-[650] text-white tracking-tight">{displayName}</h3>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                AI Host
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300 font-medium truncate max-w-[220px]">
+              {displayTitle}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 text-[10px] text-slate-400 bg-black/40 px-2 py-1 rounded-md backdrop-blur-xs border border-white/5">
+            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+            <span>LiveKit</span>
+          </div>
         </div>
-      )}
-
-      {/* Status telemetry pill */}
-      <div
-        className={`mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold tracking-wider uppercase z-10 border ${
-          isSpeaking
-            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-            : isListening
-            ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-            : isThinking
-            ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-            : 'bg-white/[0.04] text-slate-400 border-white/[0.08]'
-        }`}
-      >
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${
-            isSpeaking
-              ? 'bg-emerald-400 animate-ping'
-              : isListening
-              ? 'bg-cyan-400 animate-ping'
-              : isThinking
-              ? 'bg-amber-400 animate-ping'
-              : 'bg-slate-500'
-          }`}
-        />
-        <span>{state}</span>
       </div>
     </div>
   );

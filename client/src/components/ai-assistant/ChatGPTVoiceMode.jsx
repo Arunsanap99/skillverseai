@@ -241,6 +241,9 @@ export const ChatGPTVoiceMode = ({
     // If speaking, tapping the orb acts as instant barge-in
     if (voiceState === 'speaking') {
       voiceAgentEngine.handleBargeIn();
+    } else if (voiceState === 'thinking') {
+      // If stuck thinking, tapping immediately resets to listening
+      voiceAgentEngine.resetToListening();
     } else if (voiceState === 'listening') {
       // If listening, tapping ensures audio context & speech recognition are primed
       voiceAgentEngine.resumeRecognitionSafely();

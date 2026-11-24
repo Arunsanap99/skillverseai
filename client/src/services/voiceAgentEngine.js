@@ -201,7 +201,7 @@ class VoiceAgentEngine {
     this.scheduleRecognitionRestart(30);
   }
 
-  startThinkingWatchdog(timeoutMs = 7000) {
+  startThinkingWatchdog(timeoutMs = 3500) {
     this.clearThinkingWatchdog();
     this.thinkingWatchdog = setTimeout(() => {
       if (this.state === 'thinking') {
@@ -211,6 +211,20 @@ class VoiceAgentEngine {
         this.enqueueSentenceChunk(fallback);
       }
     }, timeoutMs);
+  }
+
+  resetToListening() {
+    this.clearThinkingWatchdog();
+    if (this.activeAbortController) {
+      try { this.activeAbortController.abort(); } catch (_) {}
+      this.activeAbortController = null;
+    }
+    this.stopSpeaking();
+    this.accumulatedUserText = '';
+    this.sessionFinalTranscript = '';
+    this.speechStartTime = 0;
+    this.setState('listening');
+    this.resumeRecognitionSafely();
   }
 
   clearThinkingWatchdog() {
@@ -949,8 +963,8 @@ class VoiceAgentEngine {
     let userQuery = this.accumulatedUserText.trim();
     const audioData = await this.getRecordedAudioBase64();
 
-    // If completely silent and no query text or audio, stay in listening
-    if (!userQuery && (!audioData || !audioData.base64)) {
+    // If userQuery is empty and audio data is absent or negligible (< 1500 chars), ignore noise
+    if (!userQuery && (!audioData || !audioData.base64 || audioData.base64.length < 1500)) {
       this.accumulatedUserText = '';
       this.sessionFinalTranscript = '';
       this.speechStartTime = 0;
@@ -962,7 +976,7 @@ class VoiceAgentEngine {
     this.setState('thinking');
     this.clearProactiveSilenceTimer();
     this.lastCommittedUserQuery = userQuery;
-    this.startThinkingWatchdog(7000);
+    this.startThinkingWatchdog(3500);
 
     // If WebSocket is active, send commit_turn event over WebSocket
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {

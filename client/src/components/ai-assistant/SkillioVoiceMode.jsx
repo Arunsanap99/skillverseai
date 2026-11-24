@@ -241,10 +241,21 @@ export const SkillioVoiceMode = ({
     // If speaking, tapping the orb acts as instant barge-in
     if (voiceState === 'speaking') {
       voiceAgentEngine.handleBargeIn();
+    } else if (voiceState === 'thinking') {
+      // If stuck thinking, tapping immediately resets to listening
+      voiceAgentEngine.resetToListening();
     } else if (voiceState === 'listening') {
       // If listening, tapping ensures audio context & speech recognition are primed
       voiceAgentEngine.resumeRecognitionSafely();
     }
+  };
+
+  const handleQuickAsk = (promptText) => {
+    setUserTranscript(promptText);
+    voiceAgentEngine.setState('thinking');
+    voiceAgentEngine.lastCommittedUserQuery = promptText;
+    const fallback = voiceAgentEngine.generateLocalFallback(promptText);
+    voiceAgentEngine.enqueueSentenceChunk(fallback);
   };
 
   const handleToggleMic = () => {
@@ -394,12 +405,12 @@ export const SkillioVoiceMode = ({
             {voiceState === 'listening' &&
               (isMicMuted ? 'Microphone muted. Tap mic to unmute.' : 'Speak naturally in Hindi, English, or Hinglish.')}
             {voiceState === 'speaking' && 'Tap orb or speak to interrupt (Instant Barge-In)'}
-            {voiceState === 'thinking' && 'Analyzing context & reasoning...'}
+            {voiceState === 'thinking' && 'Analyzing context & reasoning... (Tap orb to reset)'}
             {voiceState === 'connecting' && 'Starting high-fidelity audio stream...'}
           </p>
         </div>
 
-        {/* Real-time Subtitles / Floating User Input */}
+        {/* Real-time Subtitles / Floating User Input & Quick Questions */}
         <div className="w-full max-w-sm mt-3 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/[0.06] backdrop-blur-md min-h-[48px] max-h-24 overflow-y-auto text-center flex flex-col items-center justify-center">
           {userTranscript && (
             <p className="text-xs text-indigo-200 italic line-clamp-2">
@@ -407,9 +418,22 @@ export const SkillioVoiceMode = ({
             </p>
           )}
           {!userTranscript && !errorMessage && (
-            <p className="text-[11px] text-slate-400 font-sans">
-              "Bhai, Python kya hai?", "Explain quicksort", or ask anything.
-            </p>
+            <div className="flex items-center gap-1.5 flex-wrap justify-center text-[10px]">
+              <button
+                type="button"
+                onClick={() => handleQuickAsk('Bhai, Python kya hai?')}
+                className="px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/[0.08] transition-colors cursor-pointer"
+              >
+                "Bhai, Python kya hai?"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickAsk('Explain quicksort')}
+                className="px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/[0.08] transition-colors cursor-pointer"
+              >
+                "Explain quicksort"
+              </button>
+            </div>
           )}
           {errorMessage && (
             <div className="flex flex-col items-center gap-1.5">

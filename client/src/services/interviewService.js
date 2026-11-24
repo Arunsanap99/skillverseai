@@ -119,8 +119,9 @@ export const interviewService = {
 
     try {
       const response = await api.post('/interviews/session', safePayload);
-      if (response?.data && Array.isArray(response.data.questions) && response.data.questions.length > 0) {
-        return response.data;
+      const sessionPlan = response?.data?.data || response?.data;
+      if (sessionPlan && Array.isArray(sessionPlan.questions) && sessionPlan.questions.length > 0) {
+        return sessionPlan;
       }
       const datasetQuestions = await interviewDatasetService.getQuestions(safePayload);
       return generateClientSessionPlan(safePayload, datasetQuestions);
@@ -500,19 +501,188 @@ export const getInitialDemoHistory = () => [
   },
 ];
 
-export const generateClientSessionPlan = (config, questions = []) => {
-  const roleTitle = config?.roleTitle || 'Software Engineer';
-  const personaId = config?.personaId || config?.interviewerPersona || config?.avatarId || 'alex';
+export const buildAuthoritativeInterviewQuestions = (config = {}) => {
+  const roleTitle = config.roleTitle || 'Software Developer';
+  const tech =
+    config.technology ||
+    (Array.isArray(config.selectedTechnologies) && config.selectedTechnologies[0]) ||
+    'JavaScript';
+  const difficulty = config.difficulty || 'Medium';
+
+  return [
+    {
+      id: 'q_arch_1',
+      round: 1,
+      title: `${roleTitle} Architecture & Core Principles`,
+      topic: 'Architecture & Design',
+      difficulty,
+      isCoding: false,
+      question: `Can you walk me through the high-level architecture of a recent ${roleTitle} application you designed? Explain how you decoupled services, managed state, and handled asynchronous data flow.`,
+      hint: 'Focus on separation of concerns, scalability bottlenecks, and trade-offs made between simplicity and resilience.',
+      rubric: 'Evaluates architectural clarity, system boundary comprehension, and production reasoning.',
+    },
+    {
+      id: 'q_tech_2',
+      round: 1,
+      title: `${tech} Internals & Memory Model`,
+      topic: `${tech} Runtime Mechanics`,
+      difficulty,
+      isCoding: false,
+      question: `In ${tech}, how does the runtime engine handle memory allocation, garbage collection, and event loop concurrency? What are common anti-patterns that lead to memory leaks in production?`,
+      hint: 'Discuss heap vs stack allocations, reference cycles, and closure retention in long-lived processes.',
+      rubric: 'Evaluates deep runtime understanding beyond high-level framework abstractions.',
+    },
+    {
+      id: 'q_data_3',
+      round: 1,
+      title: 'Database Persistence & ACID vs Eventual Consistency',
+      topic: 'Data Layer & Indexing',
+      difficulty,
+      isCoding: false,
+      question: `When structuring a database schema for high-throughput transactional writes, how do you decide between relational ACID transactions and NoSQL eventual consistency? How do you ensure index optimization?`,
+      hint: 'Address B-Tree indexing, composite key selectivity, connection pooling, and optimistic locking.',
+      rubric: 'Assesses database scaling instinct, indexing hygiene, and data integrity trade-offs.',
+    },
+    {
+      id: 'q_code_4',
+      round: 2,
+      title: 'Coding Challenge: LRU Cache Implementation',
+      topic: 'Data Structures & Algorithms',
+      difficulty,
+      isCoding: true,
+      question: `Implement a Least Recently Used (LRU) Cache class supporting get(key) and put(key, value) operations, both running in strictly O(1) average time complexity. Walk me through your design and edge-case handling.`,
+      codeStarter: `class LRUCache {
+  constructor(capacity) {
+    this.capacity = capacity;
+    this.cache = new Map();
+  }
+
+  get(key) {
+    if (!this.cache.has(key)) return -1;
+    const value = this.cache.get(key);
+    this.cache.delete(key);
+    this.cache.set(key, value);
+    return value;
+  }
+
+  put(key, value) {
+    if (this.cache.has(key)) {
+      this.cache.delete(key);
+    } else if (this.cache.size >= this.capacity) {
+      const oldestKey = this.cache.keys().next().value;
+      this.cache.delete(oldestKey);
+    }
+    this.cache.set(key, value);
+  }
+}
+
+// Example usage:
+const lru = new LRUCache(2);
+lru.put(1, 1);
+lru.put(2, 2);
+console.log(lru.get(1)); // returns 1`,
+      hint: 'Consider combining a doubly-linked list with a hash map (or Map insertion-order mechanics) to maintain O(1) lookups and evictions.',
+      rubric: 'Evaluates data structure selection, code clarity, edge condition handling, and algorithmic complexity proofs.',
+    },
+    {
+      id: 'q_cache_5',
+      round: 2,
+      title: 'Distributed Caching & Eviction Strategies',
+      topic: 'Distributed Systems',
+      difficulty,
+      isCoding: false,
+      question: `How would you architect a distributed caching layer using Redis for a microservices cluster? How do you mitigate cache breakdown, cache stampedes, and maintain cache consistency during deployments?`,
+      hint: 'Mention probabilistic early expiration, mutex locking around DB queries, and cache-aside vs write-through patterns.',
+      rubric: 'Demonstrates real-world production cache engineering and fault tolerance knowledge.',
+    },
+    {
+      id: 'q_sec_6',
+      round: 2,
+      title: 'API Security, OAuth2 & Token Lifecycles',
+      topic: 'API Security & Auth',
+      difficulty,
+      isCoding: false,
+      question: `Explain how you implement end-to-end security for modern RESTful and WebSocket endpoints. How do you handle JWT rotation, protect against CSRF and replay attacks, and perform immediate token revocation?`,
+      hint: 'Discuss HttpOnly SameSite cookies, Redis blacklist/versioning for token revocation, and mutual TLS.',
+      rubric: 'Assesses security-first thinking, credential storage safety, and perimeter hardening.',
+    },
+    {
+      id: 'q_code_7',
+      round: 2,
+      title: 'Coding Challenge: Two Pointers Sliding Window Optimization',
+      topic: 'Algorithmic Optimization',
+      difficulty,
+      isCoding: true,
+      question: `Given an array of integer latencies and a threshold K, write an optimal algorithm to find the length of the longest contiguous sub-segment where the maximum difference between any two latencies is at most K.`,
+      codeStarter: `function longestValidSubsegment(latencies, k) {
+  // Write your O(N) solution using a sliding window
+  let left = 0;
+  let maxLength = 0;
+  
+  // Your implementation here...
+  
+  return maxLength;
+}
+
+// Test case:
+console.log(longestValidSubsegment([8, 2, 4, 7], 4)); // expected: 2 ([2, 4] or [4, 7])`,
+      hint: 'Maintain min and max tracking to adjust the left pointer when max - min exceeds K in linear time.',
+      rubric: 'Evaluates sliding window design, monotonic structures, and time/space complexity proofs.',
+    },
+    {
+      id: 'q_scale_8',
+      round: 3,
+      title: 'High-Throughput Scaling & Rate Limiting',
+      topic: 'High Scale & Concurrency',
+      difficulty,
+      isCoding: false,
+      question: `Suppose an API endpoint receives sudden traffic spikes of 100,000 requests per second. How do you implement distributed rate limiting, backpressure, and load balancing across instances without creating a centralized bottleneck?`,
+      hint: 'Compare token bucket vs sliding window counter with Redis scripts, edge gateway rate limits, and asynchronous message buffers.',
+      rubric: 'Tests distributed systems comprehension and graceful degradation under heavy load.',
+    },
+    {
+      id: 'q_debug_9',
+      round: 3,
+      title: 'Production Incident Diagnosis & Root Cause Analysis',
+      topic: 'Observability & SRE',
+      difficulty,
+      isCoding: false,
+      question: `Walk me through your methodology when diagnosing an elusive production bug causing intermittent 504 gateway timeouts. What metrics, logs, and distributed traces do you inspect first?`,
+      hint: 'Reference APM tools (e.g. p99 latencies, connection pool exhaustion, event loop lag, slow DB lock contention).',
+      rubric: 'Evaluates structured problem elimination, root-cause discipline, and telemetry fluency.',
+    },
+    {
+      id: 'q_star_10',
+      round: 3,
+      title: 'STAR Behavioral: Complex Engineering Delivery',
+      topic: 'Behavioral & Leadership',
+      difficulty,
+      isCoding: false,
+      question: `Using the STAR framework (Situation, Task, Action, Result), describe a high-stakes engineering project where requirements were ambiguous or a severe technical disagreement arose. How did you resolve the conflict and what was the quantifiable impact?`,
+      hint: 'Be specific about your personal ownership, the technical rationale presented, and concrete business/system outcomes achieved.',
+      rubric: 'Measures executive communication, accountability, cross-functional collaboration, and leadership impact.',
+    },
+  ];
+};
+
+export const generateClientSessionPlan = (config = {}, questions = []) => {
+  const roleTitle = config?.roleTitle || 'Software Developer';
+  const personaId = config?.personaId || config?.interviewerPersona || config?.avatarId || 'marcus';
   const persona = getInterviewerPersona(personaId);
+
+  const finalQuestions =
+    Array.isArray(questions) && questions.length > 0
+      ? questions
+      : buildAuthoritativeInterviewQuestions(config);
 
   return {
     interviewId: `intv_${Date.now()}`,
     interviewerIntro:
       persona?.introMessage ||
-      `Hello! I am your AI Technical Interviewer today. We will evaluate technical competencies, problem-solving, and architectural reasoning for the ${roleTitle} role. Let's begin!`,
+      `Hello! I am ${persona?.name || 'Marcus Vance'}, your AI Interviewer today. We will evaluate technical competencies, problem-solving, and architectural reasoning for the ${roleTitle} role. Let's begin!`,
     personaId,
     config,
-    questions: Array.isArray(questions) ? questions : [],
+    questions: finalQuestions,
   };
 };
 

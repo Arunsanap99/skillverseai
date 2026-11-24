@@ -1331,11 +1331,26 @@ flowchart TD
       ...recentHistory,
     ];
 
+    // Helper for fast-failing external network calls
+    const fetchWithTimeout = async (url, options, timeoutMs = 3500) => {
+      const timeoutCtrl = new AbortController();
+      const timer = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
+      if (options.signal) {
+        options.signal.addEventListener('abort', () => timeoutCtrl.abort(), { once: true });
+      }
+      try {
+        const res = await fetch(url, { ...options, signal: timeoutCtrl.signal });
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
     // Primary streaming: Groq (ultra-fast 1,000+ tok/sec)
     if (this.groqKey) {
       for (const model of this.groqModels) {
         try {
-          const res = await fetch(`${this.groqBaseUrl}/chat/completions`, {
+          const res = await fetchWithTimeout(`${this.groqBaseUrl}/chat/completions`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1349,7 +1364,7 @@ flowchart TD
               max_tokens: 384,
             }),
             signal,
-          });
+          }, 3500);
 
           if (!res.ok) {
             const errText = await res.text();
@@ -1413,7 +1428,7 @@ flowchart TD
           }
 
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${this.geminiKey}`;
-          const res = await fetch(url, {
+          const res = await fetchWithTimeout(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1425,7 +1440,7 @@ flowchart TD
               },
             }),
             signal,
-          });
+          }, 3500);
 
           if (!res.ok) continue;
 
@@ -1469,7 +1484,7 @@ flowchart TD
     if (this.openaiKey) {
       for (const model of this.openaiModels) {
         try {
-          const res = await fetch(`${this.openaiBaseUrl}/chat/completions`, {
+          const res = await fetchWithTimeout(`${this.openaiBaseUrl}/chat/completions`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1483,7 +1498,7 @@ flowchart TD
               max_tokens: 384,
             }),
             signal,
-          });
+          }, 3500);
 
           if (!res.ok) continue;
 
