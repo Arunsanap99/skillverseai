@@ -1,0 +1,181 @@
+import {
+  LayoutDashboard,
+  User,
+  Sparkles,
+  Code2,
+  BookOpen,
+  MessageSquareQuote,
+  FileText,
+  Target,
+  Briefcase,
+  Wrench,
+  Globe,
+  School,
+  Building2,
+  Settings,
+  HelpCircle,
+  LogOut,
+  Brain,
+} from 'lucide-react';
+
+export const BRAND_CONFIG = {
+  name: 'SkillVerse AI',
+  tagline: 'Learn • Build • Grow • Get Placed',
+  icon: '🎓',
+};
+
+export const NAVIGATION_GROUPS = [
+  {
+    id: 'main',
+    title: 'MAIN',
+    items: [
+      {
+        id: 'dashboard',
+        name: 'Dashboard',
+        path: '/app/dashboard',
+        icon: LayoutDashboard,
+        description: 'Comprehensive overview of your learning, skills, projects, and career progress.',
+      },
+    ],
+  },
+  {
+    id: 'learning-and-development',
+    title: 'LEARNING & DEVELOPMENT',
+    items: [
+      {
+        id: 'student-profile',
+        name: 'Student Profile',
+        path: '/app/learning/student-profile',
+        icon: User,
+        description: 'Manage personal info, education history, skills, verified certifications, and career targets.',
+      },
+      {
+        id: 'career-advisor',
+        name: 'AI Career Advisor',
+        path: '/app/learning/career-advisor',
+        icon: Sparkles,
+        badge: 'AI',
+        description: 'Explore recommended career trajectories, role comparisons, and skill-gap intelligence.',
+      },
+      {
+        id: 'dsa-platform',
+        name: 'DSA Coding Platform',
+        path: '/app/learning/dsa-platform',
+        icon: Code2,
+        description: 'Curated problem sets, Monaco code editor, deterministic test runner, and coding streaks.',
+      },
+      {
+        id: 'study-assistant',
+        name: 'AI Study Assistant',
+        path: '/app/learning/study-assistant',
+        icon: BookOpen,
+        badge: 'RAG',
+        description: 'Upload documents, generate notes, study flashcards, and query materials with RAG source citations.',
+      },
+      {
+        id: 'communication-coach',
+        name: 'Communication Coach',
+        path: '/app/learning/communication-coach',
+        icon: MessageSquareQuote,
+        description: 'Speaking practice, interview answers, grammar suggestions, and vocabulary improvement.',
+      },
+    ],
+  },
+  {
+    id: 'career-development',
+    title: 'CAREER DEVELOPMENT',
+    items: [
+      {
+        id: 'resume-builder',
+        name: 'AI Resume Builder',
+        path: '/app/career/resume-builder',
+        icon: FileText,
+        badge: 'ATS',
+        description: 'Build professional resumes, scan keyword density, view ATS score heuristics, and export clean PDFs.',
+      },
+      {
+        id: 'mock-interviews',
+        name: 'AI Mock Interviews',
+        path: '/app/career/mock-interviews',
+        icon: Target,
+        description: 'Simulate technical, HR, and behavioral interviews with real-time feedback and performance reports.',
+      },
+      {
+        id: 'job-matching',
+        name: 'Job Matching System',
+        path: '/app/career/job-matching',
+        icon: Briefcase,
+        description: 'Discover jobs matched to your verified skills, view missing prerequisites, and track applications.',
+      },
+      {
+        id: 'project-workspace',
+        name: 'Project Workspace',
+        path: '/app/career/project-workspace',
+        icon: Wrench,
+        description: 'AI project ideation, milestone tracking, task kanban, GitHub sync, and documentation tools.',
+      },
+      {
+        id: 'portfolio-builder',
+        name: 'Portfolio Builder',
+        path: '/app/career/portfolio-builder',
+        icon: Globe,
+        description: 'Design and publish a public portfolio with verified achievement badges and a custom URL slug.',
+      },
+    ],
+  },
+  {
+    id: 'placement-and-recruitment',
+    title: 'PLACEMENT & RECRUITMENT',
+    items: [
+      {
+        id: 'aptitude-practice',
+        name: 'Aptitude Practice',
+        path: '/app/placement/aptitude',
+        icon: Brain,
+        badge: '105 Topics',
+        description: 'Quantitative Aptitude, Logical Reasoning, and Verbal Ability tests with timed benchmarks.',
+      },
+      {
+        id: 'placement-dashboard',
+        name: 'College Placement Dashboard',
+        path: '/app/placement/dashboard',
+        icon: School,
+        description: 'Campus placement drives, company criteria evaluation, interview schedules, and college analytics.',
+      },
+      {
+        id: 'recruiter-portal',
+        name: 'Recruiter Portal',
+        path: '/app/recruitment/recruiter-portal',
+        icon: Building2,
+        description: 'Verified candidate sourcing, job listings, application review pipelines, and shortlisting tools.',
+      },
+    ],
+  },
+  {
+    id: 'system',
+    title: 'SYSTEM',
+    items: [
+      {
+        id: 'settings',
+        name: 'Settings',
+        path: '/app/system/settings',
+        icon: Settings,
+        description: 'Manage account preferences, theme, notification channels, and security parameters.',
+      },
+      {
+        id: 'help-support',
+        name: 'Help & Support',
+        path: '/app/system/help',
+        icon: HelpCircle,
+        description: 'Knowledge base, FAQ, platform tutorials, and technical support assistance.',
+      },
+      {
+        id: 'logout',
+        name: 'Logout',
+        path: '/logout',
+        icon: LogOut,
+        description: 'Securely sign out of your SkillVerse AI session.',
+      },
+    ],
+  },
+];

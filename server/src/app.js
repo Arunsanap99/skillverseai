@@ -1,0 +1,63 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/env.js';
+import { requestLogger } from './middleware/requestLogger.js';
+import { globalRateLimiter } from './middleware/rateLimiter.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import apiRouter from './routes/index.js';
+
+const app = express();
+
+// Security headers (configured to allow OAuth popups such as Firebase Google Auth)
+app.use(
+  helmet({
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+// Cross-Origin Resource Sharing
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const allowedOrigins = [env.CLIENT_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173'];
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  })
+);
+
+// Body parsing with limits
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Logging & Rate Limiting
+app.use(requestLogger);
+app.use('/api', globalRateLimiter);
+
+// API Version 1 Gateway
+app.use('/api/v1', apiRouter);
+
+// 404 Route Handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    error: {
+      message: `Cannot ${req.method} ${req.path}`,
+      code: 'ROUTE_NOT_FOUND',
+    },
+  });
+});
+
+// Centralized error handling
+app.use(errorHandler);
+
+export { app };
+

@@ -1,0 +1,879 @@
+@import 'katex/dist/katex.min.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Isolate Mermaid temporary measurement container without breaking getBBox() */
+#dmermaid {
+  position: fixed !important;
+  top: -9999px !important;
+  left: -9999px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: -9999 !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+/* Suppress Mermaid default bomb error SVGs and error text from leaking */
+.mermaid-error,
+svg.error-svg,
+.error-icon,
+.error-text,
+text.error-text {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  left: -9999px !important;
+  z-index: -9999 !important;
+}
+
+@layer base {
+  :root {
+    --app-bg: #F8FAFC;
+    --sidebar-bg: #FFFFFF;
+    --navbar-bg: rgba(255, 255, 255, 0.90);
+    --card-bg: #FFFFFF;
+    --primary-purple: #10B981;
+    --secondary-purple: #059669;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --border-color: rgba(226, 232, 240, 0.9);
+    --hover-bg: rgba(16, 185, 129, 0.06);
+    --input-bg: #F1F5F9;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+  }
+
+  .dark {
+    /* Senior Engineer Obsidian & Matte Carbon Design System */
+    --app-bg: #07090E;
+    --sidebar-bg: #0A0D15;
+    --navbar-bg: rgba(7, 9, 14, 0.92);
+    --card-bg: #0C101A;
+    --primary-purple: #6366F1;
+    --secondary-purple: #10B981;
+    --primary-text: #F1F5F9;
+    --secondary-text: #94A3B8;
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --border-color: rgba(255, 255, 255, 0.08);
+    --hover-bg: rgba(255, 255, 255, 0.04);
+    --input-bg: #090C14;
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+  }
+
+  * {
+    border-color: var(--border-color);
+  }
+
+  body {
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    font-family: 'Geist Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: clip;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.4);
+}
+
+/* Glass & Glow System */
+.glass-panel {
+  background-color: var(--navbar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Shimmer & Clean Backgrounds */
+.bg-mesh-gradient {
+  background-color: var(--app-bg);
+}
+
+/* =========================================================================
+   TASK 1: SKILLIO FLOATING CHATBOT BUTTON — OUTSIDE AMBIENT ANIMATIONS
+   Exclusively on Skillio launcher button.
+   - Smooth liquid mesh flow on avatar
+   - Flowing iridescent gradient border
+   - Floating levitation easing
+   - Breathing ambient glow aura
+   - Shimmer light reflection sweep
+   - Reduced-motion accessibility support
+   ========================================================================= */
+@keyframes skillioLiquidMeshFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes skillioLevitate {
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes skillioBorderShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes skillioAuraPulse {
+
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+    filter: blur(14px);
+  }
+
+  50% {
+    opacity: 0.88;
+    transform: scale(1.08);
+    filter: blur(18px);
+  }
+}
+
+@keyframes skillioShimmerSweep {
+  0% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+
+  20%,
+  100% {
+    transform: translateX(250%) skewX(-20deg);
+  }
+}
+
+.skillio-floating-levitate {
+  animation: skillioLevitate 4.5s ease-in-out infinite;
+}
+
+.skillio-border-shimmer {
+  background: linear-gradient(115deg,
+      #6366f1 0%,
+      #8b5cf6 25%,
+      #06b6d4 50%,
+      #ec4899 75%,
+      #6366f1 100%);
+  background-size: 250% 250%;
+  animation: skillioBorderShimmer 6s linear infinite;
+}
+
+.skillio-aura-halo {
+  background: radial-gradient(circle at center,
+      rgba(99, 102, 241, 0.45) 0%,
+      rgba(168, 85, 247, 0.35) 40%,
+      rgba(6, 182, 212, 0.25) 70%,
+      transparent 100%);
+  animation: skillioAuraPulse 3.5s ease-in-out infinite;
+}
+
+.skillio-sweep-light {
+  animation: skillioShimmerSweep 5s ease-in-out infinite;
+}
+
+.skillio-mesh-gradient {
+  background: linear-gradient(135deg,
+      #4f46e5 0%,
+      #6366f1 22%,
+      #8b5cf6 45%,
+      #2563eb 70%,
+      #06b6d4 88%,
+      #4f46e5 100%);
+  background-size: 260% 260%;
+  animation: skillioLiquidMeshFlow 7s ease infinite;
+}
+
+.skillio-glow-ambient {
+  background: radial-gradient(circle at center,
+      rgba(99, 102, 241, 0.45) 0%,
+      rgba(139, 92, 246, 0.35) 45%,
+      rgba(59, 130, 246, 0.15) 70%,
+      transparent 100%);
+  animation: skillioAuraPulse 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .skillio-floating-levitate,
+  .skillio-border-shimmer,
+  .skillio-aura-halo,
+  .skillio-sweep-light,
+  .skillio-mesh-gradient,
+  .skillio-glow-ambient {
+    animation: none !important;
+  }
+}
+
+/* =========================================================================
+   TASK 2: DASHBOARD CARDS — SUBTLE PROFESSIONAL HOVER ELEVATION
+   Light elevation (2-3px translateY), soft shadow enhancement, gentle border
+   transition, 200-240ms easing. No continuous gradients on cards.
+   Preserves layout, typography, and spacing with touch & reduced-motion safety.
+   ========================================================================= */
+.dashboard-card-hover {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-card-hover:hover {
+    transform: translateY(-2.5px);
+    box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    border-color: rgba(203, 213, 225, 0.95);
+  }
+
+  .dark .dashboard-card-hover:hover {
+    box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .dashboard-card-hover,
+  .dashboard-card-hover:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================
+   Antigravity Motion & Spatial Elevation System
+   ============================================================ */
+.career-interactive-card {
+  position: relative;
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, box-shadow;
+  transform: translateZ(0);
+}
+
+.career-interactive-card .card-icon-pop {
+  transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+  .career-interactive-card:hover,
+  .career-interactive-card:focus-visible {
+    transform: translateY(-4px);
+    z-index: 20;
+    filter: brightness(1.02);
+  }
+
+  /* Light Theme Elevation Effect */
+  .career-interactive-card:hover,
+  .career-interactive-card:focus-visible {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    box-shadow: 0 16px 32px -8px rgba(16, 185, 129, 0.15),
+      0 6px 14px -4px rgba(0, 0, 0, 0.05),
+      0 0 0 1px rgba(16, 185, 129, 0.25);
+  }
+
+  /* Dark Theme Elevation Effect */
+  .dark .career-interactive-card:hover,
+  .dark .career-interactive-card:focus-visible {
+    border-color: rgba(16, 185, 129, 0.5) !important;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.75),
+      0 0 24px -2px rgba(16, 185, 129, 0.22),
+      0 0 0 1px rgba(16, 185, 129, 0.35);
+    filter: brightness(1.04);
+  }
+
+  /* Micro-interaction on card icon */
+  .career-interactive-card:hover .card-icon-pop,
+  .career-interactive-card:focus-visible .card-icon-pop {
+    transform: scale(1.1) translateY(-1px);
+  }
+}
+
+/* ============================================================
+   Antigravity 3D Glassmorphic Flip & Spatial Depth System
+   ============================================================ */
+.career-flip-perspective {
+  perspective: 1600px;
+}
+
+/* Glassmorphism Styles for Cards */
+.glass-card-career {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05),
+    0 2px 8px -2px rgba(0, 0, 0, 0.04),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .glass-card-career {
+  background: rgba(18, 22, 31, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7),
+    0 0 20px -2px rgba(16, 185, 129, 0.1),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Enlarged Flipped Glassmorphism */
+.glass-card-career-enlarged {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1.5px solid rgba(16, 185, 129, 0.45);
+  box-shadow: 0 25px 60px -15px rgba(16, 185, 129, 0.2),
+    0 0 35px -2px rgba(16, 185, 129, 0.15),
+    inset 0 1px 2px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .glass-card-career-enlarged {
+  background: rgba(18, 22, 31, 0.95);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1.5px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9),
+    0 0 30px -2px rgba(16, 185, 129, 0.25),
+    inset 0 1px 2px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Floating Pop-Out Animation */
+@keyframes careerPopOut {
+  0% {
+    transform: perspective(1200px) rotateY(-15deg) scale(0.92) translateY(20px);
+    opacity: 0;
+  }
+
+  65% {
+    transform: perspective(1200px) rotateY(2deg) scale(1.01) translateY(-2px);
+    opacity: 1;
+  }
+
+  100% {
+    transform: perspective(1200px) rotateY(0deg) scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-career-popout {
+  animation: careerPopOut 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-style: preserve-3d;
+}
+
+/* 3D Flip Animations */
+@keyframes careerFlipTurnIn {
+  0% {
+    transform: perspective(1600px) rotateY(-85deg) scale(0.96);
+    opacity: 0;
+  }
+
+  60% {
+    transform: perspective(1600px) rotateY(5deg) scale(1.01);
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: perspective(1600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes careerFlipTurnBack {
+  0% {
+    transform: perspective(1600px) rotateY(85deg) scale(0.96);
+    opacity: 0;
+  }
+
+  100% {
+    transform: perspective(1600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-career-flip-in {
+  animation: careerFlipTurnIn 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-style: preserve-3d;
+}
+
+.animate-career-flip-back {
+  animation: careerFlipTurnBack 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-style: preserve-3d;
+}
+
+/* ============================================================
+   Welcome Banner Animated Hero Text & Spatial Ambience System
+   ============================================================ */
+@keyframes textShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes waveHand {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  10% {
+    transform: rotate(18deg);
+  }
+
+  20% {
+    transform: rotate(-8deg);
+  }
+
+  30% {
+    transform: rotate(18deg);
+  }
+
+  40% {
+    transform: rotate(-4deg);
+  }
+
+  50% {
+    transform: rotate(12deg);
+  }
+
+  60% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes heroGlowPulse {
+
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+}
+
+.animate-text-shimmer {
+  background-size: 200% auto;
+  animation: textShimmer 4s ease-in-out infinite;
+}
+
+.animate-wave-hand {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: waveHand 2.4s ease-in-out infinite;
+}
+
+.animate-hero-glow {
+  animation: heroGlowPulse 6s ease-in-out infinite;
+}
+
+/* ============================================================
+   3D Illusional AI Hologram & Cyber-Grid System
+   ============================================================ */
+@keyframes cyberGridScroll {
+  0% {
+    background-position: 0 0;
+  }
+
+  100% {
+    background-position: 0 64px;
+  }
+}
+
+@keyframes orbitSpin1 {
+  0% {
+    transform: rotateX(65deg) rotateY(15deg) rotateZ(0deg);
+  }
+
+  100% {
+    transform: rotateX(65deg) rotateY(15deg) rotateZ(360deg);
+  }
+}
+
+@keyframes orbitSpin2 {
+  0% {
+    transform: rotateX(-50deg) rotateY(45deg) rotateZ(0deg);
+  }
+
+  100% {
+    transform: rotateX(-50deg) rotateY(45deg) rotateZ(-360deg);
+  }
+}
+
+@keyframes floatSlow1 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg) translateZ(20px);
+  }
+
+  50% {
+    transform: translateY(-12px) rotate(1.5deg) translateZ(30px);
+  }
+}
+
+@keyframes floatSlow2 {
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg) translateZ(10px);
+  }
+
+  50% {
+    transform: translateY(-16px) rotate(-2deg) translateZ(25px);
+  }
+}
+
+@keyframes floatSlow3 {
+
+  0%,
+  100% {
+    transform: translateY(0px) translateZ(0px);
+  }
+
+  50% {
+    transform: translateY(-8px) translateZ(15px);
+  }
+}
+
+@keyframes pulseCoreGlow {
+
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 35px 8px rgba(16, 185, 129, 0.45), inset 0 0 20px rgba(52, 211, 153, 0.6);
+  }
+
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 55px 16px rgba(16, 185, 129, 0.7), inset 0 0 30px rgba(52, 211, 153, 0.9);
+  }
+}
+
+.animate-cyber-grid {
+  animation: cyberGridScroll 12s linear infinite;
+}
+
+.animate-orbit-1 {
+  animation: orbitSpin1 14s linear infinite;
+}
+
+.animate-orbit-2 {
+  animation: orbitSpin2 18s linear infinite;
+}
+
+.animate-float-1 {
+  animation: floatSlow1 5s ease-in-out infinite;
+}
+
+.animate-float-2 {
+  animation: floatSlow2 6.5s ease-in-out infinite;
+}
+
+.animate-float-3 {
+  animation: floatSlow3 4.5s ease-in-out infinite;
+}
+
+.animate-core-pulse {
+  animation: pulseCoreGlow 3.5s ease-in-out infinite;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-career-flip-in,
+  .animate-career-flip-back {
+    animation: none !important;
+  }
+
+  .career-interactive-card {
+    transition: none !important;
+  }
+
+  .career-interactive-card:hover,
+  .career-interactive-card:focus-visible {
+    transform: none !important;
+  }
+
+  .career-interactive-card .card-icon-pop {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   SkillVerse AI — Strict Single-Page Resume Print Engine
+   Constrains output strictly to exactly 1 Page (A4/Letter), guarantees candidate
+   header visibility, auto-scales content with CSS variable --resume-scale,
+   and eliminates all surrounding chrome.
+   ========================================================================== */
+@media print {
+  @page {
+    size: a4 portrait;
+    margin: 0 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box !important;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+  }
+
+  /* Completely hide all non-resume application chrome — NEVER hide candidate header */
+  nav,
+  aside,
+  footer,
+  .no-print,
+  .print\:hidden,
+  [role="dialog"],
+  [role="tooltip"],
+  .resume-editor-panel,
+  .resume-utility-dock,
+  .resume-zoom-controls,
+  .resume-page-badge {
+    display: none !important;
+  }
+
+  /* Candidate header is strictly visible */
+  .resume-candidate-header,
+  #resume-preview-document .resume-candidate-header,
+  #resume-preview-document [data-header] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  /* Reset layout wrappers to single-page constrained block */
+  #root,
+  main,
+  .resume-canvas-scroll {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .resume-zoom-wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-width: 0 !important;
+    display: block !important;
+    overflow: hidden !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .resume-zoom-container {
+    transform: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: hidden !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Strictly constrain resume container to physical A4 dimensions with zero 2nd page spill */
+  #resume-preview-document {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 auto !important;
+    width: 210mm !important;
+    height: 296.5mm !important;
+    max-height: 296.5mm !important;
+    overflow: hidden !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+  }
+
+  /* Scaled content strictly auto-fits within single page with zero 2nd page break */
+  #resume-preview-content {
+    zoom: var(--resume-scale, 1) !important;
+  }
+
+  @supports not (zoom: 1) {
+    #resume-preview-content {
+      transform: scale(var(--resume-scale, 1)) !important;
+      transform-origin: top left !important;
+      width: calc(100% / var(--resume-scale, 1)) !important;
+    }
+  }
+
+  section,
+  .break-inside-avoid {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

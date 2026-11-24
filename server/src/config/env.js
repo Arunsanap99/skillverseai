@@ -1,0 +1,51 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { z } from 'zod';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config();
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().default(5000),
+  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  FIREBASE_PROJECT_ID: z.string().default('skillverse-ai-dev'),
+  FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  AI_PROVIDER: z.enum(['gemini', 'openai', 'anthropic', 'groq', 'deepseek', 'mock']).default('gemini'),
+  AI_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+  GROQ_API_BASE_URL: z.string().default('https://api.groq.com/openai/v1'),
+  DEEPSEEK_API_KEY: z.string().optional(),
+  DEEPSEEK_API_BASE_URL: z.string().default('https://api.deepseek.com'),
+  LIVEKIT_URL: z.string().optional(),
+  LIVEKIT_API_KEY: z.string().optional(),
+  LIVEKIT_API_SECRET: z.string().optional(),
+  LIVEAVATAR_API_KEY: z.string().optional(),
+  HEYGEN_API_KEY: z.string().optional(),
+  FISH_AUDIO_API_KEY: z.string().optional(),
+  FISH_AUDIO_MODEL: z.string().default('s2.1-pro-free'),
+  FISH_AUDIO_API_URL: z.string().default('https://api.fish.audio/v1/tts'),
+  ELEVENLABS_API_KEY: z.string().optional(),
+  ELEVENLABS_VOICE_ID: z.string().optional(),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('Invalid environment variables:', parsed.error.format());
+  process.exit(1);
+}
+
+export const env = parsed.data;
+

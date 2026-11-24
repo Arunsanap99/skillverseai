@@ -1,0 +1,223 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #F8FAFC;
+    --bg-secondary: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --text-primary: #0F172A;
+    --text-secondary: #64748B;
+    --border-color: #E2E8F0;
+    --accent-primary: #10B981;
+    --accent-secondary: #34D399;
+  }
+
+  .dark {
+    /* Senior Engineer Obsidian & Matte Carbon Design System */
+    --bg-primary: #07090E;
+    --bg-secondary: #0C101A;
+    --bg-card: #0C101A;
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+    --border-color: rgba(255, 255, 255, 0.08);
+    --accent-primary: #10B981;
+    --accent-secondary: #34D399;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.5);
+}
+
+/* Glassmorphism helpers */
+.glass-panel {
+  background: rgba(18, 22, 31, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-light {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.glow-emerald {
+  box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
+}
+
+/* ============================================================
+   Welcome Banner Animated Hero Text & Spatial Ambience System
+   ============================================================ */
+@keyframes textShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes waveHand {
+  0% { transform: rotate(0deg); }
+  10% { transform: rotate(18deg); }
+  20% { transform: rotate(-8deg); }
+  30% { transform: rotate(18deg); }
+  40% { transform: rotate(-4deg); }
+  50% { transform: rotate(12deg); }
+  60% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes heroGlowPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+}
+
+.animate-text-shimmer {
+  background-size: 200% auto;
+  animation: textShimmer 4s ease-in-out infinite;
+}
+
+.animate-wave-hand {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: waveHand 2.4s ease-in-out infinite;
+}
+
+.animate-hero-glow {
+  animation: heroGlowPulse 6s ease-in-out infinite;
+}
+
+/* ============================================================
+   3D Illusional AI Hologram & Cyber-Grid System
+   ============================================================ */
+@keyframes cyberGridScroll {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 0 64px;
+  }
+}
+
+@keyframes orbitSpin1 {
+  0% {
+    transform: rotateX(65deg) rotateY(15deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(65deg) rotateY(15deg) rotateZ(360deg);
+  }
+}
+
+@keyframes orbitSpin2 {
+  0% {
+    transform: rotateX(-50deg) rotateY(45deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(-50deg) rotateY(45deg) rotateZ(-360deg);
+  }
+}
+
+@keyframes floatSlow1 {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) translateZ(20px);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1.5deg) translateZ(30px);
+  }
+}
+
+@keyframes floatSlow2 {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) translateZ(10px);
+  }
+  50% {
+    transform: translateY(-16px) rotate(-2deg) translateZ(25px);
+  }
+}
+
+@keyframes floatSlow3 {
+  0%, 100% {
+    transform: translateY(0px) translateZ(0px);
+  }
+  50% {
+    transform: translateY(-8px) translateZ(15px);
+  }
+}
+
+@keyframes pulseCoreGlow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 35px 8px rgba(16, 185, 129, 0.45), inset 0 0 20px rgba(52, 211, 153, 0.6);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 55px 16px rgba(16, 185, 129, 0.7), inset 0 0 30px rgba(52, 211, 153, 0.9);
+  }
+}
+
+.animate-cyber-grid {
+  animation: cyberGridScroll 12s linear infinite;
+}
+
+.animate-orbit-1 {
+  animation: orbitSpin1 14s linear infinite;
+}
+
+.animate-orbit-2 {
+  animation: orbitSpin2 18s linear infinite;
+}
+
+.animate-float-1 {
+  animation: floatSlow1 5s ease-in-out infinite;
+}
+
+.animate-float-2 {
+  animation: floatSlow2 6.5s ease-in-out infinite;
+}
+
+.animate-float-3 {
+  animation: floatSlow3 4.5s ease-in-out infinite;
+}
+
+.animate-core-pulse {
+  animation: pulseCoreGlow 3.5s ease-in-out infinite;
+}
+
+

@@ -1,0 +1,51 @@
+export const QUICK_ACTIONS_CONFIG = [
+  {
+    id: 'aptitude-practice',
+    title: 'Aptitude Practice',
+    path: '/app/placement/aptitude',
+    iconName: 'Brain',
+    badge: 'Placement',
+  },
+  {
+    id: 'practice-dsa',
+    title: 'Practice DSA',
+    path: '/app/learning/dsa-platform',
+    iconName: 'Code2',
+    badge: 'Monaco',
+  },
+  {
+    id: 'build-resume',
+    title: 'Build Resume',
+    path: '/app/career/resume-builder',
+    iconName: 'FileText',
+    badge: 'ATS Score',
+  },
+  {
+    id: 'mock-interview',
+    title: 'Mock Interview',
+    path: '/app/career/mock-interviews',
+    iconName: 'Target',
+    badge: 'AI Coach',
+  },
+  {
+    id: 'find-jobs',
+    title: 'Find Jobs',
+    path: '/app/career/job-matching',
+    iconName: 'Briefcase',
+    badge: 'Placement',
+  },
+  {
+    id: 'career-advisor',
+    title: 'Career Advisor',
+    path: '/app/learning/career-advisor',
+    iconName: 'Sparkles',
+    badge: 'AI Coach',
+  },
+  {
+    id: 'study-notes',
+    title: 'Study Notes',
+    path: '/app/learning/study-assistant',
+    iconName: 'UploadCloud',
+    badge: 'Docs',
+  },
+];

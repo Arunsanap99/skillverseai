@@ -1,0 +1,186 @@
+import { db, rtdb, auth } from './firebase';
+import { doc, setDoc, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { ref, set as setRtdb, get as getRtdb } from 'firebase/database';
+import { interviewService } from './interviewService';
+
+/**
+ * Save completed interview session & evaluation report to Firebase
+ * Stored in both Cloud Firestore and Realtime Database for high reliability.
+ */
+export const saveInterviewToFirebase = async (report, userId = 'usr_student_alpha') => {
+  if (!report || !report.interviewId) return;
+
+  const currentUserId = auth?.currentUser?.uid || userId || 'usr_student_alpha';
+  const docId = `${currentUserId}_${report.interviewId}`;
+
+  const payload = {
+    ...report,
+    userId: currentUserId,
+    lastSyncedAt: new Date().toISOString(),
+  };
+
+  // 1. Persist to Cloud Firestore
+  try {
+    const firestoreRef = doc(db, 'interview_sessions', docId);
+    await setDoc(firestoreRef, payload, { merge: true });
+  } catch (err) {
+    console.warn('Firestore interview report sync notice:', err.message);
+  }
+
+  // 2. Persist to Realtime Database
+  try {
+    const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}/${report.interviewId}`);
+    await setRtdb(rtdbRef, payload);
+  } catch (err) {
+    console.warn('RTDB interview report sync notice:', err.message);
+  }
+
+  return payload;
+};
+
+/**
+ * Sync Universal Ingested Technical Interview Dataset to Cloud Firestore
+ * Safely writes in chunks of 400 items to respect Firestore batch limits.
+ */
+export const syncUniversalDatasetToFirestore = async (questions = [], sources = [], roles = []) => {
+  if (!db) return { success: false, message: 'Firestore not initialized' };
+
+  try {
+    // 1. Write Sources to interviewSources
+    if (sources && sources.length > 0) {
+      const sourceBatch = writeBatch(db);
+      for (const s of sources) {
+        const sRef = doc(db, 'interviewSources', s.sourceId || s.id);
+        sourceBatch.set(sRef, {
+          ...s,
+          lastSyncedAt: new Date().toISOString(),
+        }, { merge: true });
+      }
+      await sourceBatch.commit();
+    }
+
+    // 2. Write Roles to interviewRoles
+    if (roles && roles.length > 0) {
+      const roleBatch = writeBatch(db);
+      for (const r of roles) {
+        const rRef = doc(db, 'interviewRoles', r.roleId);
+        roleBatch.set(rRef, {
+          ...r,
+          lastSyncedAt: new Date().toISOString(),
+        }, { merge: true });
+      }
+      await roleBatch.commit();
+    }
+
+    // 3. Write Questions in chunks of 400 (under Firestore's 500 limit)
+    const BATCH_SIZE = 400;
+    for (let i = 0; i < questions.length; i += BATCH_SIZE) {
+      const chunk = questions.slice(i, i + BATCH_SIZE);
+      const batch = writeBatch(db);
+      for (const q of chunk) {
+        const qRef = doc(db, 'interviewQuestions', q.questionId);
+        batch.set(qRef, {
+          ...q,
+          lastSyncedAt: new Date().toISOString(),
+        }, { merge: true });
+      }
+      await batch.commit();
+    }
+
+    // 4. Record Import Audit in interviewImports
+    const importId = `import_${Date.now()}`;
+    const importRef = doc(db, 'interviewImports', importId);
+    await setDoc(importRef, {
+      importId,
+      timestamp: new Date().toISOString(),
+      totalQuestions: questions.length,
+      totalSources: sources.length,
+      totalRoles: roles.length,
+      status: 'committed_to_firestore',
+    });
+
+    return {
+      success: true,
+      importId,
+      totalQuestions: questions.length,
+    };
+  } catch (error) {
+    console.error('Error syncing universal dataset to Firestore:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Sync all interview knowledge base data (blueprints, questions, coding challenges) to Firebase
+ */
+export const syncAllDataToFirebase = async () => {
+  try {
+    const [blueprintsData, datasetData] = await Promise.all([
+      interviewService.getBlueprints(),
+      interviewService.getDatasetsSummary(),
+    ]);
+
+    const payload = {
+      updatedAt: new Date().toISOString(),
+      blueprints: blueprintsData?.companies || [],
+      repositoriesCount: datasetData?.repositoriesCount || 26,
+      repositories: datasetData?.repositories || [],
+      categoriesCount: datasetData?.categoriesCount || {},
+      totalQuestions: datasetData?.totalQuestions || 134,
+    };
+
+    // 1. Write master data to Cloud Firestore
+    try {
+      const kbRef = doc(db, 'interview_knowledge_base', 'master_dataset');
+      await setDoc(kbRef, payload, { merge: true });
+    } catch (err) {
+      console.warn('Firestore knowledge base sync notice:', err.message);
+    }
+
+    // 2. Write to Firebase Realtime Database
+    try {
+      const rtdbRef = ref(rtdb, 'interview_knowledge_base');
+      await setRtdb(rtdbRef, payload);
+    } catch (err) {
+      console.warn('RTDB knowledge base sync notice:', err.message);
+    }
+
+    return { success: true, payload };
+  } catch (error) {
+    console.warn('Firebase interview data sync error:', error);
+    return { success: false, error: error.message };
+  }
+};
+
+/**
+ * Load user interview history from Firebase
+ */
+export const loadInterviewHistoryFromFirebase = async (userId = 'usr_student_alpha') => {
+  const currentUserId = auth?.currentUser?.uid || userId || 'usr_student_alpha';
+
+  // 1. Try Firestore first
+  try {
+    const userDocRef = doc(db, 'interview_user_history', currentUserId);
+    const snap = await getDoc(userDocRef);
+    if (snap.exists() && snap.data()?.history) {
+      return snap.data().history;
+    }
+  } catch (err) {
+    // Fallback to RTDB
+  }
+
+  // 2. Try Realtime Database
+  try {
+    const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}`);
+    const snap = await getRtdb(rtdbRef);
+    if (snap.exists()) {
+      const val = snap.val();
+      return Object.values(val);
+    }
+  } catch (err) {
+    console.warn('RTDB read notice:', err.message);
+  }
+
+  return null;
+};
+

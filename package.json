@@ -1,0 +1,33 @@
+{
+  "name": "skillverse-ai-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SkillVerse AI - AI-Powered Student Learning, Skill Development & Career Placement Ecosystem",
+  "scripts": {
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build:client": "npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "build": "npm run build:server && npm run build:client",
+    "test:client": "npm --prefix client run test",
+    "test:server": "npm --prefix server run test",
+    "test": "npm run test:server && npm run test:client"
+  },
+  "keywords": [
+    "edtech",
+    "ai",
+    "learning-platform",
+    "placement",
+    "dsa",
+    "career"
+  ],
+  "author": "SkillVerse AI Team",
+  "license": "MIT",
+  "dependencies": {
+    "pixel-retroui": "^2.1.0",
+    "ws": "^8.23.0"
+  },
+  "devDependencies": {
+    "shadcn": "^4.23.0"
+  }
+}

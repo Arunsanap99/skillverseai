@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User Profile Documents
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Allow user test attempt history under user subcollection
+      match /aptitudeAttempts/{attemptId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Allow Skillio AI assistant chat sessions under user subcollection
+      match /skillioChats/{chatId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /aiPlacementChats/{chatId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Coding Platform - Real-time DSA Problem Progress
+    match /coding_progress/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Placement Companies (TCS NQT, Kody, Aress, etc.)
+    match /placementCompanies/{companyId} {
+      allow read: if true; // Public company browsing
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Aptitude Preparation Module - Categories & Metadata
+    match /aptitudeCategories/{categoryId} {
+      allow read: if true; // Public catalog viewing
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Aptitude Topics
+    match /aptitudeTopics/{topicId} {
+      allow read: if true; // Public topic browsing
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Aptitude Tests (Test configuration: 15 questions, 30 mins, difficulty)
+    match /aptitudeTests/{testId} {
+      allow read: if true; // Public / authenticated students can access test metadata
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Aptitude Questions (Client-Safe: Question & Options A, B, C, D ONLY)
+    match /aptitudeQuestions/{questionId} {
+      allow read: if true; // Public / authenticated students can read test questions
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Aptitude Answer Keys (PROTECTED: Correct Options, Answers, Explanations)
+    // Anti-Cheat Guarantee: Strictly blocked from all client SDK reads
+    match /aptitudeAnswerKeys/{questionId} {
+      allow read, write: if false; // Server-side Firebase Admin SDK only
+    }
+
+    // Aptitude Test Attempts & Results
+    match /aptitudeTestAttempts/{attemptId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; // Immutable exam audit log
+    }
+  }
+}

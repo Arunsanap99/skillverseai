@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import healthRoutes from './health.routes.js';
+import authRoutes from './auth.routes.js';
+import interviewRoutes from './interview.routes.js';
+import adminKnowledgeRoutes from './adminKnowledge.routes.js';
+import resumeRoutes from './resume.routes.js';
+import careerRoutes from './career.routes.js';
+import studyRoutes from './study.routes.js';
+import aptitudeRoutes from './aptitude.routes.js';
+import aiPlacementAssistantRoutes from './aiPlacementAssistant.routes.js';
+
+const router = Router();
+
+router.use('/health', healthRoutes);
+router.use('/auth', authRoutes);
+router.use('/interviews', interviewRoutes);
+router.use('/admin/knowledge', adminKnowledgeRoutes);
+router.use('/resume', resumeRoutes);
+router.use('/career', careerRoutes);
+router.use('/study', studyRoutes);
+router.use('/aptitude', aptitudeRoutes);
+router.use('/ai-assistant', aiPlacementAssistantRoutes);
+
+export default router;
+
