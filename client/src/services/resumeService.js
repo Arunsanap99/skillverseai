@@ -788,6 +788,7 @@ export const TEMPLATE_PRESETS = {
     "fontFamily": "Inter",
     "bodyFontSize": 10.5,
     "headingFontSize": 12.5,
+
     "nameFontSize": 24,
     "fontWeight": "normal",
     "lineHeight": 1.42,
@@ -1752,10 +1753,20 @@ export const isDummyValue = (val) => {
     str === '+91 98765 43210' ||
     str === '98765 43210' ||
     str === '+1 (415) 555-0192' ||
+    str === '+1 (555) 000-0000' ||
+    str === '(555) 000-0000' ||
+    str === '555-0000' ||
+    str === '+1 555 000 0000' ||
+    str === '000-0000' ||
+    str === '123-456-7890' ||
+    str.includes('555-0000') ||
+    str.includes('555-0192') ||
+    str.includes('000-0000') ||
     str === 'bengaluru, karnataka, india' ||
     str === 'san francisco, ca' ||
-    str.includes('aspiring sde @ tier-1 tech') ||
+    str.includes('aspiring sde') ||
     str.includes('distributed systems & cloud platforms') ||
+    str.includes('distributed systems') ||
     str.includes('passionate computer science senior') ||
     str.includes('proactive full-stack software engineer with 3+ years') ||
     str.includes('results-oriented engineer with 6+ years') ||
@@ -1774,8 +1785,6 @@ export const isDummyValue = (val) => {
  */
 export const sanitizeResumeData = (resume) => {
   if (!resume) return resume;
-  // If the user explicitly loaded a role starter, preserve its intentional full professional content
-  if (resume.isRoleStarter) return resume;
 
   const p = { ...(resume.personal || {}) };
 
@@ -1899,6 +1908,7 @@ export const sanitizeResumeData = (resume) => {
 
   return {
     ...resume,
+    isRoleStarter: false,
     personal: p,
     summary,
     experience,
@@ -1913,7 +1923,7 @@ export const sanitizeResumeData = (resume) => {
   };
 };
 
-export const createBlankResume = (title = 'New Resume', personalDefaults = {}) => ({
+export const createBlankResume = (title = 'New Resume') => ({
   id: `res_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
   title,
   createdAt: new Date().toISOString(),
@@ -1945,25 +1955,20 @@ export const createBlankResume = (title = 'New Resume', personalDefaults = {}) =
     publications: false,
   },
   personal: {
-    fullName: personalDefaults.fullName || personalDefaults.name || '',
-    headline: personalDefaults.headline || '',
-    email: personalDefaults.email || '',
-    phone: personalDefaults.phone || '',
-    location: personalDefaults.location || '',
-    website: personalDefaults.website || '',
-    github: personalDefaults.github || '',
-    linkedin: personalDefaults.linkedin || '',
-    portfolio: personalDefaults.portfolio || '',
+    fullName: '',
+    headline: '',
+    email: '',
+    phone: '',
+    location: '',
+    website: '',
+    github: '',
+    linkedin: '',
+    portfolio: '',
+    photo: '',
   },
-  summary: personalDefaults.bio || '',
+  summary: '',
   education: [],
-  skills: [
-    {
-      id: 'sk_cat_1',
-      category: 'Technical Skills',
-      skills: [],
-    },
-  ],
+  skills: [],
   experience: [],
   projects: [],
   certifications: [],
@@ -1975,7 +1980,40 @@ export const createBlankResume = (title = 'New Resume', personalDefaults = {}) =
   customSections: [],
   isSavedByUser: false,
   isImported: false,
+  isRoleStarter: false,
 });
+
+/**
+ * Checks whether the resume has genuine, user-entered content (ignoring dummy mock values)
+ */
+export const hasRealUserContent = (resume) => {
+  if (!resume || typeof resume !== 'object') return false;
+  const sanitized = sanitizeResumeData(resume);
+  const p = sanitized.personal || {};
+  const hasRealPersonal = [
+    p.headline,
+    p.phone,
+    p.location,
+    p.website,
+    p.github,
+    p.linkedin,
+    p.portfolio,
+  ].some((v) => typeof v === 'string' && v.trim().length > 0 && !isDummyValue(v));
+
+  if (hasRealPersonal) return true;
+  if (typeof sanitized.summary === 'string' && sanitized.summary.trim().length > 0 && !isDummyValue(sanitized.summary)) return true;
+  if ((sanitized.experience || []).length > 0) return true;
+  if ((sanitized.education || []).length > 0) return true;
+  if ((sanitized.projects || []).length > 0) return true;
+  if ((sanitized.certifications || []).length > 0) return true;
+  if ((sanitized.achievements || []).length > 0) return true;
+  if ((sanitized.skills || []).some((cat) => (cat?.skills || cat?.items || []).length > 0)) return true;
+  return false;
+};
+
+export const hasResumeUserContent = (resume) => {
+  return hasRealUserContent(resume);
+};
 
 /**
  * Clean default initial resume template populated with professional sample data

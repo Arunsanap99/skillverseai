@@ -6,7 +6,6 @@ import {
   VideoOff,
   PhoneOff,
   Clock,
-  Sparkles,
   ArrowRight,
   Code2,
   AlertTriangle,
@@ -14,30 +13,22 @@ import {
   User,
   Volume2,
   VolumeX,
-  Play,
-  RotateCcw,
-  CheckCircle2,
 } from 'lucide-react';
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import { InterviewCodingPanel } from './InterviewCodingPanel';
-import { AIAvatar } from './AIAvatar';
-import { getInterviewerPersona } from '../../data/interviewerPersonas';
-import { generateClientSessionPlan } from '../../services/interviewService';
+import { DatasetEmptyState } from './DatasetEmptyState';
 
 /**
- * SkillVerse AI — 21st.dev Clean Studio Live Interview Room
+ * SkillVerse AI — Live Interview Room
  *
- * Implements a focused, high-fidelity interview workspace:
- * - Left: AI Interviewer photographic video feed with LiveKit telemetry & candidate video
- * - Right: Authoritative live questions, speech narration, timer, candidate answer transcript, & Monaco coding sandbox
- * - Guaranteed questions: Falls back to authoritative 10-question plan so user is never blocked
- * - Candidate-controlled pacing (Next Question button)
- * - Confirmation Modal on End Interview
+ * - Left column: Candidate camera/mic preview & session overview
+ * - Right column: Live question workspace, speech narration, voice dictation,
+ *   candidate answers, and embedded Monaco coding workspace
+ * - Displays DatasetEmptyState if no database/API questions are available (zero dummy questions)
  */
 export const RealTimeInterviewRoom = () => {
   const {
     config,
-    updateConfig,
     activeSession,
     currentQuestionIndex,
     advanceQuestion,
@@ -49,49 +40,54 @@ export const RealTimeInterviewRoom = () => {
     setCodingWorkspaceOpen,
   } = useInterviewStore();
 
-  // Authoritative fallback so questions is NEVER empty
   const questions = useMemo(() => {
     if (activeSession?.questions && activeSession.questions.length > 0) {
       return activeSession.questions;
     }
-    const fallback = generateClientSessionPlan(config);
-    return fallback.questions || [];
-  }, [activeSession?.questions, config]);
+    return [];
+  }, [activeSession?.questions]);
 
   const currentQuestion = questions[currentQuestionIndex] || questions[0] || null;
   const hasQuestions = questions.length > 0;
 
-  // Media state
+  // Media & transcript state
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isVideoMuted, setIsVideoMuted] = useState(config.videoEnabled === false);
   const [candidateAnswer, setCandidateAnswer] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [isDictationActive, setIsDictationActive] = useState(false);
+  const [isSpeechSupported, setIsSpeechSupported] = useState(false);
   const [isConfirmingEnd, setIsConfirmingEnd] = useState(false);
-  const [interviewerState, setInterviewerState] = useState('listening'); // 'speaking' | 'listening' | 'thinking'
   const [isSpeakingQuestion, setIsSpeakingQuestion] = useState(false);
 
-  // Countdown timer based on configured duration (default 30 mins)
+  // Timers
   const initialDurationSeconds = (config.duration || 30) * 60;
   const [timeLeft, setTimeLeft] = useState(initialDurationSeconds);
-
-  const selectedPersona = getInterviewerPersona(
-    config.interviewerPersona || config.avatarId || activeSession?.personaId || 'marcus'
-  );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  // Per-question timer (4m technical / 6m coding)
   const questionStandardSeconds = currentQuestion?.isCoding || config.codingRound ? 360 : 240;
   const [questionTimeLeft, setQuestionTimeLeft] = useState(questionStandardSeconds);
 
   const videoRef = useRef(null);
   const mediaStreamRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const latestFinishRef = useRef(null);
 
-  // Initialize candidate camera preview
+  // Detect SpeechRecognition support once
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      setIsSpeechSupported(Boolean(SR));
+    }
+  }, []);
+
+  // Candidate camera initialization
   useEffect(() => {
     let localStream = null;
 
     const startCamera = async () => {
       try {
-        if (config.videoEnabled !== false) {
+        if (config.videoEnabled !== false && navigator?.mediaDevices?.getUserMedia) {
           localStream = await navigator.mediaDevices.getUserMedia({
             video: { width: 640, height: 480 },
             audio: false,
@@ -120,7 +116,6 @@ export const RealTimeInterviewRoom = () => {
     };
   }, [config.videoEnabled]);
 
-  // Handle video mute / unmute
   useEffect(() => {
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getVideoTracks().forEach((track) => {
@@ -129,42 +124,92 @@ export const RealTimeInterviewRoom = () => {
     }
   }, [isVideoMuted]);
 
-  // Overall interview timer & per-question timer
+  // Manage live Web Speech dictation when user activates voice dictation & mic is unmuted
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleFinishSession();
-          return 0;
-        }
-        return prev - 1;
-      });
-      setElapsedSeconds((prev) => prev + 1);
-
-      setQuestionTimeLeft((qPrev) => {
-        if (qPrev <= 1) return 0;
-        return qPrev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  // Reset per-question timer when question advances & narrate
-  useEffect(() => {
-    const qSec = currentQuestion?.isCoding || config.codingRound ? 360 : 240;
-    setQuestionTimeLeft(qSec);
-    setCandidateAnswer('');
-
-    // Narrate question aloud
-    if (currentQuestion) {
-      const qText = currentQuestion.question || currentQuestion.title;
-      speakQuestion(qText);
+    if (typeof window === 'undefined') return undefined;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !isDictationActive || isMicMuted) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (_) {}
+        recognitionRef.current = null;
+      }
+      setInterimTranscript('');
+      return undefined;
     }
-  }, [currentQuestionIndex]);
 
-  // Speech synthesis for interviewer narration
+    const recognition = new SR();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang =
+      config.language === 'Hindi' || config.language === 'Hinglish' ? 'en-IN' : 'en-US';
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let finalChunk = '';
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const transcript = res[0]?.transcript || '';
+        if (res.isFinal) {
+          finalChunk += `${transcript} `;
+        } else {
+          interim += transcript;
+        }
+      }
+
+      if (finalChunk.trim()) {
+        setCandidateAnswer((prev) => {
+          const base = prev.trim();
+          return base ? `${base} ${finalChunk.trim()}` : finalChunk.trim();
+        });
+      }
+      setInterimTranscript(interim.trim());
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        setIsDictationActive(false);
+      }
+    };
+
+    recognition.onend = () => {
+      // Auto-restart while user expects active dictation
+      if (isDictationActive && !isMicMuted && recognitionRef.current === recognition) {
+        try {
+          recognition.start();
+        } catch (_) {}
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch (_) {}
+
+    return () => {
+      recognitionRef.current = null;
+      try {
+        recognition.stop();
+      } catch (_) {}
+      setInterimTranscript('');
+    };
+  }, [isDictationActive, isMicMuted, config.language]);
+
+  // Close end-confirmation modal on Escape key
+  useEffect(() => {
+    if (!isConfirmingEnd) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsConfirmingEnd(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isConfirmingEnd]);
+
+  // TTS question narration
   const speakQuestion = (text) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
     try {
@@ -172,15 +217,13 @@ export const RealTimeInterviewRoom = () => {
       const clean = text.replace(/[*#`_~[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.rate = 1.0;
-      utterance.pitch = selectedPersona.id === 'sarah' ? 1.08 : 0.95;
+      utterance.pitch = 1.0;
 
       const voices = window.speechSynthesis.getVoices();
-      const isFemale = selectedPersona.id === 'sarah' || selectedPersona.gender === 'female';
-      const targetVoice = voices.find((v) =>
-        isFemale
-          ? /female|zira|samantha|victoria|karen/i.test(v.name)
-          : /male|david|mark|alex|daniel/i.test(v.name)
-      ) || voices.find((v) => v.lang && v.lang.startsWith('en')) || voices[0];
+      const targetVoice =
+        voices.find((v) => v.lang && v.lang.startsWith('en') && /natural|google|samantha|daniel/i.test(v.name)) ||
+        voices.find((v) => v.lang && v.lang.startsWith('en')) ||
+        voices[0];
 
       if (targetVoice) {
         utterance.voice = targetVoice;
@@ -188,15 +231,12 @@ export const RealTimeInterviewRoom = () => {
 
       utterance.onstart = () => {
         setIsSpeakingQuestion(true);
-        setInterviewerState('speaking');
       };
       utterance.onend = () => {
         setIsSpeakingQuestion(false);
-        setInterviewerState('listening');
       };
       utterance.onerror = () => {
         setIsSpeakingQuestion(false);
-        setInterviewerState('listening');
       };
 
       if (window.speechSynthesis.paused) {
@@ -206,7 +246,6 @@ export const RealTimeInterviewRoom = () => {
     } catch (err) {
       console.warn('[InterviewRoom] Speech synthesis notice:', err.message);
       setIsSpeakingQuestion(false);
-      setInterviewerState('listening');
     }
   };
 
@@ -216,16 +255,9 @@ export const RealTimeInterviewRoom = () => {
         window.speechSynthesis.cancel();
       }
       setIsSpeakingQuestion(false);
-      setInterviewerState('listening');
     } else if (currentQuestion) {
       speakQuestion(currentQuestion.question || currentQuestion.title);
     }
-  };
-
-  const formatTimer = (totalSeconds) => {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
   const handleNextQuestion = () => {
@@ -254,6 +286,8 @@ export const RealTimeInterviewRoom = () => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
+    setIsDictationActive(false);
+
     if (currentQuestion && candidateAnswer.trim()) {
       recordAnswerTurn({
         questionId: currentQuestion.id,
@@ -266,74 +300,108 @@ export const RealTimeInterviewRoom = () => {
     await finishInterview(elapsedSeconds);
   };
 
+  latestFinishRef.current = handleFinishSession;
+
+  // Countdown interval
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          latestFinishRef.current?.();
+          return 0;
+        }
+        return prev - 1;
+      });
+      setElapsedSeconds((prev) => prev + 1);
+      setQuestionTimeLeft((qPrev) => (qPrev <= 1 ? 0 : qPrev - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Reset per-question timer & narrate on question change
+  useEffect(() => {
+    const qSec = currentQuestion?.isCoding || config.codingRound ? 360 : 240;
+    setQuestionTimeLeft(qSec);
+    setCandidateAnswer('');
+    setInterimTranscript('');
+
+    if (currentQuestion) {
+      const qText = currentQuestion.question || currentQuestion.title;
+      speakQuestion(qText);
+    }
+  }, [currentQuestionIndex]);
+
+  const formatTimer = (totalSeconds) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const progressPercentage = hasQuestions
+    ? Math.round(((currentQuestionIndex + 1) / questions.length) * 100)
+    : 0;
+
   return (
-    <div className="w-full min-h-screen bg-slate-50/50 dark:bg-black text-slate-900 dark:text-[#EDEDED] flex flex-col justify-between font-sans">
-      {/* Top Header Bar */}
-      <header className="bg-white/80 dark:bg-[#0C101A]/80 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-4 sm:px-6 py-3.5 shrink-0 flex items-center justify-between shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-            SV
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                {config.roleTitle || 'Software Developer'}
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-bold uppercase font-mono">
-                {config.interviewType || 'Role-Based'}
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 font-mono hidden sm:inline">
-                {config.difficulty || 'Medium'} Tier
-              </span>
-            </div>
-          </div>
+    <div className="w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between font-sans text-slate-900 dark:text-[#EDEDED]">
+      {/* Session Header Bar */}
+      <header className="bg-white/90 dark:bg-[#0B0F17]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-4 sm:px-6 py-3 shrink-0 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Live</span>
+          </span>
+          <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+            {config.roleTitle || 'Software Developer'}
+          </span>
+          <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 font-medium hidden sm:inline">
+            {config.difficulty || 'Medium'}
+          </span>
         </div>
 
-        {/* Center: Live Countdown Timer & Question Progress */}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs font-bold text-slate-900 dark:text-white shadow-2xs">
-            <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+        {/* Live Session Clock & Step Counter */}
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+            <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             <span>{formatTimer(timeLeft)}</span>
           </div>
 
           {hasQuestions && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium font-mono">
+            <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
               <span>Question</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                {currentQuestionIndex + 1} of {questions.length}
+              <span className="font-semibold text-slate-900 dark:text-white">
+                {currentQuestionIndex + 1} / {questions.length}
               </span>
             </div>
           )}
-        </div>
 
-        {/* Right: End Interview */}
-        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setIsConfirmingEnd(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 font-semibold text-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 font-semibold text-xs transition-colors duration-150 cursor-pointer"
           >
-            <PhoneOff className="w-3.5 h-3.5" />
+            <PhoneOff className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">End Interview</span>
           </button>
         </div>
       </header>
 
-      {/* Main Workspace Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: AI Interviewer & Candidate Feed (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* AI Interviewer Representation */}
-          <AIAvatar
-            state={interviewerState}
-            personaId={selectedPersona.id}
-            interviewerName={selectedPersona.name}
-            interviewerTitle={selectedPersona.title}
-            className="min-h-[220px]"
+      {/* Main Content */}
+      {!hasQuestions ? (
+        <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
+          <DatasetEmptyState
+            roleTitle={config.roleTitle}
+            difficulty={config.difficulty}
+            onConfigure={() => setStage('configure')}
           />
-
-          {/* Candidate Video Feed */}
-          <div className="relative rounded-2xl bg-slate-950 border border-slate-200 dark:border-white/[0.08] overflow-hidden aspect-video shadow-xs flex items-center justify-center">
+        </main>
+      ) : (
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Candidate Video & Session Controls (4 cols) */}
+        <div className="lg:col-span-4 space-y-4">
+          {/* Candidate Video Preview */}
+          <div className="relative rounded-2xl bg-slate-950 border border-slate-200 dark:border-white/[0.08] overflow-hidden aspect-video shadow-2xs flex items-center justify-center">
             {config.videoEnabled !== false && !isVideoMuted ? (
               <video
                 ref={videoRef}
@@ -345,21 +413,20 @@ export const RealTimeInterviewRoom = () => {
             ) : (
               <div className="text-center space-y-2 p-4 text-slate-400">
                 <div className="w-10 h-10 mx-auto rounded-full bg-white/10 flex items-center justify-center text-slate-300">
-                  <User className="w-5 h-5" />
+                  <User className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <p className="text-xs font-medium text-slate-300">Candidate Camera Off</p>
               </div>
             )}
 
-            {/* In-video hardware controls */}
             <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setIsMicMuted(!isMicMuted)}
-                className={`p-2.5 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-md ${
-                  isMicMuted ? 'bg-rose-600 text-white' : 'bg-white/20 hover:bg-white/30 text-white'
+                aria-label={isMicMuted ? 'Unmute microphone' : 'Mute microphone'}
+                className={`p-2.5 rounded-full backdrop-blur-md transition-colors duration-150 cursor-pointer shadow-md ${
+                  isMicMuted ? 'bg-rose-600 text-white' : 'bg-slate-900/75 hover:bg-slate-800 text-white border border-white/15'
                 }`}
-                title={isMicMuted ? 'Unmute Microphone' : 'Mute Microphone'}
               >
                 {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </button>
@@ -367,136 +434,250 @@ export const RealTimeInterviewRoom = () => {
               <button
                 type="button"
                 onClick={() => setIsVideoMuted(!isVideoMuted)}
-                className={`p-2.5 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-md ${
-                  isVideoMuted ? 'bg-rose-600 text-white' : 'bg-white/20 hover:bg-white/30 text-white'
+                aria-label={isVideoMuted ? 'Turn camera on' : 'Turn camera off'}
+                className={`p-2.5 rounded-full backdrop-blur-md transition-colors duration-150 cursor-pointer shadow-md ${
+                  isVideoMuted ? 'bg-rose-600 text-white' : 'bg-slate-900/75 hover:bg-slate-800 text-white border border-white/15'
                 }`}
-                title={isVideoMuted ? 'Turn Camera On' : 'Turn Camera Off'}
               >
                 {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
               </button>
             </div>
           </div>
+
+          {/* Session Details Card */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] space-y-3 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-2.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Session Context
+              </span>
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                {config.language || 'English'}
+              </span>
+            </div>
+
+            <dl className="space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Target Role</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white truncate text-right">
+                  {config.roleTitle || 'Software Developer'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Difficulty</dt>
+                <dd className="font-semibold text-slate-900 dark:text-white">
+                  {config.difficulty || 'Medium'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500 dark:text-slate-400">Question Time</dt>
+                <dd className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
+                  {formatTimer(questionTimeLeft)}
+                </dd>
+              </div>
+            </dl>
+
+            {Array.isArray(config.selectedTechnologies) && config.selectedTechnologies.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap gap-1.5">
+                {config.selectedTechnologies.slice(0, 6).map((tech) => (
+                  <span
+                    key={tech}
+                    className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.05] text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right Column: Question Workspace & Live Transcript Panel (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
+        {/* Right Column: Question Workspace & Code Sandbox (8 cols) */}
+        <div className="lg:col-span-8 space-y-5">
           {currentQuestion && (
             <div className="space-y-5">
-              {/* Question Card */}
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0C101A] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-3 flex-wrap gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 px-2.5 py-1 rounded-full font-mono">
-                      Question {currentQuestionIndex + 1} of {questions.length}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md font-mono">
-                      {currentQuestion.topic || config.roleTitle}
-                    </span>
+              {/* Question Workspace Card */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] shadow-2xs space-y-4">
+                {/* Progress Strip */}
+                <div className="space-y-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/40 px-2.5 py-1 rounded-md tabular-nums">
+                        Question {currentQuestionIndex + 1} of {questions.length}
+                      </span>
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md">
+                        {currentQuestion.topic || config.roleTitle}
+                      </span>
+                      {currentQuestion.isCoding && (
+                        <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/40 px-2 py-0.5 rounded-md">
+                          Coding Task
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={toggleSpeakQuestion}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer border ${
+                          isSpeakingQuestion
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
+                        }`}
+                      >
+                        {isSpeakingQuestion ? (
+                          <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+                        ) : (
+                          <Volume2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                        )}
+                        <span>{isSpeakingQuestion ? 'Stop Voice' : 'Read Aloud'}</span>
+                      </button>
+
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        {formatTimer(questionTimeLeft)}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={toggleSpeakQuestion}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
-                        isSpeakingQuestion
-                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
-                          : 'bg-slate-100 dark:bg-white/[0.05] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-200 dark:hover:bg-white/[0.1]'
-                      }`}
-                      title={isSpeakingQuestion ? 'Stop reading' : 'Read question aloud'}
-                    >
-                      {isSpeakingQuestion ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-indigo-500" />}
-                      <span>{isSpeakingQuestion ? 'Pause Voice' : 'Read Aloud'}</span>
-                    </button>
-
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono pl-1">
-                      Time: {formatTimer(questionTimeLeft)}
-                    </span>
+                  {/* Subtle Question Progress Bar */}
+                  <div
+                    role="progressbar"
+                    aria-label="Interview question progress"
+                    aria-valuenow={progressPercentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="w-full h-1 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden"
+                  >
+                    <div
+                      className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300 ease-out rounded-full"
+                      style={{ width: `${progressPercentage}%` }}
+                    />
                   </div>
                 </div>
 
-                {/* Question Statement */}
-                <div className="space-y-2.5">
-                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                {/* Question Prompt & Hint */}
+                <div className="space-y-3">
+                  <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
                     {currentQuestion.question || currentQuestion.title}
-                  </h2>
+                  </h1>
                   {currentQuestion.hint && (
-                    <p className="text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.06] flex items-start gap-2">
-                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.06] flex items-start gap-2 leading-relaxed">
+                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{currentQuestion.hint}</span>
-                    </p>
+                    </div>
                   )}
                 </div>
 
-                {/* Code Editor Launcher Bar */}
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-3">
+                {/* Code Editor Toggle Bar */}
+                <div
+                  className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                    currentQuestion.isCoding
+                      ? 'bg-indigo-50/50 dark:bg-indigo-950/20 border-indigo-200/80 dark:border-indigo-800/40'
+                      : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06]'
+                  }`}
+                >
                   <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                    <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    <span>Technical Monaco Code Execution Sandbox</span>
+                    <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                    <span>
+                      {currentQuestion.isCoding
+                        ? 'Coding Workspace Recommended'
+                        : 'Technical Code Sandbox'}
+                    </span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setCodingWorkspaceOpen(!isCodingWorkspaceOpen)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer inline-flex items-center gap-1.5 ${
                       isCodingWorkspaceOpen
-                        ? 'bg-slate-200 dark:bg-white/[0.1] text-slate-800 dark:text-slate-200'
-                        : 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-xs'
+                        ? 'bg-slate-200 dark:bg-white/[0.1] text-slate-900 dark:text-white'
+                        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
                     }`}
                   >
-                    <Code2 className="w-3.5 h-3.5" />
-                    <span>{isCodingWorkspaceOpen ? 'Hide Editor' : 'Open Code Editor'}</span>
+                    <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{isCodingWorkspaceOpen ? 'Hide Code Editor' : 'Open Code Editor'}</span>
                   </button>
                 </div>
 
-                {/* Candidate Verbal / Written Answer Area */}
+                {/* Candidate Answer Input & Real Voice Dictation */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold text-slate-900 dark:text-white">
-                      Your Answer & Technical Notes:
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label
+                      htmlFor="candidate-answer-input"
+                      className="text-xs font-semibold text-slate-900 dark:text-white"
+                    >
+                      Your Answer
                     </label>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Speak into your mic or write below
-                    </span>
+
+                    <div className="flex items-center gap-2">
+                      {isSpeechSupported && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isMicMuted) setIsMicMuted(false);
+                            setIsDictationActive((prev) => !prev);
+                          }}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors duration-150 cursor-pointer ${
+                            isDictationActive && !isMicMuted
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
+                              : 'bg-white dark:bg-white/[0.03] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <Mic className={`w-3 h-3 ${isDictationActive && !isMicMuted ? 'animate-pulse text-emerald-500' : ''}`} aria-hidden="true" />
+                          <span>
+                            {isDictationActive && !isMicMuted ? 'Listening to Voice...' : 'Start Voice Dictation'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
+
                   <textarea
+                    id="candidate-answer-input"
                     rows={4}
                     value={candidateAnswer}
                     onChange={(e) => setCandidateAnswer(e.target.value)}
-                    placeholder="Provide your technical reasoning, architectural trade-offs, or answer bullet points here..."
-                    className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/50 dark:bg-black/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none leading-relaxed"
+                    placeholder="Type your response here or enable Voice Dictation to transcribe as you speak..."
+                    className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/50 dark:bg-black/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-y leading-relaxed"
                   />
+
+                  {interimTranscript && (
+                    <p className="text-xs italic text-indigo-600 dark:text-indigo-400 px-1">
+                      Transcribing: &ldquo;{interimTranscript}&rdquo;
+                    </p>
+                  )}
                 </div>
 
-                {/* Question Actions */}
+                {/* Actions Footer */}
                 <div className="pt-2 flex items-center justify-between flex-wrap gap-3">
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Click Next Question when you finish your answer.
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Leave blank to skip, or click Next Question when ready.
                   </span>
 
                   <button
                     type="button"
                     onClick={handleNextQuestion}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs transition-colors duration-150 cursor-pointer"
                   >
-                    <span>{currentQuestionIndex < questions.length - 1 ? 'Next Question' : 'Complete Interview'}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <span>
+                      {currentQuestionIndex < questions.length - 1 ? 'Next Question' : 'Complete Interview'}
+                    </span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
 
-              {/* Embedded Coding Panel */}
+              {/* Embedded Monaco Coding Panel */}
               {isCodingWorkspaceOpen && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0C101A] border border-slate-200 dark:border-white/[0.08] shadow-md space-y-3">
+                <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/[0.06]">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      <span>Monaco Code Execution Sandbox</span>
-                    </h4>
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                      <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                      <span>Monaco Code Sandbox</span>
+                    </h2>
                     <button
                       type="button"
                       onClick={() => setCodingWorkspaceOpen(false)}
-                      className="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
                     >
                       Close Editor
                     </button>
@@ -508,7 +689,7 @@ export const RealTimeInterviewRoom = () => {
                       recordAnswerTurn({
                         questionId: currentQuestion.id,
                         questionText: currentQuestion.question || currentQuestion.title,
-                        candidateAnswer: candidateAnswer || 'Code submitted via embedded sandbox.',
+                        candidateAnswer: candidateAnswer.trim(),
                         codeAnswer: submission.code,
                         durationSeconds: questionStandardSeconds - questionTimeLeft,
                       });
@@ -520,19 +701,27 @@ export const RealTimeInterviewRoom = () => {
           )}
         </div>
       </main>
+      )}
 
-      {/* Confirmation Modal to End Interview */}
+      {/* Accessible Confirmation Modal to End Interview */}
       {isConfirmingEnd && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#0C101A] rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-              <AlertTriangle className="w-6 h-6" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="end-interview-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-white dark:bg-[#0B0F17] rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 shadow-2xl space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
             </div>
 
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Finish Mock Interview?</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Ending the interview will evaluate your answers across technical rigor, problem-solving, and communication, then generate your executive evaluation scorecard.
+            <div className="space-y-1.5">
+              <h2 id="end-interview-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Finish Mock Interview?
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                Ending the interview will save all your recorded answers and generate your clean Q&A report with detailed explanations from the question database.
               </p>
             </div>
 
@@ -542,15 +731,15 @@ export const RealTimeInterviewRoom = () => {
                 onClick={() => setIsConfirmingEnd(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/[0.1] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
               >
-                Continue
+                Continue Session
               </button>
               <button
                 type="button"
                 onClick={handleFinishSession}
                 disabled={isEvaluating}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isEvaluating ? 'Evaluating...' : 'Yes, Finish Interview'}
+                {isEvaluating ? 'Saving Report...' : 'Yes, Finish Interview'}
               </button>
             </div>
           </div>

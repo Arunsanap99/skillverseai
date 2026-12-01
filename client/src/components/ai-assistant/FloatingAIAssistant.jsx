@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { voiceAgentEngine } from '../../services/voiceAgentEngine';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import katex from 'katex';
 import {
   Send,
@@ -7,7 +9,6 @@ import {
   RotateCcw,
   Square,
   Mic,
-  MicOff,
   Volume2,
   VolumeX,
   Copy,
@@ -18,46 +19,27 @@ import {
   ChevronDown,
   Eye,
   Trash2,
-  Sparkles,
   Minimize2,
   Maximize2,
-  Radio,
+  AudioLines,
+  Code2,
+  Calculator,
+  Target,
+  GitBranch,
+  Sparkles,
+  Edit3,
+  Clock,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAIAssistantStore } from '../../stores/useAIAssistantStore';
 import { useAptitudeStore } from '../../stores/useAptitudeStore';
 import { auth } from '../../services/firebase';
 import { MermaidRenderer } from '../career/MermaidRenderer';
-import { SkillioVoiceMode } from './SkillioVoiceMode';
+import { SkillioVoiceMode, MinimizedVoiceOrb } from './SkillioVoiceMode';
+import { SkillioFloatingButton, SkillioBrandMark } from './SkillioFloatingButton';
 import { highlightSyntax, getLanguageMeta } from '../../utils/codeHighlighter.js';
-
-/**
- * Skillio AI Executive Brand Emblem
- * Bespoke geometric intelligence emblem — harmonized 8-point quantum nexus with faceted inner core.
- * Distinctive, recognizable, and high-contrast for instant recognition at any scale.
- */
-const SkillioIcon = ({ className = 'w-4 h-4' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-  >
-    {/* 4-Point Sculpted Astroid Core */}
-    <path
-      d="M12 2C12 7.523 7.523 12 2 12C7.523 12 12 16.477 12 22C12 16.477 16.477 12 22 12C16.477 12 12 7.523 12 2Z"
-      fill="currentColor"
-    />
-    {/* 4 Diagonal Harmonic Facets */}
-    <path
-      d="M12 7.5L13.5 10.5L16.5 12L13.5 13.5L12 16.5L10.5 13.5L7.5 12L10.5 10.5L12 7.5Z"
-      fill="#FFFFFF"
-      fillOpacity="0.4"
-    />
-    {/* High-Contrast Focal Intelligence Core */}
-    <circle cx="12" cy="12" r="2.5" fill="#312E81" />
-    <circle cx="12" cy="12" r="1.2" fill="#FFFFFF" />
-  </svg>
-);
+import { skillioMemoryService } from '../../services/skillioMemoryService';
+import { cn } from '../../utils/cn';
 
 /**
  * Safe KaTeX HTML Renderer
@@ -130,7 +112,7 @@ const renderInlineTokens = (text) => {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-indigo-600 dark:text-indigo-400 font-mono text-[13px] font-medium border border-slate-200/80 dark:border-slate-700/60 break-all"
+          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-emerald-700 dark:text-emerald-400 font-mono text-[12px] font-medium border border-slate-200/80 dark:border-slate-700/60 break-all"
         >
           {tok.slice(1, -1)}
         </code>
@@ -165,7 +147,7 @@ const renderInlineTokens = (text) => {
             href={match[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-indigo-600 dark:text-indigo-400 font-medium underline underline-offset-2 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+            className="text-emerald-600 dark:text-emerald-400 font-medium underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
           >
             {match[1]}
           </a>
@@ -178,7 +160,8 @@ const renderInlineTokens = (text) => {
 };
 
 /**
- * Syntax-Highlighted Code Container with Executive Header, One-Click Copy & Perfect Whitespace Preservation
+ * Syntax-Highlighted Code Container with Executive Header, Vertical Indentation Guides,
+ * Transparent Glassmorphic Card & Perfect Whitespace Preservation
  */
 const CodeContainer = ({ language, codeBody }) => {
   const [copied, setCopied] = useState(false);
@@ -193,43 +176,357 @@ const CodeContainer = ({ language, codeBody }) => {
       await navigator.clipboard.writeText(cleanCode);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (_) {}
+    } catch (_) { }
   };
 
+  const lines = useMemo(() => cleanCode.split('\n'), [cleanCode]);
+
+  // Dynamically determine the indentation increment (2 or 4 spaces)
+  const indentStep = useMemo(() => {
+    for (const l of lines) {
+      const match = l.match(/^(\s+)/);
+      if (match) {
+        const count = match[1].length;
+        if (count > 0) {
+          if (count % 4 === 0) return 4;
+          if (count % 2 === 0) return 2;
+        }
+      }
+    }
+    return 4;
+  }, [lines]);
+
   return (
-    <div className="w-full max-w-full rounded-xl border border-slate-800/80 dark:border-white/[0.09] bg-[#0B0F19] text-slate-100 overflow-hidden my-4 shadow-sm">
-      {/* Code Header */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#121826] border-b border-slate-800/80 text-xs select-none">
-        <div className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${meta.dotColor || 'bg-indigo-400'}`} />
-          <span className="font-mono font-medium text-xs text-slate-300">
+    <div className="w-full min-w-0 max-w-full rounded-xl border border-slate-700/60 dark:border-white/[0.09] bg-slate-900/65 dark:bg-[#0c121e]/70 backdrop-blur-xl text-slate-100 overflow-hidden my-3 shadow-md transition-all">
+      {/* Code Header - Slim, transparent, non-bulky */}
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/40 dark:bg-white/[0.03] border-b border-slate-700/50 dark:border-white/[0.06] backdrop-blur-sm text-xs select-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 shadow-sm ${meta.dotColor || 'bg-emerald-400'}`} />
+          <span className="font-mono font-medium text-[11px] text-slate-300 truncate">
             {meta.name}
           </span>
         </div>
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer text-xs px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08]"
+          className="flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors cursor-pointer text-[11px] px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] active:scale-95"
           title="Copy code to clipboard"
+          aria-label="Copy code"
         >
           {copied ? (
             <>
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="text-emerald-400 font-medium">Copied!</span>
+              <span className="text-emerald-400 font-medium">Copied</span>
             </>
           ) : (
-            <>
-              <Copy className="w-3.5 h-3.5" />
-              <span>Copy code</span>
-            </>
+            <Copy className="w-3.5 h-3.5" />
           )}
         </button>
       </div>
 
-      {/* Code Body with exact whitespace, line height, and JetBrains/Geist monospace font */}
-      <pre className="p-4 sm:p-5 w-full max-w-full overflow-x-auto whitespace-pre text-[13px] sm:text-[13.5px] font-mono leading-[1.65] text-slate-200 selection:bg-indigo-500/40 tab-4">
-        <code>{highlightSyntax(cleanCode, language)}</code>
-      </pre>
+      {/* Code Body with Interactive Indentation Lines & Line Numbers */}
+      <div className="py-2.5 px-3 overflow-x-auto text-[12.5px] sm:text-[13px] font-mono leading-[1.65] text-slate-200 selection:bg-emerald-500/35">
+        <table className="border-collapse w-full">
+          <tbody>
+            {lines.map((line, lineIdx) => {
+              const match = line.match(/^(\s+)/);
+              const leadingSpaces = match ? match[1].length : 0;
+              const indentCount = Math.floor(leadingSpaces / indentStep);
+              const trimmedLine = line.slice(indentCount * indentStep);
+
+              return (
+                <tr key={lineIdx} className="hover:bg-white/[0.02] transition-colors group">
+                  {/* Subtle, non-intrusive line number */}
+                  <td className="pr-3 text-right text-slate-600/70 dark:text-slate-500/50 select-none text-[11px] w-6 shrink-0 align-top font-mono">
+                    {lineIdx + 1}
+                  </td>
+                  {/* Code line with vertical indentation guides */}
+                  <td className="whitespace-pre align-top font-mono">
+                    {Array.from({ length: indentCount }).map((_, i) => (
+                      <span
+                        key={i}
+                        className="inline-block relative select-none pointer-events-none"
+                        style={{ width: `${indentStep}ch` }}
+                      >
+                        <span className="absolute inset-y-0 left-0 border-l border-white/[0.09] dark:border-white/[0.09] group-hover:border-white/[0.18] transition-colors" />
+                      </span>
+                    ))}
+                    <span>{highlightSyntax(trimmedLine, language)}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Executive AI Prompt Container with Dedicated Copy & Frosted Styling
+ */
+const PromptBlock = ({ promptText }) => {
+  const [copied, setCopied] = useState(false);
+  const cleanPrompt = (promptText || '')
+    .replace(/^(\[PROMPT\]|Prompt:\s*)/i, '')
+    .replace(/\[\/PROMPT\]$/i, '')
+    .trim();
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(cleanPrompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (_) { }
+  };
+
+  return (
+    <div className="w-full min-w-0 max-w-full rounded-xl border border-indigo-500/30 dark:border-indigo-400/20 bg-indigo-50/40 dark:bg-indigo-950/20 backdrop-blur-md overflow-hidden my-3 shadow-sm transition-all">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-indigo-500/[0.08] dark:bg-white/[0.03] border-b border-indigo-500/20 dark:border-indigo-400/15 text-xs select-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+          <span className="font-semibold text-[11px] text-indigo-900 dark:text-indigo-200 tracking-tight">
+            AI Prompt Template
+          </span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-medium">
+            Ready to Copy
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300 hover:text-indigo-950 dark:hover:text-white transition-colors cursor-pointer text-[11px] px-2 py-0.5 rounded-md bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] active:scale-95 shadow-xs"
+          title="Copy prompt"
+          aria-label="Copy prompt"
+        >
+          {copied ? (
+            <>
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="text-emerald-600 dark:text-emerald-400 font-medium">Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copy Prompt</span>
+            </>
+          )}
+        </button>
+      </div>
+      <div className="p-3.5 text-[12.5px] sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 font-sans whitespace-pre-wrap selection:bg-indigo-500/25">
+        {cleanPrompt}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Checks whether a code block contains an ASCII UI wireframe, layout diagram, or architecture structure
+ */
+const isWireframeOrLayout = (lang, body) => {
+  const l = (lang || '').toLowerCase();
+  if (['wireframe', 'layout', 'ui', 'ascii', 'architecture', 'mockup', 'structure'].includes(l)) {
+    return true;
+  }
+  const lines = (body || '').trim().split('\n');
+  if (lines.length < 3) return false;
+
+  let pipeBorderCount = 0;
+  let boxSymbolCount = 0;
+  let uiKeywordCount = 0;
+
+  const uiTerms = /\b(header|footer|sidebar|navbar|content area|card|panel|modal|input|button|login|signup|password|remember me|divider|dropdown|menu|screen|layout|form|navigation|brand name)\b/i;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) pipeBorderCount++;
+    if (/^[+\-|┌┐└┘├┤┬┴┼═║]{4,}$/.test(trimmed)) boxSymbolCount++;
+    if (uiTerms.test(trimmed)) uiKeywordCount++;
+  }
+
+  return (pipeBorderCount >= 3 || boxSymbolCount >= 2) && uiKeywordCount >= 2;
+};
+
+/**
+ * Executive ChatGPT-Style UI Wireframe & Architecture Layout Container
+ * Transforms raw ASCII pipe wireframes into clean, interactive nested visual UI boxes
+ */
+const VisualLayoutWireframe = ({ rawContent }) => {
+  const [viewMode, setViewMode] = useState('visual'); // 'visual' | 'raw'
+  const [copied, setCopied] = useState(false);
+
+  const cleanText = (rawContent || '').trim();
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(cleanText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (_) {}
+  };
+
+  // Parse lines of ASCII wireframe into structured layout groups
+  const sections = useMemo(() => {
+    const rawLines = cleanText.split('\n');
+    const parsedSections = [];
+    let currentSection = { title: '', items: [] };
+
+    for (const line of rawLines) {
+      // Strip border pipes, dashes, and extra whitespace
+      const clean = line
+        .replace(/^[\s|│+┌┐└┘├┤┬┴┼═║-]+/, '')
+        .replace(/[\s|│+┌┐└┘├┤┬┴┼═║-]+$/, '')
+        .trim();
+
+      if (!clean) {
+        if (currentSection.title || currentSection.items.length > 0) {
+          parsedSections.push(currentSection);
+          currentSection = { title: '', items: [] };
+        }
+        continue;
+      }
+
+      const isBullet = /^[•\-*]\s*/.test(clean);
+
+      if (!isBullet && !currentSection.title && !clean.startsWith('•')) {
+        currentSection.title = clean;
+      } else {
+        const itemText = clean.replace(/^[•\-*]\s*/, '').trim();
+        if (itemText) {
+          currentSection.items.push({
+            text: itemText,
+            isSubItem: line.search(/\S/) > 4 || line.includes('  •') || /^(Title|Email|Password|Remember|Forgot|Login|Divider|Sign-up):?/i.test(itemText),
+          });
+        }
+      }
+    }
+
+    if (currentSection.title || currentSection.items.length > 0) {
+      parsedSections.push(currentSection);
+    }
+
+    return parsedSections.filter((s) => s.title || s.items.length > 0);
+  }, [cleanText]);
+
+  return (
+    <div className="w-full min-w-0 max-w-full rounded-2xl border border-sky-500/25 dark:border-sky-400/20 bg-slate-900/70 dark:bg-[#0b121e]/80 backdrop-blur-xl text-slate-100 overflow-hidden my-4 shadow-lg transition-all">
+      {/* Container Header */}
+      <div className="flex items-center justify-between px-3.5 py-2 bg-sky-500/[0.08] dark:bg-white/[0.03] border-b border-sky-500/20 dark:border-white/[0.07] text-xs select-none">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-400 font-medium text-[11px]">
+            <Layers className="w-3.5 h-3.5" />
+            <span>UI Architecture & Layout</span>
+          </div>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 dark:bg-white/[0.06] text-slate-400">
+            Interactive Wireframe
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {/* View Toggle */}
+          <div className="flex items-center bg-slate-800/80 dark:bg-white/[0.06] p-0.5 rounded-lg border border-slate-700/60 dark:border-white/[0.08] text-[11px]">
+            <button
+              type="button"
+              onClick={() => setViewMode('visual')}
+              className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                viewMode === 'visual'
+                  ? 'bg-sky-600 text-white font-medium shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Visual Boxes
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('raw')}
+              className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+                viewMode === 'raw'
+                  ? 'bg-sky-600 text-white font-medium shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              Raw Wireframe
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="flex items-center gap-1 text-slate-400 hover:text-white transition-colors cursor-pointer text-[11px] px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.09] active:scale-95"
+            title="Copy layout wireframe"
+            aria-label="Copy layout wireframe"
+          >
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Body: Simple & Clean Connected Boxes with Directional Arrows */}
+      {viewMode === 'visual' ? (
+        <div className="p-4 sm:p-5 flex flex-col items-center space-y-0 bg-slate-950/40">
+          {sections.map((sec, sIdx) => {
+            const isLast = sIdx === sections.length - 1;
+            const isHeader = /header/i.test(sec.title);
+            const isFooter = /footer/i.test(sec.title);
+
+            return (
+              <React.Fragment key={sIdx}>
+                {/* Clean Architecture Box */}
+                <div
+                  className={`w-full max-w-lg rounded-xl border p-3.5 transition-all shadow-xs ${
+                    isHeader
+                      ? 'border-sky-500/35 bg-sky-950/20'
+                      : isFooter
+                      ? 'border-slate-700/60 bg-slate-900/30 text-center'
+                      : 'border-slate-700/70 dark:border-white/[0.1] bg-slate-800/40 dark:bg-white/[0.03]'
+                  }`}
+                >
+                  {sec.title && (
+                    <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-white/[0.06]">
+                      <span className="text-xs font-semibold tracking-wide text-sky-400 dark:text-sky-300 uppercase font-mono">
+                        {sec.title}
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/[0.05] text-slate-400 font-mono">
+                        {isHeader ? 'Top Section' : isFooter ? 'Bottom Section' : 'Layout Component'}
+                      </span>
+                    </div>
+                  )}
+
+                  {sec.items.length > 0 && (
+                    <div className="space-y-1.5">
+                      {sec.items.map((it, itIdx) => (
+                        <div
+                          key={itIdx}
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.02] border border-white/[0.04] text-[12px] text-slate-200"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                          <span className="leading-snug">{it.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Connecting Directional Arrow between Boxes */}
+                {!isLast && (
+                  <div className="flex flex-col items-center my-1.5 select-none pointer-events-none">
+                    <div className="w-0.5 h-3.5 bg-sky-500/40 dark:bg-sky-400/30" />
+                    <div className="w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-sky-500 dark:border-t-sky-400 -mt-0.5" />
+                  </div>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      ) : (
+        <pre className="p-4 text-[12px] font-mono text-slate-300 leading-relaxed overflow-x-auto whitespace-pre selection:bg-sky-500/30">
+          {cleanText}
+        </pre>
+      )}
     </div>
   );
 };
@@ -306,8 +603,14 @@ const parseMarkdownBlocks = (text) => {
       continue;
     }
 
-    // 2. Table row check: starts and ends with | or contains |
-    if (trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.includes('|')) {
+    // 2. Table row check: line containing '|' (either with outer pipes or inner separator)
+    const isTableRow = trimmed.includes('|') && (
+      (trimmed.startsWith('|') && trimmed.endsWith('|')) ||
+      (currentTable && trimmed.includes('|')) ||
+      /^[^\n|]+(?:\s*\|\s*[^\n|]+)+$/.test(trimmed)
+    );
+
+    if (isTableRow) {
       flushParagraph();
       flushList();
       flushQuote();
@@ -409,7 +712,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
   const parts = cleanContent.split(/(```[\s\S]*?```|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|<svg[\s\S]*?<\/svg>)/gi);
 
   return (
-    <div className="space-y-3.5 text-[15px] leading-[1.7] break-words font-sans selection:bg-indigo-500/20">
+    <div className="w-full min-w-0 max-w-full space-y-2.5 text-[12.5px] sm:text-[13px] leading-[1.6] break-words font-sans selection:bg-emerald-500/20">
       {parts.map((part, pIdx) => {
         if (!part) return null;
 
@@ -467,6 +770,20 @@ const FormattedMessage = ({ content, onRetry = null }) => {
             );
           }
 
+          // Dedicated UI Wireframe / Layout Architecture Block
+          if (isWireframeOrLayout(language, codeBody)) {
+            return <VisualLayoutWireframe key={pIdx} rawContent={codeBody} />;
+          }
+
+          // Dedicated AI Prompt Block
+          if (
+            language === 'prompt' ||
+            trimmedBody.startsWith('[PROMPT]') ||
+            trimmedBody.startsWith('Prompt:')
+          ) {
+            return <PromptBlock key={pIdx} promptText={codeBody} />;
+          }
+
           // Syntax Code Block
           return <CodeContainer key={pIdx} language={language} codeBody={codeBody} />;
         }
@@ -475,7 +792,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
         const blocks = parseMarkdownBlocks(part);
 
         return (
-          <div key={pIdx} className="space-y-3">
+          <div key={pIdx} className="min-w-0 max-w-full space-y-2.5 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
             {blocks.map((block, bIdx) => {
               // Heading H1, H2, H3, H4 with ChatGPT-style breathing room
               if (block.type === 'h') {
@@ -483,7 +800,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h1
                       key={bIdx}
-                      className="text-xl sm:text-[22px] font-bold text-slate-900 dark:text-white mt-6 mb-3 pb-1.5 border-b border-slate-200/80 dark:border-white/[0.08] leading-tight"
+                      className="text-lg sm:text-[19px] font-bold text-slate-900 dark:text-white mt-5 mb-2.5 pb-1.5 border-b border-slate-200/80 dark:border-white/[0.08] leading-tight"
                     >
                       {renderInlineTokens(block.text)}
                     </h1>
@@ -493,7 +810,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h2
                       key={bIdx}
-                      className="text-lg sm:text-[18px] font-bold text-slate-900 dark:text-white mt-5 sm:mt-6 mb-2.5 leading-snug"
+                      className="text-base sm:text-[16.5px] font-bold text-slate-900 dark:text-white mt-4 sm:mt-5 mb-2 leading-snug"
                     >
                       {renderInlineTokens(block.text)}
                     </h2>
@@ -503,7 +820,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h3
                       key={bIdx}
-                      className="text-[15px] sm:text-[16px] font-bold text-slate-900 dark:text-white mt-4 sm:mt-5 mb-2 leading-snug"
+                      className="text-[14px] sm:text-[15px] font-bold text-slate-900 dark:text-white mt-3.5 sm:mt-4 mb-1.5 leading-snug"
                     >
                       {renderInlineTokens(block.text)}
                     </h3>
@@ -512,7 +829,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 return (
                   <h4
                     key={bIdx}
-                    className="text-[14px] sm:text-[15px] font-semibold text-slate-800 dark:text-slate-200 mt-3.5 mb-1.5"
+                    className="text-[13.5px] sm:text-[14px] font-semibold text-slate-800 dark:text-slate-200 mt-3 mb-1.5"
                   >
                     {renderInlineTokens(block.text)}
                   </h4>
@@ -524,7 +841,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 return (
                   <div
                     key={bIdx}
-                    className="text-[14px] sm:text-[15px] font-bold text-slate-900 dark:text-white mt-5 mb-2 flex items-center gap-1.5"
+                    className="text-[13.5px] sm:text-[14px] font-bold text-slate-900 dark:text-white mt-4 mb-1.5 flex items-center gap-1.5"
                   >
                     {renderInlineTokens(block.text)}
                   </div>
@@ -538,9 +855,9 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                     {block.items.map((item, itemIdx) => (
                       <li
                         key={itemIdx}
-                        className="flex items-start gap-2.5 text-slate-700 dark:text-[#C9D1D9] leading-[1.7]"
+                        className="flex items-start gap-2.5 text-slate-700 dark:text-[#C9D1D9] leading-[1.65]"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-2.5 shrink-0 shadow-2xs" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
                         <div className="flex-1 min-w-0">{renderInlineTokens(item)}</div>
                       </li>
                     ))}
@@ -548,16 +865,36 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 );
               }
 
-              // Ordered Numbered List
+              // Ordered Numbered List & Roadmap Progression
               if (block.type === 'ol') {
+                const isRoadmapOrPhases = block.items.some((it) =>
+                  /\b(month \d+|phase \d+|step \d+|stage \d+|milestone|week \d+)\b/i.test(it)
+                );
+
+                if (isRoadmapOrPhases) {
+                  return (
+                    <div key={bIdx} className="my-4 relative pl-3.5 sm:pl-4 border-l-2 border-emerald-500/30 dark:border-emerald-400/25 space-y-2.5">
+                      {block.items.map((item, itemIdx) => (
+                        <div key={itemIdx} className="relative group">
+                          {/* Timeline node */}
+                          <div className="absolute -left-[20px] sm:-left-[23px] top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0B0F17] shadow-xs group-hover:scale-125 transition-transform" />
+                          <div className="bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] rounded-xl p-3 text-slate-700 dark:text-[#C9D1D9] text-[12.5px] leading-relaxed shadow-2xs">
+                            {renderInlineTokens(item)}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+
                 return (
                   <ol key={bIdx} className="space-y-2 my-3 pl-0.5">
                     {block.items.map((item, itemIdx) => (
                       <li
                         key={itemIdx}
-                        className="flex items-start gap-2 text-slate-700 dark:text-[#C9D1D9] leading-[1.7]"
+                        className="flex items-start gap-2 text-slate-700 dark:text-[#C9D1D9] leading-[1.65]"
                       >
-                        <span className="font-mono font-semibold text-[13px] text-indigo-600 dark:text-indigo-400 shrink-0 min-w-[20px]">
+                        <span className="font-mono font-semibold text-[12px] tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0 min-w-[20px]">
                           {itemIdx + 1}.
                         </span>
                         <div className="flex-1 min-w-0">{renderInlineTokens(item)}</div>
@@ -567,12 +904,53 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 );
               }
 
-              // Blockquotes: > ...
+              // Blockquotes: > ... (Detect prompt blockquotes)
               if (block.type === 'quote') {
+                const firstLine = (block.lines[0] || '').trim();
+                if (/^(\*\*prompt:\*\*|prompt:)/i.test(firstLine)) {
+                  const pText = block.lines.join('\n').replace(/^(\*\*prompt:\*\*|prompt:)\s*/i, '');
+                  return <PromptBlock key={bIdx} promptText={pText} />;
+                }
+
+                // Callout Alert Detection: [!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION]
+                const calloutMatch = firstLine.match(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]/i);
+                if (calloutMatch) {
+                  const cType = calloutMatch[1].toUpperCase();
+                  const calloutBody = [
+                    firstLine.replace(/^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i, ''),
+                    ...block.lines.slice(1),
+                  ]
+                    .filter(Boolean)
+                    .join('\n');
+
+                  const calloutConfig = {
+                    NOTE: { border: 'border-sky-500/40', bg: 'bg-sky-500/[0.06]', text: 'text-sky-600 dark:text-sky-400', label: 'Note' },
+                    TIP: { border: 'border-emerald-500/40', bg: 'bg-emerald-500/[0.06]', text: 'text-emerald-600 dark:text-emerald-400', label: 'Tip' },
+                    IMPORTANT: { border: 'border-indigo-500/40', bg: 'bg-indigo-500/[0.06]', text: 'text-indigo-600 dark:text-indigo-400', label: 'Important' },
+                    WARNING: { border: 'border-amber-500/40', bg: 'bg-amber-500/[0.06]', text: 'text-amber-600 dark:text-amber-400', label: 'Warning' },
+                    CAUTION: { border: 'border-rose-500/40', bg: 'bg-rose-500/[0.06]', text: 'text-rose-600 dark:text-rose-400', label: 'Caution' },
+                  }[cType] || { border: 'border-emerald-500/40', bg: 'bg-emerald-500/[0.06]', text: 'text-emerald-600', label: 'Note' };
+
+                  return (
+                    <div
+                      key={bIdx}
+                      className={`my-3 p-3.5 rounded-xl border-l-4 ${calloutConfig.border} ${calloutConfig.bg} backdrop-blur-xs text-xs space-y-1`}
+                    >
+                      <div className={`font-semibold uppercase tracking-wider text-[11px] ${calloutConfig.text} flex items-center gap-1.5`}>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>{calloutConfig.label}</span>
+                      </div>
+                      <div className="text-slate-700 dark:text-slate-300 leading-relaxed text-[12.5px]">
+                        {renderInlineTokens(calloutBody)}
+                      </div>
+                    </div>
+                  );
+                }
+
                 return (
                   <blockquote
                     key={bIdx}
-                    className="border-l-3 border-indigo-500/80 dark:border-indigo-400/80 pl-3.5 my-3.5 text-slate-600 dark:text-slate-400 italic text-[14px] leading-relaxed space-y-1"
+                    className="border-l-2 border-emerald-500/40 dark:border-emerald-400/30 bg-emerald-500/[0.02] rounded-r-lg py-1 pl-3.5 my-3 text-slate-600 dark:text-slate-400 text-[13px] leading-relaxed space-y-1"
                   >
                     {block.lines.map((line, lIdx) => (
                       <div key={lIdx}>{renderInlineTokens(line)}</div>
@@ -581,49 +959,49 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 );
               }
 
-              // Markdown Tables
+              // Responsive Markdown Comparison Table
               if (block.type === 'table') {
-                const parseRow = (line) =>
-                  line
-                    .split('|')
-                    .map((c) => c.trim())
-                    .filter((c, i, arr) => i > 0 && i < arr.length - 1);
+                const parseRow = (line) => {
+                  const cleaned = (line || '').trim();
+                  const withoutPipes = cleaned.replace(/^\|/, '').replace(/\|$/, '');
+                  return withoutPipes.split('|').map((c) => c.trim());
+                };
 
                 const headers = parseRow(block.rows[0]);
-                const rows = block.rows.slice(2).map(parseRow);
+                const isDivider = block.rows[1] && /^[\s|:-]+$/.test(block.rows[1]);
+                const rows = (isDivider ? block.rows.slice(2) : block.rows.slice(1)).map(parseRow);
 
                 return (
                   <div
                     key={bIdx}
-                    className="overflow-x-auto my-3.5 rounded-xl border border-slate-200 dark:border-[#1E2638] bg-white dark:bg-[#0D121F] shadow-2xs"
+                    className="overflow-x-auto my-3.5 rounded-xl border border-slate-200/90 dark:border-white/[0.09] bg-white/80 dark:bg-[#0c121e]/80 backdrop-blur-md shadow-sm"
                   >
-                    <table className="w-full text-left border-collapse text-[13px]">
+                    <table className="w-full min-w-[320px] text-left border-collapse text-[12px] sm:text-[12.5px]">
                       <thead>
-                        <tr className="bg-slate-100/80 dark:bg-[#151C2C] border-b border-slate-200 dark:border-[#1E2638]">
+                        <tr className="bg-slate-100/90 dark:bg-white/[0.04] border-b border-slate-200/80 dark:border-white/[0.08]">
                           {headers.map((h, hIdx) => (
                             <th
                               key={hIdx}
-                              className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white"
+                              className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white tracking-tight uppercase text-[11px]"
                             >
                               {renderInlineTokens(h)}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#1E2638]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
                         {rows.map((row, rIdx) => (
                           <tr
                             key={rIdx}
-                            className={
-                              rIdx % 2 === 0
+                            className={`transition-colors hover:bg-emerald-500/[0.03] ${rIdx % 2 === 0
                                 ? 'bg-transparent'
-                                : 'bg-slate-50/50 dark:bg-[#111728]/50'
-                            }
+                                : 'bg-slate-50/50 dark:bg-white/[0.015]'
+                              }`}
                           >
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
-                                className="px-3.5 py-2 text-slate-700 dark:text-[#C9D1D9]"
+                                className="px-3.5 py-2.5 text-slate-700 dark:text-[#C9D1D9] align-top"
                               >
                                 {renderInlineTokens(cell)}
                               </td>
@@ -638,7 +1016,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
 
               // Normal Educational Paragraphs with line breaks
               return (
-                <div key={bIdx} className="text-slate-700 dark:text-[#C9D1D9] leading-[1.7] my-3 sm:my-3.5 space-y-1.5">
+                <div key={bIdx} className="text-slate-700 dark:text-[#C9D1D9] leading-[1.65] space-y-1.5">
                   {block.text.split('\n').map((line, lIdx) => (
                     <p key={lIdx}>{renderInlineTokens(line)}</p>
                   ))}
@@ -655,10 +1033,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
 export const FloatingAIAssistant = () => {
   const location = useLocation();
 
-  // STRICT REQUIREMENT: Never show inside Resume Builder
-  if (location.pathname.startsWith('/app/career/resume-builder')) {
-    return null;
-  }
+  const hideAssistant = location.pathname.startsWith('/app/career/resume-builder');
 
   const {
     isOpen,
@@ -669,7 +1044,6 @@ export const FloatingAIAssistant = () => {
     modelPreference,
     includeActiveContext,
     activeContext,
-    voiceModeEnabled,
     isListening,
     isSpeaking,
     sessions,
@@ -679,9 +1053,9 @@ export const FloatingAIAssistant = () => {
     setModelPreference,
     setIncludeActiveContext,
     setActiveContext,
-    setVoiceModeEnabled,
     startNewChat,
     sendMessage,
+    appendVoiceTurn,
     regenerateLastMessage,
     stopGeneration,
     speakText,
@@ -695,12 +1069,91 @@ export const FloatingAIAssistant = () => {
 
   const [inputVal, setInputVal] = useState('');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [modalTab, setModalTab] = useState('history'); // 'history' | 'memory'
+  const [memories, setMemories] = useState([]);
+  const [isMemoryEnabled, setIsMemoryEnabled] = useState(true);
+  const [isMemoryLoading, setIsMemoryLoading] = useState(false);
+  const [editingMemoryId, setEditingMemoryId] = useState(null);
+  const [editingContent, setEditingContent] = useState('');
+  const [newMemoryText, setNewMemoryText] = useState('');
+  const [newMemoryCategory, setNewMemoryCategory] = useState('directive');
+  const [isSavingMemory, setIsSavingMemory] = useState(false);
   const [showModelPicker, setShowModelPicker] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState(null);
   const [isVoiceCallActive, setIsVoiceCallActive] = useState(false);
+  const [isVoiceMinimized, setIsVoiceMinimized] = useState(false);
+
+  const endVoiceCall = () => {
+    try {
+      voiceAgentEngine?.stopSession?.();
+    } catch (err) {
+      console.warn('[FloatingAIAssistant] Error stopping voice session:', err);
+    }
+    setIsVoiceCallActive(false);
+    setIsVoiceMinimized(false);
+  };
+
+  const minimizeVoiceCall = () => {
+    setIsVoiceMinimized(true);
+  };
+
+  const restoreVoiceCall = () => {
+    setIsVoiceMinimized(false);
+  };
+
+  const startVoiceCall = () => {
+    if (isVoiceCallActive) {
+      setIsVoiceMinimized(false);
+      return;
+    }
+    if (isSpeaking) stopSpeaking();
+    if (isListening) stopListening();
+    setIsVoiceMinimized(false);
+    setIsVoiceCallActive(true);
+    void voiceAgentEngine.startSession({
+      onTurnComplete: ({ role, content }) => appendVoiceTurn(role, content),
+      getConversationHistory: () => useAIAssistantStore.getState().messages,
+      activeContext: includeActiveContext ? activeContext : null,
+      modelPreference,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!isOpen || isMinimized || hideAssistant) {
+      setIsVoiceCallActive(false);
+      setIsVoiceMinimized(false);
+    }
+    return () => {
+      try {
+        voiceAgentEngine?.stopSession?.();
+      } catch (err) {
+        console.warn('[FloatingAIAssistant] Error during voice cleanup:', err);
+      }
+      const assistant = useAIAssistantStore.getState();
+      if (assistant.isSpeaking) assistant.stopSpeaking();
+      if (assistant.isListening) assistant.stopListening();
+    };
+  }, [isOpen, isMinimized, hideAssistant, location.key]);
+
+  useLayoutEffect(() => {
+    setIsVoiceCallActive(false);
+    setIsVoiceMinimized(false);
+  }, [location.key]);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const modelPickerRef = useRef(null);
+
+  useEffect(() => {
+    if (!showModelPicker) return;
+    const handleClickOutside = (e) => {
+      if (modelPickerRef.current && !modelPickerRef.current.contains(e.target)) {
+        setShowModelPicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showModelPicker]);
 
   // Active context sync with Aptitude Test & Results
   const { currentTest, currentIndex, isTestActive, testResult } = useAptitudeStore();
@@ -736,29 +1189,54 @@ export const FloatingAIAssistant = () => {
     }
   }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, setActiveContext]);
 
-  // Global keyboard shortcut listener (Cmd+K / Ctrl+K)
+  // Global keyboard shortcut listener (Cmd+K / Ctrl+K & Escape hierarchy)
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         toggleOpen();
+        return;
+      }
+      if (e.key === 'Escape' && isOpen) {
+        if (showModelPicker) {
+          setShowModelPicker(false);
+        } else if (showHistoryModal) {
+          setShowHistoryModal(false);
+        } else if (!isVoiceCallActive) {
+          setIsOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleOpen]);
+  }, [toggleOpen, isOpen, showModelPicker, showHistoryModal, isVoiceCallActive, setIsOpen]);
 
   // Auto-scroll messages
   useEffect(() => {
-    if (isOpen && !isMinimized) {
+    if (isOpen && !isMinimized && (!isVoiceCallActive || isVoiceMinimized)) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isLoading, isOpen, isMinimized]);
+  }, [messages, isLoading, isOpen, isMinimized, isVoiceCallActive, isVoiceMinimized]);
+
+  // Suppress browser AI writing assistants (e.g. Edge "Ask Edge to help me write")
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.setAttribute('writingsuggestions', 'false');
+      inputRef.current.setAttribute('data-ms-editor', 'false');
+      inputRef.current.setAttribute('autocomplete', 'off');
+      inputRef.current.setAttribute('autocorrect', 'off');
+      inputRef.current.setAttribute('autocapitalize', 'off');
+      inputRef.current.setAttribute('spellcheck', 'false');
+    }
+  }, [isOpen, isMinimized, isVoiceCallActive, isVoiceMinimized]);
 
   const handleSend = (modifier = null) => {
     if (isLoading) return;
     const text = inputVal;
     setInputVal('');
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto';
+    }
     sendMessage(text, modifier);
   };
 
@@ -795,99 +1273,165 @@ export const FloatingAIAssistant = () => {
     setTimeout(() => setCopiedMsgId(null), 2000);
   };
 
+  const currentUserId = auth?.currentUser?.uid || 'guest';
+
+  const loadMemories = useCallback(async () => {
+    setIsMemoryLoading(true);
+    try {
+      const data = await skillioMemoryService.getMemories(currentUserId);
+      setMemories(data?.memories || []);
+      setIsMemoryEnabled(data?.enabled !== false);
+    } catch (_) {
+    } finally {
+      setIsMemoryLoading(false);
+    }
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (showHistoryModal && modalTab === 'memory') {
+      loadMemories();
+    }
+  }, [showHistoryModal, modalTab, loadMemories]);
+
+  const handleToggleMemory = async () => {
+    const next = !isMemoryEnabled;
+    setIsMemoryEnabled(next);
+    await skillioMemoryService.toggleMemory(currentUserId, next);
+  };
+
+  const handleDeleteMemory = async (memId) => {
+    setMemories((prev) => prev.filter((m) => m.id !== memId));
+    await skillioMemoryService.deleteMemory(currentUserId, memId);
+  };
+
+  const handleClearAllMemories = async () => {
+    if (window.confirm('Clear all active 30-day memories?')) {
+      setMemories([]);
+      await skillioMemoryService.clearAllMemories(currentUserId);
+    }
+  };
+
+  const handleCreateCustomMemory = async (e) => {
+    if (e) e.preventDefault();
+    const text = newMemoryText.trim();
+    if (!text || isSavingMemory) return;
+
+    setIsSavingMemory(true);
+    try {
+      const payload = {
+        content: text,
+        category: newMemoryCategory || 'directive',
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      };
+      const saved = await skillioMemoryService.saveMemory(currentUserId, payload);
+      if (saved) {
+        setMemories((prev) => [saved, ...prev]);
+      } else {
+        const localMemory = {
+          id: `mem_${Date.now()}`,
+          content: text,
+          category: newMemoryCategory || 'directive',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        };
+        setMemories((prev) => [localMemory, ...prev]);
+      }
+      setNewMemoryText('');
+    } catch (_) {
+    } finally {
+      setIsSavingMemory(false);
+    }
+  };
+
+  const handleStartEditMemory = (mem) => {
+    setEditingMemoryId(mem.id);
+    setEditingContent(mem.content);
+  };
+
+  const handleSaveEditMemory = async (memId) => {
+    if (!editingContent.trim()) return;
+    setMemories((prev) =>
+      prev.map((m) => (m.id === memId ? { ...m, content: editingContent.trim() } : m))
+    );
+    setEditingMemoryId(null);
+    await skillioMemoryService.updateMemory(currentUserId, memId, editingContent.trim());
+  };
+
   const openHistory = () => {
     loadUserHistory();
+    setModalTab('history');
     setShowHistoryModal(true);
   };
 
+  const openMemoryTab = () => {
+    setModalTab('memory');
+    loadMemories();
+    setShowHistoryModal(true);
+  };
+
+  if (hideAssistant) return null;
+
   return (
-    <>
-      {/* ================================================================= */}
-      {/* 1. DISTINCTIVE SKILLIO FLOATING LAUNCHER (BOTTOM-RIGHT POSITION) */}
-      {/* Animated gradient border, breathing halo aura, and levitation physics */}
-      {/* ================================================================= */}
-      {!isOpen && (
-        <div className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 select-none skillio-floating-levitate">
-          {/* Breathing Ambient Aura Halo */}
-          <div className="skillio-aura-halo absolute -inset-2 rounded-full pointer-events-none opacity-60 group-hover:opacity-100 transition-opacity" />
+    <MotionConfig reducedMotion="user">
+      {/* Compact Skillio Floating Launcher */}
+      <SkillioFloatingButton
+        isOpen={isOpen}
+        isChatLoading={isLoading}
+        onToggleOpen={toggleOpen}
+      />
 
-          {/* Animated Gradient Border Outer Wrapper */}
-          <button
-            type="button"
-            onClick={toggleOpen}
-            className="relative p-[1.5px] rounded-full skillio-border-shimmer shadow-[0_8px_20px_-4px_rgba(99,102,241,0.32),0_2px_6px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_28px_-4px_rgba(139,92,246,0.45)] transition-all duration-300 ease-out cursor-pointer group hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 overflow-hidden"
-            title="Open Skillio AI Mentor (Ctrl+K)"
-          >
-            {/* Shimmer Light Reflection Sweep */}
-            <span className="absolute inset-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 dark:via-white/10 to-transparent pointer-events-none skillio-sweep-light opacity-60" />
-
-            {/* Inner Pill Body — Compact, minimal, executive size */}
-            <div className="relative h-9 pl-1.5 pr-3 rounded-full bg-white/95 dark:bg-[#0B0F19]/95 backdrop-blur-xl flex items-center gap-2">
-              {/* Compact Avatar disk with flowing liquid mesh gradient */}
-              <div className="w-6.5 h-6.5 rounded-full skillio-mesh-gradient text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform p-1">
-                <SkillioIcon className="w-3.5 h-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]" />
-              </div>
-
-              {/* Skillio Branding */}
-              <span className="text-xs font-bold tracking-tight text-slate-900 dark:text-white">
-                Skillio
-              </span>
-
-              {/* Anchored Live Online Pulse Indicator */}
-              <span className="relative flex h-2 w-2" title="Online & Ready">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-            </div>
-          </button>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* 2. SKILLIO DRAWER WINDOW (DOCKING AT BOTTOM-RIGHT) */}
-      {/* ================================================================= */}
-      {isOpen && (
-        <div
-          className={`fixed right-4 sm:right-8 bottom-4 sm:bottom-8 z-50 rounded-2xl border border-slate-200/90 dark:border-white/[0.09] bg-white dark:bg-[#0D121D] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.18),0_0_0_1px_rgba(15,23,42,0.04)] dark:shadow-[0_25px_60px_-12px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden transition-all duration-300 ease-out ${isMinimized
-            ? 'w-72 sm:w-80 h-14'
-            : 'w-[calc(100vw-2rem)] sm:w-[480px] max-w-[calc(100vw-2rem)] h-[86vh] sm:h-[660px]'
-            }`}
-        >
-          {/* Header Bar — Clean, Branded, Minimize/Maximize, Close */}
-          <div
-            className={`p-3.5 sm:p-4 bg-slate-50/95 dark:bg-[#080B11]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#111728]' : ''
+      {/* Skillio Workspace Drawer */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="skillio-drawer"
+            initial={{ opacity: 0, y: 14, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{
+              opacity: 0,
+              y: 10,
+              scale: 0.96,
+              transition: { duration: 0.15, ease: [0.4, 0, 1, 1] },
+            }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            style={{ transformOrigin: 'bottom right' }}
+            className={`fixed right-3 sm:right-5 bottom-3 sm:bottom-4 z-50 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0B0F17]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out ${isMinimized
+              ? 'w-72 sm:w-80 h-[52px]'
+              : 'w-[calc(100vw-1.5rem)] sm:w-[480px] max-w-[calc(100vw-1.5rem)] h-[min(640px,calc(100vh-4.5rem))]'
               }`}
-            onClick={isMinimized ? toggleMinimize : undefined}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-2xs">
-                <SkillioIcon className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white tracking-tight truncate flex items-center gap-1.5">
-                    <span className="text-indigo-600 dark:text-indigo-400 font-extrabold">Skillio</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">
-                      AI Mentor
-                    </span>
-                  </h3>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    Online
-                  </span>
+            {/* Header Bar */}
+            <div
+              className={`px-3.5 py-2.5 bg-slate-50/90 dark:bg-[#0E131D]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+                }`}
+              onClick={isMinimized ? toggleMinimize : undefined}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-500/20 dark:to-cyan-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-400/25 flex items-center justify-center shrink-0">
+                  <SkillioBrandMark className="w-4 h-4" />
                 </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-xs font-semibold text-slate-900 dark:text-white tracking-tight truncate">
+                      Skillio
+                    </h3>
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"
+                      title="Online"
+                    />
+                  </div>
 
-                {!isMinimized && (
-                  <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                    {/* Model Router Indicator */}
-                    <div className="relative inline-block">
+                  {!isMinimized && (
+                    <div className="relative inline-block mt-0.5" ref={modelPickerRef}>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setShowModelPicker((prev) => !prev);
                         }}
-                        className="px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-600 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white bg-white dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06] flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
-                        title="AI Provider Routing"
+                        className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 rounded"
+                        title="Select AI model provider"
+                        aria-expanded={showModelPicker}
                       >
                         <span>
                           {modelPreference === 'auto'
@@ -896,330 +1440,431 @@ export const FloatingAIAssistant = () => {
                               ? 'Gemini'
                               : modelPreference === 'openai'
                                 ? 'OpenAI'
-                                : 'Llama'}
+                                : 'Llama (Groq)'}
                         </span>
-                        <ChevronDown className="w-2.5 h-2.5 opacity-60" />
+                        <ChevronDown className={`w-3 h-3 opacity-70 transition-transform duration-150 ${showModelPicker ? 'rotate-180' : ''}`} />
                       </button>
 
-                      {showModelPicker && (
-                        <div className="absolute left-0 mt-1 z-30 w-52 rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#0D121D] shadow-lg p-1 text-[11px] space-y-0.5 animate-in fade-in duration-100">
-                          {[
-                            { id: 'auto', label: 'Auto (Intelligent Multi-Model)' },
-                            { id: 'gemini', label: 'Google Gemini' },
-                            { id: 'openai', label: 'OpenAI (GPT-4o)' },
-                            { id: 'llama', label: 'Llama (Groq OSS)' },
-                          ].map((m) => (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => {
-                                setModelPreference(m.id);
-                                setShowModelPicker(false);
-                              }}
-                              className={`w-full text-left px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer ${modelPreference === m.id
-                                ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold'
-                                : 'text-slate-600 dark:text-[#8B949E] hover:bg-slate-100 dark:hover:bg-[#1C2436]'
-                                }`}
-                            >
-                              {m.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <AnimatePresence>
+                        {showModelPicker && (
+                          <motion.div
+                            initial={{ opacity: 0, y: -4, scale: 0.97 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+                            transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                            className="absolute left-0 mt-1.5 z-30 w-52 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/95 dark:bg-[#121824]/95 backdrop-blur-xl shadow-lg p-1.5 space-y-0.5"
+                          >
+                            {[
+                              { id: 'auto', label: 'Auto Router', hint: 'Balanced smart routing' },
+                              { id: 'gemini', label: 'Google Gemini', hint: 'Reasoning & diagrams' },
+                              { id: 'openai', label: 'OpenAI (GPT-4o)', hint: 'Structured problem solving' },
+                              { id: 'llama', label: 'Llama (Groq OSS)', hint: 'Ultra-low latency' },
+                            ].map((m) => {
+                              const isSelected = modelPreference === m.id;
+                              return (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setModelPreference(m.id);
+                                    setShowModelPicker(false);
+                                  }}
+                                  className={`w-full text-left px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between gap-2 ${isSelected
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium'
+                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                    }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs leading-snug">{m.label}</div>
+                                    <div className="text-[10px] opacity-60 truncate">{m.hint}</div>
+                                  </div>
+                                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
+                  )}
+                </div>
+              </div>
 
-                    <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                      Auto-Language Detection
-                    </span>
-                  </div>
+              {/* Header Action Controls */}
+              <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 shrink-0">
+                {!isMinimized && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (isVoiceCallActive) endVoiceCall();
+                        else startVoiceCall();
+                      }}
+                      className={`h-7 px-2.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
+                        ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/25'
+                        : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.11] border border-slate-200 dark:border-white/[0.09]'
+                        }`}
+                      title={isVoiceCallActive ? 'Exit voice conversation' : 'Start voice conversation'}
+                    >
+                      <AudioLines className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>{isVoiceCallActive ? 'Exit voice' : 'Voice'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startNewChat();
+                      }}
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      title="New chat"
+                      aria-label="New chat"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openHistory();
+                      }}
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      title="Chat history"
+                      aria-label="Chat history"
+                    >
+                      <History className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openMemoryTab();
+                      }}
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      title="30-Day Memory"
+                      aria-label="30-Day Memory"
+                    >
+                      <Sparkles className="w-4 h-4 text-indigo-400" />
+                    </button>
+                  </>
                 )}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleMinimize();
+                  }}
+                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  title={isMinimized ? 'Expand' : 'Minimize'}
+                  aria-label={isMinimized ? 'Expand' : 'Minimize'}
+                >
+                  {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsOpen(false);
+                  }}
+                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  title="Close"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            {/* Header Action Buttons */}
-            <div className="flex items-center gap-1.5 text-slate-400 dark:text-slate-400">
-              {!isMinimized && (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsVoiceCallActive((prev) => !prev);
-                    }}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${isVoiceCallActive
-                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
-                      : 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 border border-indigo-200/80 dark:border-indigo-500/30 shadow-2xs'
-                      }`}
-                    title="Real-Time Two-Way Voice Call (ChatGPT Voice Mode)"
+            {!isMinimized && (
+              <AnimatePresence mode="wait">
+                {isVoiceCallActive && !isVoiceMinimized ? (
+                  <motion.div
+                    key="voice-mode-view"
+                    initial={{ opacity: 0, scale: 0.985 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.985 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="flex-1 min-h-0 flex flex-col"
                   >
-                    <Radio className="w-3 h-3 text-indigo-500 dark:text-indigo-400 animate-pulse" />
-                    <span>{isVoiceCallActive ? 'Exit Voice' : 'Voice Mode'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      startNewChat();
-                    }}
-                    className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors cursor-pointer flex items-center justify-center"
-                    title="New Chat Session"
+                    <SkillioVoiceMode
+                      onCloseVoiceMode={endVoiceCall}
+                      onMinimizeVoiceMode={minimizeVoiceCall}
+                      onAppendMessage={appendVoiceTurn}
+                      getConversationHistory={() => messages.map((m) => ({ role: m.role, content: m.content }))}
+                      activeContext={includeActiveContext ? activeContext : null}
+                      modelPreference={modelPreference}
+                      onSwitchModelPreference={(pref) => setModelPreference(pref)}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="text-chat-view"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="flex-1 min-h-0 flex flex-col"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openHistory();
-                    }}
-                    className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors cursor-pointer flex items-center justify-center"
-                    title="Chat History"
-                  >
-                    <History className="w-3.5 h-3.5" />
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleMinimize();
-                }}
-                className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors cursor-pointer flex items-center justify-center"
-                title={isMinimized ? 'Expand' : 'Minimize'}
-              >
-                {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsOpen(false);
-                }}
-                className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors cursor-pointer flex items-center justify-center"
-                title="Close"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {!isMinimized && (
-            <>
-              {isVoiceCallActive ? (
-                <SkillioVoiceMode
-                  onCloseVoiceMode={() => setIsVoiceCallActive(false)}
-                  onAppendMessage={(role, content) => {
-                    useAIAssistantStore.setState((state) => ({
-                      messages: [
-                        ...state.messages,
-                        {
-                          id: `msg_voice_${Date.now()}_${role[0]}`,
-                          role,
-                          content,
-                          model: role === 'assistant' ? 'Skillio Realtime Voice' : undefined,
-                          timestamp: new Date().toISOString(),
-                        },
-                      ],
-                    }));
-                  }}
-                  getConversationHistory={() => messages.map((m) => ({ role: m.role, content: m.content }))}
-                  activeContext={includeActiveContext ? activeContext : null}
-                />
-              ) : (
-                <>
-                  {/* Context-Aware Question Bar */}
-                  {activeContext && (
-                    <div className="px-3.5 py-1.5 bg-indigo-50/60 dark:bg-indigo-950/20 border-b border-indigo-100/70 dark:border-indigo-900/30 flex items-center justify-between text-[11px] text-indigo-950 dark:text-indigo-200">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <Layers className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                        <span className="font-medium truncate">
-                          {activeContext.type === 'aptitude_question'
-                            ? `Aptitude: ${activeContext.topic} (Q${activeContext.questionNumber} of ${activeContext.totalQuestions})`
-                            : activeContext.type === 'aptitude_result'
-                              ? `Assessment: ${activeContext.topic} (${activeContext.score}/15 Marks)`
-                              : activeContext.title}
-                        </span>
-                      </div>
-                      <label className="flex items-center gap-1 shrink-0 text-[10px] cursor-pointer font-mono select-none">
-                        <input
-                          type="checkbox"
-                          checked={includeActiveContext}
-                          onChange={(e) => setIncludeActiveContext(e.target.checked)}
-                          className="rounded accent-indigo-600"
-                        />
-                        <span>Attach Screen Context</span>
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Messages Area */}
-                  <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FBFBFC] dark:bg-[#090C13]">
-                    {messages.map((msg) => {
-                      const isUser = msg.role === 'user';
-                      const isCopied = copiedMsgId === msg.id;
-
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-1.5`}
-                        >
-                          {isUser ? (
-                            <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-indigo-600 text-white px-3.5 py-2.5 text-xs shadow-xs leading-relaxed break-words whitespace-pre-wrap">
-                              {msg.content
-                                ?.replace(/\[Action:\s*visualize_solution\]/gi, 'Visualize solution as a flowchart')
-                                ?.replace(/\[Action:\s*([^\]]+)\]/gi, '$1')
-                                ?.trim() || msg.content}
-                            </div>
-                          ) : (
-                            <div className="w-full text-xs leading-relaxed text-slate-800 dark:text-[#E6EDF3] break-words py-1">
-                              <FormattedMessage content={msg.content} onRetry={regenerateLastMessage} />
-                            </div>
-                          )}
-
-                          {/* Mentor metadata & actions */}
-                          {!isUser && (
-                            <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-[#8B949E] font-mono px-1 flex-wrap pt-0.5">
-                              <span>{msg.model || 'Skillio'}</span>
-                              <span>•</span>
-                              <button
-                                type="button"
-                                onClick={() => handleVisualizeMessage(msg)}
-                                className="hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-500 dark:text-[#8B949E] transition-colors flex items-center gap-1 cursor-pointer font-medium"
-                                title="Generate Mermaid flowchart for this solution"
-                              >
-                                <Eye className="w-2.5 h-2.5 text-indigo-500" />
-                                <span>Visualize</span>
-                              </button>
-                              <span>•</span>
-                              <button
-                                type="button"
-                                onClick={() => handleCopyMessage(msg)}
-                                className="hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-0.5 cursor-pointer"
-                                title="Copy response"
-                              >
-                                {isCopied ? (
-                                  <Check className="w-2.5 h-2.5 text-emerald-500" />
-                                ) : (
-                                  <Copy className="w-2.5 h-2.5" />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (isSpeaking) stopSpeaking();
-                                  else speakText(msg.content);
-                                }}
-                                className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                                title={isSpeaking ? 'Stop audio' : 'Listen with text-to-speech'}
-                              >
-                                {isSpeaking ? (
-                                  <VolumeX className="w-2.5 h-2.5 text-rose-500" />
-                                ) : (
-                                  <Volume2 className="w-2.5 h-2.5" />
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-
-                    {/* Subtle loading indicator */}
-                    {isLoading && (
-                      <div className="flex items-center gap-2 p-3 rounded-xl bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-[#1C2436] text-xs text-slate-500 dark:text-[#8B949E] w-fit shadow-2xs">
-                        <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping shrink-0" />
-                        <span>Skillio is analyzing concept & formulating solution...</span>
-                      </div>
-                    )}
-
-                    {/* Error Banner */}
-                    {error && (
-                      <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs space-y-2">
-                        <p className="leading-relaxed">{error}</p>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[10px] text-rose-500 dark:text-rose-400 font-semibold uppercase tracking-wider">
-                            Switch provider:
+                    {/* Context-Aware Question Bar */}
+                    {activeContext && (
+                      <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-[#101622] border-b border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 shrink-0">
+                        <div className="flex items-center gap-2 truncate">
+                          <Layers className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          <span className="font-medium truncate">
+                            {activeContext.type === 'aptitude_question'
+                              ? `Aptitude: ${activeContext.topic} (Q${activeContext.questionNumber} of ${activeContext.totalQuestions})`
+                              : activeContext.type === 'aptitude_result'
+                                ? `Assessment: ${activeContext.topic} (${activeContext.score}/15 Marks)`
+                                : activeContext.title}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => setModelPreference('auto')}
-                            className="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-medium transition-colors shadow-xs"
-                          >
-                            ⚡ Auto Mode
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setModelPreference('gemini')}
-                            className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#121826] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#1C2436] text-[11px] font-medium transition-colors"
-                          >
-                            Gemini
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setModelPreference('llama')}
-                            className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#121826] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#1C2436] text-[11px] font-medium transition-colors"
-                          >
-                            Llama (Groq)
-                          </button>
                         </div>
+                        <label className="flex items-center gap-1.5 shrink-0 text-[11px] cursor-pointer font-medium text-slate-600 dark:text-slate-400 select-none">
+                          <input
+                            type="checkbox"
+                            checked={includeActiveContext}
+                            onChange={(e) => setIncludeActiveContext(e.target.checked)}
+                            className="rounded accent-emerald-600 cursor-pointer"
+                          />
+                          <span>Include context</span>
+                        </label>
                       </div>
                     )}
 
-                    {/* Clean prompt starters on empty conversation */}
-                    {messages.length <= 1 && (
-                      <div className="pt-2 pb-1 space-y-2">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500 font-semibold block px-1">
-                          Quick Questions
-                        </span>
-                        <div className="grid grid-cols-2 gap-2">
-                          {[
-                            { text: 'Binary Search in Python', desc: 'Code & complexity' },
-                            { text: 'Aptitude: Profit & Loss', desc: 'Formulas & shortcuts' },
-                            { text: 'TCS NQT Preparation', desc: 'Topic distribution' },
-                            { text: 'Explain Two Pointers', desc: 'Array technique' },
-                          ].map((starter, sIdx) => (
-                            <button
-                              key={sIdx}
-                              type="button"
-                              onClick={() => sendMessage(starter.text)}
-                              className="text-left p-2.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] hover:border-indigo-300 dark:hover:border-indigo-500/40 bg-white dark:bg-white/[0.03] hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 transition-all cursor-pointer group shadow-2xs"
-                            >
-                              <div className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 truncate">
-                                {starter.text}
-                              </div>
-                              <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
-                                {starter.desc}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div ref={messagesEndRef} />
-                  </div>
-
-                  {/* Message Composer */}
-                  <div className="p-3 bg-white dark:bg-[#0D121D] border-t border-slate-200/80 dark:border-white/[0.07] shrink-0 space-y-2">
-                    <div className="flex items-center gap-2">
-                      {/* Prominent Voice Mode Button */}
-                      <button
-                        type="button"
-                        onClick={() => setIsVoiceCallActive(true)}
-                        className="relative z-10 p-2 rounded-xl border bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200/80 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-all cursor-pointer shadow-2xs shrink-0"
-                        title="Start Real-Time Two-Way Voice Call (Voice Mode)"
+                    {/* Messages Area + Centered Unobtrusive Minimized Voice Orb */}
+                    <div className="relative flex-1 min-h-0 flex flex-col">
+                      <div
+                        className={`flex-1 overflow-y-auto px-3.5 py-4 sm:px-4 space-y-4 bg-white dark:bg-[#0B0F17] ${
+                          isVoiceCallActive && isVoiceMinimized ? 'pb-16' : ''
+                        }`}
                       >
-                        <Mic className="w-4 h-4" />
-                      </button>
+                      <AnimatePresence initial={false}>
+                        {messages.map((msg) => {
+                          const isUser = msg.role === 'user';
+                          const isCopied = copiedMsgId === msg.id;
+                          const isVoiceTurn = msg.model === 'Skillio Realtime Voice';
+                          const canVisualize =
+                            !String(msg.id || '').startsWith('welcome_') &&
+                            (!isVoiceTurn ||
+                              /```|step|complexity|algorithm|architecture|flow|diagram/i.test(msg.content || '') ||
+                              (msg.content || '').length > 160);
 
-                      {/* Input Field */}
-                      <div className="relative flex-1 min-w-0">
+                          return (
+                            <motion.div
+                              key={msg.id}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                              className={`flex flex-col min-w-0 ${isUser ? 'items-end' : 'items-start'} space-y-1`}
+                            >
+                              {isUser ? (
+                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white dark:bg-[#142322] dark:text-slate-100 dark:border dark:border-emerald-500/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
+                                  {msg.content
+                                    ?.replace(/\[Action:\s*visualize_solution\]/gi, 'Visualize solution as a flowchart')
+                                    ?.replace(/\[Action:\s*([^\]]+)\]/gi, '$1')
+                                    ?.trim() || msg.content}
+                                </div>
+                              ) : (
+                                <div className="w-full min-w-0 max-w-full text-[12.5px] sm:text-[13px] leading-relaxed text-slate-800 dark:text-[#E6EDF3] break-words">
+                                  <FormattedMessage content={msg.content} onRetry={regenerateLastMessage} />
+                                </div>
+                              )}
+
+                              {/* Mentor metadata & actions */}
+                              {!isUser && (
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 pt-0.5 flex-wrap">
+                                  {isVoiceTurn ? (
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium">
+                                      <AudioLines className="w-2.5 h-2.5" />
+                                      <span>Voice</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500">
+                                      {msg.model || 'Skillio'}
+                                    </span>
+                                  )}
+                                  {canVisualize && (
+                                    <>
+                                      <span aria-hidden="true" className="opacity-50">·</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleVisualizeMessage(msg)}
+                                        className="px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer font-medium"
+                                        title="Generate flowchart"
+                                      >
+                                        <Eye className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                        <span>Visualize</span>
+                                      </button>
+                                    </>
+                                  )}
+                                  <span aria-hidden="true" className="opacity-50">·</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyMessage(msg)}
+                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    title="Copy response"
+                                    aria-label="Copy response"
+                                  >
+                                    {isCopied ? (
+                                      <Check className="w-3 h-3 text-emerald-500" />
+                                    ) : (
+                                      <Copy className="w-3 h-3" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (isSpeaking) stopSpeaking();
+                                      else speakText(msg.content);
+                                    }}
+                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    title={isSpeaking ? 'Stop audio' : 'Read aloud'}
+                                    aria-label={isSpeaking ? 'Stop audio' : 'Read aloud'}
+                                  >
+                                    {isSpeaking ? (
+                                      <VolumeX className="w-3 h-3 text-rose-500" />
+                                    ) : (
+                                      <Volume2 className="w-3 h-3" />
+                                    )}
+                                  </button>
+                                </div>
+                              )}
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+
+                      {/* Branded Thinking Indicator */}
+                      {isLoading && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.16 }}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#121824] border border-slate-200/80 dark:border-white/[0.08] text-xs text-slate-600 dark:text-slate-300 w-fit"
+                        >
+                          <motion.span
+                            animate={{ scale: [0.92, 1.08, 0.92], opacity: [0.75, 1, 0.75] }}
+                            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                            className="text-emerald-600 dark:text-emerald-400 flex items-center"
+                          >
+                            <SkillioBrandMark className="w-3.5 h-3.5" />
+                          </motion.span>
+                          <span>Skillio is thinking</span>
+                          <span className="flex items-center gap-0.5" aria-hidden="true">
+                            {[0, 1, 2].map((idx) => (
+                              <motion.span
+                                key={idx}
+                                className="w-1 h-1 rounded-full bg-emerald-500"
+                                animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
+                                transition={{
+                                  duration: 0.9,
+                                  repeat: Infinity,
+                                  ease: 'easeInOut',
+                                  delay: idx * 0.15,
+                                }}
+                              />
+                            ))}
+                          </span>
+                        </motion.div>
+                      )}
+
+                      {/* Error Banner */}
+                      {error && (
+                        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs space-y-2">
+                          <p className="leading-relaxed">{error}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="text-[11px] text-rose-600 dark:text-rose-300 font-medium">
+                              Switch provider:
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setModelPreference('auto')}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-medium transition-colors cursor-pointer"
+                            >
+                              Auto Router
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setModelPreference('gemini')}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A26] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-[11px] font-medium transition-colors cursor-pointer"
+                            >
+                              Gemini
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setModelPreference('llama')}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A26] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-[11px] font-medium transition-colors cursor-pointer"
+                            >
+                              Llama (Groq)
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Quick prompts on fresh conversation */}
+                      {messages.length <= 1 && (
+                        <div className="pt-2 pb-1 space-y-2">
+                          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block px-0.5">
+                            Quick prompts
+                          </span>
+                          <div className="grid grid-cols-2 gap-2">
+                            {[
+                              { text: 'Binary Search in Python', desc: 'Code and complexity', Icon: Code2 },
+                              { text: 'Aptitude: Profit and Loss', desc: 'Formulas and shortcuts', Icon: Calculator },
+                              { text: 'TCS NQT Preparation', desc: 'Topic breakdown', Icon: Target },
+                              { text: 'Explain Two Pointers', desc: 'Array technique', Icon: GitBranch },
+                            ].map(({ text, desc, Icon }, sIdx) => (
+                              <button
+                                key={sIdx}
+                                type="button"
+                                onClick={() => sendMessage(text)}
+                                className="text-left p-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#121824] hover:bg-slate-100/80 dark:hover:bg-[#171F2E] transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] cursor-pointer group flex items-start gap-2"
+                              >
+                                <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mt-0.5 shrink-0 transition-colors" strokeWidth={1.6} />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate transition-colors">
+                                    {text}
+                                  </div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                    {desc}
+                                  </div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div ref={messagesEndRef} />
+                      </div>
+
+                      <AnimatePresence>
+                        {isVoiceCallActive && isVoiceMinimized && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 12, scale: 0.88 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 10, scale: 0.88 }}
+                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex justify-center"
+                          >
+                            <MinimizedVoiceOrb onRestore={restoreVoiceCall} />
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Unified Modern Message Composer */}
+                    <div className="px-3 pt-2.5 pb-2.5 bg-white/90 dark:bg-[#0E131D]/90 backdrop-blur-md border-t border-slate-200/80 dark:border-white/[0.08] shrink-0 space-y-2">
+                      <div className="flex items-end gap-1.5 rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/90 dark:bg-[#121824] focus-within:border-emerald-500/60 dark:focus-within:border-emerald-500/45 focus-within:ring-2 focus-within:ring-emerald-500/15 px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
+                        {/* Input Field */}
                         <textarea
                           ref={inputRef}
                           rows={1}
                           value={inputVal}
-                          onChange={(e) => setInputVal(e.target.value)}
+                          onChange={(e) => {
+                            setInputVal(e.target.value);
+                            e.target.style.height = 'auto';
+                            e.target.style.height = `${Math.min(e.target.scrollHeight, 96)}px`;
+                          }}
                           onKeyDown={handleKeyDown}
                           writingsuggestions="false"
                           data-ms-editor="false"
@@ -1232,135 +1877,464 @@ export const FloatingAIAssistant = () => {
                           placeholder={
                             isListening
                               ? 'Listening...'
-                              : 'Ask Skillio in English, Hindi, Marathi...'
+                              : 'Ask Skillio in English, Hindi, or Marathi'
                           }
-                          className="w-full resize-none px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#080B11] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8B949E] focus:outline-none focus:ring-1 focus:ring-indigo-500 max-h-24 leading-relaxed"
+                          className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-[12.5px] bg-transparent border-0 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
                         />
+
+                        {/* Composer Actions */}
+                        <div className="flex items-center gap-1 shrink-0 pb-0.5">
+                          <button
+                            type="button"
+                            onClick={handleVoiceInput}
+                            className={`w-8 h-8 rounded-xl transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isListening
+                                ? 'bg-rose-500/15 text-rose-500 animate-pulse'
+                                : 'text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]'
+                              }`}
+                            title={isListening ? 'Stop dictation' : 'Voice dictation'}
+                            aria-label={isListening ? 'Stop dictation' : 'Voice dictation'}
+                          >
+                            <Mic className="w-4 h-4" />
+                          </button>
+
+                          {isLoading ? (
+                            <button
+                              type="button"
+                              onClick={stopGeneration}
+                              className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              title="Stop generation"
+                              aria-label="Stop generation"
+                            >
+                              <Square className="w-3.5 h-3.5 fill-current" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleSend()}
+                              disabled={!inputVal.trim()}
+                              className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-white/[0.08] disabled:text-slate-400 dark:disabled:text-slate-500 text-white transition-colors active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              title="Send message"
+                              aria-label="Send message"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Submit / Stop */}
-                      {isLoading ? (
+                      {/* Sub-footer Controls */}
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-0.5">
                         <button
                           type="button"
-                          onClick={stopGeneration}
-                          className="relative z-10 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition-all cursor-pointer shadow-xs shrink-0"
-                          title="Stop generation"
+                          onClick={startVoiceCall}
+                          className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium cursor-pointer transition-colors"
                         >
-                          <Square className="w-4 h-4 fill-current" />
+                          <AudioLines className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>Live voice conversation</span>
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleSend()}
-                          disabled={!inputVal.trim()}
-                          className="relative z-10 p-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white transition-all cursor-pointer shadow-xs disabled:cursor-not-allowed shrink-0"
-                          title="Send message"
-                        >
-                          <Send className="w-4 h-4" />
-                        </button>
-                      )}
+
+                        <div className="flex items-center gap-2.5">
+                          {messages.length > 1 && !isLoading && (
+                            <button
+                              type="button"
+                              onClick={regenerateLastMessage}
+                              className="hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                              title="Regenerate last response"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Regenerate</span>
+                            </button>
+                          )}
+                          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-slate-200 dark:border-white/[0.1] bg-slate-100/80 dark:bg-white/[0.04] text-slate-400 dark:text-slate-500">
+                            Ctrl+K
+                          </kbd>
+                        </div>
+                      </div>
                     </div>
-
-                    {/* Sub-footer Controls */}
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-[#8B949E] font-mono pt-0.5">
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsVoiceCallActive(true)}
-                          className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
-                        >
-                          <Radio className="w-3 h-3 animate-pulse" />
-                          <span>Tap for Live Voice Mode</span>
-                        </button>
-                      </div>
-
-                      {messages.length > 1 && !isLoading && (
-                        <button
-                          type="button"
-                          onClick={regenerateLastMessage}
-                          className="hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
-                          title="Regenerate last answer"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>Regenerate</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-
-          {/* ================================================================= */}
-          {/* HISTORY DRAWER MODAL WITH DELETE CONVERSATION FUNCTIONALITY */}
-          {/* ================================================================= */}
-          {showHistoryModal && (
-            <div className="absolute inset-0 z-50 bg-white dark:bg-[#0D121D] p-4 flex flex-col space-y-3 animate-in fade-in duration-150">
-              <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] pb-2.5">
-                <div className="flex items-center gap-2 font-bold text-xs text-slate-900 dark:text-white">
-                  <History className="w-4 h-4 text-indigo-500" />
-                  <span>Skillio Conversation History</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowHistoryModal(false)}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto space-y-2">
-                {sessions.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 dark:text-[#8B949E]">
-                    No past sessions found.
-                  </div>
-                ) : (
-                  sessions.map((s, idx) => {
-                    const sid = s.sessionId || s.id;
-                    return (
-                      <div
-                        key={sid || idx}
-                        className="group flex items-center justify-between p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400 dark:hover:border-indigo-500/40 bg-slate-50/70 dark:bg-[#080B11] text-xs transition-all shadow-2xs gap-2"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            restoreSession(s);
-                            setShowHistoryModal(false);
-                          }}
-                          className="flex-1 text-left min-w-0 cursor-pointer space-y-1"
-                        >
-                          <div className="font-semibold text-slate-900 dark:text-white truncate">
-                            {s.title || (s.messages?.[0]?.content?.slice(0, 45) ?? 'Skillio Chat')}
-                          </div>
-                          <div className="text-[10px] text-slate-500 dark:text-[#8B949E] font-mono">
-                            {s.updatedAt ? new Date(s.updatedAt).toLocaleString() : `Session ${idx + 1}`}
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteSession(sid);
-                          }}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer shrink-0"
-                          title="Delete conversation"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })
+                  </motion.div>
                 )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </>
+              </AnimatePresence>
+            )}
+
+            {/* ================================================================= */}
+            {/* DUAL-TAB DRAWER MODAL: HISTORY & 30-DAY PERSISTENT MEMORY */}
+            {/* ================================================================= */}
+            <AnimatePresence>
+              {showHistoryModal && (
+                <motion.div
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 z-50 bg-white dark:bg-[#0B0F17] p-3.5 flex flex-col space-y-3"
+                >
+                  {/* Top Bar with Dual Tabs */}
+                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-2.5">
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/[0.05] p-0.5 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                      <button
+                        type="button"
+                        onClick={() => setModalTab('history')}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${modalTab === 'history'
+                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                      >
+                        <History className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>History</span>
+                        {sessions.length > 0 && (
+                          <span className="text-[10px] px-1 rounded-full bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono">
+                            {sessions.length}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setModalTab('memory');
+                          loadMemories();
+                        }}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${modalTab === 'memory'
+                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>30-Day Memory</span>
+                        {memories.length > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-mono font-medium">
+                            {memories.length}
+                          </span>
+                        )}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowHistoryModal(false)}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                      aria-label="Close modal"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* TAB 1: CONVERSATION HISTORY */}
+                  {modalTab === 'history' && (
+                    <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
+                      {sessions.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                          No saved conversations yet.
+                        </div>
+                      ) : (
+                        sessions.map((s, idx) => {
+                          const sid = s.sessionId || s.id;
+                          return (
+                            <div
+                              key={sid || idx}
+                              className="group flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#121824] text-xs transition-colors gap-2"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  restoreSession(s);
+                                  setShowHistoryModal(false);
+                                }}
+                                className="flex-1 text-left min-w-0 cursor-pointer space-y-1"
+                              >
+                                <div className="font-medium text-slate-900 dark:text-white truncate">
+                                  {s.title || (s.messages?.[0]?.content?.slice(0, 45) ?? 'Skillio conversation')}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {s.updatedAt ? new Date(s.updatedAt).toLocaleString() : `Session ${idx + 1}`}
+                                </div>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteSession(sid);
+                                }}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer shrink-0"
+                                title="Delete conversation"
+                                aria-label="Delete conversation"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+
+                  {/* TAB 2: 30-DAY PERSISTENT USER MEMORY */}
+                  {modalTab === 'memory' && (
+                    <div className="flex-1 overflow-y-auto space-y-3 pr-0.5 custom-scrollbar flex flex-col">
+                      {/* Neural Memory Core Control HUD */}
+                      <div className="p-3.5 rounded-2xl border border-indigo-500/25 bg-gradient-to-br from-indigo-950/40 via-[#0E1424] to-[#0A0D16] text-xs space-y-3 shadow-sm relative overflow-hidden">
+                        {/* Ambient Neural Glow */}
+                        <div className="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full bg-indigo-500/15 blur-2xl" />
+
+                        <div className="flex items-start justify-between gap-3 relative z-10">
+                          <div className="flex items-center gap-2.5">
+                            <div className={cn(
+                              "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-all duration-300 shadow-sm",
+                              isMemoryEnabled
+                                ? "bg-gradient-to-br from-indigo-500/20 to-violet-500/20 border-indigo-500/40 text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.25)]"
+                                : "bg-slate-800/60 border-slate-700/60 text-slate-500"
+                            )}>
+                              <Sparkles className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-900 dark:text-white text-xs tracking-tight">
+                                  Neural Context Core
+                                </span>
+                                <span className={cn(
+                                  "text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider border",
+                                  isMemoryEnabled
+                                    ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                                    : "bg-slate-800 border-slate-700 text-slate-400"
+                                )}>
+                                  {isMemoryEnabled ? '● Online' : '○ Disabled'}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                30-day cross-session cognitive retention
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Toggle Switch */}
+                          <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                            {memories.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={handleClearAllMemories}
+                                className="text-[11px] text-rose-400 hover:text-rose-300 font-medium cursor-pointer transition-colors mr-1"
+                              >
+                                Wipe All
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={isMemoryEnabled}
+                              onClick={handleToggleMemory}
+                              className={cn(
+                                "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+                                isMemoryEnabled ? "bg-indigo-600 shadow-[0_0_12px_rgba(99,102,241,0.5)]" : "bg-slate-700"
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                                  isMemoryEnabled ? "translate-x-5" : "translate-x-0"
+                                )}
+                              />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Telemetry Diagnostics Grid */}
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-[10px] text-slate-400 font-mono relative z-10">
+                          <div className="flex items-center gap-1.5 truncate">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <span className="truncate">AES-256 Scoped</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 truncate">
+                            <Clock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                            <span className="truncate">30d Auto-Prune</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 truncate justify-end">
+                            <span className="text-indigo-400 font-bold">{memories.length}</span>
+                            <span>Tokens Active</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Interactive Custom Memory Creator - Real User Functionality */}
+                      <form
+                        onSubmit={handleCreateCustomMemory}
+                        className="p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                            <Plus className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>Add Context Memory</span>
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {[
+                              { id: 'directive', label: 'Directive' },
+                              { id: 'tech_stack', label: 'Tech Stack' },
+                              { id: 'learning_goal', label: 'Goal' },
+                            ].map((cat) => (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => setNewMemoryCategory(cat.id)}
+                                className={cn(
+                                  "px-2 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer",
+                                  newMemoryCategory === cat.id
+                                    ? "bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 font-semibold"
+                                    : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                                )}
+                              >
+                                {cat.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Type a custom instruction or preference for Skillio..."
+                            value={newMemoryText}
+                            onChange={(e) => setNewMemoryText(e.target.value)}
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!newMemoryText.trim() || isSavingMemory}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-all shrink-0 flex items-center gap-1.5 active:scale-95"
+                          >
+                            {isSavingMemory ? (
+                              <RotateCcw className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Plus className="w-3 h-3" />
+                            )}
+                            <span>Save</span>
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Memories List or Autonomous State */}
+                      {isMemoryLoading ? (
+                        <div className="flex items-center justify-center py-12 text-xs text-slate-400 gap-2">
+                          <RotateCcw className="w-4 h-4 animate-spin text-indigo-500" />
+                          <span className="font-mono text-xs">Accessing cognitive graph...</span>
+                        </div>
+                      ) : memories.length === 0 ? (
+                        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2.5 my-auto flex flex-col items-center justify-center">
+                          <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shadow-inner">
+                            <Sparkles className="w-6 h-6" />
+                          </div>
+                          <div className="space-y-1 max-w-xs">
+                            <h4 className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
+                              Autonomous Context Learning Active
+                            </h4>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                              Skillio automatically synthesizes key insights during chats and keeps your career goals in sync across sessions.
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {memories.map((mem) => {
+                            const daysLeft = Math.max(
+                              1,
+                              Math.ceil(
+                                (new Date(mem.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                              )
+                            );
+                            const isEditing = editingMemoryId === mem.id;
+
+                            const categoryColor =
+                              mem.category === 'tech_stack'
+                                ? 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/25'
+                                : mem.category === 'learning_goal'
+                                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                  : mem.category === 'project_context'
+                                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                                    : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/25';
+
+                            return (
+                              <div
+                                key={mem.id}
+                                className="p-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#121824] text-xs space-y-1.5 transition-all"
+                              >
+                                <div className="flex items-center justify-between text-[10px]">
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded-md border font-medium uppercase tracking-wider text-[9px] ${categoryColor}`}
+                                  >
+                                    {(mem.category || 'context').replace('_', ' ')}
+                                  </span>
+                                  <div className="flex items-center gap-1 text-slate-400 tabular-nums">
+                                    <Clock className="w-3 h-3" />
+                                    <span>{daysLeft}d left</span>
+                                  </div>
+                                </div>
+
+                                {isEditing ? (
+                                  <div className="space-y-1.5 pt-1">
+                                    <input
+                                      type="text"
+                                      value={editingContent}
+                                      onChange={(e) => setEditingContent(e.target.value)}
+                                      className="w-full px-2 py-1 text-xs rounded-lg border border-indigo-500/50 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                      autoFocus
+                                    />
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingMemoryId(null)}
+                                        className="px-2 py-0.5 rounded text-[11px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSaveEditMemory(mem.id)}
+                                        className="px-2 py-0.5 rounded text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white font-medium cursor-pointer"
+                                      >
+                                        Save
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-start justify-between gap-2 pt-0.5">
+                                    <p className="text-slate-800 dark:text-slate-200 text-xs leading-relaxed flex-1">
+                                      {mem.content}
+                                    </p>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartEditMemory(mem)}
+                                        className="p-1 rounded text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors cursor-pointer"
+                                        title="Edit memory"
+                                        aria-label="Edit memory"
+                                      >
+                                        <Edit3 className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteMemory(mem.id)}
+                                        className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                                        title="Delete memory"
+                                        aria-label="Delete memory"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 };
 

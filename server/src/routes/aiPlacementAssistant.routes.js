@@ -6,6 +6,15 @@ import {
   deleteAssistantSession,
   handleVoiceStream,
   handleVoiceTranscribe,
+  handleCreateLiveVoiceSession,
+  handleRenewLiveVoiceSession,
+  getAssistantMemories,
+  saveAssistantMemory,
+  updateAssistantMemory,
+  deleteAssistantMemory,
+  clearAllAssistantMemories,
+  toggleAssistantMemory,
+  extractAssistantMemories,
 } from '../controllers/aiPlacementAssistant.controller.js';
 
 const router = Router();
@@ -19,13 +28,26 @@ router.post('/voice/stream', handleVoiceStream);
 // 3. High-Speed Audio Transcription (Groq Whisper Large v3 Turbo)
 router.post('/voice/transcribe', handleVoiceTranscribe);
 
-// 4. Fetch user's past chat history sessions
+// 4. Secure Short-Lived Gemini Live Session Provisioning & Renewal
+router.post('/voice/live-session', handleCreateLiveVoiceSession);
+router.post('/voice/live-session/renew', handleRenewLiveVoiceSession);
+
+// 5. Fetch user's past chat history sessions
 router.get('/history/:userId', getAssistantHistory);
 
-// 3. Save a chat history session
+// 6. Save a chat history session
 router.post('/history', saveAssistantHistory);
 
-// 4. Delete a chat history session
+// 7. Delete a chat history session
 router.delete('/history/:userId/:sessionId', deleteAssistantSession);
+
+// 8. 30-Day Persistent Memory Management
+router.get('/memories/:userId', getAssistantMemories);
+router.post('/memories', saveAssistantMemory);
+router.patch('/memories/:userId/:memoryId', updateAssistantMemory);
+router.delete('/memories/:userId/:memoryId', deleteAssistantMemory);
+router.delete('/memories/:userId', clearAllAssistantMemories);
+router.post('/memories/:userId/toggle', toggleAssistantMemory);
+router.post('/memories/extract', extractAssistantMemories);
 
 export default router;

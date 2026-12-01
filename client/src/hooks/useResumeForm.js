@@ -8,6 +8,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { evaluateResume } from '../utils/resumeChecker';
+import { hasResumeUserContent } from '../services/resumeService';
 
 export const useResumeForm = (resume, totalSteps = 10) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -81,15 +82,19 @@ export const useResumeForm = (resume, totalSteps = 10) => {
   // Real-time ATS readiness score
   const atsScore = useMemo(() => {
     try {
+      if (!hasResumeUserContent(resume)) return 0;
       const evaluation = evaluateResume(resume);
-      return evaluation?.score || 85;
+      return evaluation?.score || 0;
     } catch (e) {
-      return 85;
+      return 0;
     }
   }, [resume]);
 
   // Overall completion metrics across the 9 content sections
   const { progressPercent, completedCount } = useMemo(() => {
+    if (!hasResumeUserContent(resume)) {
+      return { progressPercent: 0, completedCount: 0 };
+    }
     let completed = 0;
     if (checkStepValidity(1).valid) completed += 1;
     if (checkStepValidity(2).valid) completed += 1;
@@ -105,7 +110,7 @@ export const useResumeForm = (resume, totalSteps = 10) => {
       progressPercent: Math.round((completed / 9) * 100),
       completedCount: completed,
     };
-  }, [checkStepValidity, certifications.length, achievements.length, languages.length]);
+  }, [resume, checkStepValidity, certifications.length, achievements.length, languages.length]);
 
   // Step Transition Controls
   const handleStepClick = useCallback(

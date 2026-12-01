@@ -45,11 +45,18 @@ api.interceptors.response.use(
   },
   (error) => {
     const status = error.response?.status;
-    const errorData = error.response?.data?.error || error.response?.data;
-    const message =
-      errorData?.message ||
-      error.message ||
-      'An unexpected network error occurred. Please check your connection.';
+    const rawData = error.response?.data;
+    const errorData = (rawData && typeof rawData === 'object' ? rawData.error || rawData : null) || null;
+    const fallbackByStatus =
+      status === 503
+        ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
+        : status === 502
+          ? 'The selected AI provider could not complete this request. Try switching providers or using Auto Router.'
+          : status >= 500
+            ? 'The server ran into a temporary issue. Please try again in a moment.'
+            : 'Unable to reach SkillVerse server. Check your connection and try again.';
+
+    const message = errorData?.message || fallbackByStatus;
 
     // Session Expired / Unauthorized Handling
     if (status === 401) {

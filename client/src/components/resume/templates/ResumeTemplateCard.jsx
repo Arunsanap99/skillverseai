@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
 import { Check, Eye, SlidersHorizontal, Trash2, LayoutTemplate, MoveRight } from 'lucide-react';
 import { ResumePreviewDocument } from '../ResumePreviewDocument';
 import { SAMPLE_PREVIEW_RESUME } from '../../../data/samplePreviewResume';
@@ -25,6 +25,26 @@ export const ResumeTemplateCard = ({
   const [selectedColor, setSelectedColor] = useState(
     template.defaultAccentColor || PALETTE_COLORS[0].hex
   );
+  const stageRef = useRef(null);
+  const [stageSize, setStageSize] = useState({ width: 260, height: 310 });
+
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageSize({ width: rect.width, height: rect.height });
+      }
+    };
+
+    updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Build authentic preview resume for this specific template with real sample content
   const previewResume = useMemo(() => {
@@ -37,6 +57,27 @@ export const ResumeTemplateCard = ({
       },
     };
   }, [template, selectedColor]);
+
+  const previewMetrics = useMemo(() => {
+    const pageSize = previewResume?.design?.pageSize || 'a4';
+    const PAGE_DIMENSIONS = {
+      a4: { width: 794, height: 1123 },
+      letter: { width: 816, height: 1056 },
+      legal: { width: 816, height: 1344 },
+      executive: { width: 696, height: 1008 },
+    };
+    const dim = PAGE_DIMENSIONS[pageSize] || PAGE_DIMENSIONS.a4;
+    const availW = Math.max(120, stageSize.width - 24);
+    const availH = Math.max(160, stageSize.height - 20);
+    const scale = Math.min(availW / dim.width, availH / dim.height);
+    return {
+      pageWidth: dim.width,
+      pageHeight: dim.height,
+      scale,
+      boxWidth: Math.round(dim.width * scale),
+      boxHeight: Math.round(dim.height * scale),
+    };
+  }, [previewResume?.design?.pageSize, stageSize.width, stageSize.height]);
 
   const handleUseTemplate = (e) => {
     if (e) e.stopPropagation();
@@ -64,16 +105,23 @@ export const ResumeTemplateCard = ({
     >
       {/* Pristine Document Stage - Unobstructed Full View */}
       <div
+        ref={stageRef}
         onClick={handleOpenPreview}
         className="relative h-[310px] sm:h-[325px] bg-slate-50/80 dark:bg-[#07090E] flex items-center justify-center overflow-hidden cursor-pointer"
       >
-        {/* Authentic Scaled A4 Document Sheet */}
-        <div className="w-[210px] h-[297px] bg-white rounded-xs ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden relative select-none pointer-events-none group-hover:scale-[1.01] transition-transform duration-200">
+        {/* Authentic Scaled Document Sheet */}
+        <div
+          style={{
+            width: `${previewMetrics.boxWidth}px`,
+            height: `${previewMetrics.boxHeight}px`,
+          }}
+          className="bg-white rounded-xs ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden relative select-none pointer-events-none group-hover:scale-[1.01] transition-transform duration-200 flex-shrink-0"
+        >
           <div
             style={{
-              width: '794px',
-              height: '1123px',
-              transform: 'scale(0.2645)',
+              width: `${previewMetrics.pageWidth}px`,
+              height: `${previewMetrics.pageHeight}px`,
+              transform: `scale(${previewMetrics.scale})`,
               transformOrigin: 'top left',
             }}
           >

@@ -1,10 +1,15 @@
 import { create } from 'zustand';
+import { auth } from '../services/firebase';
 import { interviewService } from '../services/interviewService';
 import {
   saveInterviewToFirebase,
-  syncAllDataToFirebase,
   loadInterviewHistoryFromFirebase,
 } from '../services/firebaseInterviewSync';
+
+const isSyntheticHistoryItem = (item) => {
+  const id = item?.interviewId || '';
+  return id.startsWith('intv_bench_') || id.startsWith('intv_demo_');
+};
 
 const DEFAULT_CONFIG = {
   track: 'role', // 'role' | 'skill' | 'core' | 'resume'
@@ -18,8 +23,6 @@ const DEFAULT_CONFIG = {
   difficulty: 'Medium', // 'Easy' | 'Medium' | 'Advanced'
   conversationLanguage: 'English', // 'English' | 'Hindi' | 'Hinglish'
   language: 'English',
-  interviewerPersona: 'marcus',
-  avatarId: 'marcus',
   duration: 30, // in minutes (15, 30, 45, 60; for resume: 30, 45, 60)
   questionCount: 10,
   codingRound: false,
@@ -29,11 +32,10 @@ const DEFAULT_CONFIG = {
   resumeFileName: '',
   resumeText: '',
   resumeParsedData: null,
-  studentId: 'student_guest',
 };
 
 export const useInterviewStore = create((set, get) => ({
-  stage: 'dashboard', // 'dashboard' | 'type-select' | 'configure' | 'interviewer-select' | 'device-check' | 'room' | 'report'
+  stage: 'dashboard', // 'dashboard' | 'type-select' | 'configure' | 'device-check' | 'room' | 'report'
   dashboardTab: 'overview', // 'overview' | 'daily' | 'history' | 'analytics'
   config: { ...DEFAULT_CONFIG },
   blueprints: {},
@@ -69,7 +71,8 @@ export const useInterviewStore = create((set, get) => ({
   },
 
   // Actions
-  setStage: (stage) => set({ stage }),
+  setStage: (stage) =>
+    set({ stage: stage === 'interviewer-select' ? 'device-check' : stage }),
   setDashboardTab: (dashboardTab) => set({ dashboardTab }),
   setCodingWorkspaceOpen: (isCodingWorkspaceOpen) => set({ isCodingWorkspaceOpen }),
 
@@ -81,16 +84,6 @@ export const useInterviewStore = create((set, get) => ({
         duration: track === 'resume' ? Math.max(30, state.config.duration || 30) : state.config.duration || 30,
       },
       stage: 'configure',
-    }));
-  },
-
-  setInterviewerPersona: (personaId) => {
-    set((state) => ({
-      config: {
-        ...state.config,
-        interviewerPersona: personaId,
-        avatarId: personaId,
-      },
     }));
   },
 
@@ -189,10 +182,12 @@ export const useInterviewStore = create((set, get) => ({
         });
       } catch (_) {}
 
-      const [rolesData, studentProfileData, historyData] = await Promise.all([
+      const uid = auth?.currentUser?.uid || null;
+      const [rolesData, studentProfileData, apiHistoryData, firebaseHistoryData] = await Promise.all([
         interviewService.getRoles(),
-        interviewService.getStudentProfile(),
+        uid ? interviewService.getStudentProfile(uid) : Promise.resolve(null),
         interviewService.getUserHistory(),
+        loadInterviewHistoryFromFirebase(uid),
       ]);
 
       if (rolesData?.roles) {
@@ -206,14 +201,21 @@ export const useInterviewStore = create((set, get) => ({
         set({ studentProfile: studentProfileData });
       }
 
-      if (Array.isArray(historyData)) {
-        set({ history: historyData });
-      }
-
-      // Sync data to Firebase
-      syncAllDataToFirebase().catch((err) => {
-        console.warn('Background Firebase sync:', err);
+      const mergedById = new Map();
+      const combined = [
+        ...(Array.isArray(firebaseHistoryData) ? firebaseHistoryData : []),
+        ...(Array.isArray(apiHistoryData) ? apiHistoryData : []),
+      ];
+      combined.forEach((item) => {
+        if (item?.interviewId && !isSyntheticHistoryItem(item) && !mergedById.has(item.interviewId)) {
+          mergedById.set(item.interviewId, item);
+        }
       });
+
+      const realHistory = Array.from(mergedById.values()).sort(
+        (a, b) => new Date(b.completedAt || 0).getTime() - new Date(a.completedAt || 0).getTime()
+      );
+      set({ history: realHistory });
     } catch (err) {
       console.warn('Initial data loading warning:', err);
     } finally {
@@ -232,7 +234,10 @@ export const useInterviewStore = create((set, get) => ({
     try {
       set({ isLoading: true, error: null });
 
-      const sessionPlan = await interviewService.createSession(config);
+      const sessionPlan = await interviewService.createSession({
+        ...config,
+        studentId: auth?.currentUser?.uid || config.studentId || 'guest',
+      });
 
       set({
         activeSession: sessionPlan,
@@ -251,11 +256,30 @@ export const useInterviewStore = create((set, get) => ({
     }
   },
 
-  // Record an answer turn in room
+  // Record or update an answer turn in room (prevents duplicates when both code & text are saved)
   recordAnswerTurn: (turnData) => {
-    set((state) => ({
-      candidateTranscripts: [...state.candidateTranscripts, turnData],
-    }));
+    set((state) => {
+      const existingIndex = turnData?.questionId
+        ? state.candidateTranscripts.findIndex((t) => t.questionId === turnData.questionId)
+        : -1;
+
+      if (existingIndex === -1) {
+        return {
+          candidateTranscripts: [...state.candidateTranscripts, turnData],
+        };
+      }
+
+      const existing = state.candidateTranscripts[existingIndex];
+      const merged = {
+        ...existing,
+        ...turnData,
+        candidateAnswer: turnData.candidateAnswer || existing.candidateAnswer || '',
+        codeAnswer: turnData.codeAnswer || existing.codeAnswer || undefined,
+      };
+      const updated = [...state.candidateTranscripts];
+      updated[existingIndex] = merged;
+      return { candidateTranscripts: updated };
+    });
   },
 
   // Advance question index
@@ -286,11 +310,13 @@ export const useInterviewStore = create((set, get) => ({
         transcripts: candidateTranscripts,
         codeSubmissions,
         durationSeconds,
+        candidateName: auth?.currentUser?.displayName || 'Candidate',
+        studentId: auth?.currentUser?.uid || 'guest',
       });
 
       set((state) => ({
         activeReport: report,
-        history: [report, ...state.history],
+        history: [report, ...state.history.filter((h) => h.interviewId !== report.interviewId)],
         stage: 'report',
         isEvaluating: false,
       }));

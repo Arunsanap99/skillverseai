@@ -39,10 +39,12 @@ const DIAGRAM_KEYWORDS = [
  */
 export const isMermaidBombSvg = (svgText) => {
   if (!svgText || typeof svgText !== 'string') return true;
+  // Strip <style> blocks first: Mermaid v12 emits `.error-icon` and `.error-text` rules inside every valid SVG
+  const bodyWithoutStyles = svgText.replace(/<style[\s\S]*?<\/style>/gi, '');
   return (
-    svgText.includes('error-icon') ||
-    svgText.includes('error-text') ||
-    svgText.includes('Syntax error in text')
+    /aria-roledescription\s*=\s*["']error["']/i.test(bodyWithoutStyles) ||
+    /class\s*=\s*["'][^"']*\berror-(?:icon|text|svg)\b/i.test(bodyWithoutStyles) ||
+    bodyWithoutStyles.includes('Syntax error in text')
   );
 };
 
@@ -101,33 +103,59 @@ export const repairMermaidSyntax = (raw) => {
     clean = `flowchart TD\n${clean}`;
   }
 
-  // Standardize graph / flowchart to flowchart TD for optimal layout in chat
-  clean = clean.replace(/^(flowchart|graph)\s+(LR|TD|TB|BT|RL)\b/m, 'flowchart TD');
-  clean = clean.replace(/^graph\s*$/m, 'flowchart TD');
+  // Standardize graph / flowchart to flowchart TD for optimal layout in narrow drawers
+  clean = clean.replace(/^(flowchart|graph)\s+(LR|TD|TB|BT|RL)\b;?/im, 'flowchart TD');
+  clean = clean.replace(/^graph\s*;?$/im, 'flowchart TD');
 
-  // If this is not a flowchart or graph (e.g. sequenceDiagram, classDiagram), preserve syntax
+  // Strip curly quotes & normalize unicode comparison/arrow glyphs globally across all diagram types
+  clean = clean
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/→/g, '-->')
+    .replace(/⇒/g, '==>')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/≠/g, '!=');
+
+  // If this is not a flowchart or graph (e.g. sequenceDiagram, classDiagram), normalize markdown noise cleanly
   const isFlowchartOrGraph =
     clean.trim().toLowerCase().startsWith('flowchart') ||
     clean.trim().toLowerCase().startsWith('graph');
 
   if (!isFlowchartOrGraph) {
-    return clean;
+    return clean
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .trim();
   }
 
   // Step 0: Convert -- Condition --> and -- Condition --- arrow labels to standard Mermaid -->|Condition|
-  clean = clean.replace(/--\s*([a-zA-Z0-9_\s?]+?)\s*-->/g, '-->|$1|');
-  clean = clean.replace(/--\s*([a-zA-Z0-9_\s?]+?)\s*---/g, '---| $1 |');
+  clean = clean.replace(/--\s*((?:(?!->|-->|---).)+?)\s*-->/g, '-->|$1|');
+  clean = clean.replace(/--\s*((?:(?!->|-->|---).)+?)\s*---/g, '---| $1 |');
 
   // Step 1: Convert single dash arrows -> to valid mermaid -->
   clean = clean.replace(/([^\-.=])->([^\-.=>])/g, '$1 --> $2');
   clean = clean.replace(/^->([^\-.=>])/gm, '--> $1');
 
-  // Step 2: Replace backticks with single quotes and normalize unicode math comparison symbols
-  clean = clean
-    .replace(/`/g, "'")
-    .replace(/≤/g, '<=')
-    .replace(/≥/g, '>=')
-    .replace(/≠/g, '!=');
+  // Step 2: Replace backticks with single quotes
+  clean = clean.replace(/`/g, "'");
+
+  // Step 2.5: Auto-heal unclosed brackets and quotes on lines caused by truncated outputs
+  const autoCloseLine = (raw) => {
+    let l = raw.trim();
+    if (!l || l.startsWith('%%') || l.startsWith('flowchart') || l.startsWith('graph')) return raw;
+    if (l.includes('(["') && !l.includes('"])')) return l.replace(/"?$/, '"])');
+    if (l.includes('([') && !l.includes('])')) return l.replace(/"?$/, '"])');
+    if (l.includes('[("') && !l.includes('")]')) return l.replace(/"?$/, '")]');
+    if (l.includes('[(') && !l.includes(')]')) return l.replace(/"?$/, '")]');
+    if (l.includes('["') && !l.includes('"]')) return l.replace(/"?$/, '"]');
+    if (l.includes('{"') && !l.includes('"}')) return l.replace(/"?$/, '"}');
+    if (l.includes('[') && !l.includes(']')) return l.replace(/"?$/, '"]');
+    if (l.includes('{') && !l.includes('}')) return l.replace(/"?$/, '"}');
+    return raw;
+  };
+
+  clean = clean.split('\n').map(autoCloseLine).join('\n');
 
   // Step 3: Unchain multi-hop arrows and split multiple concatenated nodes safely
   const regexSplit = /([\]\)\}])[ \t]+(?=[a-zA-Z0-9_]+(?:\s*(?:-->|-\.->|==>|->)|\[|\{|\(|\(\[))/g;
@@ -135,7 +163,7 @@ export const repairMermaidSyntax = (raw) => {
   for (const rawLine of clean.split('\n')) {
     const splitLine = rawLine.replace(regexSplit, '$1\n    ');
     for (const subLine of splitLine.split('\n')) {
-      const trimmedSub = subLine.trim();
+      const trimmedSub = autoCloseLine(subLine.trim());
       if (!trimmedSub || trimmedSub.startsWith('%%') || trimmedSub.startsWith('flowchart') || trimmedSub.startsWith('graph')) {
         expandedLines.push(subLine);
         continue;
@@ -171,12 +199,24 @@ export const repairMermaidSyntax = (raw) => {
     .map((line) => {
       let l = line.trimEnd();
 
-      // 1. If line already has valid quoted stadium nodes, protect them
+      // 1. Protect multi-delimiter shapes (stadium, cylinder/DB, subroutine, circle, hexagon, parallelogram)
       const stadiumTokens = [];
       l = l.replace(/([a-zA-Z0-9_-]+)\(\["([^"]*)"\]\)/g, (_, id, txt) => {
         const ph = `__STADIUM_${stadiumTokens.length}__`;
         const safeTxt = txt.replace(/[{}]/g, '').replace(/\[/g, '(').replace(/\]/g, ')');
         stadiumTokens.push(`${id}(["${safeTxt}"])`);
+        return ph;
+      });
+      l = l.replace(/([a-zA-Z0-9_-]+)\(\[([^"\]\n]+)\]\)/g, (_, id, txt) => {
+        const ph = `__STADIUM_${stadiumTokens.length}__`;
+        const safeTxt = txt.replace(/["`]/g, "'").replace(/[{}]/g, '').trim();
+        stadiumTokens.push(`${id}(["${safeTxt || 'Step'}"])`);
+        return ph;
+      });
+      l = l.replace(/([a-zA-Z0-9_-]+)(\[\(|\[\[|\(\(|\{\{|\[\/|\[\\)"?([^"\]\)\}\/\n]+)"?(\)\]|\]\]|\)\)|\}\}|\/\]|\\\])/g, (_, id, openDelim, txt, closeDelim) => {
+        const ph = `__STADIUM_${stadiumTokens.length}__`;
+        const safeTxt = txt.replace(/["`]/g, "'").trim();
+        stadiumTokens.push(`${id}${openDelim}"${safeTxt || 'Node'}"${closeDelim}`);
         return ph;
       });
 
@@ -211,8 +251,8 @@ export const repairMermaidSyntax = (raw) => {
         return ph;
       });
 
-      // Pre-sanitize nested array indexing like arr[mid] inside unquoted labels
-      l = l.replace(/([a-zA-Z0-9_]+)\[([a-zA-Z0-9_+\-*/\s]+)\](?=[^\]]*\])/g, '$1($2)');
+      // Pre-sanitize nested array indexing like arr[mid] inside unquoted labels (only when enclosed in outer brackets)
+      l = l.replace(/([a-zA-Z0-9_]+)\[([a-zA-Z0-9_+\-*/\s]+)\](?=[^\[\]]*\])/g, '$1($2)');
 
       // NOW fix UNQUOTED square brackets: Node[unquoted] and protect as tokens
       l = l.replace(/(^|\s|-->|---|==>|\.->)([a-zA-Z0-9_-]+)\[([^"\]\n]+)\](?=\s*(?:-->|---|==>|\.->|$))/g, (_, prefix, id, label) => {
@@ -284,6 +324,31 @@ export const repairMermaidSyntax = (raw) => {
       return l;
     })
     .join('\n');
+
+  // Ensure the entry node connects cleanly to the first processing step if left as an orphan declaration
+  const resultLines = repaired.split('\n');
+  if (resultLines.length >= 3) {
+    const firstContentLine = resultLines[1]?.trim() || '';
+    const secondContentLine = resultLines[2]?.trim() || '';
+    const firstNodeMatch = firstContentLine.match(/^([a-zA-Z0-9_-]+)(?:\(\[|\{|\[|\()/);
+    const secondNodeMatch = secondContentLine.match(/^([a-zA-Z0-9_-]+)/);
+
+    if (
+      firstNodeMatch &&
+      secondNodeMatch &&
+      !firstContentLine.includes('-->') &&
+      !firstContentLine.includes('---|') &&
+      firstNodeMatch[1] !== secondNodeMatch[1]
+    ) {
+      const entryId = firstNodeMatch[1];
+      const targetId = secondNodeMatch[1];
+      const hasIncoming = resultLines.some((ln, idx) => idx > 1 && (ln.includes(`--> ${targetId}`) || ln.includes(`==> ${targetId}`)));
+      if (!hasIncoming) {
+        resultLines.splice(2, 0, `    ${entryId} --> ${targetId}`);
+        return resultLines.join('\n');
+      }
+    }
+  }
 
   return repaired;
 };

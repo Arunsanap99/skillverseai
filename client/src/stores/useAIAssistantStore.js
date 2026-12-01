@@ -16,7 +16,7 @@ export const useAIAssistantStore = create((set, get) => ({
       id: 'welcome_1',
       role: 'assistant',
       content:
-        '👋 Hello! I am **Skillio**, your AI placement mentor.\n\nI can help you master **DSA & multi-language coding**, solve **Aptitude & Reasoning** questions step-by-step, review **Company Test Papers (TCS NQT, Infosys, etc.)**, and prepare for **Technical & HR Interviews**.\n\nAsk me anything in English, Hindi, or Marathi, or tap a quick action below!',
+        'Hello. I am **Skillio**, your placement mentor.\n\nI can help with **DSA & coding**, **Aptitude & Reasoning** step-by-step, **Company Test Papers (TCS NQT, Infosys)**, and **Technical & HR Interviews**.\n\nAsk anything in English, Hindi, or Marathi, or choose a prompt below.',
       model: 'Skillio Hybrid (Gemini + Groq)',
       timestamp: new Date().toISOString(),
     },
@@ -73,7 +73,7 @@ export const useAIAssistantStore = create((set, get) => ({
           id: `welcome_${Date.now()}`,
           role: 'assistant',
           content:
-            '✨ New session started! Ask Skillio any question in English, Hindi, or Marathi—from DSA and coding to aptitude and interview strategy.',
+            'New session started. Ask Skillio about DSA, coding, aptitude, or interview strategy in English, Hindi, or Marathi.',
           model: 'Skillio Hybrid',
           timestamp: new Date().toISOString(),
         },
@@ -94,7 +94,6 @@ export const useAIAssistantStore = create((set, get) => ({
       modelPreference,
       includeActiveContext,
       activeContext,
-      voiceModeEnabled,
     } = get();
 
     if (isLoading && !actionModifier) return;
@@ -187,9 +186,6 @@ export const useAIAssistantStore = create((set, get) => ({
       });
 
       // Auto-narrate if voice mode is explicitly enabled by the user
-      if (voiceModeEnabled && assistantMsg.content) {
-        get().speakText(assistantMsg.content);
-      }
 
       // Persist to user's history in Firestore
       const user = auth.currentUser;
@@ -223,6 +219,75 @@ export const useAIAssistantStore = create((set, get) => ({
       });
     } finally {
       currentAbortController = null;
+    }
+  },
+
+  /**
+   * Append a completed realtime voice turn cleanly:
+   * - Merges consecutive user turns caused by brief pauses/interruptions before AI replies
+   * - Persists voice transcripts to local chat history
+   */
+  appendVoiceTurn: (role, content) => {
+    const clean = (content || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+
+    const { activeSessionId } = get();
+    let updatedMessages = [];
+
+    set((state) => {
+      const prev = state.messages;
+      const last = prev[prev.length - 1];
+
+      if (role === 'user' && last?.role === 'user') {
+        const lastClean = (last.content || '').trim();
+        // Avoid duplicating identical/trailing consecutive transcripts; otherwise merge into one clean turn
+        const mergedContent =
+          lastClean === clean || lastClean.endsWith(clean)
+            ? lastClean
+            : clean.startsWith(lastClean)
+              ? clean
+              : `${lastClean} ${clean}`.trim();
+        updatedMessages = [
+          ...prev.slice(0, -1),
+          {
+            ...last,
+            content: mergedContent,
+            timestamp: new Date().toISOString(),
+          },
+        ];
+      } else {
+        updatedMessages = [
+          ...prev,
+          {
+            id: `msg_voice_${Date.now()}_${role[0]}`,
+            role,
+            content: clean,
+            model: role === 'assistant' ? 'Skillio Realtime Voice' : undefined,
+            timestamp: new Date().toISOString(),
+          },
+        ];
+      }
+
+      return { messages: updatedMessages };
+    });
+
+    if (typeof window !== 'undefined' && updatedMessages.length > 0) {
+      try {
+        const localKey = 'skillverse_local_chats';
+        const raw = localStorage.getItem(localKey);
+        const existing = raw ? JSON.parse(raw) : [];
+        const title =
+          updatedMessages.find((m) => m.role === 'user')?.content?.slice(0, 45) ||
+          'Voice Conversation';
+        const sessionObj = {
+          sessionId: activeSessionId,
+          title,
+          messages: updatedMessages,
+          updatedAt: new Date().toISOString(),
+        };
+        const updated = [sessionObj, ...existing.filter((s) => s.sessionId !== activeSessionId)].slice(0, 20);
+        localStorage.setItem(localKey, JSON.stringify(updated));
+      } catch {}
     }
   },
 
@@ -274,43 +339,81 @@ export const useAIAssistantStore = create((set, get) => ({
   },
 
   speakText: (text) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
 
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    } catch (_) {}
 
-    // Clean markdown syntax for clean spoken speech
+    // Clean markdown, code blocks, and LaTeX for natural spoken playback
     const cleanSpeech = text
-      .replace(/```[\s\S]*?```/g, 'Code block omitted.')
+      .replace(/```[\s\S]*?```/g, 'Code block shown on screen.')
+      .replace(/\$\$[\s\S]*?\$\$/g, '')
+      .replace(/\$([^$]+)\$/g, '$1')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/[*_#]/g, '')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim()
       .slice(0, 1500);
 
-    const voiceLang = get().voiceLanguage || 'en-US';
-    speechSynthUtterance = new SpeechSynthesisUtterance(cleanSpeech);
-    speechSynthUtterance.lang = voiceLang;
-    speechSynthUtterance.rate = 1.0;
-    speechSynthUtterance.pitch = 1.0;
+    if (!cleanSpeech) return;
 
-    // Pick appropriate voice if available
-    const voices = window.speechSynthesis.getVoices();
-    const matchingVoice = voices.find(
-      (v) => v.lang === voiceLang || v.lang.startsWith(voiceLang.split('-')[0])
-    );
+    const voiceLang = get().voiceLanguage || 'en-IN';
+    const utterance = new SpeechSynthesisUtterance(cleanSpeech);
+    speechSynthUtterance = utterance;
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+
+    // Pick best matching Indian / English voice
+    const isDevanagari = /[\u0900-\u097F]/.test(cleanSpeech);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const targetPrefix = isDevanagari ? 'hi' : voiceLang.split('-')[0] || 'en';
+    const matchingVoice =
+      voices.find((v) => !isDevanagari && v.lang.toLowerCase() === 'en-in') ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
     if (matchingVoice) {
-      speechSynthUtterance.voice = matchingVoice;
+      utterance.voice = matchingVoice;
+      utterance.lang = matchingVoice.lang;
+    } else {
+      utterance.lang = isDevanagari ? 'hi-IN' : voiceLang;
     }
 
-    speechSynthUtterance.onstart = () => set({ isSpeaking: true });
-    speechSynthUtterance.onend = () => set({ isSpeaking: false });
-    speechSynthUtterance.onerror = () => set({ isSpeaking: false });
+    if (typeof window !== 'undefined') {
+      window.__skillverseActiveUtterances = window.__skillverseActiveUtterances || new Set();
+      window.__skillverseActiveUtterances.add(utterance);
+    }
 
-    window.speechSynthesis.speak(speechSynthUtterance);
+    const safetyTimeout = setTimeout(() => {
+      window.__skillverseActiveUtterances?.delete(utterance);
+      if (speechSynthUtterance === utterance) {
+        set({ isSpeaking: false });
+      }
+    }, Math.max(8000, cleanSpeech.length * 100));
+
+    const finish = () => {
+      clearTimeout(safetyTimeout);
+      window.__skillverseActiveUtterances?.delete(utterance);
+      if (speechSynthUtterance === utterance) {
+        set({ isSpeaking: false });
+      }
+    };
+
+    utterance.onstart = () => set({ isSpeaking: true });
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    window.speechSynthesis.speak(utterance);
   },
 
   stopSpeaking: () => {
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
+      window.__skillverseActiveUtterances?.clear();
     }
     set({ isSpeaking: false });
   },
@@ -323,7 +426,7 @@ export const useAIAssistantStore = create((set, get) => ({
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('Speech Recognition is not supported in this browser.');
+      set({ error: 'Voice speech recognition is not supported in this browser.', isListening: false });
       return;
     }
 
@@ -333,21 +436,33 @@ export const useAIAssistantStore = create((set, get) => ({
       speechRecognitionInstance.abort();
     }
 
-    const voiceLang = get().voiceLanguage || 'en-US';
+    const voiceLang = get().voiceLanguage || 'en-IN';
     speechRecognitionInstance = new SpeechRecognition();
     speechRecognitionInstance.continuous = false;
-    speechRecognitionInstance.interimResults = false;
+    speechRecognitionInstance.interimResults = true;
     speechRecognitionInstance.lang = voiceLang;
 
-    speechRecognitionInstance.onstart = () => set({ isListening: true });
+    let finalTranscript = '';
+    speechRecognitionInstance.onstart = () => set({ isListening: true, error: null });
     speechRecognitionInstance.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript || '';
-      if (transcript && onTranscript) {
-        onTranscript(transcript);
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          finalTranscript += event.results[i][0]?.transcript || '';
+        }
       }
-      set({ isListening: false });
+      const latest = finalTranscript || event.results[event.results.length - 1]?.[0]?.transcript || '';
+      if (event.results[event.results.length - 1]?.isFinal && latest.trim() && onTranscript) {
+        onTranscript(latest.trim());
+        set({ isListening: false });
+      }
     };
-    speechRecognitionInstance.onerror = () => set({ isListening: false });
+    speechRecognitionInstance.onerror = (event) => {
+      if (event.error !== 'no-speech' && event.error !== 'aborted') {
+        set({ error: `Microphone recognition error: ${event.error}`, isListening: false });
+      } else {
+        set({ isListening: false });
+      }
+    };
     speechRecognitionInstance.onend = () => set({ isListening: false });
 
     try {

@@ -75,15 +75,13 @@ const TEMPLATE_CARDS = [
 
 export const ResumeTemplatesPreview = () => {
   const navigate = useNavigate();
-  const { resume, updateDesignSettings, setViewMode } = useResumeStore();
+  const { createNewResume, applyTemplate, setViewMode } = useResumeStore();
 
   const [previewTemplateId, setPreviewTemplateId] = useState(null);
 
   const handleUseTemplate = (tplId, accent) => {
-    updateDesignSettings({
-      template: tplId,
-      accentColor: accent || '#10B981',
-    });
+    createNewResume('My Resume');
+    applyTemplate(tplId, accent || '#10B981');
     setViewMode('form');
     navigate('/app/career/resume-builder/create');
   };

@@ -34,6 +34,8 @@ import {
   Maximize2,
   AlertCircle,
   Camera,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -83,6 +85,110 @@ const SUMMARY_EXAMPLES = [
   'Detail-oriented Computer Science graduate with hands-on project experience in full-stack web platforms and cloud-native backends. Proven ability to quickly master new frameworks and deliver production-ready features.',
 ];
 
+const ACHIEVEMENT_STARTERS = [
+  {
+    iconType: 'trophy',
+    label: 'Hackathon Win / Podium',
+    title: '1st Place Winner - National Hackathon',
+    issuer: 'Smart India Hackathon / Devpost',
+    date: '2025',
+    description: 'Developed an AI-driven triage system competing against 150+ university teams.',
+  },
+  {
+    iconType: 'code',
+    label: 'Competitive Coding Rank',
+    title: 'LeetCode Knight (2050+ Rating)',
+    issuer: 'LeetCode / Codeforces',
+    date: '2025',
+    description: 'Ranked in top 2.5% globally with 600+ algorithmic problems solved in C++ & Python.',
+  },
+  {
+    iconType: 'grad',
+    label: 'Academic Merit & Scholarship',
+    title: 'Dean’s Honor List / Merit Scholar',
+    issuer: 'University Academic Council',
+    date: '2024 - 2025',
+    description: 'Awarded for maintaining top 5% cumulative GPA in Computer Science department.',
+  },
+  {
+    iconType: 'award',
+    label: 'Open Source / Community Lead',
+    title: 'Open Source Contributor & GDG Lead',
+    issuer: 'Google Developer Groups (GDG)',
+    date: '2025',
+    description: 'Organized technical workshops for 300+ students and contributed to public repositories.',
+  },
+];
+
+const CERTIFICATION_STARTERS = [
+  {
+    name: 'AWS Certified Solutions Architect - Associate',
+    issuer: 'Amazon Web Services (AWS)',
+    issueDate: '2025',
+    credentialUrl: 'https://aws.amazon.com/verification',
+  },
+  {
+    name: 'Meta Front-End Developer Professional Certificate',
+    issuer: 'Meta / Coursera',
+    issueDate: '2025',
+    credentialUrl: 'https://coursera.org/verify/professional-cert',
+  },
+  {
+    name: 'Google Cloud Associate Cloud Engineer',
+    issuer: 'Google Cloud Platform',
+    issueDate: '2025',
+    credentialUrl: 'https://google.accredible.com',
+  },
+  {
+    name: 'HashiCorp Certified: Terraform Associate',
+    issuer: 'HashiCorp',
+    issueDate: '2024',
+    credentialUrl: 'https://www.credly.com/org/hashicorp',
+  },
+];
+
+const PROJECT_STARTERS = [
+  {
+    title: 'Full-Stack E-Commerce & Analytics Platform',
+    duration: '2025',
+    technologies: ['React', 'Node.js', 'PostgreSQL', 'TailwindCSS'],
+    github: 'https://github.com/username/ecommerce-platform',
+    liveDemo: 'https://demo-app.example.com',
+    description: 'Architected high-throughput checkout engine handling 500+ requests/sec with Redis caching and real-time order tracking.',
+  },
+  {
+    title: 'AI Document Intelligence & Semantic Search',
+    duration: '2025',
+    technologies: ['Python', 'FastAPI', 'LangChain', 'ChromaDB'],
+    github: 'https://github.com/username/ai-doc-search',
+    liveDemo: '',
+    description: 'Built vector-based retrieval platform with OpenAI embeddings, reducing research query lookup latency by 65%.',
+  },
+  {
+    title: 'Distributed Real-Time Collaboration Canvas',
+    duration: '2024 - 2025',
+    technologies: ['TypeScript', 'WebSocket', 'Next.js', 'Docker'],
+    github: 'https://github.com/username/canvas-collab',
+    liveDemo: 'https://canvas.example.com',
+    description: 'Engineered peer-to-peer live state synchronization with CRDTs supporting 50+ concurrent active editors with sub-50ms latency.',
+  },
+];
+
+const renderStarterIcon = (type) => {
+  switch (type) {
+    case 'trophy':
+      return <Trophy className="w-4 h-4" />;
+    case 'code':
+      return <Code2 className="w-4 h-4" />;
+    case 'grad':
+      return <GraduationCap className="w-4 h-4" />;
+    case 'award':
+      return <Award className="w-4 h-4" />;
+    default:
+      return <Award className="w-4 h-4" />;
+  }
+};
+
 export const ResumeInformationForm = () => {
   const navigate = useNavigate();
   const {
@@ -116,6 +222,7 @@ export const ResumeInformationForm = () => {
     saveNow,
     saveStatus,
     setViewMode,
+    clearDummyData,
     editorStyle = 'smooth',
   } = useResumeStore();
 
@@ -162,6 +269,7 @@ export const ResumeInformationForm = () => {
     if (resume) {
       const sanitized = sanitizeResumeData(resume);
       const isDifferent =
+        Boolean(resume.isRoleStarter) ||
         sanitized.summary !== resume.summary ||
         (sanitized.experience || []).length !== (resume.experience || []).length ||
         (sanitized.education || []).length !== (resume.education || []).length ||
@@ -175,7 +283,7 @@ export const ResumeInformationForm = () => {
         sanitized.personal?.location !== resume.personal?.location;
 
       if (isDifferent) {
-        useResumeStore.setState({ resume: sanitized });
+        useResumeStore.setState({ resume: { ...sanitized, isRoleStarter: false } });
       }
     }
   }, []);
@@ -246,113 +354,126 @@ export const ResumeInformationForm = () => {
 
   return (
     <div className="w-full max-w-7xl mx-auto py-4 px-3 sm:px-6 space-y-6">
-      {/* Top Header & Global Action Bar */}
-      <Card variant={isRetro ? 'retro' : 'default'} className="p-4 sm:p-5 space-y-4">
-        {/* Row 1: Back to Templates + Current Step Badge + Template + Quick Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/[0.05] pb-3.5">
-          <div className="flex items-center gap-2 flex-wrap">
+      {/* Top Header & Global Action Bar - Compact & Streamlined */}
+      <Card variant={isRetro ? 'retro' : 'default'} className="p-3 sm:px-4 sm:py-3 space-y-2.5">
+        {/* Row 1: Navigation & Actions Bar (All on 1 compact line) */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <Button
               type="button"
               variant={isRetro ? 'retro' : 'secondary'}
-              size="sm"
+              size="xs"
+              className="h-7 px-2.5 text-[11px] font-medium"
               onClick={() => {
                 setViewMode('templates');
                 navigate('/app/career/resume-builder/templates');
               }}
-              leftIcon={<ArrowLeft className="w-3.5 h-3.5 text-slate-400" />}
+              leftIcon={<ArrowLeft className="w-3 h-3 text-slate-400" />}
             >
-              Back to Templates
+              Templates
             </Button>
-            <span className="text-slate-300 dark:text-white/[0.1] hidden sm:inline">•</span>
 
             <span className={cn(
-              "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1",
+              "inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5",
               isRetro
-                ? "border border-slate-900 bg-amber-200 text-slate-950 font-mono shadow-[1px_1px_0px_0px_#0f172a]"
-                : "text-indigo-700 dark:text-indigo-300 bg-indigo-50/90 dark:bg-indigo-500/15 rounded-lg border border-indigo-200/80 dark:border-indigo-500/30"
+                ? "border border-slate-900 bg-amber-200 text-slate-950 font-mono"
+                : "text-indigo-600 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-500/10 rounded-md border border-indigo-200/60 dark:border-indigo-500/20"
             )}>
               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-              Step 2 of 4: Fill Information • Section {currentStep} of 10
+              Section {currentStep}/10
             </span>
 
-            <span className="text-slate-300 dark:text-white/[0.1] hidden sm:inline">•</span>
             <span className={cn(
-              "inline-flex items-center gap-1 text-xs px-2.5 py-1",
+              "inline-flex items-center gap-1 text-[11px] px-2 py-0.5",
               isRetro
-                ? "border border-slate-900 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[1px_1px_0px_0px_#0f172a]"
-                : "text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-white/[0.05] rounded-lg border border-slate-200/70 dark:border-white/[0.08]"
+                ? "border border-slate-900 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono"
+                : "text-slate-600 dark:text-slate-300 bg-slate-100/70 dark:bg-white/[0.04] rounded-md border border-slate-200/60 dark:border-white/[0.06]"
             )}>
               <span className="text-slate-400">Template:</span>
               <strong className="text-slate-900 dark:text-white capitalize">{design.template || 'Stockholm'}</strong>
             </span>
           </div>
 
-          {/* Action Toolbar */}
-          <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Quick Actions Toolbar */}
+          <div className="flex items-center gap-1.5 flex-wrap">
             {/* Live ATS Readiness Score */}
             <div className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold shadow-2xs",
+              "inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold",
               isRetro
-                ? "border-2 border-slate-900 bg-emerald-200 text-slate-950 font-mono shadow-[2px_2px_0px_0px_#0f172a]"
-                : "rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                ? "border border-slate-900 bg-emerald-200 text-slate-950 font-mono"
+                : "rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300"
             )}>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="font-mono font-bold">{atsScore}%</span>
-              <span className="hidden sm:inline text-slate-500 dark:text-slate-400 font-normal">ATS Readiness</span>
+              <ShieldCheck className="w-3 h-3 text-emerald-500" />
+              <span className="font-mono">{atsScore}% ATS</span>
             </div>
 
             {/* Real-Time Preview Toggle */}
             <Button
               type="button"
               variant={showLivePreview ? (isRetro ? 'retro-indigo' : 'primary') : (isRetro ? 'retro' : 'secondary')}
-              size="sm"
+              size="xs"
+              className="h-7 px-2 text-[11px]"
               onClick={() => setShowLivePreview(!showLivePreview)}
-              leftIcon={showLivePreview ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+              leftIcon={showLivePreview ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-slate-400" />}
             >
-              <span>Live Preview</span>
+              <span>Preview</span>
               <span className={cn(
-                "text-[10px] font-bold px-1.5 py-0.5 rounded-md uppercase font-mono ml-1",
+                "text-[9px] font-bold px-1 py-0.2 rounded font-mono ml-1",
                 showLivePreview ? "bg-white/20 text-white" : "bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300"
               )}>
                 {showLivePreview ? 'ON' : 'OFF'}
               </span>
             </Button>
 
+            {/* Clear Sample Data / Start Fresh */}
+            <Button
+              type="button"
+              variant={isRetro ? 'retro' : 'secondary'}
+              size="xs"
+              className="h-7 px-2 text-[11px]"
+              onClick={() => {
+                if (clearDummyData) clearDummyData();
+              }}
+              leftIcon={<RotateCcw className="w-3 h-3 text-slate-400" />}
+              title="Clear form and start with a clean blank slate"
+            >
+              <span>Clear</span>
+            </Button>
+
             {/* Save Progress Button */}
             <Button
               type="button"
-              variant={saveToast ? (isRetro ? 'retro-emerald' : 'emerald') : (isRetro ? 'retro' : 'secondary')}
-              size="sm"
+              variant={saveToast ? (isRetro ? 'retro-emerald' : 'emerald') : (isRetro ? 'retro' : 'primary')}
+              size="xs"
+              className="h-7 px-2.5 text-[11px] font-semibold"
               onClick={handleManualSave}
-              leftIcon={saveToast ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Save className="w-3.5 h-3.5 text-slate-400" />}
+              leftIcon={saveToast ? <Check className="w-3 h-3" /> : <Save className="w-3 h-3" />}
             >
-              <span>{saveToast ? 'Saved' : 'Save Progress'}</span>
+              <span>{saveToast ? 'Saved' : 'Save'}</span>
             </Button>
           </div>
         </div>
 
-        {/* Row 2: Heading & Step-by-Step Progress */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {STEPS[currentStep - 1]?.title || 'Fill Career Information'}
+        {/* Row 2: Compact Section Title + Inline Progress Bar */}
+        <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-white/[0.04]">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight truncate flex items-center gap-2">
+              <span>{STEPS[currentStep - 1]?.title || 'Personal Info'}</span>
+              <span className="text-[11px] font-normal text-slate-400 dark:text-slate-500 hidden sm:inline truncate">
+                • {STEPS[currentStep - 1]?.desc || 'Fill your information'}
+              </span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Step {currentStep} of 10: {STEPS[currentStep - 1]?.desc || 'Fill your information'}. Click any section to edit in any order.
-            </p>
           </div>
 
           {/* Integrated Real-Time Completion Meter */}
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <div className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                {progressPercent}% Complete
-              </div>
-              <div className="text-[10px] text-slate-400 font-medium">
-                ({completedCount} of 9 sections)
-              </div>
-            </div>
-            <div className="w-28 sm:w-36 h-2 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] font-mono font-bold text-slate-900 dark:text-white">
+              {progressPercent}%
+            </span>
+            <span className="text-[10px] text-slate-400 font-medium">
+              ({completedCount}/9)
+            </span>
+            <div className="w-16 sm:w-24 h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
@@ -706,7 +827,7 @@ export const ResumeInformationForm = () => {
                     type="tel"
                     value={personal.phone || ''}
                     onChange={(e) => updatePersonal('phone', e.target.value)}
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="e.g. +1 (234) 567-8901"
                     className="w-full bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
                   />
                 </div>
@@ -972,11 +1093,20 @@ export const ResumeInformationForm = () => {
                     </div>
                   </div>
                 ))}
+
+                {education.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addEducation({ institution: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', score: '' })}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-indigo-500/60 dark:hover:border-indigo-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Education</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
-
-          {/* STEP 4: WORK EXPERIENCE */}
           {currentStep === 4 && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
@@ -1015,7 +1145,47 @@ export const ResumeInformationForm = () => {
                 </label>
               </div>
 
-              <div className="space-y-5">
+              {experience.length === 0 && !isFresher ? (
+                <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-b from-white via-slate-50/50 to-slate-100/40 dark:from-[#0F1420] dark:via-[#0C101A] dark:to-[#080B12] p-6 sm:p-8 space-y-6">
+                  {/* Decorative background glow */}
+                  <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/10 dark:bg-indigo-500/[0.08] blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-blue-500/10 dark:bg-blue-500/[0.08] blur-3xl pointer-events-none" />
+
+                  {/* Hero empty state */}
+                  <div className="text-center max-w-lg mx-auto space-y-3 relative z-10">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-blue-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 shadow-lg shadow-indigo-500/10">
+                      <Briefcase className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                        Add Professional Experience & Internships
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        Highlight corporate internships, full-time engineering roles, freelance contracts, or academic research positions.
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex items-center justify-center gap-3 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => addExperience({ company: '', position: '', location: '', startDate: '', endDate: '', responsibilities: [''] })}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Your First Role</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/[0.06] border border-indigo-200/60 dark:border-indigo-500/20 flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-indigo-900 dark:text-indigo-200/90 leading-relaxed">
+                      <strong>Fresher / Student?</strong> Check the box above if you don't have corporate experience yet. Your projects and technical skills will be highlighted instead!
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
                 {experience.map((exp, idx) => (
                   <div
                     key={exp.id || idx}
@@ -1171,9 +1341,21 @@ export const ResumeInformationForm = () => {
                     </div>
                   </div>
                 ))}
+
+                {experience.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addExperience({ company: '', position: '', location: '', startDate: '', endDate: '', responsibilities: [''] })}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-indigo-500/60 dark:hover:border-indigo-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Role</span>
+                  </button>
+                )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )}
 
           {/* STEP 5: SKILLS */}
           {currentStep === 5 && (
@@ -1257,6 +1439,17 @@ export const ResumeInformationForm = () => {
                     </div>
                   </div>
                 ))}
+
+                {skills.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addSkillCategory('New Category')}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-indigo-500/60 dark:hover:border-indigo-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Category</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -1300,7 +1493,85 @@ export const ResumeInformationForm = () => {
                 </label>
               </div>
 
-              <div className="space-y-5">
+              {projects.length === 0 && !skipProjects ? (
+                <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-b from-white via-slate-50/50 to-slate-100/40 dark:from-[#0F1420] dark:via-[#0C101A] dark:to-[#080B12] p-6 sm:p-8 space-y-6">
+                  {/* Decorative background glow */}
+                  <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/10 dark:bg-indigo-500/[0.08] blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-emerald-500/10 dark:bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+
+                  {/* Hero empty state */}
+                  <div className="text-center max-w-lg mx-auto space-y-3 relative z-10">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-emerald-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 shadow-lg shadow-indigo-500/10">
+                      <FolderGit2 className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                        Showcase Key Engineering Projects
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        Strong project entries demonstrate architectural thinking, full-stack ability, and problem-solving impact that recruiters directly evaluate.
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex items-center justify-center gap-3 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => addProject({ title: '', description: '', technologies: [], github: '', liveDemo: '', duration: '' })}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Your First Project</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 1-Click Starter Cards */}
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] space-y-3 relative z-10">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-mono">
+                        Quick Project Archetypes:
+                      </span>
+                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+                        Click to pre-fill
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {PROJECT_STARTERS.map((starter, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => addProject({
+                            title: starter.title,
+                            duration: starter.duration,
+                            technologies: [...starter.technologies],
+                            github: starter.github,
+                            liveDemo: starter.liveDemo,
+                            description: starter.description,
+                          })}
+                          className="flex flex-col justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] bg-white/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:border-indigo-500/40 dark:hover:border-indigo-500/30 transition-all text-left group cursor-pointer shadow-2xs space-y-2"
+                        >
+                          <div className="space-y-1">
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              {starter.title}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                              {starter.description}
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between pt-1 text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold font-mono">
+                            <span>{starter.technologies.slice(0, 2).join(', ')}</span>
+                            <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                              Use <Plus className="w-3 h-3" />
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
                 {projects.map((proj, idx) => (
                   <div
                     key={proj.id || idx}
@@ -1397,219 +1668,435 @@ export const ResumeInformationForm = () => {
                     </div>
                   </div>
                 ))}
+
+                {projects.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => addProject({ title: '', description: '', technologies: [], github: '', liveDemo: '', duration: '' })}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-indigo-500/60 dark:hover:border-indigo-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Project</span>
+                  </button>
+                )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )}
 
           {/* STEP 7: CERTIFICATIONS */}
           {currentStep === 7 && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-slate-100 dark:border-white/[0.05]">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Certifications
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                      Certifications
+                    </h2>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-white/[0.08]">
+                      Optional
+                    </span>
+                    {certifications.length > 0 && (
+                      <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-500/20">
+                        {certifications.length} added
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Add industry certifications, cloud credentials, or professional licenses.
+                    Add verified cloud credentials, industry certificates, or professional licenses.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => addCertification({ name: '', issuer: '', issueDate: '', credentialUrl: '' })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Certification</span>
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {certifications.map((cert, idx) => (
-                  <div
-                    key={cert.id || idx}
-                    className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all relative space-y-3.5"
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/60 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold">
-                          Cert #{idx + 1}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                          {cert.name || 'Untitled Certification'}
-                        </span>
-                      </div>
+              {certifications.length === 0 ? (
+                <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-b from-white via-slate-50/50 to-slate-100/40 dark:from-[#0F1420] dark:via-[#0C101A] dark:to-[#080B12] p-6 sm:p-8 space-y-6">
+                  {/* Decorative background glow */}
+                  <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/10 dark:bg-indigo-500/[0.08] blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-blue-500/10 dark:bg-blue-500/[0.08] blur-3xl pointer-events-none" />
+
+                  {/* Hero empty state */}
+                  <div className="text-center max-w-lg mx-auto space-y-3 relative z-10">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-blue-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 shadow-lg shadow-indigo-500/10">
+                      <ShieldCheck className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                        Add Industry Certifications & Credentials
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        Industry-recognized certifications from AWS, Google, Microsoft, Meta, or HashiCorp substantiate your technical capabilities during recruiter screening.
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex items-center justify-center gap-3 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => deleteCertification(cert.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
-                        title="Delete certification"
+                        onClick={() => addCertification({ name: '', issuer: '', issueDate: '', credentialUrl: '' })}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Plus className="w-4 h-4" />
+                        <span>Add Your First Certification</span>
                       </button>
                     </div>
+                  </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-1 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Certificate Name *
-                        </label>
-                        <input
-                          type="text"
-                          value={cert.name || ''}
-                          onChange={(e) => updateCertification(cert.id, { name: e.target.value })}
-                          placeholder="e.g. AWS Certified Cloud Practitioner / Meta Front-End Specialization"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
+                  {/* 1-Click Starter Cards */}
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] space-y-3 relative z-10">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-mono">
+                        Popular Certification Templates:
+                      </span>
+                      <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+                        Click to pre-fill
+                      </span>
+                    </div>
 
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Issuing Organization
-                        </label>
-                        <input
-                          type="text"
-                          value={cert.issuer || ''}
-                          onChange={(e) => updateCertification(cert.id, { issuer: e.target.value })}
-                          placeholder="e.g. Amazon Web Services / Coursera"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Issue Date
-                        </label>
-                        <input
-                          type="text"
-                          value={cert.issueDate || ''}
-                          onChange={(e) => updateCertification(cert.id, { issueDate: e.target.value })}
-                          placeholder="e.g. Jul 2025"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
-
-                      <div className="space-y-1 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Verification / Credential URL
-                        </label>
-                        <input
-                          type="url"
-                          value={cert.credentialUrl || ''}
-                          onChange={(e) => updateCertification(cert.id, { credentialUrl: e.target.value })}
-                          placeholder="https://aws.amazon.com/verification"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {CERTIFICATION_STARTERS.map((starter, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => addCertification({
+                            name: starter.name,
+                            issuer: starter.issuer,
+                            issueDate: starter.issueDate,
+                            credentialUrl: starter.credentialUrl,
+                          })}
+                          className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] bg-white/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:border-indigo-500/40 dark:hover:border-indigo-500/30 transition-all text-left group cursor-pointer shadow-2xs"
+                        >
+                          <div className="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            <Award className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                              {starter.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {starter.issuer} • {starter.issueDate}
+                            </div>
+                          </div>
+                          <Plus className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 transition-colors flex-shrink-0 self-center" />
+                        </button>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  {/* Pro Tip Callout */}
+                  <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/[0.06] border border-indigo-200/60 dark:border-indigo-500/20 flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-indigo-900 dark:text-indigo-200/90 leading-relaxed">
+                      <strong>Tip:</strong> If you don't have formal certifications yet, don't worry! Projects and core technical skills weigh more heavily for software roles. You can click <strong>Next</strong> to proceed.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {certifications.map((cert, idx) => (
+                    <div
+                      key={cert.id || idx}
+                      className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all relative space-y-3.5"
+                    >
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/60 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold">
+                            Cert #{idx + 1}
+                          </span>
+                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                            {cert.name || 'Untitled Certification'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteCertification(cert.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
+                          title="Delete certification"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Certificate Name *
+                          </label>
+                          <input
+                            type="text"
+                            value={cert.name || ''}
+                            onChange={(e) => updateCertification(cert.id, { name: e.target.value })}
+                            placeholder="e.g. AWS Certified Solutions Architect / Meta Front-End Specialization"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Issuing Organization
+                          </label>
+                          <input
+                            type="text"
+                            value={cert.issuer || ''}
+                            onChange={(e) => updateCertification(cert.id, { issuer: e.target.value })}
+                            placeholder="e.g. Amazon Web Services / Coursera"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Issue Date
+                          </label>
+                          <input
+                            type="text"
+                            value={cert.issueDate || ''}
+                            onChange={(e) => updateCertification(cert.id, { issueDate: e.target.value })}
+                            placeholder="e.g. Jul 2025"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Verification / Credential URL
+                          </label>
+                          <input
+                            type="url"
+                            value={cert.credentialUrl || ''}
+                            onChange={(e) => updateCertification(cert.id, { credentialUrl: e.target.value })}
+                            placeholder="https://aws.amazon.com/verification"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => addCertification({ name: '', issuer: '', issueDate: '', credentialUrl: '' })}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-indigo-500/60 dark:hover:border-indigo-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Certification</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           {/* STEP 8: ACHIEVEMENTS */}
           {currentStep === 8 && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-slate-100 dark:border-white/[0.05]">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                    Honors & Achievements
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                      Honors & Achievements
+                    </h2>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-white/[0.08]">
+                      Optional
+                    </span>
+                    {achievements.length > 0 && (
+                      <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-500/20">
+                        {achievements.length} added
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Competitive programming ranks, hackathon wins, scholarships, or publications.
+                    Competitive programming ranks, hackathon wins, scholarships, or publications that demonstrate high capability.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => addAchievement({ title: '', issuer: '', date: '', description: '' })}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-bold shadow-xs hover:shadow-md transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Achievement</span>
                 </button>
               </div>
 
-              <div className="space-y-4">
-                {achievements.map((ach, idx) => (
-                  <div
-                    key={ach.id || idx}
-                    className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all relative space-y-3.5"
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/60 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold">
-                          Award #{idx + 1}
-                        </span>
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                          {ach.title || 'Untitled Achievement'}
-                        </span>
-                      </div>
+              {achievements.length === 0 ? (
+                <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-gradient-to-b from-white via-slate-50/50 to-slate-100/40 dark:from-[#0F1420] dark:via-[#0C101A] dark:to-[#080B12] p-6 sm:p-8 space-y-6">
+                  {/* Decorative background glow */}
+                  <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-500/10 dark:bg-amber-500/[0.08] blur-3xl pointer-events-none" />
+                  <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-orange-500/10 dark:bg-orange-500/[0.08] blur-3xl pointer-events-none" />
+
+                  {/* Hero empty state */}
+                  <div className="text-center max-w-lg mx-auto space-y-3 relative z-10">
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/30 text-amber-500 shadow-lg shadow-amber-500/10">
+                      <Trophy className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                        Showcase Your Wins & High-Impact Honors
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                        Quantifiable honors make your resume stand out in competitive screening. Add coding ranks, hackathons, merit scholarships, or leadership awards.
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex items-center justify-center gap-3 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => deleteAchievement(ach.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
-                        title="Delete achievement"
+                        onClick={() => addAchievement({ title: '', issuer: '', date: '', description: '' })}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Plus className="w-4 h-4" />
+                        <span>Add Your First Achievement</span>
                       </button>
                     </div>
+                  </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <div className="space-y-1 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Achievement Title *
-                        </label>
-                        <input
-                          type="text"
-                          value={ach.title || ''}
-                          onChange={(e) => updateAchievement(ach.id, { title: e.target.value })}
-                          placeholder="e.g. 1st Place National Hackathon / LeetCode Knight (2048 Rating)"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
+                  {/* 1-Click Quick Starters */}
+                  <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.06] space-y-3 relative z-10">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 font-mono">
+                        Instant 1-Click Templates:
+                      </span>
+                      <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                        Click any card to populate
+                      </span>
+                    </div>
 
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Issuer / Organization
-                        </label>
-                        <input
-                          type="text"
-                          value={ach.issuer || ''}
-                          onChange={(e) => updateAchievement(ach.id, { issuer: e.target.value })}
-                          placeholder="e.g. ACM Student Chapter"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Date
-                        </label>
-                        <input
-                          type="text"
-                          value={ach.date || ''}
-                          onChange={(e) => updateAchievement(ach.id, { date: e.target.value })}
-                          placeholder="e.g. Feb 2025"
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
-
-                      <div className="space-y-1 sm:col-span-2">
-                        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          Brief Description
-                        </label>
-                        <input
-                          type="text"
-                          value={ach.description || ''}
-                          onChange={(e) => updateAchievement(ach.id, { description: e.target.value })}
-                          placeholder="e.g. Built offline disaster mesh app competing against 120+ teams."
-                          className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-indigo-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-indigo-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {ACHIEVEMENT_STARTERS.map((starter, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => addAchievement({
+                            title: starter.title,
+                            issuer: starter.issuer,
+                            date: starter.date,
+                            description: starter.description,
+                          })}
+                          className="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] bg-white/70 dark:bg-white/[0.02] hover:bg-white dark:hover:bg-white/[0.05] hover:border-amber-500/40 dark:hover:border-amber-500/30 transition-all text-left group cursor-pointer shadow-2xs"
+                        >
+                          <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform flex-shrink-0">
+                            {renderStarterIcon(starter.iconType)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                              {starter.label}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                              {starter.title}
+                            </div>
+                          </div>
+                          <Plus className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-amber-500 transition-colors flex-shrink-0 self-center" />
+                        </button>
+                      ))}
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  {/* ATS Strategy Pill */}
+                  <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/[0.06] border border-amber-200/60 dark:border-amber-500/20 flex items-start gap-3">
+                    <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed">
+                      <strong>Pro Formula:</strong> State the accomplishment, scope, and metric. E.g. <em>"Ranked Top 0.5% out of 65,000+ candidates"</em> or <em>"1st Prize among 80 national teams"</em>. If you don't have awards yet, simply click <strong>Next</strong> to proceed!
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {achievements.map((ach, idx) => (
+                    <div
+                      key={ach.id || idx}
+                      className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/50 dark:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.12] transition-all relative space-y-3.5"
+                    >
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/[0.06]">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 text-amber-700 dark:text-amber-300 font-mono text-[11px] font-bold">
+                            Award #{idx + 1}
+                          </span>
+                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                            {ach.title || 'Untitled Achievement'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteAchievement(ach.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all cursor-pointer"
+                          title="Delete achievement"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Achievement Title *
+                          </label>
+                          <input
+                            type="text"
+                            value={ach.title || ''}
+                            onChange={(e) => updateAchievement(ach.id, { title: e.target.value })}
+                            placeholder="e.g. 1st Place National Hackathon / LeetCode Knight (2048 Rating)"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-amber-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Issuer / Organization
+                          </label>
+                          <input
+                            type="text"
+                            value={ach.issuer || ''}
+                            onChange={(e) => updateAchievement(ach.id, { issuer: e.target.value })}
+                            placeholder="e.g. Smart India Hackathon / LeetCode / ACM"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-amber-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Date
+                          </label>
+                          <input
+                            type="text"
+                            value={ach.date || ''}
+                            onChange={(e) => updateAchievement(ach.id, { date: e.target.value })}
+                            placeholder="e.g. Feb 2025"
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-amber-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+
+                        <div className="space-y-1 sm:col-span-2">
+                          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                            Brief Description / Metric
+                          </label>
+                          <input
+                            type="text"
+                            value={ach.description || ''}
+                            onChange={(e) => updateAchievement(ach.id, { description: e.target.value })}
+                            placeholder="e.g. Built an offline-first disaster response protocol competing against 120+ teams."
+                            className="w-full bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.15] focus:border-amber-500 focus:bg-white dark:focus:bg-[#0C101A] focus:outline-none focus:ring-2 focus:ring-amber-500/15 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 font-medium transition-all"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => addAchievement({ title: '', issuer: '', date: '', description: '' })}
+                    className="w-full py-3 rounded-xl border border-dashed border-slate-300 dark:border-white/[0.1] hover:border-amber-500/60 dark:hover:border-amber-500/40 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Achievement</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

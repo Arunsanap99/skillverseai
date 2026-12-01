@@ -123,8 +123,8 @@ export const generateInterviewPlan = async (config, user = null) => {
     });
   }
 
-    const persona = getInterviewerPersona(config.personaId);
-    const personalizedIntro = dynamicPlan.interviewerIntro || `Hello! I am ${persona.name}, your ${persona.title}. Welcome to your ${roleSpec.name} interview focusing on ${technology}. We will evaluate your technical logic, system considerations, and implementation depth. Let me know when you are ready, and we will begin with your first question!`;
+    const persona = config.personaId ? getInterviewerPersona(config.personaId) : null;
+    const personalizedIntro = dynamicPlan.interviewerIntro || `Welcome to your ${roleSpec.name} interview focusing on ${technology}. We will evaluate your technical logic, system considerations, and implementation depth.`;
 
     const sessionData = {
       id: interviewId,
@@ -134,7 +134,7 @@ export const generateInterviewPlan = async (config, user = null) => {
         roleId: roleSpec.id,
         technology,
         studentId,
-        personaId: persona.id,
+        personaId: persona?.id || null,
       },
       roleSpecification: roleSpec,
       interviewerPersona: persona,
@@ -468,19 +468,9 @@ export const generateFinalEvaluation = async ({
   const session = interviewSessions.get(interviewId);
   const effectiveConfig = config || session?.config || {};
   const effectiveTranscripts = transcripts.length > 0 ? transcripts : session?.transcripts || [];
-  const effectivePersona = getInterviewerPersona(effectiveConfig.personaId);
+  const effectivePersona = effectiveConfig.personaId ? getInterviewerPersona(effectiveConfig.personaId) : null;
 
-  const formattedVisualCoaching = visualCoaching || {
-    isEnabled: true,
-    cameraFacingScore: 94,
-    framingCenteringScore: 92,
-    visibilityPercentage: 100,
-    recommendedTips: [
-      'Maintain natural eye-level camera engagement',
-      'Comfortable, stable posture during technical explanations',
-    ],
-    ethicalNotice: 'Visual delivery coaching is 100% private and non-punitive. Technical assessment is evaluated independently of visual metrics.',
-  };
+  const formattedVisualCoaching = visualCoaching || { isEnabled: false };
 
   // Attempt Gemini RAG Evaluation First
   try {
@@ -488,7 +478,7 @@ export const generateFinalEvaluation = async ({
       sessionConfig: effectiveConfig,
       transcript: effectiveTranscripts.map((t, idx) => ({
         speaker: `Q${idx + 1} [${t.questionText}]`,
-        text: t.candidateAnswer || 'No response recorded',
+        text: t.candidateAnswer || 'Not answered.',
       })),
       codeSubmissions,
     });
@@ -496,27 +486,17 @@ export const generateFinalEvaluation = async ({
     if (ragEval && ragEval.overallScore) {
       const completeReport = {
         interviewId,
-        candidateName: user?.name || 'Alex Chen',
-        candidateEmail: user?.email || 'alex.chen@skillverse.edu',
+        candidateName: user?.name || 'Candidate',
+        candidateEmail: user?.email || null,
         completedAt: new Date().toISOString(),
         config: effectiveConfig,
         interviewerPersona: effectivePersona,
         visualCoaching: formattedVisualCoaching,
-        durationMinutes: Math.round(durationSeconds / 60) || 25,
+        durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
         overallScore: ragEval.overallScore,
-        hiringRecommendation: ragEval.hiringVerdict || 'Hire',
-        readinessPercentage: Math.min(100, ragEval.overallScore + 3),
-        categoryScores: {
-          technicalKnowledge: ragEval.competencies?.technicalKnowledge || 80,
-          problemSolving: ragEval.competencies?.problemSolving || 82,
-          dsa: ragEval.competencies?.dsaKnowledge || 85,
-          systemDesign: ragEval.competencies?.systemDesign || 78,
-          communicationClarity: ragEval.competencies?.communicationClarity || 85,
-          answerRelevance: ragEval.competencies?.answerRelevance || 88,
-          behavioral: ragEval.competencies?.behavioralResponses || 80,
-          codingAccuracy: ragEval.competencies?.codingAccuracy || 82,
-          timeManagement: ragEval.competencies?.timeManagement || 85,
-        },
+        hiringRecommendation: ragEval.hiringVerdict || null,
+        readinessPercentage: ragEval.overallScore,
+        categoryScores: ragEval.competencies || null,
         summary: ragEval.executiveSummary,
         strengths: ragEval.keyStrengths,
         weaknesses: ragEval.areasForImprovement,
@@ -549,7 +529,7 @@ Total Duration: ${Math.round(durationSeconds / 60)} minutes
 
 Interview Questions and Candidate Answers:
 ${effectiveTranscripts
-  .map((t, idx) => `Q${idx + 1} [${t.questionText}]: Candidate Answer: "${t.candidateAnswer || 'No response recorded'}"`)
+  .map((t, idx) => `Q${idx + 1} [${t.questionText}]: Candidate Answer: "${t.candidateAnswer || 'Not answered.'}"`)
   .join('\n\n')}
 
 ${
@@ -615,13 +595,13 @@ Respond ONLY with a JSON object:
 
       const completeReport = {
         interviewId,
-        candidateName: user?.name || 'Alex Chen',
-        candidateEmail: user?.email || 'alex.chen@skillverse.edu',
+        candidateName: user?.name || 'Candidate',
+        candidateEmail: user?.email || null,
         completedAt: new Date().toISOString(),
         config: effectiveConfig,
         interviewerPersona: effectivePersona,
         visualCoaching: formattedVisualCoaching,
-        durationMinutes: Math.round(durationSeconds / 60) || 25,
+        durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
         ...report,
       };
 
@@ -636,56 +616,20 @@ Respond ONLY with a JSON object:
     }
   }
 
-  // Deterministic robust report fallback
-  const baseScore = Math.min(92, Math.max(68, 75 + Math.floor(Math.random() * 15)));
+  // Factual session report without fabricated scores or synthetic feedback
   const fallbackReport = {
     interviewId,
-    candidateName: user?.name || 'Alex Chen',
-    candidateEmail: user?.email || 'alex.chen@skillverse.edu',
+    candidateName: user?.name || 'Candidate',
+    candidateEmail: user?.email || null,
     completedAt: new Date().toISOString(),
     config: effectiveConfig,
     interviewerPersona: effectivePersona,
     visualCoaching: formattedVisualCoaching,
-    durationMinutes: Math.round(durationSeconds / 60) || 25,
-    overallScore: baseScore,
-    hiringRecommendation: baseScore >= 85 ? 'Strong Hire' : baseScore >= 75 ? 'Hire' : 'Leaning Hire',
-    readinessPercentage: baseScore + 2,
-    categoryScores: {
-      technicalKnowledge: baseScore,
-      problemSolving: baseScore + 3,
-      dsa: baseScore - 2,
-      systemDesign: baseScore + 1,
-      communicationClarity: baseScore + 4,
-      answerRelevance: baseScore + 2,
-      behavioral: baseScore + 5,
-      codingAccuracy: baseScore - 1,
-      timeManagement: 88,
-    },
-    summary: `Candidate demonstrated solid core competency in engineering fundamentals and communicated problem-solving reasoning methodically. Aligning responses with production architecture design patterns and deeper trade-off discussions will elevate performance to senior benchmarks.`,
-    strengths: [
-      'Structured thinking and proactive verbalization of problem decomposition',
-      'Strong grasp of time complexity analysis and memory trade-offs',
-      'Confident, courteous communication and professional demeanor',
-    ],
-    weaknesses: [
-      'Could dive deeper into distributed edge cases such as network partition tolerance',
-      'Consider framing past project experiences more strictly with the STAR methodology',
-      'Validate null or boundary inputs before jumping into implementation',
-    ],
-    recommendedTopics: [
-      'Distributed Caching Patterns (Cache-Aside, Write-Through)',
-      'STAR Method for Behavioral Competency Questions',
-      'Binary Search and Monotonic Stack DSA Patterns',
-      'ACID Isolation Levels & High Concurrency Locking',
-    ],
-    questionEvaluations: (effectiveTranscripts.length > 0 ? effectiveTranscripts : session?.questions || []).map((t, idx) => ({
-      questionIndex: idx,
-      question: t.questionText || t.question || `Interview Question ${idx + 1}`,
-      candidateAnswerSummary: t.candidateAnswer ? t.candidateAnswer.slice(0, 140) + '...' : 'Provided structured explanation.',
-      score: baseScore + ((idx % 3) - 1) * 3,
-      feedback: 'Good foundational comprehension with structured points. Could strengthen by citing real-world scale constraints.',
-      modelAnswerSuggestion: 'Articulate the space-time trade-off upfront and outline 2 distinct implementation approaches.',
-    })),
+    durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
+    questions: session?.questions || [],
+    transcripts: effectiveTranscripts,
+    codeSubmissions,
+    evaluationProvider: 'session-record',
   };
 
   if (session) {

@@ -2,9 +2,14 @@ import { logger } from '../config/logger.js';
 import { env } from '../config/env.js';
 
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
-  const code = err.code || 'INTERNAL_ERROR';
+  const isParseError = err.type === 'entity.parse.failed' || err instanceof SyntaxError;
+  const statusCode = err.statusCode || err.status || (isParseError ? 400 : 500);
+  const code = err.code || (isParseError ? 'INVALID_JSON' : 'INTERNAL_ERROR');
+  const message = isParseError
+    ? 'Invalid JSON request payload.'
+    : statusCode >= 500
+      ? 'Something went wrong on the server. Please try again shortly.'
+      : err.message || 'Request failed.';
 
   logger.error(
     {
@@ -12,6 +17,7 @@ export const errorHandler = (err, req, res, next) => {
         message: err.message,
         stack: env.NODE_ENV === 'production' ? undefined : err.stack,
         code,
+        statusCode,
         details: err.details,
       },
       url: req.originalUrl,
@@ -26,7 +32,6 @@ export const errorHandler = (err, req, res, next) => {
       message,
       code,
       details: err.details || null,
-      ...(env.NODE_ENV !== 'production' && { stack: err.stack }),
     },
   });
 };

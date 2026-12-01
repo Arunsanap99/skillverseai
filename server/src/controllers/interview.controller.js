@@ -280,16 +280,10 @@ export const getLiveKitToken = async (req, res) => {
     });
   } catch (error) {
     logger.error('Error creating LiveKit token:', error);
-    // Graceful fallback for local development or when livekit server is unreachable
-    return res.status(200).json({
-      success: true,
-      data: {
-        token: `mock_livekit_token_${Date.now()}`,
-        url: 'wss://skillverse-t037rflc.livekit.cloud',
-        roomName: req.body?.roomName || 'mock_room',
-        identity: req.user?.uid || 'candidate',
-        isMockFallback: true,
-        note: error.message,
+    return res.status(503).json({
+      success: false,
+      error: {
+        message: error.message || 'LiveKit service is not configured.',
       },
     });
   }
@@ -378,10 +372,14 @@ export const streamTTS = async (req, res) => {
 
     return res.send(audioBuffer);
   } catch (error) {
-    logger.error('Error in speech synthesis:', error);
-    return res.status(500).json({
+    logger.warn({ err: error.message }, 'Speech synthesis fallback unavailable');
+    const isQuotaOrProvider = /quota|credit|key|provider|401|429/i.test(error.message || '');
+    return res.status(isQuotaOrProvider ? 502 : 503).json({
       success: false,
-      error: { message: error.message || 'Failed to generate voice audio' },
+      error: {
+        code: isQuotaOrProvider ? 'TTS_PROVIDER_UNAVAILABLE' : 'TTS_UNAVAILABLE',
+        message: error.message || 'Voice synthesis service is temporarily unavailable.',
+      },
     });
   }
 };
@@ -429,9 +427,9 @@ export const finalizeInterview = async (req, res) => {
     } = req.body;
 
     const user = req.user || {
-      uid: 'usr_student_alpha',
-      name: 'Alex Chen',
-      email: 'student.user@skillverse.edu',
+      uid: req.body?.studentId || 'guest',
+      name: req.body?.candidateName || 'Candidate',
+      email: null,
     };
 
     const report = await generateFinalEvaluation({
@@ -494,91 +492,8 @@ export const getSessionById = async (req, res) => {
  */
 export const getUserHistory = async (req, res) => {
   try {
-    const userId = req.user?.uid || 'usr_student_alpha';
+    const userId = req.user?.uid || req.query?.studentId || 'guest';
     const history = userInterviewHistory.get(userId) || [];
-
-    // Pre-populate with realistic benchmark records if empty
-    if (history.length === 0) {
-      const initialBenchmarks = [
-        {
-          interviewId: 'intv_bench_01',
-          candidateName: req.user?.name || 'Alex Chen',
-          candidateEmail: req.user?.email || 'alex.chen@skillverse.edu',
-          completedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-          config: {
-            role: 'Frontend Developer',
-            roleTitle: 'Software Engineer (Frontend)',
-            technology: 'React / JavaScript',
-            experienceLevel: '1-3 years',
-            interviewType: 'Technical',
-            difficulty: 'Medium',
-            language: 'English',
-            duration: 30,
-            codingRound: true,
-          },
-          durationMinutes: 28,
-          overallScore: 84,
-          hiringRecommendation: 'Hire',
-          readinessPercentage: 86,
-          categoryScores: {
-            technicalKnowledge: 88,
-            problemSolving: 82,
-            dsa: 85,
-            systemDesign: 78,
-            communicationClarity: 89,
-            answerRelevance: 86,
-            behavioral: 80,
-            codingAccuracy: 85,
-            timeManagement: 90,
-          },
-          summary: 'Strong technical grasp of JavaScript/React internals and asynchronous processing. Handled tree traversal with good Big-O optimization.',
-          strengths: ['Clear explanation of React Fiber time-slicing', 'Clean code structure in two-pointer algorithm', 'Responsive to hints'],
-          weaknesses: ['Deeper dive into network partition handling needed', 'State management edge cases'],
-          recommendedTopics: ['Distributed Caching Patterns', 'Monotonic Stack DSA', 'STAR method structure'],
-        },
-        {
-          interviewId: 'intv_bench_02',
-          candidateName: req.user?.name || 'Alex Chen',
-          candidateEmail: req.user?.email || 'alex.chen@skillverse.edu',
-          completedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
-          config: {
-            role: 'Software Developer',
-            roleTitle: 'Software Developer (SDE-1)',
-            technology: 'Java / Spring Boot',
-            experienceLevel: 'Fresher (0-1 yr)',
-            interviewType: 'Mixed',
-            difficulty: 'Medium',
-            language: 'English',
-            duration: 45,
-            codingRound: true,
-          },
-          durationMinutes: 42,
-          overallScore: 88,
-          hiringRecommendation: 'Strong Hire',
-          readinessPercentage: 90,
-          categoryScores: {
-            technicalKnowledge: 90,
-            problemSolving: 87,
-            dsa: 89,
-            systemDesign: 82,
-            communicationClarity: 91,
-            answerRelevance: 88,
-            behavioral: 92,
-            codingAccuracy: 88,
-            timeManagement: 94,
-          },
-          summary: 'Exemplary alignment with Amazon Leadership Principles (Customer Obsession and Ownership). Solved Valid Parentheses cleanly with full test coverage.',
-          strengths: ['Exceptional STAR format stories with measurable metrics', 'Flawless stack implementation', 'Great proactive communication'],
-          weaknesses: ['Consider discussing memory reclamation in high-throughput loops'],
-          recommendedTopics: ['DynamoDB Single Table Design', 'AWS SQS and Lambda architectures'],
-        },
-      ];
-      userInterviewHistory.set(userId, initialBenchmarks);
-      return res.status(200).json({
-        success: true,
-        data: initialBenchmarks,
-      });
-    }
 
     return res.status(200).json({
       success: true,

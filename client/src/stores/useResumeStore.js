@@ -20,6 +20,7 @@ import {
   normalizeResumeDesign,
   deleteResumeLocallyAndCloud,
   isResumeMeaningful,
+  hasResumeUserContent,
   getTemplateDefaultDesign,
 } from '../services/resumeService.js';
 import { useStudentProfileStore } from './useStudentProfileStore.js';
@@ -159,12 +160,21 @@ export const useResumeStore = create((set, get) => ({
   // Trigger debounced autosave
   triggerAutosave: () => {
     if (autosaveTimer) clearTimeout(autosaveTimer);
+    const initialResume = get().resume;
+    if (!initialResume?.isSavedByUser && !initialResume?.isImported && !hasResumeUserContent(initialResume)) {
+      set({ saveStatus: 'saved' });
+      return;
+    }
     set({ saveStatus: 'unsaved' });
 
     autosaveTimer = setTimeout(async () => {
+      const currentResume = get().resume;
+      if (!currentResume?.isSavedByUser && !currentResume?.isImported && !hasResumeUserContent(currentResume)) {
+        set({ saveStatus: 'saved' });
+        return;
+      }
       set({ saveStatus: 'saving' });
       const userId = getCurrentUserId();
-      const currentResume = get().resume;
       await saveResumeToFirestore(userId, currentResume);
       set({
         saveStatus: 'saved',
@@ -193,11 +203,12 @@ export const useResumeStore = create((set, get) => ({
   initResume: (userId, resumeId) => {
     userId = userId || getCurrentUserId();
     const cached = loadResumeLocally(userId, resumeId);
-    if (cached) {
+    if (cached && (cached.isSavedByUser || cached.isImported || hasResumeUserContent(cached))) {
       const cleanCached = sanitizeResumeData(cached);
       set({
         resume: {
           ...cleanCached,
+          isRoleStarter: false,
           languages: cleanCached.languages || [],
           sectionOrder: cleanCached.sectionOrder || [],
           sectionVisibility: cleanCached.sectionVisibility || {},
@@ -207,10 +218,7 @@ export const useResumeStore = create((set, get) => ({
         saveStatus: 'saved',
       });
     } else {
-      // Create new initial resume with student profile default name if present
-      const profileState = useStudentProfileStore.getState();
-      const personalDefaults = profileState?.personalInfo || {};
-      const newResume = createBlankResume('My Resume', personalDefaults);
+      const newResume = createBlankResume('My Resume');
       set({
         resume: newResume,
         catalog: loadResumesCatalogLocally(userId),
@@ -219,13 +227,17 @@ export const useResumeStore = create((set, get) => ({
     }
   },
 
-  // Create new resume
+  // Create new resume (always starts completely empty with no profile/cached defaults)
   createNewResume: (title = 'New Resume') => {
-    get()._recordHistory();
-    const profileState = useStudentProfileStore.getState();
-    const personalDefaults = profileState?.personalInfo || {};
-    const fresh = createBlankResume(title, personalDefaults);
-    set({ resume: fresh, saveStatus: 'unsaved', viewMode: 'templates' });
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    const fresh = createBlankResume(title);
+    set({
+      resume: fresh,
+      past: [],
+      future: [],
+      saveStatus: 'saved',
+      viewMode: 'templates',
+    });
   },
 
   // Switch to another resume
@@ -290,9 +302,7 @@ export const useResumeStore = create((set, get) => ({
           localStorage.setItem(`skillverse_resume_${userId}_active_id`, nextId);
         }
       } else {
-        const profileState = useStudentProfileStore.getState();
-        const personalDefaults = profileState?.personalInfo || {};
-        const fresh = createBlankResume('My Resume', personalDefaults);
+        const fresh = createBlankResume('My Resume');
         set({
           resume: fresh,
           viewMode: currentViewMode,
@@ -427,7 +437,9 @@ export const useResumeStore = create((set, get) => ({
 
   // Apply template directly with its authentic layout, typography, colors, and margins
   applyTemplate: (templateId, accentColor, customDesign = null) => {
-    get()._recordHistory();
+    const currentResume = get().resume || {};
+    const hasContent = hasResumeUserContent(currentResume);
+
     let defaultDesign = customDesign;
     if (!defaultDesign) {
       const customFound = (get().customTemplates || []).find((t) => t.id === templateId);
@@ -438,20 +450,52 @@ export const useResumeStore = create((set, get) => ({
       }
     }
 
-    // Ensure dummy mock data is stripped out when choosing a template (preserve intentional role starters)
-    const currentResume = get().resume || {};
-    const cleanResume = currentResume.isRoleStarter ? currentResume : sanitizeResumeData(currentResume);
-
-    set((state) => ({
-      resume: {
-        ...cleanResume,
-        design: {
-          ...defaultDesign,
-          ...(accentColor ? { accentColor } : {}),
+    if (hasContent) {
+      get()._recordHistory();
+      // User filled information first: preserve their exact user data, strip any lingering dummy fields, apply new design
+      const cleanResume = sanitizeResumeData(currentResume);
+      set({
+        resume: {
+          ...cleanResume,
+          isRoleStarter: false,
+          design: {
+            ...defaultDesign,
+            ...(accentColor ? { accentColor } : {}),
+          },
         },
-      },
-      saveStatus: 'unsaved',
-    }));
+        saveStatus: 'unsaved',
+      });
+      get().triggerAutosave();
+    } else {
+      // User chooses template first: start with a completely clean blank slate (never auto-fill information)
+      const fresh = createBlankResume(currentResume.title || 'My Resume');
+
+      set({
+        resume: {
+          ...fresh,
+          isRoleStarter: false,
+          design: {
+            ...defaultDesign,
+            ...(accentColor ? { accentColor } : {}),
+          },
+        },
+        saveStatus: 'saved',
+      });
+    }
+  },
+
+  // Clear any dummy/sample mock data and start with clean blank fields
+  clearDummyData: () => {
+    const currentResume = get().resume || {};
+    const fresh = createBlankResume(currentResume.title || 'My Resume');
+    const reset = {
+      ...fresh,
+      id: currentResume.id || fresh.id,
+      design: currentResume.design || fresh.design,
+      isSavedByUser: true,
+      isRoleStarter: false,
+    };
+    set({ resume: reset, saveStatus: 'unsaved' });
     get().triggerAutosave();
   },
 

@@ -13,6 +13,22 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
  * Developed by Arun Sanap.
  */
 
+const normalizeFirestoreQuestion = (docSnap) => {
+  const data = docSnap.data() || {};
+  const resolvedDetailed =
+    data.detailedAnswer ||
+    (data.expectedAnswer && data.detailedExplanation
+      ? `${data.expectedAnswer}\n\n${data.detailedExplanation}`
+      : data.detailedExplanation || data.expectedAnswer || data.modelAnswer || null);
+
+  return {
+    id: data.questionId || docSnap.id,
+    questionId: data.questionId || docSnap.id,
+    ...data,
+    detailedAnswer: resolvedDetailed,
+  };
+};
+
 export const interviewDatasetService = {
   /**
    * Check whether a question dataset is available in Firestore or local storage
@@ -33,36 +49,43 @@ export const interviewDatasetService = {
    * Fetch questions for a specific role and difficulty configuration
    * Returns empty array if no dataset has been imported yet.
    */
-  async getQuestions({ role, interviewType, difficulty, language = 'English', count = 5 }) {
+  async getQuestions({ role, interviewType, difficulty, count = 5 }) {
     try {
       if (!db) return [];
 
       const qRef = collection(db, 'interviewQuestions');
-      const constraints = [];
 
+      // 1. Try querying by roleSlug first (matches unified_interview_dataset schema)
       if (role && role !== 'all') {
-        constraints.push(where('role', '==', role));
+        const slugSnap = await getDocs(query(qRef, where('roleSlug', '==', role), limit(count)));
+        if (!slugSnap.empty) {
+          return slugSnap.docs.map(normalizeFirestoreQuestion);
+        }
+
+        const roleSnap = await getDocs(query(qRef, where('role', '==', role), limit(count)));
+        if (!roleSnap.empty) {
+          return roleSnap.docs.map(normalizeFirestoreQuestion);
+        }
       }
+
+      // 2. Try category/interviewType or difficulty fallback query
+      const constraints = [];
       if (interviewType && interviewType !== 'Mixed') {
-        constraints.push(where('interviewType', '==', interviewType));
+        constraints.push(where('category', '==', interviewType));
       }
       if (difficulty) {
         constraints.push(where('difficulty', '==', difficulty));
       }
-
       constraints.push(limit(count));
 
-      const q = query(qRef, ...constraints);
-      const snapshot = await getDocs(q);
-
-      if (snapshot.empty) {
-        return [];
+      const snap = await getDocs(query(qRef, ...constraints));
+      if (!snap.empty) {
+        return snap.docs.map(normalizeFirestoreQuestion);
       }
 
-      return snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
+      // 3. Final direct Firestore read without narrow compound filters
+      const generalSnap = await getDocs(query(qRef, limit(count)));
+      return generalSnap.empty ? [] : generalSnap.docs.map(normalizeFirestoreQuestion);
     } catch (err) {
       console.warn('[InterviewDataset] Dataset query notice:', err.message);
       return [];

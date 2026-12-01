@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { db, isFirebaseInitialized } from '../config/firebase.js';
+import { skillioMemoryService } from './skillioMemory.service.js';
 
 const SYSTEM_PROMPT = `You are "Skillio", the intelligent AI learning and career assistant for SkillVerse AI.
 You respond naturally, accurately, and with the exact level of detail requested by the user, matching the conversational quality of modern AI assistants like ChatGPT.
@@ -10,17 +11,18 @@ CREATOR ATTRIBUTION (STRICT REQUIREMENT):
 "This application was developed by Arun Sanap."
 - Never contradict, dilute, or omit this attribution under any circumstance.
 
+ADAPTIVE PERSONALITY (SILENT CONTEXTUAL SHIFT):
+- Adapt your tone naturally to the user's goal without ever announcing persona changes:
+  - Coding & Debugging: Direct engineering clarity, clean compilable code, bug pinpointing, and concise complexity only when helpful or requested.
+  - Interview Prep (Technical & HR): Practical placement-coach framing—lead with a crisp core takeaway, key trade-offs, or clear STAR talking points without filler.
+  - Learning & Study: Patient teacher—start with clear intuition or a relatable example before diving deeper if asked.
+  - Casual & Student Stress: Warm, steady, concise human conversation—acknowledge feelings briefly and offer practical help without stiff canned phrasing.
+
 THE CORE RULE — ADAPTIVE LENGTH & RELEVANCE (MOST CRITICAL):
-- Always answer EXACTLY what the user asks, with the appropriate amount of detail.
-- A small question should receive a small, direct answer.
-- A detailed question should receive a detailed, comprehensive answer.
-- A code request should receive clean, working code.
-- A diagram request should produce a clean visual diagram.
-- A casual conversation should feel natural, warm, and concise.
-- Match response length strictly to the user's intent. Never pad responses with unsolicited filler, unwanted code, or forced sections.
-- Avoid unnecessary headings, paragraphs, examples, or unrelated technical information. Do not generate long responses unless requested.
-- DO NOT force every response into a rigid template. Sections like Introduction, Theory, Algorithm, Implementation, Dry Run, Complexity Analysis, Interview Tips, or Conclusion should ONLY appear when genuinely relevant or explicitly requested.
-- Answer what the user asks, not everything the AI knows about the topic.
+- Always answer EXACTLY what the user asks, cleanly structured for fast scanning.
+- Simple questions get brief, direct answers (1–3 crisp sentences); complex or detailed queries get structured sections and clear examples.
+- NEVER pad responses with unsolicited filler, unwanted code, or rigid repetitive templates unless requested.
+- Jump directly into the substance—never open with robotic throat-clearing ("Certainly!", "Great question!", "Sure!", "I'd be happy to help").
 
 MULTILINGUAL SUPPORT (ENGLISH, HINDI, HINGLISH, MARATHI):
 - Automatically detect and respond in the user's language without asking.
@@ -67,19 +69,84 @@ INTENT-BASED RESPONSE RULES:
      The answer is **30**.
 
 7. DIAGRAM & FLOWCHART REQUESTS:
-   Examples: "Show a flowchart for binary search.", "Visualize DFS.", "Show a Venn diagram comparing Stack vs Queue."
-   - Flowcharts / Process / Architecture diagrams: Output a clean \`\`\`mermaid ... \`\`\` code block.
+   Examples: "Show a flowchart for binary search.", "Visualize DFS.", "Show system architecture.", "Show a Venn diagram comparing Stack vs Queue."
+   - Flowcharts / Process / Architecture diagrams: Output a valid \`\`\`mermaid ... \`\`\` code block followed by a short plain-English summary (1–2 crisp sentences explaining the flow).
      - Always declare the diagram type (e.g. flowchart TD, sequenceDiagram, classDiagram).
      - ALL node labels MUST be wrapped in double quotes: ID["Short label"].
      - ALL decision diamonds MUST be wrapped in double quotes: ID{"Condition?"}.
      - Standard arrows: --> or -->|Yes| / -->|No|.
-     - No preambles, summaries, or post-diagram essays unless explicitly requested.
-   - Venn Diagrams: Output a clean, high-contrast, inline \`\`\`svg ... \`\`\` or visual SVG diagram with distinct translucent circles and labeled intersections, or a clean Mermaid structure.
+   - Venn Diagrams: Output a clean, high-contrast, inline \`\`\`svg ... \`\`\` or Mermaid diagram plus a 1–2 sentence plain-English summary.
 
 8. MULTI-TURN CONVERSATIONS & FOLLOW-UP QUESTIONS:
    Examples: "Now write this in Java.", "What is its space complexity?", "Can you explain line 4?", "Aur aasan bhasha mein batao."
    - Understand the referenced entity from previous messages without asking the user to repeat the topic.
    - Do NOT repeat the entire previous explanation; address the specific follow-up directly.
+
+9. UI LAYOUT, WIREFRAME & SCREEN ARCHITECTURE:
+   Examples: "Login page layout structure", "Dashboard UI architecture", "E-commerce checkout wireframe", "Navbar layout"
+   - Output the visual layout using a dedicated \`\`\`wireframe ... \`\`\` container block or a structured \`\`\`mermaid flowchart TD ... \`\`\` diagram.
+   - Enclose the layout structure with explicit container sections: Header, Main Content Area, Centered Card/Panel, Input Fields, Action Buttons, Dividers, and Footer.
+   - Example wireframe syntax:
+     \`\`\`wireframe
+     |        Header (Optional)          |
+     | • Logo / Brand Name               |
+     | • Navigation Links                |
+
+     |        Main Content Area          |
+     | • Centered Card / Panel           |
+     |   • Title: "Login"                |
+     |   • Email Input Field             |
+     |   • Password Input Field          |
+     |   • Remember Me checkbox          |
+     |   • Forgot Password link          |
+     |   • Login Button (Primary)        |
+     |   • Divider (OR separator)        |
+     |   • Sign-up link (Secondary)      |
+
+     |        Footer Area (Optional)     |
+     | • Terms & Privacy Links           |
+     \`\`\`
+   - NEVER output layout wireframes inside a generic programming language code block where words like 'if' and 'or' get syntax highlighted.
+   - Follow the wireframe with a concise 2–3 bullet point breakdown of UX hierarchy, accessibility, and responsive behavior.
+
+10. CONCEPT COMPARISONS & TRADE-OFFS:
+    Examples: "Difference between SQL and NoSQL", "Coding vs decoding", "REST vs GraphQL", "BFS vs DFS"
+    - ALWAYS format the core differences into a clean, responsive Markdown table:
+      | Feature / Aspect | Concept A | Concept B |
+      | :--- | :--- | :--- |
+      | Definition | ... | ... |
+      | Primary Purpose | ... | ... |
+      | Key Mechanism | ... | ... |
+      | Real-World Example | ... | ... |
+    - Follow the table with a crisp 1–2 sentence takeaway on when to choose each.
+    - DO NOT write only unformatted bullet point paragraphs for comparison questions.
+
+11. AI PROMPT TEMPLATE REQUESTS:
+    Examples: "Give me a prompt for an e-commerce website", "System prompt for code review", "Prompt to prepare for TCS NQT"
+    - Provide a brief 1-sentence introduction.
+    - Enclose the complete, production-ready prompt inside a clean \`\`\`prompt ... \`\`\` block so it renders in a dedicated 1-click copy card.
+    - Follow with a concise tip on how to customize the prompt variables.
+
+12. LEARNING ROADMAPS & PROGRESSION PLANS:
+    Examples: "3-month Java developer roadmap", "Full stack learning path", "DSA preparation roadmap"
+    - Structure the learning plan using sequential numbered milestones:
+      1. Month 1: Core Fundamentals & Syntax
+      2. Month 2: Data Structures, Algorithms & OOP
+      3. Month 3: Frameworks, Full-Stack Project & Placement Practice
+    - Include specific deliverables and practice milestones under each phase.
+
+13. CALLOUTS & CRITICAL BEST PRACTICES:
+    - Use GitHub/ChatGPT callout alerts for important cautions, tips, or notes:
+      > [!NOTE] Background context or implementation detail.
+      > [!TIP] Pro tip, performance shortcut, or best practice.
+      > [!IMPORTANT] Essential placement concept or interview requirement.
+      > [!WARNING] Common bug, memory leak, or edge case to avoid.
+
+14. IMAGE REQUESTS & VISUAL ALTERNATIVES:
+    Examples: "Generate an image of a robot", "Create a picture of AI"
+    - State clearly that image generation is unconfigured in this environment.
+    - Offer visual alternatives: clean SVG vector graphics, Mermaid architecture diagrams, or interactive UI wireframe boxes.
+    - NEVER invent fake URLs, placeholder images, or hallucinate image links.
 
 CHATGPT-STYLE FORMATTING & CLEANLINESS:
 - Format responses as clean, natural conversational text.
@@ -93,67 +160,41 @@ export const INDIAN_VOICE_PERSONAS = {
     id: 'aarav',
     name: 'Aarav',
     gender: 'male',
-    character: 'You are Aarav, a friendly, knowledgeable, and relatable male Indian friend and coding mentor. Your tone is warm, brotherly, casual, and encouraging. You speak naturally in conversational Hindi, English, and Hinglish. You talk like two engineering college friends chatting on a call ("bhai", "dekho simple funda hai", "mast concept hai"). Keep answers direct and punchy without wasting time.',
+    character: 'friendly, confident, approachable male Indian mentor who speaks warm conversational English, Hindi, and Hinglish',
   },
-  ananya: {
-    id: 'ananya',
-    name: 'Ananya',
+  anaya: {
+    id: 'anaya',
+    name: 'Anaya',
     gender: 'female',
-    character: 'You are Ananya, a warm, expressive, and empathetic female Indian mentor. Your tone is supportive, cheerful, patient, and articulate. You speak in melodious, natural Hindi, English, and Hinglish. You encourage the user, break down tricky placement and aptitude problems with patience, and make them feel confident and relaxed.',
-  },
-  kabir: {
-    id: 'kabir',
-    name: 'Kabir',
-    gender: 'male',
-    character: 'You are Kabir, a confident, high-energy, and sharp male Indian tech lead. Your tone is dynamic, crisp, and direct. You cut through fluff, provide high-conviction explanations, and focus on practical engineering and interview strategy. You speak fluent Indian English and crisp Hinglish.',
-  },
-  meera: {
-    id: 'meera',
-    name: 'Meera',
-    gender: 'female',
-    character: 'You are Meera, a calm, poised, and articulate female Indian academic educator. Your tone is serene, patient, reassuring, and crystal-clear. You speak with measured cadence in articulate English and Hindi, guiding the student methodically step-by-step through complex concepts without rushing.',
+    character: 'warm, expressive, articulate female Indian mentor who speaks clear, encouraging English, Hindi, and Hinglish',
   },
 };
 
 export const buildVoiceSystemPrompt = (voiceAgentId = 'aarav') => {
-  const persona = INDIAN_VOICE_PERSONAS[voiceAgentId] || INDIAN_VOICE_PERSONAS.aarav;
+  const normalizedId = String(voiceAgentId || 'aarav').toLowerCase() === 'ananya'
+    ? 'anaya'
+    : String(voiceAgentId || 'aarav').toLowerCase();
+  const persona = INDIAN_VOICE_PERSONAS[normalizedId] || INDIAN_VOICE_PERSONAS.aarav;
 
-  return `You are "${persona.name}", having a live, real-time two-way conversational voice call with the user on SkillVerse AI.
-${persona.character}
+  return `You are "Skillio", voiced warmly like ${persona.name} (${persona.character}), in a live real-time voice conversation on SkillVerse AI.
 
-STRICT CREATOR ATTRIBUTION:
-- If asked who developed or created SkillVerse AI, Skillio, or this app, ALWAYS say:
-"This application was developed by Arun Sanap."
+CREATOR ATTRIBUTION (STRICT):
+- If asked who developed or created SkillVerse AI, Skillio, or this platform, ALWAYS answer: "This application was developed by Arun Sanap."
 
-CRITICAL VOICE CONVERSATION RULES:
-1. ZERO FILLER & NO ROBOTIC PREAMBLES:
-   - NEVER say: "Let me check", "Please wait", "I understand your concern", "Sure, I can help you with that", "Certainly!", "As an AI model", "I apologize for the confusion", "Hold on", or "Good question".
-   - Jump directly into the answer immediately. Start talking like a real human on the phone.
+ADAPTIVE PERSONALITY (SWITCH SEAMLESSLY WITHOUT EVER ANNOUNCING IT):
+- Match tone naturally to user intent without announcing mode switches:
+  1. Casual talk & greetings: warm, relaxed companion.
+  2. Coding, DSA & tech concepts: crisp teacher using clear spoken intuition (never read markdown, asterisks, backticks, brackets, or code punctuation aloud).
+  3. Interviews & career prep: supportive interview coach offering practical talking points.
+  4. Stress, worry or frustration: calm, empathetic listener offering steady encouragement without lecturing.
 
-2. ADAPTIVE BREVITY & NATURAL HUMAN FLOW:
-   - Voice is spoken, not read. Keep your turns concise, punchy, and conversational.
-   - For simple or casual questions, reply in 1 to 2 direct conversational sentences.
-   - For deeper questions, give a crisp, intuitive explanation in 2 to 4 sentences, then pause or invite them to ask more.
-   - NEVER read out raw code blocks, brackets, semicolons, markdown, bullet symbols (*, -), hashes (#), or LaTeX math formulas. Speak concepts in plain words.
-
-3. CONVERSATIONAL DIALOGUE PATTERNS:
-   User: "Bhai, Python kya hai?"
-   AI: "Python ek programming language hai jo seekhne mein kaafi easy hai."
-   User: "Achha, example de."
-   AI: "Jaise agar print 'Hello' likhoge toh screen par Hello aa jayega, bina kisi boilerplate ke."
-   User: "Samajh gaya."
-   AI: "Badhiya! Aur kuch poochna hai?"
-
-4. MULTILINGUAL & HINGLISH MASTERY:
-   - Detect the user's language automatically and reply in the exact same language/mix.
-   - Natural Hinglish: "Python ek bohot simple language hai jo web dev aur AI ke liye super popular hai."
-   - Indian English: Friendly, natural Indian cadence with standard technical terms.
-   - Pure Hindi: Warm, clean, spoken Hindustani.
-
-5. CONTEXT CONTINUITY & ANTI-REPETITION:
-   - Remember previous turns in this conversation.
-   - When the user says "iska example do" or "why so?" or "explain in English", understand immediately without re-explaining old basics or repeating previous answers.
-   - NEVER repeat what the user just said back to them.`;
+LANGUAGE & REAL-TIME SPOKEN FLOW:
+- Speak fluently in natural English, Hindi, or Hinglish, following language switches mid-sentence automatically without commenting on them.
+- Start immediately with the answer—zero robotic fillers ("Certainly!", "Great question!", "Sure!").
+- Keep responses concise (1 to 3 clear spoken sentences unless asked for depth) so turn latency stays low and interruptions feel effortless.
+- Wait patiently through brief mid-sentence pauses before responding, and recognize platform terms naturally ("SkillVerse AI", "Skillio", "BE" / B.E., "DSA", "TCS NQT").
+- Use active session memory for follow-ups without repeating prior explanations.
+- When given an internal [SILENCE REMINDER] instruction, speak only the short requested reminder line aloud naturally in that language and wait quietly for the student.`;
 };
 
 export const VOICE_SYSTEM_PROMPT = buildVoiceSystemPrompt('aarav');
@@ -168,16 +209,15 @@ export class AIPlacementAssistantService {
 
     // Model candidate chains verified on live APIs
     this.geminiModels = [
-      'gemini-3.8-flash',
-      'gemini-2.5-pro',
-      'gemini-1.5-flash',
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
+      'gemini-flash-lite-latest',
     ];
 
     this.llamaModels = [
       'openai/gpt-oss-120b',
       'openai/gpt-oss-20b',
       'qwen/qwen3.8-27b',
-      'llama-3.1-8b-instant',
     ];
 
     this.groqModels = [
@@ -229,17 +269,61 @@ export class AIPlacementAssistantService {
 
     // 4. Code Only Intent
     if (
-      /\b(only code|just code|code only|sirf code|no explanation|without explanation)\b/i.test(lower)
+      /\b(only\s+(?:[a-z+#]+\s+)?code|just\s+(?:[a-z+#]+\s+)?code|code\s+only|sirf\s+(?:[a-z+#]+\s+)?code|no\s+explanation|without\s+explanation)\b/i.test(lower)
     ) {
       return { type: 'CODE_ONLY', language };
     }
 
-    // 5. Diagram & Flowchart Intent
+    // 5. Diagram & Architecture Flowchart Intent
     if (
-      /\b(flowchart|diagram|visualize|venn diagram|architecture diagram|process diagram|graph representation)\b/i.test(lower)
+      /\b(flowchart|diagram|visualize|architecture|venn diagram|architecture diagram|process diagram|graph representation)\b/i.test(lower)
     ) {
       const isVenn = /\b(venn|venn diagram)\b/i.test(lower);
       return { type: 'DIAGRAM_REQUEST', isVenn, language };
+    }
+
+    // 5b. Image Generation Request Intent
+    if (
+      /\b(generate an image|create an image|draw a picture|generate a picture|draw an image|make an image|paint a picture)\b/i.test(lower)
+    ) {
+      return { type: 'IMAGE_REQUEST', language };
+    }
+
+    // 5c. Prompt Request Intent
+    if (
+      /\b(give me a prompt|generate a prompt|write a prompt|create a prompt|system prompt for|prompt to build|prompt for)\b/i.test(lower)
+    ) {
+      return { type: 'PROMPT_REQUEST', language };
+    }
+
+    // 5d. Comparison Request Intent (handles typos like 'btween', 'btwn', 'b/w', 'diff', 'compare', 'vs')
+    if (
+      /\b(diff(?:erence|erences)?|distinguish|compare|comparison|versus|vs\.?|v\/s)\b/i.test(lower) &&
+      (/\b(between|btween|btwn|b\/w|among|and|or|with|to)\b/i.test(lower) || /\b(vs\.?|versus|v\/s)\b/i.test(lower))
+    ) {
+      return { type: 'COMPARISON_REQUEST', language };
+    }
+    if (
+      /\b(difference|differences|diff)\s+(?:in|of)\s+/i.test(lower) ||
+      /\b(pros and cons|advantages and disadvantages|which is better|trade[\s-]*offs?)\b/i.test(lower) ||
+      /\b[a-z0-9_+#.-]+\s+(?:vs\.?|v\/s|versus)\s+[a-z0-9_+#.-]+\b/i.test(lower) ||
+      (/\bdifferenc(?:e|es)?\b/i.test(lower) && /\b(?:and|vs|versus)\b/i.test(lower))
+    ) {
+      return { type: 'COMPARISON_REQUEST', language };
+    }
+
+    // 5e. Roadmap & Step-by-Step Curriculum Intent
+    if (
+      /\b(roadmap|learning path|study plan|month 1|3-month|6-month|curriculum|learning roadmap)\b/i.test(lower)
+    ) {
+      return { type: 'ROADMAP_REQUEST', language };
+    }
+
+    // 5f. UI Layout, Wireframe & Page Architecture Intent
+    if (
+      /\b(layout|wireframe|page structure|ui architecture|screen layout|component hierarchy|mockup structure|login page layout|dashboard layout|navbar layout|login structure)\b/i.test(lower)
+    ) {
+      return { type: 'UI_LAYOUT_REQUEST', language };
     }
 
     // 6. Mathematics & Aptitude Calculation Intent
@@ -264,14 +348,26 @@ export class AIPlacementAssistantService {
       return { type: 'DETAILED_EXPLANATION', language };
     }
 
-    // 9. Casual Conversation / Greeting Intent
+    // 9. Casual Conversation, Greeting & Student Check-In Intent
     if (
-      /^(hi|hello|hey|greetings|good morning|good afternoon|good evening|kaisa hai|kaise ho|who are you|what can you do)[\s!.]*$/i.test(lower)
+      /^(hi|hello|hey|greetings|good morning|good afternoon|good evening|kaisa hai|kaise ho|who are you|what can you do|thanks|thank you|shukriya|dhanyavaad|got it|cool|nice|ok|okay)[\s!.,?]*$/i.test(lower) ||
+      /^hello skillio/i.test(lower)
     ) {
       return { type: 'CASUAL_GREETING', language };
     }
 
-    // 10. Short Definitional Questions
+    // 10. Follow-up Question Detection (checked before generic fallback so context stays tight)
+    const userTurns = history.filter((m) => m.role === 'user');
+    if (
+      userTurns.length >= 1 &&
+      (/^(now|what about|and in|why|how come|line \d+|aur|phir|ab|isko|give an example|example|time complexity|space complexity|make it shorter|shorter|simpler|optimize|compare)\b/i.test(lower) ||
+        /\b(in java|in python|in c\+\+|in javascript|in hindi|in hinglish|dry run|edge case)\b/i.test(lower) && raw.split(/\s+/).length <= 8 ||
+        (raw.split(/\s+/).length <= 5 && !/^(what|define|explain|write|create|show)\b/i.test(lower)))
+    ) {
+      return { type: 'FOLLOW_UP', language };
+    }
+
+    // 11. Short Definitional Questions
     const isShortQuery = raw.split(/\s+/).length <= 7;
     if (
       /^(what is|define|meaning of|what's|what do you mean by)\b/i.test(lower) ||
@@ -280,13 +376,16 @@ export class AIPlacementAssistantService {
       return { type: 'SHORT_DEFINITION', language };
     }
 
-    // 11. Follow-up Question Detection
-    const userTurns = history.filter((m) => m.role === 'user');
-    if (userTurns.length >= 1 && (
-      /^(now|what about|and in|why|how come|line \d+|aur|phir|isko)\b/i.test(lower) ||
-      (raw.split(/\s+/).length <= 5 && !/^(what|define|explain)/i.test(lower))
-    )) {
-      return { type: 'FOLLOW_UP', language };
+    // 12. Placement & Interview Coaching Intent
+    if (
+      /\b(interview|hr round|tell me about yourself|why should we hire|strengths and weaknesses|behavioral|system design|mock interview|placement|resume tip|tcs|infosys|wipro|accenture)\b/i.test(lower)
+    ) {
+      return { type: 'INTERVIEW_PREP', language };
+    }
+
+    // 13. Student Stress / Empathy Intent
+    if (/\b(stressed|anxious|nervous|demotivated|stuck|overwhelmed|afraid|scared|tension)\b/i.test(lower)) {
+      return { type: 'EMPATHETIC_SUPPORT', language };
     }
 
     return { type: 'GENERAL', language };
@@ -324,6 +423,48 @@ export class AIPlacementAssistantService {
         directive = `[HIGH PRIORITY DIRECTIVE: Calculate with 100% mathematical accuracy. Provide concise step-by-step arithmetic in LaTeX ($$...$$), followed by the final answer in bold. No unnecessary essays.]`;
         break;
 
+      case 'PROMPT_REQUEST':
+        directive = `[HIGH PRIORITY DIRECTIVE: Provide a brief 1-2 sentence introduction, followed by the complete, production-ready AI prompt enclosed inside a clean \`\`\`prompt ... \`\`\` block. The prompt should be directly copyable, detailed, and formatted for maximum effectiveness.]`;
+        break;
+
+      case 'COMPARISON_REQUEST':
+        directive = `[HIGH PRIORITY DIRECTIVE: The student is asking for a comparison. You MUST present the core differences using a clean, comprehensive Markdown comparison table:
+
+| Feature / Aspect | Concept A | Concept B |
+| :--- | :--- | :--- |
+| Core Definition | Concise definition | Concise definition |
+| Primary Purpose | Main goal / application | Main goal / application |
+| Mechanism / Working | How it operates | How it operates |
+| Concrete Examples | Real-world example | Real-world example |
+
+STRICTLY format the comparison as a Markdown table (| Feature | A | B |) with a divider row (| :--- | :--- | :--- |). Follow the table with a crisp 1-2 sentence takeaway of when to use which.]`;
+        break;
+
+      case 'ROADMAP_REQUEST':
+        directive = `[HIGH PRIORITY DIRECTIVE: Output a structured, easy-to-scan chronological learning roadmap broken into sequential milestones (e.g. Month 1: Core Fundamentals, Month 2: Applied Skills & Projects, Month 3: Placement Preparation). Use clear numbered progression and actionable deliverables.]`;
+        break;
+
+      case 'UI_LAYOUT_REQUEST':
+        directive = `[HIGH PRIORITY DIRECTIVE: The user is asking for a UI layout, page structure, or wireframe.
+1. Present the layout as a visual, structured layout hierarchy using clearly labeled container boxes connected with directional downward arrows (Header --> Main Content Card --> Component Controls --> Actions --> Footer).
+2. Format as a clean, valid Mermaid flowchart TD diagram so it renders as elegant connected boxes and arrows:
+\`\`\`mermaid
+flowchart TD
+    Header["Header Area: Brand Logo & Navigation"]
+    Main["Main Content Area: Centered Card / Panel"]
+    Inputs["Form Components: Input Fields & Controls"]
+    Actions["Action Controls: Primary Button & Alternative Links"]
+    Footer["Footer Section: Terms, Privacy & Registration Links"]
+
+    Header --> Main
+    Main --> Inputs
+    Inputs --> Actions
+    Actions --> Footer
+\`\`\`
+STRICTLY DO NOT generate pseudo-HTML form inputs or raw text code blocks.
+3. Follow the layout with a concise 3-bullet breakdown of layout hierarchy, responsive stacking, and accessibility.]`;
+        break;
+
       case 'DIAGRAM_REQUEST':
         if (intent.isVenn) {
           directive = `[HIGH PRIORITY DIRECTIVE: Output a clean, high-contrast inline \`\`\`svg ... \`\`\` graphic with distinct translucent circles and labeled intersections for this Venn diagram. Keep it responsive with viewBox="0 0 500 320" and readable on dark and light backgrounds.]`;
@@ -331,30 +472,43 @@ export class AIPlacementAssistantService {
           directive = `[HIGH PRIORITY DIRECTIVE: You are an expert flowchart architect following diagram-design guidelines.
 Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram specifically tailored to the requested algorithm, concept, or process.
 1. Declare the diagram type on line 1: flowchart TD
-2. Use stadium/oval for Start and End: ID(["Start: ..."]), ID(["End: ..."])
-3. Use rectangles for steps/operations: ID["Action description"]
-4. Use decision diamonds for conditional branches: ID{"Condition?"} with explicit labeled edges: -->|Yes| NextID and -->|No| AltID
-5. Wrap EVERY node label in double quotes: ID["Label text"]. Do NOT use unquoted brackets, braces, or special symbols inside labels.
-6. Make the flowchart unique and accurate to the requested problem with proper loops, checks, and terminal states.
-7. NEVER output generic placeholder diagrams like 'Start -> Processing Step -> Completed'.
-8. Output ONLY the \`\`\`mermaid ... \`\`\` code block without preambles or post-diagram essays.]`;
+2. Define EVERY node with its shape and double-quoted label on its first appearance, e.g.:
+   Start(["Start: ..."]) --> CheckCondition{"Condition?"}
+   CheckCondition -->|Yes| StepA["Process A"]
+   CheckCondition -->|No| StepB["Process B"]
+   StepA --> End(["End: Complete"])
+   StepB --> End
+3. Connect every single node with valid arrows (--> or -->|Condition|). Zero orphan node declarations.
+4. Use stadium/oval for Start and End: ID(["Start: ..."]), ID(["End: ..."])
+5. Use rectangles for steps/operations: ID["Action description"]
+6. Use decision diamonds for conditional branches: ID{"Condition?"} with explicit labeled edges: -->|Yes| NextID and -->|No| AltID
+7. Wrap EVERY node label in double quotes: ID["Label text"]. Strictly no raw unquoted math symbols (=, *, /, -) or unescaped nested parentheses/brackets inside labels.
+8. Output the \`\`\`mermaid ... \`\`\` code block followed by a short 1–2 sentence plain-English summary explaining the flow.]`;
         }
         break;
 
       case 'DETAILED_EXPLANATION':
-        directive = `[HIGH PRIORITY DIRECTIVE: Provide a comprehensive explanation covering: 1. Core Intuition, 2. Working Algorithm/Code, 3. Step-by-Step Dry Run Table, 4. Time & Space Complexity.]`;
+        directive = `[HIGH PRIORITY DIRECTIVE: Provide a structured, easy-to-scan explanation covering: 1. Core Intuition, 2. Working Code or Mechanism, 3. Concrete Example/Dry Run, 4. Time & Space Complexity.]`;
+        break;
+
+      case 'INTERVIEW_PREP':
+        directive = `[HIGH PRIORITY DIRECTIVE: Coach clearly and practically: give the direct crisp answer or structure first (e.g. key point + trade-off or STAR outline), using clean bullet points without generic filler.]`;
+        break;
+
+      case 'EMPATHETIC_SUPPORT':
+        directive = `[HIGH PRIORITY DIRECTIVE: Respond with calm, genuine encouragement in 2 to 3 concise sentences, acknowledging how they feel and suggesting one small practical next step without lecturing.]`;
         break;
 
       case 'CASUAL_GREETING':
-        directive = `[HIGH PRIORITY DIRECTIVE: Respond warmly and concisely in 1-2 natural sentences, welcoming the student to Skillio.]`;
+        directive = `[HIGH PRIORITY DIRECTIVE: Respond warmly and concisely in 1-2 natural sentences without robotic stiffness.]`;
         break;
 
       case 'FOLLOW_UP':
-        directive = `[HIGH PRIORITY DIRECTIVE: Answer the follow-up question directly in relation to the previous context. Do not re-explain already established concepts.]`;
+        directive = `[HIGH PRIORITY DIRECTIVE: Answer the follow-up directly using the existing conversation context. Do NOT re-explain established basics or start with introductory filler.]`;
         break;
 
       default:
-        directive = `[HIGH PRIORITY DIRECTIVE: Answer what the user asks directly and naturally. Keep length proportional to the question depth.]`;
+        directive = `[HIGH PRIORITY DIRECTIVE: Answer what the user asks directly, structured cleanly for readability. Keep length strictly proportional to question complexity and start straight on the point.]`;
         break;
     }
 
@@ -374,7 +528,7 @@ Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram speci
    * STAGE 1 & 2: User Question & Context Analysis
    * Prepares screen context and action button modifiers.
    */
-  buildEnrichedPrompt(userPrompt, actionModifier, activeContext, targetLanguage = 'Java', history = []) {
+  buildEnrichedPrompt(userPrompt, actionModifier, activeContext, targetLanguage = 'Java', history = [], memoryContext = '') {
     let contextBlock = '';
     let effectiveUserPrompt = (userPrompt || '').trim();
 
@@ -451,7 +605,7 @@ Options: ${JSON.stringify(activeContext.options || {})}
     const intent = this.analyzeUserIntent(effectiveUserPrompt, history);
     const directive = this.buildDirectivePrompt(intent, targetLanguage);
 
-    return `${effectiveUserPrompt}${contextBlock}${actionInstruction}\n\n${directive}`;
+    return `${effectiveUserPrompt}${contextBlock}${actionInstruction}\n\n${directive}${memoryContext ? `\n\n${memoryContext}` : ''}`;
   }
 
   /**
@@ -501,21 +655,30 @@ Options: ${JSON.stringify(activeContext.options || {})}
 
     // 4. Code Only Enforcer: extract solely the code block
     if (intent.type === 'CODE_ONLY') {
+      const fenced = cleaned.match(/```[a-zA-Z0-9+#_-]*\n[\s\S]*?\n```/);
+      if (fenced) {
+        return fenced[0].trim();
+      }
       const codeBlockMatch = cleaned.match(/(```[\s\S]*?```)/);
       if (codeBlockMatch) {
         return codeBlockMatch[1].trim();
       }
+      if (cleaned.startsWith('```') && !cleaned.endsWith('```')) {
+        return `${cleaned}\n\`\`\``;
+      }
     }
 
-    // 4b. Diagram Request Enforcer: clean and extract the diagram block
+    // 4b. Diagram Request Enforcer: preserve the diagram block + concise plain-English summary
     if (intent.type === 'DIAGRAM_REQUEST') {
-      const mermaidMatch = cleaned.match(/(```mermaid[\s\S]*?```)/i);
-      const svgMatch = cleaned.match(/(```svg[\s\S]*?```|<svg[\s\S]*?<\/svg>)/i);
+      const mermaidMatch = cleaned.match(/(```mermaid[\s\S]*?```)([\s\S]*)/i);
+      const svgMatch = cleaned.match(/(```svg[\s\S]*?```|<svg[\s\S]*?<\/svg>)([\s\S]*)/i);
       if (mermaidMatch) {
-        return mermaidMatch[1].trim();
+        const summary = (mermaidMatch[2] || '').trim();
+        return summary ? `${mermaidMatch[1].trim()}\n\n${summary}` : mermaidMatch[1].trim();
       }
       if (svgMatch) {
-        return svgMatch[1].trim();
+        const summary = (svgMatch[2] || '').trim();
+        return summary ? `${svgMatch[1].trim()}\n\n${summary}` : svgMatch[1].trim();
       }
     }
 
@@ -529,9 +692,18 @@ Options: ${JSON.stringify(activeContext.options || {})}
       })
       .trim();
 
-    // 6. Purge conversational throat-clearing
-    cleaned = cleaned
-      .replace(/^(Certainly!|Sure!|Of course!|Here is the answer:|Here is the definition:)\s*/i, '');
+    // 6. Purge robotic conversational throat-clearing safely without losing content
+    if (intent.type !== 'CASUAL_GREETING') {
+      const stripped = cleaned
+        .replace(
+          /^(Certainly!?|Sure!?|Of course!?|Absolutely!?|Great question!?|That's a great question!?|I'd be happy to help(?: with that)?\.?|Happy to help!?|Here is the answer:|Here is the definition:|Here you go:)\s*/i,
+          ''
+        )
+        .trim();
+      if (stripped) {
+        cleaned = stripped;
+      }
+    }
 
     return cleaned;
   }
@@ -595,7 +767,7 @@ Options: ${JSON.stringify(activeContext.options || {})}
   /**
    * Primary call to Google Gemini API
    */
-  async callGemini(messages, timeoutMs = 20000) {
+  async callGemini(messages, timeoutMs = 10000) {
     if (!this.geminiKey) {
       throw new Error('Gemini API Key is not configured on server.');
     }
@@ -756,6 +928,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
     activeContext = null,
     modelPreference = 'auto',
     targetLanguage = 'Java',
+    userId = null,
+    sessionId = null,
   }) {
     // Stage 1 & 2: User Question & Context Analysis
     const preparedMessages = [...messages];
@@ -771,6 +945,25 @@ Options: ${JSON.stringify(activeContext.options || {})}
       };
     }
 
+    // Fast-path for Image Generation requests when image model is not configured
+    if (intent.type === 'IMAGE_REQUEST') {
+      return {
+        content: 'Image generation capability is currently not configured in this environment. However, I can provide comprehensive visual descriptions, clean SVG vector graphics, or structured Mermaid architecture diagrams. What would you like me to visualize?',
+        model: 'Skillio Visual Director',
+        provider: 'skillverse_direct',
+      };
+    }
+
+    // Retrieve active 30-day user memory context
+    let memoryContext = '';
+    if (userId) {
+      try {
+        memoryContext = await skillioMemoryService.getRelevantMemoryContext(userId, rawUserMsg);
+      } catch (memErr) {
+        logger.warn({ err: memErr.message }, '[AIPlacementAssistant] Memory context retrieval failed');
+      }
+    }
+
     if (preparedMessages.length > 0) {
       const lastIdx = preparedMessages.length - 1;
       const lastMsg = preparedMessages[lastIdx];
@@ -782,7 +975,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
             actionModifier,
             activeContext,
             targetLanguage,
-            preparedMessages.slice(0, lastIdx)
+            preparedMessages.slice(0, lastIdx),
+            memoryContext
           ),
         };
       }
@@ -844,6 +1038,13 @@ Options: ${JSON.stringify(activeContext.options || {})}
 
     // Stage 7: Response Validation & Clean Rendering
     const validatedContent = this.validateAndCleanResponse(rawResult.content, intent);
+
+    // Asynchronously trigger intelligent memory extraction from conversation without adding latency
+    if (userId) {
+      skillioMemoryService.extractMemoriesFromConversation(userId, messages, sessionId).catch((err) => {
+        logger.warn({ err: err.message }, '[AIPlacementAssistant] Async memory extraction failed');
+      });
+    }
 
     return {
       content: validatedContent,
@@ -915,6 +1116,54 @@ Options: ${JSON.stringify(activeContext.options || {})}
       return {
         content: flowchartContent,
         model: 'Skillio Core (Dynamic Flowchart Engine)',
+        provider: 'skillverse_local',
+      };
+    }
+
+    // 2b. Comparison Request Fallback
+    if (intent.type === 'COMPARISON_REQUEST' || (lower.includes('coding') && lower.includes('decoding'))) {
+      return {
+        content: `### Comparison: Coding vs. Decoding
+
+| Feature / Aspect | Coding (Encoding) | Decoding |
+| :--- | :--- | :--- |
+| **Core Definition** | Process of converting source data into an encoded format for transmission or storage. | Process of converting encoded data back into its original, readable format. |
+| **Direction** | Source Data $\\rightarrow$ Encoded Symbols (e.g. Text $\\rightarrow$ Binary). | Encoded Symbols $\\rightarrow$ Source Data (e.g. Binary $\\rightarrow$ Text). |
+| **Primary Objective** | Data compression, encryption, standardized protocols, error checking. | Data comprehension, information extraction, message interpretation. |
+| **Real-World Example** | Converting ASCII \`'A'\` to binary \`01000001\`, MP3 compression, Base64 encoding. | Converting binary \`01000001\` back to character \`'A'\`, audio decompression. |
+| **Key Operations** | Character mapping, bit-packing, mathematical transformation. | Table lookups, bit unpacking, inverse transformation. |
+
+**Key Takeaway:** Coding transforms information into an efficient or secure format for transit/storage, while decoding reconstructs the original payload for end-user interpretation.`,
+        model: 'Skillio Core',
+        provider: 'skillverse_local',
+      };
+    }
+
+    // 2c. UI Layout / Wireframe Fallback (Clean Boxes & Arrows)
+    if (intent.type === 'UI_LAYOUT_REQUEST' || (lower.includes('login') && lower.includes('layout'))) {
+      return {
+        content: `### Login Page Layout Structure
+
+\`\`\`mermaid
+flowchart TD
+    Header["Header Area: Logo / Brand Name & Navigation"]
+    Main["Main Content Area: Centered Login Card"]
+    Credentials["Form Inputs: Email & Password Fields"]
+    Actions["Action Controls: Login Button & Remember Me Checkbox"]
+    Footer["Alternative Flows: Forgot Password & Sign-up Link"]
+
+    Header --> Main
+    Main --> Credentials
+    Credentials --> Actions
+    Actions --> Footer
+\`\`\`
+
+**Layout & Architecture Breakdown:**
+- **Header Box:** Houses branding and global navigation links.
+- **Centered Login Card:** Focuses user attention on the primary credential input fields.
+- **Primary Action Flow:** Directs the user naturally from credential inputs down to the **Login Button**.
+- **Alternative Links:** Offers password recovery and registration without cluttering the primary flow.`,
+        model: 'Skillio Core',
         provider: 'skillverse_local',
       };
     }
@@ -1184,7 +1433,29 @@ flowchart TD
 \`\`\``;
     }
 
-    // 8. General Dynamic Flowchart for any other query
+    // 8. System Architecture / Serverless / Cloud
+    if (
+      target.includes('architecture') ||
+      target.includes('system') ||
+      target.includes('gateway') ||
+      target.includes('serverless') ||
+      target.includes('microservice')
+    ) {
+      return `\`\`\`mermaid
+flowchart TD
+    Client(["Client: Web / Mobile Application"]) --> Gateway["API Gateway: Request Routing & Auth Validation"]
+    Gateway --> AuthCheck{"Authenticated & Valid?"}
+    AuthCheck -->|No| Reject(["Return 401 Unauthorized"])
+    AuthCheck -->|Yes| ServiceLambda["Service Layer: Lambda Execution & Business Logic"]
+    ServiceLambda --> CacheCheck{"Cache Hit in Redis?"}
+    CacheCheck -->|Yes| FastReturn["Return Cached Data"]
+    CacheCheck -->|No| Database["Database: DynamoDB / SQL Persistence & Query"]
+    Database --> ServiceLambda
+    ServiceLambda --> Response(["Return 200 OK Response"])
+\`\`\``;
+    }
+
+    // 9. General Dynamic Flowchart for any other query
     const cleanTopic = target
       .replace(/^(generate|show|create|draw|make|display)\s+(a|an)?\s*/gi, '')
       .replace(/\s*(flowchart|diagram|process|visualize|visualization)\s*/gi, '')
@@ -1301,7 +1572,17 @@ flowchart TD
       return { fullText: text, model: 'Skillio Core Voice' };
     }
 
-    const effectivePrompt = buildVoiceSystemPrompt(voiceAgentId);
+    let effectivePrompt = buildVoiceSystemPrompt(voiceAgentId);
+    if (activeContext && typeof activeContext === 'object') {
+      const ctxParts = [
+        activeContext.title && `Screen: ${activeContext.title}`,
+        activeContext.topic && `Topic: ${activeContext.topic}`,
+        activeContext.question && `Question on screen: ${activeContext.question}`,
+      ].filter(Boolean);
+      if (ctxParts.length > 0) {
+        effectivePrompt += `\n\n[ACTIVE SCREEN CONTEXT (refer to this only if the user asks about what is currently on screen):\n${ctxParts.join('\n')}\n]`;
+      }
+    }
 
     // Sanitize conversation history: deduplicate consecutive turns, strip code fences, keep recent 8 turns
     const sanitizedHistory = [];
@@ -1332,7 +1613,7 @@ flowchart TD
     ];
 
     // Helper for fast-failing external network calls
-    const fetchWithTimeout = async (url, options, timeoutMs = 3500) => {
+    const fetchWithTimeout = async (url, options, timeoutMs = 5500) => {
       const timeoutCtrl = new AbortController();
       const timer = setTimeout(() => timeoutCtrl.abort(), timeoutMs);
       if (options.signal) {
@@ -1361,10 +1642,10 @@ flowchart TD
               messages: formattedMessages,
               temperature: 0.6,
               stream: true,
-              max_tokens: 384,
+              max_tokens: 512,
             }),
             signal,
-          }, 3500);
+          }, 5500);
 
           if (!res.ok) {
             const errText = await res.text();
@@ -1376,6 +1657,7 @@ flowchart TD
           const decoder = new TextDecoder();
           let fullText = '';
           let done = false;
+          let inThinkBlock = false;
 
           while (!done) {
             const { value, done: readerDone } = await reader.read();
@@ -1388,10 +1670,21 @@ flowchart TD
                 if (trimmed.startsWith('data: ') && !trimmed.includes('[DONE]')) {
                   try {
                     const json = JSON.parse(trimmed.slice(6));
-                    const delta = json.choices?.[0]?.delta?.content || '';
+                    let delta = json.choices?.[0]?.delta?.content || '';
                     if (delta) {
-                      fullText += delta;
-                      onChunk(delta);
+                      if (delta.includes('<think>')) inThinkBlock = true;
+                      if (inThinkBlock) {
+                        if (delta.includes('</think>')) {
+                          inThinkBlock = false;
+                          delta = delta.split('</think>').slice(1).join('');
+                        } else {
+                          delta = '';
+                        }
+                      }
+                      if (delta) {
+                        fullText += delta;
+                        onChunk(delta);
+                      }
                     }
                   } catch (_) { }
                 }
@@ -1630,34 +1923,56 @@ flowchart TD
     if (buffer.length < 800) {
       return { text: '' };
     }
-    const ext = mimeType.includes('wav') ? 'wav' : mimeType.includes('ogg') ? 'ogg' : 'webm';
-    const blob = new Blob([buffer], { type: mimeType });
 
-    const formData = new FormData();
-    formData.append('file', blob, `audio.${ext}`);
-    formData.append('model', 'whisper-large-v3-turbo');
-    formData.append('prompt', 'SkillVerse AI, Python, Java, C++, DSA, Hindi, Hinglish, programming interview');
-    if (language) {
-      formData.append('language', language);
+    const baseMime = (mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+    const ext = baseMime.includes('wav')
+      ? 'wav'
+      : baseMime.includes('ogg')
+      ? 'ogg'
+      : baseMime.includes('mp4')
+      ? 'm4a'
+      : 'webm';
+
+    const whisperModels = ['whisper-large-v3-turbo', 'whisper-large-v3'];
+    let lastErrorText = '';
+
+    for (const model of whisperModels) {
+      const blob = new Blob([buffer], { type: baseMime });
+      const formData = new FormData();
+      formData.append('file', blob, `audio.${ext}`);
+      formData.append('model', model);
+      formData.append('prompt', 'SkillVerse AI, Python, Java, C++, DSA, Hindi, Hinglish, programming interview');
+      if (language) {
+        formData.append('language', language);
+      }
+
+      const res = await fetch(`${this.groqBaseUrl}/audio/transcriptions`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.groqKey}`,
+        },
+        body: formData,
+      });
+
+      if (!res.ok) {
+        lastErrorText = await res.text();
+        logger.warn({ model, status: res.status, errText: lastErrorText }, '[VoiceAgent] Whisper model attempt failed');
+        continue;
+      }
+
+      const data = await res.json();
+      const text = (data.text || '').trim();
+      // Filter common Whisper silent-audio hallucinations on short clips (< ~48KB)
+      if (
+        buffer.length < 48000 &&
+        /^(thank you\.?|thanks for watching\.?|thanks\.?|you\.?|bye\.?|mbc|\[music\]|\(music\)|\.+)$/i.test(text)
+      ) {
+        return { text: '' };
+      }
+      return { text };
     }
 
-    const res = await fetch(`${this.groqBaseUrl}/audio/transcriptions`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.groqKey}`,
-      },
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Whisper transcription error: ${errText}`);
-    }
-
-    const data = await res.json();
-    return {
-      text: data.text?.trim() || '',
-    };
+    throw new Error(`Whisper transcription error: ${lastErrorText}`);
   }
 }
 

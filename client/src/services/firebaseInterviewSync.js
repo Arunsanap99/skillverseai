@@ -1,16 +1,19 @@
 import { db, rtdb, auth } from './firebase';
-import { doc, setDoc, getDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { ref, set as setRtdb, get as getRtdb } from 'firebase/database';
 import { interviewService } from './interviewService';
+
+const isSyntheticId = (id) =>
+  typeof id === 'string' && (id.startsWith('intv_bench_') || id.startsWith('intv_demo_'));
 
 /**
  * Save completed interview session & evaluation report to Firebase
  * Stored in both Cloud Firestore and Realtime Database for high reliability.
  */
-export const saveInterviewToFirebase = async (report, userId = 'usr_student_alpha') => {
+export const saveInterviewToFirebase = async (report, userId = 'guest') => {
   if (!report || !report.interviewId) return;
 
-  const currentUserId = auth?.currentUser?.uid || userId || 'usr_student_alpha';
+  const currentUserId = auth?.currentUser?.uid || userId || 'guest';
   const docId = `${currentUserId}_${report.interviewId}`;
 
   const payload = {
@@ -120,13 +123,17 @@ export const syncAllDataToFirebase = async () => {
       interviewService.getDatasetsSummary(),
     ]);
 
+    if (!datasetData && !blueprintsData) {
+      return { success: false, skipped: true };
+    }
+
     const payload = {
       updatedAt: new Date().toISOString(),
       blueprints: blueprintsData?.companies || [],
-      repositoriesCount: datasetData?.repositoriesCount || 26,
+      repositoriesCount: datasetData?.repositoriesCount || 0,
       repositories: datasetData?.repositories || [],
       categoriesCount: datasetData?.categoriesCount || {},
-      totalQuestions: datasetData?.totalQuestions || 134,
+      totalQuestions: datasetData?.totalQuestions || 0,
     };
 
     // 1. Write master data to Cloud Firestore
@@ -153,34 +160,51 @@ export const syncAllDataToFirebase = async () => {
 };
 
 /**
- * Load user interview history from Firebase
+ * Load user interview history from Firebase (Firestore interview_sessions + RTDB fallback)
  */
-export const loadInterviewHistoryFromFirebase = async (userId = 'usr_student_alpha') => {
-  const currentUserId = auth?.currentUser?.uid || userId || 'usr_student_alpha';
+export const loadInterviewHistoryFromFirebase = async (userId = null) => {
+  const currentUserId = auth?.currentUser?.uid || userId;
+  if (!currentUserId) return [];
 
-  // 1. Try Firestore first
+  const collected = new Map();
+
+  // 1. Query Firestore interview_sessions collection for this user
   try {
-    const userDocRef = doc(db, 'interview_user_history', currentUserId);
-    const snap = await getDoc(userDocRef);
-    if (snap.exists() && snap.data()?.history) {
-      return snap.data().history;
+    if (db) {
+      const sessionsRef = collection(db, 'interview_sessions');
+      const q = query(sessionsRef, where('userId', '==', currentUserId));
+      const snap = await getDocs(q);
+      snap.forEach((d) => {
+        const item = d.data();
+        if (item?.interviewId && !isSyntheticId(item.interviewId)) {
+          collected.set(item.interviewId, item);
+        }
+      });
     }
   } catch (err) {
-    // Fallback to RTDB
+    console.warn('Firestore interview_sessions read notice:', err.message);
   }
 
-  // 2. Try Realtime Database
+  // 2. Supplement from Realtime Database
   try {
-    const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}`);
-    const snap = await getRtdb(rtdbRef);
-    if (snap.exists()) {
-      const val = snap.val();
-      return Object.values(val);
+    if (rtdb) {
+      const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}`);
+      const snap = await getRtdb(rtdbRef);
+      if (snap.exists()) {
+        const val = snap.val();
+        Object.values(val || {}).forEach((item) => {
+          if (item?.interviewId && !isSyntheticId(item.interviewId) && !collected.has(item.interviewId)) {
+            collected.set(item.interviewId, item);
+          }
+        });
+      }
     }
   } catch (err) {
     console.warn('RTDB read notice:', err.message);
   }
 
-  return null;
+  return Array.from(collected.values()).sort(
+    (a, b) => new Date(b.completedAt || 0).getTime() - new Date(a.completedAt || 0).getTime()
+  );
 };
 

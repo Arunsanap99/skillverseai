@@ -114,18 +114,18 @@ export const highlightSyntax = (code, language = '') => {
       if (/^#(include|define|ifdef|ifndef|endif)\b/i.test(part)) {
         return React.createElement(
           'span',
-          { key: i, className: 'text-amber-300 font-semibold' },
+          { key: i, className: 'text-amber-700 dark:text-amber-300 font-semibold' },
           part
         );
       }
       return React.createElement(
         'span',
-        { key: i, className: 'text-slate-400 dark:text-slate-500 italic' },
+        { key: i, className: 'text-slate-500 dark:text-slate-500 italic' },
         part
       );
     }
 
-    // 2. Strings (soft emerald green)
+    // 2. Strings (emerald)
     if (
       (part.startsWith('"') && part.endsWith('"')) ||
       (part.startsWith("'") && part.endsWith("'")) ||
@@ -133,7 +133,7 @@ export const highlightSyntax = (code, language = '') => {
     ) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-emerald-400 dark:text-emerald-300' },
+        { key: i, className: 'text-emerald-700 dark:text-emerald-300' },
         part
       );
     }
@@ -142,16 +142,16 @@ export const highlightSyntax = (code, language = '') => {
     if (part.startsWith('@')) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-amber-300 dark:text-amber-200 font-medium' },
+        { key: i, className: 'text-amber-700 dark:text-amber-200 font-medium' },
         part
       );
     }
 
-    // 4. Booleans, Nulls, None, True, False (warm amber)
+    // 4. Booleans, Nulls, None, True, False (amber)
     if (BOOLEANS_NULLS_REGEX.test(part)) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-amber-400 font-semibold' },
+        { key: i, className: 'text-amber-700 dark:text-amber-400 font-semibold' },
         part
       );
     }
@@ -160,46 +160,46 @@ export const highlightSyntax = (code, language = '') => {
     if (/^(?:\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+|0b[01]+)$/.test(part)) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-orange-300 font-mono' },
+        { key: i, className: 'text-orange-600 dark:text-orange-300' },
         part
       );
     }
 
-    // 6. Keywords (refined violet/purple)
+    // 6. Keywords (violet / purple)
     if (KEYWORDS_REGEX.test(part)) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-purple-400 dark:text-purple-300 font-semibold' },
+        { key: i, className: 'text-violet-600 dark:text-purple-300 font-semibold' },
         part
       );
     }
 
-    // 7. Built-in types & Standard Library (crisp cyan/sky)
+    // 7. Built-in types & Standard Library (teal / cyan)
     if (BUILTINS_REGEX.test(part)) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-cyan-400 dark:text-cyan-300 font-medium' },
+        { key: i, className: 'text-teal-700 dark:text-cyan-300 font-medium' },
         part
       );
     }
 
-    // 8. Function or Method Calls (sky blue)
+    // 8. Function or Method Calls (blue / sky)
     if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(part)) {
       const nextPart = parts[i + 1] || '';
       if (nextPart.trim().startsWith('(')) {
         return React.createElement(
           'span',
-          { key: i, className: 'text-sky-300 dark:text-sky-200' },
+          { key: i, className: 'text-blue-600 dark:text-sky-300' },
           part
         );
       }
     }
 
-    // 9. Multi-char Operators (light slate)
+    // 9. Multi-char Operators (neutral slate)
     if (OPERATORS_REGEX.test(part)) {
       return React.createElement(
         'span',
-        { key: i, className: 'text-slate-300 dark:text-slate-400 font-medium' },
+        { key: i, className: 'text-slate-600 dark:text-slate-400' },
         part
       );
     }
@@ -209,7 +209,108 @@ export const highlightSyntax = (code, language = '') => {
   });
 };
 
+/**
+ * Splits syntax-highlighted tokens cleanly by line while preserving token styling
+ * across multi-line comments or strings.
+ * @param {string} code
+ * @param {string} language
+ * @returns {Array<Array<string|React.ReactElement>>}
+ */
+export const highlightLines = (code, language = '') => {
+  if (!code) return [[]];
+  const tokens = highlightSyntax(code, language);
+  if (!Array.isArray(tokens)) return [[tokens]];
+
+  const lines = [[]];
+  tokens.forEach((tok, tokIdx) => {
+    if (typeof tok === 'string') {
+      const segments = tok.split('\n');
+      segments.forEach((seg, sIdx) => {
+        if (sIdx > 0) lines.push([]);
+        if (seg) lines[lines.length - 1].push(seg);
+      });
+    } else if (React.isValidElement(tok)) {
+      const text = typeof tok.props?.children === 'string' ? tok.props.children : '';
+      if (!text.includes('\n')) {
+        lines[lines.length - 1].push(tok);
+      } else {
+        const segments = text.split('\n');
+        segments.forEach((seg, sIdx) => {
+          if (sIdx > 0) lines.push([]);
+          if (seg) {
+            lines[lines.length - 1].push(
+              React.cloneElement(tok, { key: `${tokIdx}_${sIdx}` }, seg)
+            );
+          }
+        });
+      }
+    }
+  });
+
+  return lines;
+};
+
+/**
+ * Computes normalized indentation levels for each line (carrying guide continuity across blank lines).
+ * @param {string} code
+ * @returns {{ indentSize: number, levels: number[], normalizedLines: string[] }}
+ */
+export const computeIndentGuides = (code = '') => {
+  const rawLines = (code || '').split('\n');
+
+  // Detect 2-space vs 4-space indentation naturally from first indented line
+  let detectedSize = 4;
+  for (const line of rawLines) {
+    if (!line.trim()) continue;
+    const match = line.match(/^( +)/);
+    if (match) {
+      const count = match[1].length;
+      if (count > 0 && count % 4 !== 0 && count % 2 === 0) {
+        detectedSize = 2;
+        break;
+      }
+      if (count >= 4) {
+        detectedSize = 4;
+        break;
+      }
+    }
+  }
+
+  const normalizedLines = rawLines.map((l) => l.replace(/\t/g, ' '.repeat(detectedSize)));
+  const rawCounts = normalizedLines.map((line) => {
+    if (!line.trim()) return null;
+    const m = line.match(/^( +)/);
+    return m ? m[1].length : 0;
+  });
+
+  // Carry indentation guide continuity through blank lines inside indented blocks
+  const levels = rawCounts.map((cnt, idx) => {
+    if (cnt !== null) {
+      return Math.floor(cnt / detectedSize);
+    }
+    let prev = 0;
+    for (let i = idx - 1; i >= 0; i--) {
+      if (rawCounts[i] !== null) {
+        prev = rawCounts[i];
+        break;
+      }
+    }
+    let next = 0;
+    for (let i = idx + 1; i < rawCounts.length; i++) {
+      if (rawCounts[i] !== null) {
+        next = rawCounts[i];
+        break;
+      }
+    }
+    return Math.floor(Math.min(prev, next) / detectedSize);
+  });
+
+  return { indentSize: detectedSize, levels, normalizedLines };
+};
+
 export default {
   getLanguageMeta,
   highlightSyntax,
+  highlightLines,
+  computeIndentGuides,
 };

@@ -839,7 +839,7 @@ export const ResumePreviewDocument = ({
             className="tracking-tight text-white leading-tight font-bold"
             style={{ fontSize: `${effectiveNameFontSize}px`, fontFamily: headingFontFamilyCss }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p className="mt-1 text-white/80 text-xs tracking-wider uppercase font-medium">
@@ -879,7 +879,7 @@ export const ResumePreviewDocument = ({
                 className="text-white tracking-tight font-bold leading-tight"
                 style={{ fontSize: `${effectiveNameFontSize}px`, fontFamily: headingFontFamilyCss }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="text-white/90 text-xs font-medium mt-0.5">
@@ -922,7 +922,7 @@ export const ResumePreviewDocument = ({
                   className="text-white tracking-tight font-bold leading-tight"
                   style={{ fontSize: `${effectiveNameFontSize}px`, fontFamily: headingFontFamilyCss }}
                 >
-                  {personal.fullName || 'Your Full Name'}
+                  {personal.fullName || ''}
                 </h1>
                 {personal.headline && (
                   <p className="text-white/90 text-xs font-medium mt-0.5">
@@ -961,7 +961,7 @@ export const ResumePreviewDocument = ({
             className="font-serif tracking-normal text-slate-900 leading-tight font-bold"
             style={{ fontSize: `${effectiveNameFontSize}px` }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p className="mt-0.5 text-slate-500 italic text-xs">
@@ -990,7 +990,7 @@ export const ResumePreviewDocument = ({
                 className="font-bold tracking-tight leading-tight uppercase"
                 style={{ fontSize: `${effectiveNameFontSize}px`, color: accentColor || '#1D4ED8', fontFamily: headingFontFamilyCss }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 font-semibold text-slate-700 uppercase tracking-wider text-xs">
@@ -1030,7 +1030,7 @@ export const ResumePreviewDocument = ({
             className="font-bold tracking-tight leading-tight"
             style={{ fontSize: `${effectiveNameFontSize}px`, color: accentColor || '#10B981', fontFamily: headingFontFamilyCss }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p className="mt-0.5 text-slate-700 text-xs font-medium">
@@ -1070,7 +1070,7 @@ export const ResumePreviewDocument = ({
                 className="font-black tracking-tight leading-none text-black uppercase"
                 style={{ fontSize: `${effectiveNameFontSize + 2}px` }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-1 font-bold text-black text-xs tracking-wider uppercase">
@@ -1101,7 +1101,7 @@ export const ResumePreviewDocument = ({
                 className="font-extrabold tracking-tight leading-tight uppercase"
                 style={{ fontSize: `${effectiveNameFontSize + 2}px`, color: accentColor || '#2563EB' }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 text-slate-700 font-bold text-xs tracking-wide">
@@ -1140,7 +1140,7 @@ export const ResumePreviewDocument = ({
                 className="font-black tracking-tight leading-tight uppercase text-slate-900"
                 style={{ fontSize: `${effectiveNameFontSize + 2}px` }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 text-pink-600 font-bold text-xs tracking-wider uppercase">
@@ -1185,7 +1185,7 @@ export const ResumePreviewDocument = ({
             className="font-bold tracking-tight leading-tight uppercase"
             style={{ fontSize: `${effectiveNameFontSize}px`, color: accentColor || '#D97706' }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p className="mt-0.5 text-amber-800 font-medium text-xs">
@@ -1221,7 +1221,7 @@ export const ResumePreviewDocument = ({
                 className="font-bold tracking-tight leading-tight"
                 style={{ fontSize: `${effectiveNameFontSize}px`, color: accentColor || '#4F46E5' }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 text-indigo-700 font-medium text-xs">
@@ -1250,7 +1250,7 @@ export const ResumePreviewDocument = ({
             className="font-mono font-bold tracking-widest text-slate-900 leading-tight uppercase"
             style={{ fontSize: `${effectiveNameFontSize}px` }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p className="mt-1 font-mono text-slate-600 text-xs tracking-wider uppercase">
@@ -1274,7 +1274,7 @@ export const ResumePreviewDocument = ({
       return (
         <div data-header="candidate" className="resume-candidate-header pb-4 mb-3 border-b border-slate-200">
           <p className="text-slate-500 font-normal text-xs mb-1">
-            Hello! My name is <strong className="text-slate-900">{personal.fullName || 'Your Full Name'}</strong>{personal.headline ? `, I am a ${personal.headline}` : ''} and this is my resume.
+            Hello! My name is <strong className="text-slate-900">{personal.fullName || ''}</strong>{personal.headline ? `, I am a ${personal.headline}` : ''} and this is my resume.
           </p>
           <div className="flex flex-wrap items-center gap-3 mt-2 text-slate-600 text-[10px]">
             {contactItems.map((item, idx) => (
@@ -1305,7 +1305,7 @@ export const ResumePreviewDocument = ({
                 className="font-serif font-black tracking-widest text-slate-900 leading-none uppercase"
                 style={{ fontSize: `${effectiveNameFontSize + 4}px` }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-1 font-serif text-slate-600 italic text-xs tracking-wider">
@@ -1336,7 +1336,7 @@ export const ResumePreviewDocument = ({
                 className="font-serif tracking-normal text-slate-900 leading-tight uppercase font-bold"
                 style={{ fontSize: `${effectiveNameFontSize + 2}px` }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 text-slate-600 font-serif italic text-xs">
@@ -1381,7 +1381,7 @@ export const ResumePreviewDocument = ({
                 className="font-serif font-bold tracking-tight text-slate-900 leading-tight"
                 style={{ fontSize: `${effectiveNameFontSize}px` }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-0.5 text-amber-900 font-serif text-xs">
@@ -1412,7 +1412,7 @@ export const ResumePreviewDocument = ({
                 className="font-black tracking-tight text-slate-900 leading-none uppercase"
                 style={{ fontSize: `${effectiveNameFontSize + 2}px`, fontFamily: headingFontFamilyCss }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p className="mt-1 font-bold text-slate-700 uppercase tracking-wider text-xs">
@@ -1513,7 +1513,7 @@ export const ResumePreviewDocument = ({
                   fontWeight: nameWeightNumeric,
                 }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <p
@@ -1583,7 +1583,7 @@ export const ResumePreviewDocument = ({
               color: isDefaultDarkAccent ? '#000000' : effectiveAccent,
             }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p
@@ -1645,7 +1645,7 @@ export const ResumePreviewDocument = ({
                 fontWeight: nameWeightNumeric,
               }}
             >
-              {personal.fullName || 'Your Full Name'}
+              {personal.fullName || ''}
             </h1>
           </div>
           {personal.headline && (
@@ -1703,7 +1703,7 @@ export const ResumePreviewDocument = ({
               color: accentColor,
             }}
           >
-            {personal.fullName || 'Your Full Name'}
+            {personal.fullName || ''}
           </h1>
           {personal.headline && (
             <p
@@ -1770,7 +1770,7 @@ export const ResumePreviewDocument = ({
                   color: resolvedHeadingColor,
                 }}
               >
-                {personal.fullName || 'Your Full Name'}
+                {personal.fullName || ''}
               </h1>
               {personal.headline && (
                 <div
@@ -1852,7 +1852,7 @@ export const ResumePreviewDocument = ({
                   : resolvedHeadingColor,
               }}
             >
-              {personal.fullName || 'Your Full Name'}
+              {personal.fullName || ''}
             </h1>
 
             {personal.headline && (
@@ -2073,14 +2073,15 @@ export const ResumePreviewDocument = ({
   };
 
   const renderSkills = () => {
-    if (!visibility.skills || (resume.skills || []).length === 0) return null;
+    const nonEmptySkills = (resume.skills || []).filter((cat) => (cat?.skills || []).length > 0);
+    if (!visibility.skills || nonEmptySkills.length === 0) return null;
     const isTech = template === 'technical' || template === 'flowcv-prism';
 
     return (
       <section key="skills" className="break-inside-avoid">
         <SectionHeading title="Skills & Tech Stack" sectionKey="skills" />
         <div style={{ display: 'flex', flexDirection: 'column', gap: `${Math.max(3, effectiveInsideBlockGap + 1)}px` }}>
-          {resume.skills.map((cat) => (
+          {nonEmptySkills.map((cat) => (
             <div key={cat.id} className="flex flex-wrap items-baseline gap-1.5 leading-snug">
               <span
                 className="min-w-[120px]"
@@ -2916,7 +2917,9 @@ export const ResumePreviewDocument = ({
             </div>
             <div className="border-t border-slate-300 pt-1 text-[10px]">
               <div>現住所: {personal.location || '東京都港区六本木1-1-1'}</div>
-              <div>連絡先: {personal.phone || '090-1234-5678'} • {personal.email || 'user@example.com'}</div>
+              {(personal.phone || personal.email) && (
+                <div>連絡先: {[personal.phone, personal.email].filter(Boolean).join(' • ')}</div>
+              )}
             </div>
           </div>
           <div className="col-span-3 p-2 flex flex-col items-center justify-center bg-slate-50 text-center">
@@ -3196,7 +3199,7 @@ export const ResumePreviewDocument = ({
                 </div>
               )}
               <div className="text-center">
-                <h1 className="text-base font-bold text-white tracking-tight">{personal.fullName || 'Your Full Name'}</h1>
+                <h1 className="text-base font-bold text-white tracking-tight">{personal.fullName || ''}</h1>
                 {personal.headline && <p className="text-[10px] text-white/80 mt-0.5">{personal.headline}</p>}
               </div>
               <div className="pt-2 border-t border-white/20 space-y-1 text-[9px] text-white/80">
@@ -3220,7 +3223,7 @@ export const ResumePreviewDocument = ({
           <div className="grid grid-cols-12 min-h-full" style={{ minHeight: `${minHeightPx}px` }}>
             <div className="col-span-8 p-6 space-y-4">
               <div className="pb-3 border-b border-slate-200">
-                <h1 className="text-xl font-bold text-slate-900 tracking-tight">{personal.fullName || 'Your Full Name'}</h1>
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">{personal.fullName || ''}</h1>
                 {personal.headline && <p className="text-xs text-slate-600 mt-0.5">{personal.headline}</p>}
                 <div className="flex flex-wrap items-center gap-2 mt-2 text-[10px] text-slate-500">
                   {contactItems.map((item, idx) => (

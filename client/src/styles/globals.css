@@ -183,142 +183,27 @@ text.error-text {
   background-color: var(--app-bg);
 }
 
-/* =========================================================================
-   TASK 1: SKILLIO FLOATING CHATBOT BUTTON — OUTSIDE AMBIENT ANIMATIONS
-   Exclusively on Skillio launcher button.
-   - Smooth liquid mesh flow on avatar
-   - Flowing iridescent gradient border
-   - Floating levitation easing
-   - Breathing ambient glow aura
-   - Shimmer light reflection sweep
-   - Reduced-motion accessibility support
-   ========================================================================= */
-@keyframes skillioLiquidMeshFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes skillioLevitate {
-
+@keyframes skillioSoftBreathe {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 
   50% {
-    transform: translateY(-4px);
+    transform: translate3d(0, -1.5px, 0) scale(1.018);
   }
 }
 
-@keyframes skillioBorderShimmer {
-  0% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-@keyframes skillioAuraPulse {
-
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.96);
-    filter: blur(14px);
-  }
-
-  50% {
-    opacity: 0.88;
-    transform: scale(1.08);
-    filter: blur(18px);
-  }
-}
-
-@keyframes skillioShimmerSweep {
-  0% {
-    transform: translateX(-150%) skewX(-20deg);
-  }
-
-  20%,
-  100% {
-    transform: translateX(250%) skewX(-20deg);
-  }
-}
-
-.skillio-floating-levitate {
-  animation: skillioLevitate 4.5s ease-in-out infinite;
-}
-
-.skillio-border-shimmer {
-  background: linear-gradient(115deg,
-      #6366f1 0%,
-      #8b5cf6 25%,
-      #06b6d4 50%,
-      #ec4899 75%,
-      #6366f1 100%);
-  background-size: 250% 250%;
-  animation: skillioBorderShimmer 6s linear infinite;
-}
-
-.skillio-aura-halo {
-  background: radial-gradient(circle at center,
-      rgba(99, 102, 241, 0.45) 0%,
-      rgba(168, 85, 247, 0.35) 40%,
-      rgba(6, 182, 212, 0.25) 70%,
-      transparent 100%);
-  animation: skillioAuraPulse 3.5s ease-in-out infinite;
-}
-
-.skillio-sweep-light {
-  animation: skillioShimmerSweep 5s ease-in-out infinite;
-}
-
-.skillio-mesh-gradient {
-  background: linear-gradient(135deg,
-      #4f46e5 0%,
-      #6366f1 22%,
-      #8b5cf6 45%,
-      #2563eb 70%,
-      #06b6d4 88%,
-      #4f46e5 100%);
-  background-size: 260% 260%;
-  animation: skillioLiquidMeshFlow 7s ease infinite;
-}
-
-.skillio-glow-ambient {
-  background: radial-gradient(circle at center,
-      rgba(99, 102, 241, 0.45) 0%,
-      rgba(139, 92, 246, 0.35) 45%,
-      rgba(59, 130, 246, 0.15) 70%,
-      transparent 100%);
-  animation: skillioAuraPulse 4s ease-in-out infinite;
-  will-change: transform, opacity;
+.skillio-launcher-breathe {
+  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(99, 102, 241, 0.16), 0 0 18px -4px rgba(59, 130, 246, 0.28);
+  will-change: transform;
+  animation: skillioSoftBreathe 3.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-
-  .skillio-floating-levitate,
-  .skillio-border-shimmer,
-  .skillio-aura-halo,
-  .skillio-sweep-light,
-  .skillio-mesh-gradient,
-  .skillio-glow-ambient {
+  .skillio-launcher-breathe {
     animation: none !important;
+    will-change: auto;
   }
 }
 

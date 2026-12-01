@@ -42,8 +42,11 @@ class GeminiRAGService {
           if (!this.domainIndex.has(dom)) this.domainIndex.set(dom, []);
           this.domainIndex.get(dom).push(q);
 
-          // Role indexing (handles single role string or roles array)
+          // Role indexing (handles single role string, roleSlug, or roles array)
           const rolesList = new Set();
+          if (q.roleSlug) {
+            rolesList.add(q.roleSlug.toLowerCase().trim());
+          }
           if (q.role) {
             rolesList.add(q.role.toLowerCase().trim());
             rolesList.add(q.role.toLowerCase().trim().replace(/\s+/g, '-'));
@@ -51,7 +54,7 @@ class GeminiRAGService {
           if (Array.isArray(q.roles)) {
             q.roles.forEach((r) => {
               rolesList.add(r.toLowerCase().trim());
-              rolesList.add(r.toLowerCase().trim().replace(/\s+/g, '-'));
+              rolesList.add(r.roleSlug ? q.roleSlug.toLowerCase().trim() : r.toLowerCase().trim().replace(/\s+/g, '-'));
             });
           }
           if (rolesList.size === 0) rolesList.add('software-engineer');
@@ -61,26 +64,35 @@ class GeminiRAGService {
             this.roleIndex.get(key).push(q);
           });
 
-          // Direct Technology indexing
-          if (q.technology) {
-            const directTech = q.technology.toLowerCase().trim();
+          // Direct Technology & Programming Language indexing
+          const directTechFields = [q.technology, q.programmingLanguage].filter(Boolean);
+          directTechFields.forEach((field) => {
+            const directTech = String(field).toLowerCase().trim();
             if (!this.technologyIndex.has(directTech)) this.technologyIndex.set(directTech, []);
-            this.technologyIndex.get(directTech).push(q);
-          }
+            if (!this.technologyIndex.get(directTech).includes(q)) {
+              this.technologyIndex.get(directTech).push(q);
+            }
+          });
 
           // Inferred technology tokens
           const topic = (q.topic || '').toLowerCase();
           const category = (q.category || '').toLowerCase();
           const tech = (q.technology || '').toLowerCase();
+          const lang = (q.programmingLanguage || '').toLowerCase();
           const qText = (q.question || '').toLowerCase();
-          const combined = `${category} ${topic} ${tech} ${qText}`;
+          const combined = `${category} ${topic} ${tech} ${lang} ${qText}`;
 
-          const detectedTechs = ['java', 'python', 'javascript', 'typescript', 'react', 'c++', 'c', 'node', 'spring', 'sql', 'docker', 'kubernetes', 'aws', 'spark', 'kafka', 'dsa', 'android', 'playwright', 'selenium'];
-          detectedTechs.forEach(tech => {
-            if (combined.includes(tech)) {
-              if (!this.technologyIndex.has(tech)) this.technologyIndex.set(tech, []);
-              if (!this.technologyIndex.get(tech).includes(q)) {
-                this.technologyIndex.get(tech).push(q);
+          const detectedTechs = [
+            'java', 'python', 'javascript', 'typescript', 'react', 'c++', 'c', 'node', 'spring',
+            'sql', 'docker', 'kubernetes', 'aws', 'spark', 'kafka', 'dsa', 'android', 'playwright',
+            'selenium', 'git', 'terraform', 'go', 'redis', 'mongodb', 'express', 'graphql', 'oop',
+            'os', 'dbms', 'networking', 'cloud', 'devops'
+          ];
+          detectedTechs.forEach(token => {
+            if (combined.includes(token)) {
+              if (!this.technologyIndex.has(token)) this.technologyIndex.set(token, []);
+              if (!this.technologyIndex.get(token).includes(q)) {
+                this.technologyIndex.get(token).push(q);
               }
             }
           });
@@ -106,23 +118,94 @@ class GeminiRAGService {
     if (!this.questions.length) return [];
 
     const roleSpec = getRoleSpecification(role);
+    const rawRoleKey = String(role || 'software-engineer').toLowerCase().trim();
     const roleKey = roleSpec.id;
 
-    let candidates = this.roleIndex.get(roleKey) || [];
-    if (candidates.length === 0) {
-      candidates = this.questions;
+    const ROLE_FALLBACK_KEYS = {
+      'software-developer': ['software-developer', 'software-engineer', 'full-stack-developer', 'backend-developer', 'frontend-developer'],
+      'software-engineer': ['software-engineer', 'full-stack-developer', 'backend-developer', 'frontend-developer'],
+      'devops-engineer': ['devops-engineer', 'devops-&-cloud-engineer', 'system-architect'],
+      'cloud-engineer': ['cloud-engineer', 'devops-&-cloud-engineer', 'system-architect'],
+      'mern-stack-developer': ['mern-stack-developer', 'full-stack-developer', 'frontend-developer', 'backend-developer'],
+      'ai-ml-engineer': ['ai-ml-engineer', 'data-engineer-/-analyst', 'python-developer', 'software-engineer'],
+      'data-scientist': ['data-scientist', 'data-engineer-/-analyst', 'python-developer'],
+      'data-analyst': ['data-analyst', 'data-engineer-/-analyst'],
+      'data-engineer': ['data-engineer', 'data-engineer-/-analyst', 'backend-developer'],
+      'android-developer': ['android-developer', 'software-engineer', 'java-developer'],
+      'ios-developer': ['ios-developer', 'software-engineer'],
+      'flutter-developer': ['flutter-developer', 'frontend-developer', 'software-engineer'],
+      'react-native-developer': ['react-native-developer', 'frontend-developer', 'full-stack-developer'],
+      'cybersecurity-analyst': ['cybersecurity-analyst', 'system-architect', 'devops-&-cloud-engineer'],
+      'technical-writer': ['technical-writer', 'software-engineer', 'hr-&-leadership'],
+      'qa-engineer': ['qa-engineer', 'qa-&-test-engineer'],
+    };
+
+    const candidateRoleKeys = Array.from(new Set([
+      rawRoleKey,
+      roleKey,
+      roleSpec.name.toLowerCase(),
+      ...(ROLE_FALLBACK_KEYS[rawRoleKey] || []),
+      ...(ROLE_FALLBACK_KEYS[roleKey] || []),
+    ]));
+
+    let rolePool = [];
+    const seenInPool = new Set();
+    for (const key of candidateRoleKeys) {
+      const list = this.roleIndex.get(key) || [];
+      for (const q of list) {
+        if (!seenInPool.has(q)) {
+          seenInPool.add(q);
+          rolePool.push(q);
+        }
+      }
     }
 
-    // Technology filtering
+    let candidates = rolePool.length > 0 ? rolePool : this.questions;
+
+    // Technology filtering (supports comma/slash-separated tech selections e.g. "JavaScript, Git")
     if (technology) {
-      const techKey = technology.toLowerCase().trim();
-      const techMatches = this.technologyIndex.get(techKey) || candidates.filter(q => 
-        (q.topic && q.topic.toLowerCase().includes(techKey)) ||
-        (q.category && q.category.toLowerCase().includes(techKey)) ||
-        (q.question && q.question.toLowerCase().includes(techKey))
-      );
-      if (techMatches.length > 0) {
-        candidates = techMatches;
+      const rawTech = technology.toLowerCase().trim();
+      const techTokens = rawTech
+        .split(/[,/|]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length >= 2 && t !== 'software engineering');
+
+      const matchedTechSet = new Set();
+      const tokensToCheck = techTokens.length > 0 ? techTokens : [rawTech];
+      for (const techKey of tokensToCheck) {
+        const indexed = this.technologyIndex.get(techKey) || [];
+        indexed.forEach((q) => {
+          if (candidates.includes(q)) matchedTechSet.add(q);
+        });
+        candidates.forEach((q) => {
+          if (
+            (q.topic && q.topic.toLowerCase().includes(techKey)) ||
+            (q.category && q.category.toLowerCase().includes(techKey)) ||
+            (q.technology && q.technology.toLowerCase().includes(techKey)) ||
+            (q.programmingLanguage && q.programmingLanguage.toLowerCase().includes(techKey)) ||
+            (q.question && q.question.toLowerCase().includes(techKey))
+          ) {
+            matchedTechSet.add(q);
+          }
+        });
+      }
+
+      if (matchedTechSet.size >= Math.min(2, limit)) {
+        candidates = Array.from(matchedTechSet);
+      } else if (matchedTechSet.size > 0) {
+        // Put exact tech matches first while preserving remaining role candidates
+        const rest = candidates.filter((q) => !matchedTechSet.has(q));
+        candidates = [...Array.from(matchedTechSet), ...rest];
+      } else if (tokensToCheck.length > 0) {
+        // Search across entire dataset index if rolePool didn't include the requested technology
+        const globalMatches = new Set();
+        for (const techKey of tokensToCheck) {
+          const indexed = this.technologyIndex.get(techKey) || [];
+          indexed.forEach((q) => globalMatches.add(q));
+        }
+        if (globalMatches.size > 0) {
+          candidates = Array.from(globalMatches);
+        }
       }
     }
 
@@ -130,18 +213,29 @@ class GeminiRAGService {
     if (category) {
       const catLower = category.toLowerCase();
       const domainMatches = candidates.filter(q => 
-        q.category.toLowerCase().includes(catLower) || 
+        (q.category && q.category.toLowerCase().includes(catLower)) || 
         (q.topic && q.topic.toLowerCase().includes(catLower))
       );
-      if (domainMatches.length > 0) {
+      if (domainMatches.length >= Math.min(3, limit)) {
         candidates = domainMatches;
       }
     }
 
-    // Difficulty filtering
-    if (difficulty && ['Easy', 'Medium', 'Hard'].includes(difficulty)) {
-      const diffMatches = candidates.filter(q => q.difficulty === difficulty);
-      if (diffMatches.length >= 2) {
+    // Difficulty filtering (maps UI labels to dataset difficulty values)
+    if (difficulty && ['Easy', 'Medium', 'Hard', 'Beginner', 'Intermediate', 'Advanced'].includes(difficulty)) {
+      const diffAliases = {
+        Easy: ['easy', 'beginner'],
+        Beginner: ['easy', 'beginner'],
+        Medium: ['medium', 'intermediate'],
+        Intermediate: ['medium', 'intermediate'],
+        Hard: ['hard', 'advanced'],
+        Advanced: ['hard', 'advanced'],
+      }[difficulty] || [difficulty.toLowerCase()];
+
+      const diffMatches = candidates.filter(q =>
+        q.difficulty && diffAliases.includes(q.difficulty.toLowerCase())
+      );
+      if (diffMatches.length >= Math.min(2, limit)) {
         candidates = diffMatches;
       }
     }
@@ -151,7 +245,7 @@ class GeminiRAGService {
       const qTokens = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
       candidates = candidates.map(q => {
         let score = 0;
-        const target = `${q.question} ${q.topic} ${q.subtopic} ${q.answer}`.toLowerCase();
+        const target = `${q.question} ${q.topic} ${q.subtopic} ${q.expectedAnswer || q.answer || ''}`.toLowerCase();
         qTokens.forEach(token => {
           if (target.includes(token)) score += 2;
         });
@@ -163,7 +257,20 @@ class GeminiRAGService {
 
     // CRITICAL: Filter out any previously asked or semantically duplicate questions for this student
     if (studentId) {
-      candidates = studentQuestionHistoryService.filterUnseenQuestions(studentId, candidates);
+      const unseen = studentQuestionHistoryService.filterUnseenQuestions(studentId, candidates);
+      if (unseen.length > 0) {
+        return unseen.slice(0, limit);
+      }
+      // Broaden to unseen questions across the role pool before falling back
+      const unseenRole = studentQuestionHistoryService.filterUnseenQuestions(studentId, rolePool.length > 0 ? rolePool : this.questions);
+      if (unseenRole.length > 0) {
+        return unseenRole.slice(0, limit);
+      }
+      // Last resort for unseen across entire curated KB
+      const unseenAll = studentQuestionHistoryService.filterUnseenQuestions(studentId, this.questions);
+      if (unseenAll.length > 0) {
+        return unseenAll.slice(0, limit);
+      }
     }
 
     return candidates.slice(0, limit);
@@ -318,44 +425,58 @@ Generate exactly ${count} unique questions.`;
       }
 
       seenTextsInSession.add(textNorm);
+      const resolvedDetailed =
+        q.detailedAnswer ||
+        (q.expectedAnswer && q.detailedExplanation
+          ? `${q.expectedAnswer}\n\n${q.detailedExplanation}`
+          : q.detailedExplanation || q.expectedAnswer || q.modelAnswer || q.answer || null);
+
       finalQuestions.push({
-        id: q.id || `q_${roleSpec.id}_${finalQuestions.length + 1}`,
+        id: q.questionId || q.id || `q_${roleSpec.id}_${finalQuestions.length + 1}`,
+        questionId: q.questionId || q.id || null,
         category: q.category || interviewType,
         topic: q.topic || roleSpec.topics[finalQuestions.length % roleSpec.topics.length] || 'Core Architecture',
-        subtopic: q.subtopic || 'Principles',
+        subtopic: q.subtopic || q.originalCategory || 'Principles',
         difficulty: q.difficulty || difficulty,
         question: q.question,
-        expectedPoints: q.expectedPoints || ['Clear architecture', 'Runtime complexity analysis', 'Boundary conditions'],
-        modelAnswer: q.modelAnswer || q.answer || 'Provide a structured, comprehensive technical explanation.',
+        expectedPoints: q.expectedPoints || q.commonMistakes || [],
+        expectedAnswer: q.expectedAnswer || null,
+        detailedExplanation: q.detailedExplanation || null,
+        detailedAnswer: resolvedDetailed,
+        modelAnswer: resolvedDetailed || 'Answer not available.',
+        codeSnippet: q.codeSnippet || null,
+        codeLanguage: q.programmingLanguage || q.codeLanguage || null,
         source: source || 'Verified Role Knowledge'
       });
       return true;
     };
 
-    // 1. Try Gemini / LLM generated questions
-    const gen = await this.generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature: 0.7 });
-    if (gen.text) {
-      try {
-        const jsonMatch = gen.text.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsed.questions)) {
-            for (const q of parsed.questions) {
-              if (finalQuestions.length >= count) break;
-              addQuestionIfFresh(q, `Gemini Universal AI (${roleSpec.name} - ${gen.provider})`);
-            }
-          }
-        }
-      } catch (err) {
-        logger.warn('Failed to parse dynamic question generation JSON:', err.message);
-      }
-    }
-
-    // 2. Add from Knowledge Base retrieved context (if more needed)
+    // 1. Add from Knowledge Base retrieved curated context first (guaranteed verified answers)
     if (finalQuestions.length < count) {
       for (const q of retrieved) {
         if (finalQuestions.length >= count) break;
         addQuestionIfFresh(q, `Knowledge Base (${q.verificationStatus || 'Verified'})`);
+      }
+    }
+
+    // 2. Try Gemini / LLM generated questions only if curated dataset did not satisfy count
+    if (finalQuestions.length < count) {
+      const gen = await this.generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature: 0.7 });
+      if (gen.text) {
+        try {
+          const jsonMatch = gen.text.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(parsed.questions)) {
+              for (const q of parsed.questions) {
+                if (finalQuestions.length >= count) break;
+                addQuestionIfFresh(q, `Gemini Universal AI (${roleSpec.name} - ${gen.provider})`);
+              }
+            }
+          }
+        } catch (err) {
+          logger.warn('Failed to parse dynamic question generation JSON:', err.message);
+        }
       }
     }
 
@@ -368,51 +489,50 @@ Generate exactly ${count} unique questions.`;
       }
     }
 
-    // 4. Procedural topic synthesizer if still more questions are needed
+    // 4. Broaden curated dataset retrieval across unfiltered role/general dataset (unseen first, never synthetic filler)
     if (finalQuestions.length < count) {
-      const topics = roleSpec.topics || ['System Architecture', 'Concurrency', 'Algorithms'];
-      let topicIdx = 0;
-      while (finalQuestions.length < count && topicIdx < topics.length * 4) {
-        const currentTopic = topics[topicIdx % topics.length];
-        const synthQ = {
-          id: `synth_${roleSpec.id}_${finalQuestions.length + 1}`,
-          category: interviewType,
-          topic: currentTopic,
-          subtopic: 'Engineering In-Depth',
-          difficulty: difficulty,
-          question: `In the context of ${roleSpec.name} and ${technology || roleSpec.primaryTechnologies[0] || 'modern systems'}, how would you architect and optimize ${currentTopic} to guarantee fault tolerance and high throughput? (Approach #${topicIdx + 1})`,
-          expectedPoints: [
-            'System decomposition and component responsibilities',
-            'Data flow and latency bottlenecks under load',
-            'Failure modes and recovery mechanisms',
-            'Monitoring, metrics, and observability strategies'
-          ],
-          modelAnswer: `Architecting ${currentTopic} requires decoupling critical path operations from asynchronous background jobs, using partitioned queues or distributed state stores, and enforcing circuit breakers on external service boundaries.`
-        };
-        addQuestionIfFresh(synthQ, `Dynamic Role Intelligence (${roleSpec.name})`);
-        topicIdx++;
+      const broadRetrieved = this.retrieveContext({
+        role: roleSpec.id,
+        technology: '',
+        category: '',
+        difficulty: '',
+        studentId,
+        limit: count * 4
+      });
+      for (const q of broadRetrieved) {
+        if (finalQuestions.length >= count) break;
+        addQuestionIfFresh(q, 'Verified Knowledge Base');
       }
     }
 
-    // 5. Ultimate guarantee: If a student has already completed dozens of sessions and exhausted all unseen questions,
-    // cycle in high-value mastery questions for spaced-repetition practice so they are never blocked
-    if (finalQuestions.length < count) {
-      const allRoleQuestions = getDomainQuestionsForRole(roleSpec, technology, experienceLevel, difficulty);
-      for (const q of allRoleQuestions) {
+    // 5. Ultimate spaced-repetition fallback over real curated questions (no dummy synthetic questions)
+    if (finalQuestions.length < count && retrieved.length > 0) {
+      for (const q of retrieved) {
         if (finalQuestions.length >= count) break;
         const textNorm = q.question.toLowerCase().trim();
         if (!seenTextsInSession.has(textNorm)) {
           seenTextsInSession.add(textNorm);
+          const resolvedDetailed =
+            q.detailedAnswer ||
+            (q.expectedAnswer && q.detailedExplanation
+              ? `${q.expectedAnswer}\n\n${q.detailedExplanation}`
+              : q.detailedExplanation || q.expectedAnswer || q.modelAnswer || q.answer || null);
           finalQuestions.push({
-            id: `rev_${q.id || finalQuestions.length + 1}`,
+            id: q.questionId || q.id || `rev_${finalQuestions.length + 1}`,
+            questionId: q.questionId || q.id || null,
             category: q.category || interviewType,
             topic: q.topic || 'Mastery Revision',
             subtopic: q.subtopic || 'Principles',
             difficulty: q.difficulty || difficulty,
             question: q.question,
-            expectedPoints: q.expectedPoints || ['Clear architecture', 'Runtime complexity analysis'],
-            modelAnswer: q.modelAnswer || q.answer || 'Provide a structured, comprehensive technical explanation.',
-            source: 'Spaced Repetition & Deep Mastery'
+            expectedPoints: q.expectedPoints || q.commonMistakes || [],
+            expectedAnswer: q.expectedAnswer || null,
+            detailedExplanation: q.detailedExplanation || null,
+            detailedAnswer: resolvedDetailed,
+            modelAnswer: resolvedDetailed || 'Answer not available.',
+            codeSnippet: q.codeSnippet || null,
+            codeLanguage: q.programmingLanguage || q.codeLanguage || null,
+            source: 'Verified Knowledge Base (Revision)'
           });
         }
       }
