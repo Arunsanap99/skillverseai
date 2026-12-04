@@ -19,8 +19,8 @@ import { cn } from '../../utils/cn';
 const CustomChartTooltip = ({ active, payload, label, mode }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white/95 dark:bg-[#111622]/95 backdrop-blur-md p-3 shadow-xl text-xs space-y-1.5 z-50">
-        <p className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-[#1C2436] pb-1">{label}</p>
+      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md p-3 shadow-xl text-xs space-y-1.5 z-50">
+        <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] border-b border-slate-100 dark:border-[#303C50] pb-1">{label}</p>
         {payload.map((entry, index) => (
           <div key={`item-${index}`} className="flex items-center justify-between gap-3 text-[11px]">
             <div className="flex items-center gap-1.5">
@@ -28,9 +28,9 @@ const CustomChartTooltip = ({ active, payload, label, mode }) => {
                 className="w-2 h-2 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="text-slate-500 dark:text-slate-400">{entry.name}:</span>
+              <span className="text-slate-500 dark:text-[#B4BFD6]">{entry.name}:</span>
             </div>
-            <span className="font-mono font-bold text-slate-900 dark:text-white">
+            <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               {entry.value}
               {mode === 'study' ? ' hrs' : mode === 'assessment' ? '%' : ' problems'}
             </span>
@@ -46,20 +46,20 @@ export const ActivityAnalyticsChart = ({ data = [] }) => {
   const [chartMode, setChartMode] = useState('all');
 
   return (
-    <Card className="p-5 space-y-4 border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] shadow-xs dashboard-card-hover">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1C2436]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
+    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs dashboard-card-hover">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#303C50]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
             <BarChart3 className="w-4 h-4" />
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Weekly Activity Velocity</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Study hours and Monaco DSA problem consistency</p>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">Weekly Activity Velocity</h3>
+            <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">Study hours and Monaco DSA problem consistency</p>
           </div>
         </div>
 
         {/* Mode Selector Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0A0D14] p-1 rounded-xl border border-slate-200 dark:border-[#1C2436] self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0E1422] p-1 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] w-full sm:w-auto overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: 'Combined', icon: TrendingUp },
             { id: 'study', label: 'Hours', icon: Clock },
@@ -74,13 +74,13 @@ export const ActivityAnalyticsChart = ({ data = [] }) => {
                 type="button"
                 onClick={() => setChartMode(tab.id)}
                 className={cn(
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer',
+                  'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0',
                   isActive
                     ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
-                <Icon className="w-3 h-3" />
+                <Icon className="w-3 h-3 shrink-0" />
                 <span>{tab.label}</span>
               </button>
             );

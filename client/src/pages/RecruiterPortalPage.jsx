@@ -317,49 +317,49 @@ export const RecruiterPortalPage = () => {
         </div>
       </PageHeader>
 
-      {/* Recruiter Overview KPI Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 flex items-center justify-between border-app-border bg-app-card">
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-bold text-app-muted tracking-wider">Active Openings</span>
-            <div className="text-2xl font-black text-app-text">
+      {/* Recruiter Overview KPI Stats (Compact 2x2 Android Grid, Desktop Unchanged) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Active Openings</span>
+            <div className="text-lg sm:text-2xl font-black text-app-text">
               {jobs.filter((j) => j.status === 'Active').length}
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-            <Briefcase className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+            <Briefcase className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between border-app-border bg-app-card">
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-bold text-app-muted tracking-wider">Total Candidates</span>
-            <div className="text-2xl font-black text-app-text">{candidates.length}</div>
+        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Total Candidates</span>
+            <div className="text-lg sm:text-2xl font-black text-app-text">{candidates.length}</div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-            <Users className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between border-app-border bg-app-card">
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-bold text-app-muted tracking-wider">Interviews Scheduled</span>
-            <div className="text-2xl font-black text-emerald-400">
+        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Interviews</span>
+            <div className="text-lg sm:text-2xl font-black text-emerald-400">
               {candidates.filter((c) => c.stage === 'Interview Scheduled').length}
             </div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-            <Calendar className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+            <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-4 flex items-center justify-between border-app-border bg-app-card">
-          <div className="space-y-1">
-            <span className="text-xs uppercase font-bold text-app-muted tracking-wider">Verified Skill Pool</span>
-            <div className="text-2xl font-black text-indigo-300">100% Validated</div>
+        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Verified Pool</span>
+            <div className="text-lg sm:text-2xl font-black text-indigo-300">100%</div>
           </div>
-          <div className="w-11 h-11 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-            <ShieldCheck className="w-5 h-5" />
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+            <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
       </div>

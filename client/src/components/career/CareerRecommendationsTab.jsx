@@ -122,9 +122,9 @@ export const CareerRecommendationsTab = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200 relative">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-3xl bg-white/70 dark:bg-[#12161F]/70 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 shadow-sm dark:shadow-md">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-3xl bg-white/70 dark:bg-[#161D2E]/70 backdrop-blur-xl border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <span>AI-Driven Career Trajectory Recommendations</span>
           </h2>
@@ -146,7 +146,7 @@ export const CareerRecommendationsTab = () => {
                 'px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer',
                 selectedSector === sec
                   ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
-                  : 'bg-white/70 dark:bg-[#12161F]/70 backdrop-blur-md text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 border border-slate-200/80 dark:border-slate-800'
+                  : 'bg-white/70 dark:bg-[#161D2E]/70 backdrop-blur-md text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 border border-[#DCE3EE] dark:border-[#303C50]'
               )}
             >
               {sec}
@@ -162,7 +162,7 @@ export const CareerRecommendationsTab = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search roles or skills..."
-            className="w-full bg-white/70 dark:bg-[#12161F]/70 backdrop-blur-md border border-slate-200/90 dark:border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 shadow-xs"
+            className="w-full bg-white/70 dark:bg-[#161D2E]/70 backdrop-blur-md border border-[#DCE3EE] dark:border-[#303C50] rounded-xl pl-9 pr-3.5 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 shadow-xs"
           />
         </div>
       </div>
@@ -176,7 +176,7 @@ export const CareerRecommendationsTab = () => {
             role.matchPercentage >= 75
               ? 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40 bg-emerald-50/90 dark:bg-emerald-950/50'
               : role.matchPercentage >= 50
-              ? 'text-emerald-600 dark:text-emerald-400 border-slate-200 dark:border-slate-700 bg-emerald-500/5 dark:bg-[#151A24]'
+              ? 'text-emerald-600 dark:text-emerald-400 border-[#DCE3EE] dark:border-[#303C50] bg-emerald-500/5 dark:bg-[#161D2E]'
               : 'text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/50';
 
           return (
@@ -205,10 +205,10 @@ export const CareerRecommendationsTab = () => {
               {/* Card Top Row: Sector, Target Role Tag, Match Score */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-slate-200 dark:border-slate-800 flex items-center justify-center backdrop-blur-md shadow-xs group-hover:scale-110 transition-transform duration-300">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center backdrop-blur-md shadow-xs group-hover:scale-110 transition-transform duration-300">
                     {getRoleIcon(role.id, role.sector)}
                   </div>
-                  <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200/80 dark:border-slate-800 text-emerald-600 dark:text-emerald-400">
+                  <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400">
                     {role.sector}
                   </span>
                   {role.isTargetRole && (
@@ -231,7 +231,7 @@ export const CareerRecommendationsTab = () => {
 
               {/* Center Hero: MAIN NAME Prominently Featured */}
               <div className="space-y-2 py-1">
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
+                <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
                   {role.title}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-zinc-300 flex items-center gap-2 font-medium">
@@ -252,12 +252,12 @@ export const CareerRecommendationsTab = () => {
               </div>
 
               {/* Bottom Action Prompt: Flip & Pop Out */}
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200/60 dark:border-slate-800 text-xs font-semibold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-white transition-colors">
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200/60 dark:border-[#303C50] text-xs font-semibold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-white transition-colors">
                 <span className="flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Click to Flip & View Details</span>
                 </span>
-                <span className="p-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 group-hover:rotate-180 transition-transform duration-500 flex items-center justify-center shadow-xs">
+                <span className="p-1.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] group-hover:rotate-180 transition-transform duration-500 flex items-center justify-center shadow-xs">
                   <RotateCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 </span>
               </div>
@@ -268,7 +268,7 @@ export const CareerRecommendationsTab = () => {
         {filteredRoles.length === 0 && (
           <div className="col-span-full p-12 text-center rounded-3xl glass-card-career space-y-3">
             <Briefcase className="w-10 h-10 text-slate-400 dark:text-zinc-400 mx-auto" />
-            <h4 className="text-base font-bold text-slate-900 dark:text-white">
+            <h4 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               No matching career paths found
             </h4>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
@@ -281,7 +281,7 @@ export const CareerRecommendationsTab = () => {
                 setSearchQuery('');
                 setSelectedSector('All');
               }}
-              className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+              className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA]"
             >
               Reset Filters
             </Button>
@@ -299,7 +299,7 @@ export const CareerRecommendationsTab = () => {
           aria-modal="true"
           aria-label={`Detailed career trajectory for ${poppedRole.title}`}
           onClick={() => setPoppedRoleId(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 sm:py-8 overflow-y-auto bg-slate-950/45 dark:bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 sm:py-8 overflow-y-auto bg-slate-950/45 dark:bg-[#0E1422]/75 backdrop-blur-md animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -310,16 +310,16 @@ export const CareerRecommendationsTab = () => {
             <div className="pointer-events-none absolute -bottom-32 -left-32 w-80 h-80 bg-[radial-gradient(circle,rgba(16,185,129,0.1),transparent_70%)] rounded-full blur-3xl" />
 
             {/* Header: Role Title, Sector, Target Role, Avg CTC, Demand, Match & Controls */}
-            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800 relative">
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-[#DCE3EE] dark:border-[#303C50] relative">
               <div className="space-y-2 min-w-0 flex-1">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10/90 dark:bg-emerald-500/50/20 border border-slate-200 dark:border-slate-800 flex items-center justify-center backdrop-blur-md shadow-xs">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10/90 dark:bg-emerald-500/50/20 border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center backdrop-blur-md shadow-xs">
                     {getRoleIcon(poppedRole.id, poppedRole.sector)}
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                     {poppedRole.title}
                   </h3>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400">
+                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400">
                     {poppedRole.sector}
                   </span>
                   {poppedRole.isTargetRole && (
@@ -356,7 +356,7 @@ export const CareerRecommendationsTab = () => {
                       poppedRole.matchPercentage >= 75
                         ? 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40 bg-emerald-50/90 dark:bg-emerald-950/50'
                         : poppedRole.matchPercentage >= 50
-                        ? 'text-emerald-600 dark:text-emerald-400 border-slate-200 dark:border-slate-700 bg-emerald-500/5 dark:bg-[#151A24]'
+                        ? 'text-emerald-600 dark:text-emerald-400 border-[#DCE3EE] dark:border-[#303C50] bg-emerald-500/5 dark:bg-[#161D2E]'
                         : 'text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-950/50'
                     )}
                   >
@@ -384,7 +384,7 @@ export const CareerRecommendationsTab = () => {
                 <button
                   type="button"
                   onClick={() => setPoppedRoleId(null)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#151A24] dark:hover:bg-[#1E293B] border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                  className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#161D2E] dark:hover:bg-[#1E293B] border border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                   title="Close and flip back"
                 >
                   <RotateCcw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -395,7 +395,7 @@ export const CareerRecommendationsTab = () => {
                 <button
                   type="button"
                   onClick={() => setPoppedRoleId(null)}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#151A24] dark:hover:bg-[#1E293B] border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-emerald-400 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer"
+                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#161D2E] dark:hover:bg-[#1E293B] border border-slate-300 dark:border-[#303C50] text-slate-500 dark:text-emerald-400 hover:text-slate-800 dark:hover:text-white transition-all cursor-pointer"
                   aria-label="Close"
                 >
                   <X className="w-4 h-4" />
@@ -409,7 +409,7 @@ export const CareerRecommendationsTab = () => {
             </p>
 
             {/* Why Recommended Callout Container */}
-            <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-[#151A24] border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-800 dark:text-white leading-relaxed backdrop-blur-md">
+            <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-xs sm:text-sm text-slate-800 dark:text-[#F8FAFC] leading-relaxed backdrop-blur-md">
               <span className="font-bold text-emerald-600 dark:text-emerald-400 block mb-1">
                 Why Recommended:
               </span>
@@ -417,7 +417,7 @@ export const CareerRecommendationsTab = () => {
             </div>
 
             {/* Skills Grid: Acquired vs Target Competencies */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-200/80 dark:border-slate-800 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#DCE3EE] dark:border-[#303C50] text-xs">
               {/* Matching Acquired Skills */}
               <div className="space-y-2">
                 <span className="text-slate-600 dark:text-zinc-300 text-xs block font-bold">
@@ -463,7 +463,7 @@ export const CareerRecommendationsTab = () => {
             </div>
 
             {/* Bottom Actions Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#DCE3EE] dark:border-[#303C50]">
               <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 <Button
                   variant="outline"
@@ -473,7 +473,7 @@ export const CareerRecommendationsTab = () => {
                     setActiveTab('action-plan');
                     setPoppedRoleId(null);
                   }}
-                  className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-semibold"
+                  className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-semibold"
                 >
                   View Action Plan →
                 </Button>

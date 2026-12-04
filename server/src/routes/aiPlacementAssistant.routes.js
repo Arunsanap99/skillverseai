@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   handleAssistantChat,
+  handleExecuteAssistantTool,
   getAssistantHistory,
   saveAssistantHistory,
   deleteAssistantSession,
@@ -16,11 +17,16 @@ import {
   toggleAssistantMemory,
   extractAssistantMemories,
 } from '../controllers/aiPlacementAssistant.controller.js';
+import { validateRequest } from '../middleware/validateRequest.js';
+import { ToolExecuteSchema } from '../services/skillioPlatformTools.service.js';
 
 const router = Router();
 
-// 1. Generate AI Placement Assistant response (Gemini & Groq intelligent routing)
+// 1. Generate AI Placement Assistant response (Gemini & Groq intelligent routing + platform tools)
 router.post('/chat', handleAssistantChat);
+
+// 1b. Execute validated, owner-scoped SkillVerse platform module tool
+router.post('/tools/execute', validateRequest({ body: ToolExecuteSchema }), handleExecuteAssistantTool);
 
 // 2. Real-Time Conversational Voice Response Streaming (SSE)
 router.post('/voice/stream', handleVoiceStream);

@@ -141,18 +141,18 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.1] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
               <Upload className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 Upload & Parse Resume
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                 Extract your credentials into an ATS-compliant SkillVerse format
               </p>
             </div>
@@ -160,7 +160,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={handleCloseModal}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -186,14 +186,14 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
           {!parsedResult && !isProcessing && (
             <>
               {/* Tab Selector */}
-              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-white/[0.05] rounded-xl border border-slate-200/80 dark:border-white/[0.06]">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#1B2436] rounded-xl border border-[#DCE3EE] dark:border-[#303C50]">
                 <button
                   type="button"
                   onClick={() => setActiveTab('file')}
                   className={cn(
                     'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center',
                     activeTab === 'file'
-                      ? 'bg-white dark:bg-[#121826] text-slate-900 dark:text-white shadow-xs'
+                      ? 'bg-white dark:bg-[#1C2639] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   )}
                 >
@@ -205,7 +205,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                   className={cn(
                     'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center',
                     activeTab === 'paste'
-                      ? 'bg-white dark:bg-[#121826] text-slate-900 dark:text-white shadow-xs'
+                      ? 'bg-white dark:bg-[#1C2639] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
                       : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                   )}
                 >
@@ -227,7 +227,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                       ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10 scale-[1.01]'
                       : selectedFile
                       ? 'border-emerald-500/60 bg-emerald-50/30 dark:bg-emerald-500/[0.05]'
-                      : 'border-slate-300 dark:border-white/[0.15] hover:border-indigo-500/60 bg-slate-50/50 dark:bg-white/[0.02]'
+                      : 'border-slate-300 dark:border-[#303C50] hover:border-indigo-500/60 bg-slate-50/50 dark:bg-[#1B2436]'
                   )}
                 >
                   <input
@@ -243,10 +243,10 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                       <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/30">
                         <FileCheck2 className="w-6 h-6" />
                       </div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-sm">
+                      <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate max-w-sm">
                         {selectedFile.name}
                       </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                      <p className="text-xs text-slate-500 dark:text-[#B4BFD6] font-mono">
                         {(selectedFile.size / 1024).toFixed(1)} KB • Click to change file
                       </p>
                     </div>
@@ -255,7 +255,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                       <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20">
                         <Upload className="w-6 h-6" />
                       </div>
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                         Drop your resume here, or <span className="text-indigo-600 dark:text-indigo-400 underline">browse</span>
                       </h4>
                       <p className="text-xs text-slate-400 font-mono">
@@ -267,7 +267,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
               ) : (
                 /* Paste Raw Text Box */
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#A8B5CA]">
                     Paste your resume text below:
                   </label>
                   <textarea
@@ -275,7 +275,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                     value={pastedText}
                     onChange={(e) => setPastedText(e.target.value)}
                     placeholder="Paste entire text of your resume here (Contact, Summary, Experience, Education, Skills)..."
-                    className="w-full bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 leading-relaxed font-sans"
+                    className="w-full bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-3 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 leading-relaxed font-sans"
                   />
                 </div>
               )}
@@ -290,7 +290,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
               </div>
 
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Extracting Resume Data
                 </h4>
                 <p className="text-xs text-slate-400">
@@ -298,7 +298,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
                 </p>
               </div>
 
-              <div className="max-w-xs mx-auto space-y-2 text-left font-mono text-xs text-slate-600 dark:text-slate-400">
+              <div className="max-w-xs mx-auto space-y-2 text-left font-mono text-xs text-slate-600 dark:text-[#B4BFD6]">
                 <div className={cn('flex items-center gap-2', processStep >= 1 ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'opacity-40')}>
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>1. Parsing contact & personal details</span>
@@ -339,38 +339,38 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
 
               {/* Resume Title Input */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">
                   New Resume Document Title:
                 </label>
                 <input
                   type="text"
                   value={resumeTitle}
                   onChange={(e) => setResumeTitle(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
 
               {/* Extraction Summary Breakdown Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-center">
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-slate-200/70 dark:border-[#303C50]">
                   <span className="text-[10px] text-slate-400 block">Candidate</span>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate block">
                     {parsedResult.fullName}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-slate-200/70 dark:border-[#303C50]">
                   <span className="text-[10px] text-slate-400 block">Roles</span>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {parsedResult.experience?.length || 0} Entries
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-slate-200/70 dark:border-[#303C50]">
                   <span className="text-[10px] text-slate-400 block">Education</span>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {parsedResult.education?.length || 0} Degrees
                   </span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]">
+                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-slate-200/70 dark:border-[#303C50]">
                   <span className="text-[10px] text-slate-400 block">Skills</span>
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     {parsedResult.skills?.reduce((acc, c) => acc + (c.skills?.length || 0), 0) || 0} Found
@@ -382,7 +382,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.01]">
+        <div className="px-6 py-3.5 border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-3 bg-slate-50/50 dark:bg-white/[0.01]">
           <button
             type="button"
             onClick={handleCloseModal}

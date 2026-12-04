@@ -94,20 +94,20 @@ export const CustomSectionItem = ({ section, onMoveUp, onMoveDown }) => {
                 className={cn(
                   'p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors',
                   isRetro
-                    ? 'hover:bg-amber-50/20 dark:hover:bg-slate-800'
-                    : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                    ? 'hover:bg-amber-50/20 dark:hover:bg-[#222E45]'
+                    : 'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                 )}
               >
                 <div className="min-w-0">
                   <span
                     className={cn(
                       'text-xs sm:text-sm font-bold block truncate',
-                      isRetro ? 'font-mono uppercase text-slate-900 dark:text-white' : 'text-slate-900 dark:text-white'
+                      isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]'
                     )}
                   >
                     {item.title || `Entry #${index + 1}`}
                   </span>
-                  <span className={cn('text-[11px] block truncate mt-0.5', isRetro ? 'font-mono text-slate-500' : 'text-slate-500 dark:text-slate-400')}>
+                  <span className={cn('text-[11px] block truncate mt-0.5', isRetro ? 'font-mono text-slate-500' : 'text-slate-500 dark:text-[#B4BFD6]')}>
                     {[item.subtitle, item.date].filter(Boolean).join(' • ') || 'Click to edit details'}
                   </span>
                 </div>
@@ -135,7 +135,7 @@ export const CustomSectionItem = ({ section, onMoveUp, onMoveDown }) => {
                         'w-3.5 h-3.5 transition-transform duration-200',
                         isItemOpen
                           ? isRetro
-                            ? 'rotate-180 text-slate-900 dark:text-white'
+                            ? 'rotate-180 text-[#0F172A] dark:text-[#F8FAFC]'
                             : 'rotate-180 text-indigo-600'
                           : 'text-slate-400'
                       )}
@@ -149,8 +149,8 @@ export const CustomSectionItem = ({ section, onMoveUp, onMoveDown }) => {
                   className={cn(
                     'p-4 pt-3 space-y-3.5',
                     isRetro
-                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-slate-950/40'
-                      : 'border-t border-slate-200/60 dark:border-white/[0.06] bg-slate-50/40 dark:bg-[#0C101A]'
+                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-[#0E1422]/40'
+                      : 'border-t border-slate-200/60 dark:border-[#303C50] bg-slate-50/40 dark:bg-[#161D2E]'
                   )}
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

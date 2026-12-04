@@ -101,15 +101,15 @@ export const ModelTrainingStudio = () => {
   return (
     <div className="space-y-6 font-sans animate-in fade-in duration-200">
       {/* 1. Header: Status & Architecture Overview */}
-      <div className="rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#18202f] p-6 sm:p-7 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="rounded-2xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] p-6 sm:p-7 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE3EE] dark:border-[#303C50]">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
               <BrainCircuit className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
                   Gemini Supervised Fine-Tuning & Knowledge Engine
                 </h2>
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
@@ -117,7 +117,7 @@ export const ModelTrainingStudio = () => {
                   TRAINED & ACTIVE
                 </span>
               </div>
-              <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 mt-1">
+              <p className="text-xs sm:text-sm font-medium text-[#64748B] dark:text-[#A8B5CA] mt-1">
                 Google DeepMind Gemini 1.5 Flash foundation model with supervised fine-tuning adapter and grounded RAG knowledge base
               </p>
             </div>
@@ -128,12 +128,12 @@ export const ModelTrainingStudio = () => {
               type="button"
               onClick={loadModelStatus}
               disabled={isLoading}
-              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs"
+              className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer shadow-xs"
               title="Refresh engine telemetry"
             >
               <RefreshCw className={cn('w-4 h-4', isLoading && 'animate-spin text-emerald-500')} />
             </button>
-            <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono font-extrabold text-slate-900 dark:text-white shadow-xs">
+            <div className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] text-xs font-mono font-extrabold text-[#0F172A] dark:text-[#F8FAFC] shadow-xs">
               <Cpu className="w-4 h-4 text-emerald-500" />
               <span>v2.5-SFT</span>
             </div>
@@ -142,42 +142,42 @@ export const ModelTrainingStudio = () => {
 
         {/* 4 Metric Tiles */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 shadow-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161D2E]/80 border border-slate-300 dark:border-[#303C50]/80 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">SFT Conversations</span>
             <div className="flex items-baseline gap-2 mt-1.5">
-              <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono">312</span>
+              <span className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">312</span>
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-bold">249 train / 63 val</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 shadow-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161D2E]/80 border border-slate-300 dark:border-[#303C50]/80 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">Rubric Precision</span>
             <div className="flex items-baseline gap-2 mt-1.5">
               <span className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono">96.8%</span>
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400 font-mono">Bloom standard</span>
+              <span className="text-xs font-medium text-slate-600 dark:text-[#B4BFD6] font-mono">Bloom standard</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 shadow-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161D2E]/80 border border-slate-300 dark:border-[#303C50]/80 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">Anti-Repetition</span>
             <div className="flex items-baseline gap-2 mt-1.5">
               <span className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 font-mono">100%</span>
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400 font-mono">SHA-256 exclusion</span>
+              <span className="text-xs font-medium text-slate-600 dark:text-[#B4BFD6] font-mono">SHA-256 exclusion</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700/80 shadow-xs">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161D2E]/80 border border-slate-300 dark:border-[#303C50]/80 shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">Demographic Bias</span>
             <div className="flex items-baseline gap-2 mt-1.5">
               <span className="text-2xl sm:text-3xl font-black text-sky-600 dark:text-sky-400 font-mono">0.0%</span>
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-400 font-mono">Blind evaluation</span>
+              <span className="text-xs font-medium text-slate-600 dark:text-[#B4BFD6] font-mono">Blind evaluation</span>
             </div>
           </div>
         </div>
 
         {/* Model Engine Selector */}
         <div className="pt-2">
-          <label className="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white block mb-2.5">
+          <label className="text-xs sm:text-sm font-bold uppercase tracking-wide text-[#0F172A] dark:text-[#F8FAFC] block mb-2.5">
             Active Interview Intelligence Engine:
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -207,12 +207,12 @@ export const ModelTrainingStudio = () => {
                 className={cn(
                   'p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between gap-2 shadow-xs',
                   activeEngine === eng.id
-                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/20 shadow-[0_0_14px_rgba(16,185,129,0.25)] ring-2 ring-emerald-500/20'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:border-slate-400 dark:hover:border-slate-600'
+                    ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/20 ring-2 ring-emerald-500/20'
+                    : 'border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-slate-800/40 hover:border-slate-400 dark:hover:border-slate-600'
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">{eng.name}</span>
+                  <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{eng.name}</span>
                   <span
                     className={cn(
                       'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border',
@@ -224,7 +224,7 @@ export const ModelTrainingStudio = () => {
                     {eng.tag}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-normal">{eng.desc}</p>
+                <p className="text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] leading-normal">{eng.desc}</p>
               </div>
             ))}
           </div>
@@ -232,15 +232,15 @@ export const ModelTrainingStudio = () => {
       </div>
 
       {/* 2. Universal 22-Domain Taxonomy Matrix */}
-      <div className="rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#18202f] p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="rounded-2xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]">
           <div className="flex items-center gap-2.5">
             <Layers className="w-5 h-5 text-emerald-500" />
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-sm sm:text-base font-black text-[#0F172A] dark:text-[#F8FAFC]">
               Universal Technology Taxonomy (22 Domains)
             </h3>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-300 dark:border-slate-700">
+          <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-300 dark:border-[#303C50]">
             156 Verified Scenarios
           </span>
         </div>
@@ -249,10 +249,10 @@ export const ModelTrainingStudio = () => {
           {domains.map((dom, idx) => (
             <div
               key={idx}
-              className="p-3 sm:p-3.5 rounded-xl border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-800/60 flex items-center justify-between gap-2 shadow-xs hover:border-emerald-500/60 hover:shadow-sm transition-all"
+              className="p-3 sm:p-3.5 rounded-xl border border-slate-300 dark:border-[#303C50]/80 bg-white dark:bg-slate-800/60 flex items-center justify-between gap-2 shadow-xs hover:border-emerald-500/60 hover:shadow-sm transition-all"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                <p className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
                   {dom.name}
                 </p>
                 <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 font-mono block mt-0.5">
@@ -266,15 +266,15 @@ export const ModelTrainingStudio = () => {
       </div>
 
       {/* 3. 5-Level Progressive Bloom Difficulty Engine */}
-      <div className="rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#18202f] p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div className="rounded-2xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]">
           <div className="flex items-center gap-2.5">
             <Sliders className="w-5 h-5 text-amber-500" />
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-sm sm:text-base font-black text-[#0F172A] dark:text-[#F8FAFC]">
               5-Tier Adaptive Question Difficulty Standard
             </h3>
           </div>
-          <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-300 dark:border-slate-700">
+          <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-300 dark:border-[#303C50]">
             Bloom&apos;s Engineering Taxonomy
           </span>
         </div>
@@ -289,15 +289,15 @@ export const ModelTrainingStudio = () => {
           ].map((lvl, i) => (
             <div
               key={i}
-              className="p-3.5 rounded-xl border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-800/40 space-y-2 flex flex-col justify-between shadow-xs"
+              className="p-3.5 rounded-xl border border-slate-300 dark:border-[#303C50]/80 bg-white dark:bg-slate-800/40 space-y-2 flex flex-col justify-between shadow-xs"
             >
               <div>
                 <span className={cn('text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full border', lvl.badge)}>
                   {lvl.level}
                 </span>
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-1.5">{lvl.name}</h4>
+                <h4 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-1.5">{lvl.name}</h4>
               </div>
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-snug">{lvl.desc}</p>
+              <p className="text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] leading-snug">{lvl.desc}</p>
             </div>
           ))}
         </div>
@@ -306,24 +306,24 @@ export const ModelTrainingStudio = () => {
       {/* 4. Training Datasets Export & Benchmark Evaluation Workbench */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Dataset Exports (Span 5) */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#18202f] p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-2.5">
               <Download className="w-5 h-5 text-emerald-500" />
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm sm:text-base font-black text-[#0F172A] dark:text-[#F8FAFC]">
                 Export SFT Training Datasets
               </h3>
             </div>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm font-medium text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
               Export standardized JSONL training pairs prepared for Google AI Studio or Google Cloud Vertex AI Supervised Fine-Tuning.
             </p>
           </div>
 
           <div className="space-y-3 pt-2">
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-700/80 flex items-center justify-between text-xs shadow-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#161D2E]/60 border border-slate-300 dark:border-[#303C50]/80 flex items-center justify-between text-xs shadow-xs">
               <div>
-                <span className="font-bold text-slate-900 dark:text-white block text-sm">Training Split (80%)</span>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-0.5 block">249 conversations • gemini_finetune_train.jsonl</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block text-sm">Training Split (80%)</span>
+                <span className="text-xs text-slate-600 dark:text-[#B4BFD6] font-mono mt-0.5 block">249 conversations • gemini_finetune_train.jsonl</span>
               </div>
               <button
                 type="button"
@@ -336,16 +336,16 @@ export const ModelTrainingStudio = () => {
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-300 dark:border-slate-700/80 flex items-center justify-between text-xs shadow-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#161D2E]/60 border border-slate-300 dark:border-[#303C50]/80 flex items-center justify-between text-xs shadow-xs">
               <div>
-                <span className="font-bold text-slate-900 dark:text-white block text-sm">Validation Split (20%)</span>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-mono mt-0.5 block">63 conversations • gemini_finetune_val.jsonl</span>
+                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block text-sm">Validation Split (20%)</span>
+                <span className="text-xs text-slate-600 dark:text-[#B4BFD6] font-mono mt-0.5 block">63 conversations • gemini_finetune_val.jsonl</span>
               </div>
               <button
                 type="button"
                 onClick={() => handleExport('val')}
                 disabled={isExporting}
-                className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 shadow-xs"
+                className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-[#F8FAFC] font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border border-slate-300 dark:border-[#303C50] shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export</span>
@@ -355,11 +355,11 @@ export const ModelTrainingStudio = () => {
         </div>
 
         {/* Right: Live Gemini Benchmark Evaluation Test (Span 7) */}
-        <div className="lg:col-span-7 rounded-2xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-[#18202f] p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/[0.08]">
+        <div className="lg:col-span-7 rounded-2xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#303C50]">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-amber-500" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 Live Model Benchmark Evaluation
               </h3>
             </div>
@@ -367,7 +367,7 @@ export const ModelTrainingStudio = () => {
               type="button"
               onClick={handleRunBenchmark}
               disabled={isBenchmarking}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 shadow-[0_0_14px_rgba(16,185,129,0.35)]"
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
               {isBenchmarking ? (
                 <>
@@ -383,37 +383,37 @@ export const ModelTrainingStudio = () => {
             </button>
           </div>
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
             Runs an automated test prompt through the fine-tuned Gemini model pipeline to verify rubric scoring, latency, and dynamic adaptive follow-up generation.
           </p>
 
           {benchmarkResult ? (
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] space-y-2.5 font-mono text-xs">
-              <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-slate-200 dark:border-white/[0.06]">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-2.5 font-mono text-xs">
+              <div className="flex items-center justify-between text-[11px] pb-1.5 border-b border-[#DCE3EE] dark:border-[#303C50]">
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   BENCHMARK PASSED (Score: {benchmarkResult.evaluationVerdict?.score}/100)
                 </span>
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-slate-500 dark:text-[#B4BFD6]">
                   Latency: {benchmarkResult.latencyMs}ms
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">PROMPT TESTED:</span>
+                <span className="text-slate-500 dark:text-[#B4BFD6] text-[10px] block">PROMPT TESTED:</span>
                 <p className="text-slate-800 dark:text-slate-200 font-sans text-xs mt-0.5">
                   &ldquo;{benchmarkResult.question}&rdquo;
                 </p>
               </div>
 
               <div>
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block">DYNAMIC ADAPTIVE FOLLOW-UP GENERATED:</span>
+                <span className="text-slate-500 dark:text-[#B4BFD6] text-[10px] block">DYNAMIC ADAPTIVE FOLLOW-UP GENERATED:</span>
                 <p className="text-emerald-700 dark:text-emerald-300 font-sans text-xs font-semibold mt-0.5">
                   &ldquo;{benchmarkResult.evaluationVerdict?.generatedAdaptiveFollowUp}&rdquo;
                 </p>
               </div>
 
-              <div className="flex items-center gap-3 pt-1 text-[10px] text-slate-500 dark:text-slate-400">
+              <div className="flex items-center gap-3 pt-1 text-[10px] text-slate-500 dark:text-[#B4BFD6]">
                 <span>Model: {benchmarkResult.modelVerification?.modelUsed}</span>
                 <span>•</span>
                 <span>Bias: 0.0%</span>
@@ -422,9 +422,9 @@ export const ModelTrainingStudio = () => {
               </div>
             </div>
           ) : (
-            <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-white/[0.08] text-center space-y-1">
+            <div className="p-6 rounded-xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1">
               <Activity className="w-5 h-5 text-slate-400 mx-auto" />
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                 Click &ldquo;Run Benchmark&rdquo; to simulate a real-time Gemini evaluation turn.
               </p>
             </div>

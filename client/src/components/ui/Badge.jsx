@@ -20,10 +20,10 @@ export const Badge = ({
     success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
     warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
     error: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-    secondary: 'bg-slate-100 dark:bg-white/[0.06] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10',
+    secondary: 'bg-slate-100 dark:bg-[#1B243C] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10',
     outline: 'border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 bg-transparent',
     purple: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20',
-    neutral: 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10',
+    neutral: 'bg-slate-100 dark:bg-[#1B243C] text-slate-600 dark:text-[#B4BFD6] border border-slate-200 dark:border-white/10',
   };
 
   return (

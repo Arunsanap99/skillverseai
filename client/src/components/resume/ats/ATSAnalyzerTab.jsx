@@ -34,17 +34,17 @@ export const ATSAnalyzerTab = () => {
   return (
     <div className="space-y-4 text-xs">
       {/* 1. Overall ATS Readiness Score Header */}
-      <div className="p-4 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] shadow-xs">
+      <div className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="font-bold text-slate-900 dark:text-white">
+              <h4 className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                 ATS Audit Score
               </h4>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
                 Structural & keyword pass readiness
               </p>
             </div>
@@ -68,7 +68,7 @@ export const ATSAnalyzerTab = () => {
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full h-2 bg-slate-100 dark:bg-white/[0.06] rounded-full overflow-hidden mt-3">
+        <div className="w-full h-2 bg-slate-100 dark:bg-[#1B2436] rounded-full overflow-hidden mt-3">
           <div
             className={cn(
               'h-full rounded-full transition-all duration-500',
@@ -79,18 +79,18 @@ export const ATSAnalyzerTab = () => {
         </div>
 
         {/* Breakdown chips */}
-        <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-white/[0.06] text-center font-mono">
-          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.02]">
+        <div className="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-[#303C50] text-center font-mono">
+          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#1B2436]">
             <span className="text-[10px] text-slate-400 block">Sections</span>
             <span className="font-bold text-slate-800 dark:text-slate-200">
               {audit.checks?.filter((c) => c.passed)?.length || 8}/10
             </span>
           </div>
-          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.02]">
+          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#1B2436]">
             <span className="text-[10px] text-slate-400 block">Metrics</span>
             <span className="font-bold text-slate-800 dark:text-slate-200">Action Verbs</span>
           </div>
-          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.02]">
+          <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#1B2436]">
             <span className="text-[10px] text-slate-400 block">Format</span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400">100% Clean</span>
           </div>
@@ -98,11 +98,11 @@ export const ATSAnalyzerTab = () => {
       </div>
 
       {/* 2. Target Job Description Keyword Comparator */}
-      <div className="p-4 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] shadow-xs space-y-3">
+      <div className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileSearch className="w-4 h-4 text-indigo-500" />
-            <h4 className="font-bold text-slate-900 dark:text-white">
+            <h4 className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               Target Job Keyword Match
             </h4>
           </div>
@@ -113,7 +113,7 @@ export const ATSAnalyzerTab = () => {
           )}
         </div>
 
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+        <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
           Paste the job description of your target position to cross-reference required technologies.
         </p>
 
@@ -125,7 +125,7 @@ export const ATSAnalyzerTab = () => {
             setHasAnalyzedJd(true);
           }}
           placeholder="Paste requirements, job description, or skills list here..."
-          className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans custom-scrollbar text-xs"
+          className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans custom-scrollbar text-xs"
         />
 
         {jobDescription.trim().length > 0 && (
@@ -183,14 +183,14 @@ export const ATSAnalyzerTab = () => {
 
       {/* 3. Actionable Checklist Items */}
       <div className="space-y-2">
-        <h4 className="font-bold text-slate-900 dark:text-white px-1">
+        <h4 className="font-bold text-[#0F172A] dark:text-[#F8FAFC] px-1">
           High-Yield Optimization Checklist
         </h4>
         <div className="space-y-1.5">
           {audit.checks?.slice(0, 5).map((check, idx) => (
             <div
               key={idx}
-              className="p-2.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#0C101A] flex items-start gap-2.5"
+              className="p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] flex items-start gap-2.5"
             >
               {check.passed ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" />
@@ -201,7 +201,7 @@ export const ATSAnalyzerTab = () => {
                 <div className="font-semibold text-slate-800 dark:text-slate-200 text-xs">
                   {check.title}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] mt-0.5">
                   {check.tip || check.description}
                 </div>
               </div>
@@ -211,7 +211,7 @@ export const ATSAnalyzerTab = () => {
       </div>
 
       {/* Disclaimer Notice */}
-      <p className="text-[10px] text-slate-400 italic pt-2 border-t border-slate-100 dark:border-white/[0.06]">
+      <p className="text-[10px] text-slate-400 italic pt-2 border-t border-slate-100 dark:border-[#303C50]">
         * ATS scores and keyword matches are algorithmic estimates designed to optimize formatting and discovery, not actual third-party employer hiring decisions.
       </p>
     </div>

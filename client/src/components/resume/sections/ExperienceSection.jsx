@@ -158,8 +158,8 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                 className={cn(
                   'p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors',
                   isRetro
-                    ? 'hover:bg-amber-50/20 dark:hover:bg-slate-800'
-                    : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                    ? 'hover:bg-amber-50/20 dark:hover:bg-[#222E45]'
+                    : 'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                 )}
               >
                 <div className="min-w-0">
@@ -177,7 +177,7 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                     <h4
                       className={cn(
                         'text-xs sm:text-sm font-bold truncate',
-                        isRetro ? 'font-mono text-slate-900 dark:text-white uppercase' : 'text-slate-900 dark:text-white'
+                        isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC] uppercase' : 'text-[#0F172A] dark:text-[#F8FAFC]'
                       )}
                     >
                       {exp.position || 'Untitled Position'}
@@ -223,7 +223,7 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                         'w-4 h-4 transition-transform duration-200',
                         isExpanded
                           ? isRetro
-                            ? 'rotate-180 text-slate-900 dark:text-white'
+                            ? 'rotate-180 text-[#0F172A] dark:text-[#F8FAFC]'
                             : 'rotate-180 text-violet-600 dark:text-violet-400'
                           : 'text-slate-400'
                       )}
@@ -237,8 +237,8 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                   className={cn(
                     'p-4 pt-3 space-y-4 animate-in fade-in duration-150',
                     isRetro
-                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-slate-950/40'
-                      : 'border-t border-slate-200/70 dark:border-white/[0.06]'
+                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-[#0E1422]/40'
+                      : 'border-t border-slate-200/70 dark:border-[#303C50]'
                   )}
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -295,8 +295,8 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                         className={cn(
                           'w-full cursor-pointer font-medium',
                           isRetro
-                            ? 'bg-white dark:bg-slate-900 border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] rounded-none h-9 px-3 text-xs sm:text-[13px] font-mono text-slate-900 dark:text-white'
-                            : 'bg-slate-50/70 dark:bg-[#121826] border border-slate-200/90 dark:border-white/[0.09] hover:border-slate-300 dark:hover:border-white/[0.18] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg h-9 px-3 text-xs sm:text-[13px] text-slate-900 dark:text-white'
+                            ? 'bg-white dark:bg-[#161D2E] border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] rounded-none h-9 px-3 text-xs sm:text-[13px] font-mono text-[#0F172A] dark:text-[#F8FAFC]'
+                            : 'bg-slate-50/70 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-white/[0.18] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg h-9 px-3 text-xs sm:text-[13px] text-[#0F172A] dark:text-[#F8FAFC]'
                         )}
                       >
                         <option value="Full-time">Full-time</option>
@@ -362,10 +362,10 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                   <div
                     className={cn(
                       'space-y-3 pt-3',
-                      isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-white/[0.06]'
+                      isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-[#303C50]'
                     )}
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-[#A8B5CA]">
                       <span className={isRetro ? 'font-mono text-[11px] uppercase tracking-wider' : ''}>
                         Key Responsibilities & Measurable Outcomes
                       </span>
@@ -457,7 +457,7 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                   <div
                     className={cn(
                       'space-y-2 pt-2',
-                      isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-white/[0.06]'
+                      isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-[#303C50]'
                     )}
                   >
                     <label className={labelClasses}>
@@ -471,7 +471,7 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                           className={cn(
                             'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold',
                             isRetro
-                              ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[1px_1px_0px_0px_#0f172a]'
+                              ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] font-mono shadow-[1px_1px_0px_0px_#0f172a]'
                               : 'rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/25'
                           )}
                         >
@@ -502,8 +502,8 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                         className={cn(
                           'bg-transparent text-[11px] px-2 py-1 w-36 focus:outline-none transition-colors',
                           isRetro
-                            ? 'border-b-2 border-slate-900 dark:border-white font-mono text-slate-900 dark:text-white placeholder:text-slate-400'
-                            : 'border-b border-slate-300 dark:border-white/[0.12] hover:border-indigo-500 focus:border-indigo-500 text-slate-900 dark:text-white'
+                            ? 'border-b-2 border-slate-900 dark:border-white font-mono text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400'
+                            : 'border-b border-slate-300 dark:border-[#303C50] hover:border-indigo-500 focus:border-indigo-500 text-[#0F172A] dark:text-[#F8FAFC]'
                         )}
                       />
                     </div>

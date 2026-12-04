@@ -521,7 +521,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
           ========================================================================= */}
       <div className="rounded-2xl border border-app-border bg-app-card overflow-hidden shadow-sm transition-all">
         {/* Soft Modern Banner */}
-        <div className="h-28 sm:h-36 md:h-44 w-full bg-gradient-to-r from-emerald-950/20 via-slate-900/40 to-slate-950 dark:from-emerald-950/30 dark:via-[#12161F] dark:to-[#090B0F] border-b border-app-border relative flex items-center justify-between px-4 sm:px-6 md:px-8">
+        <div className="h-20 sm:h-36 md:h-44 w-full bg-gradient-to-r from-emerald-950/20 via-slate-900/40 to-slate-950 dark:from-emerald-950/30 dark:via-[#12161F] dark:to-[#090B0F] border-b border-app-border relative flex items-center justify-between px-4 sm:px-6 md:px-8">
           <div className="absolute inset-0 bg-gradient-to-t from-app-card/60 to-transparent pointer-events-none" />
 
           <div className="relative z-10 hidden sm:flex items-center gap-2">
@@ -532,7 +532,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
 
           {/* Top Right Verified Badge */}
           <div className="relative z-10 ml-auto flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 backdrop-blur-md shadow-sm">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 backdrop-blur-md shadow-sm">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Verified Candidate
             </span>
@@ -540,14 +540,14 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
         </div>
 
         {/* Profile Content Body */}
-        <div className="px-4 sm:px-6 md:px-8 pb-6 pt-0 relative">
+        <div className="px-4 sm:px-6 md:px-8 pb-5 sm:pb-6 pt-0 relative">
           {/* Top Row: Avatar on left, Action buttons on right */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-16 md:-mt-20 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 -mt-9 sm:-mt-16 md:-mt-20 mb-3 sm:mb-4">
             <div className="relative flex-shrink-0 self-start">
               <img
                 src={effectiveAvatar}
                 alt={effectiveName}
-                className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl object-cover border-4 border-app-card shadow-xl ring-2 ring-emerald-500/30 bg-app-card"
+                className="w-[72px] h-[72px] sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl object-cover border-4 border-app-card shadow-xl ring-2 ring-emerald-500/30 bg-app-card"
               />
               <span
                 title="Verified Student Identity"

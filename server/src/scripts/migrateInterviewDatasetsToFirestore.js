@@ -12,6 +12,11 @@
  * 8. Dry-run mode for safety and validation
  */
 
+import dns from 'dns';
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch (_) {}
+
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -56,6 +61,7 @@ export function isTechnicalInterviewDataset(filePath) {
   if (base.includes('interview_dataset') || base.includes('interview_knowledge_base')) return true;
   if (base.includes('questions.json')) return true;
   if (base.includes('architecture_200')) return true;
+  if (base.includes('hr_round')) return true;
   if (base === 'ece.json') return true;
   if (base === 'html_50.json') return true;
   
@@ -128,6 +134,37 @@ export function saveCheckpoint(cp) {
 export function initFirebaseAdmin() {
   if (admin.apps.length > 0) return admin.firestore();
 
+  // 1. Check common service account key file locations
+  const candidateKeyPaths = [
+    path.resolve(__dirname, '../config/serviceAccountKey.json'),
+    path.resolve(__dirname, '../../serviceAccountKey.json'),
+    path.resolve(__dirname, '../../../serviceAccountKey.json'),
+    'F:\\serviceAccountKey.json',
+    'F:\\skillverse ai\\serviceAccountKey.json',
+    'F:\\skillverse ai\\server\\src\\config\\serviceAccountKey.json',
+  ];
+
+  let foundKeyPath = null;
+  for (const p of candidateKeyPaths) {
+    if (fs.existsSync(p)) {
+      foundKeyPath = p;
+      break;
+    }
+  }
+
+  if (foundKeyPath) {
+    const keyData = JSON.parse(fs.readFileSync(foundKeyPath, 'utf8'));
+    admin.initializeApp({
+      credential: admin.credential.cert(keyData),
+      projectId: keyData.project_id || PROJECT_ID,
+    });
+    console.log(`[Firebase Admin] Authenticated with Service Account file: ${foundKeyPath}`);
+    const firestore = admin.firestore();
+    firestore.settings({ ignoreUndefinedProperties: true });
+    return firestore;
+  }
+
+  // 2. Check environment variables
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY
     ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
@@ -141,7 +178,7 @@ export function initFirebaseAdmin() {
         privateKey,
       }),
     });
-    console.log(`[Firebase Admin] Initialized with Service Account for ${PROJECT_ID}`);
+    console.log(`[Firebase Admin] Initialized with Service Account env vars for ${PROJECT_ID}`);
   } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
     admin.initializeApp({
       credential: admin.credential.applicationDefault(),
@@ -192,7 +229,7 @@ export async function runMigration({ dryRun = true } = {}) {
     categoriesCovered: new Set(),
   };
 
-  const BATCH_SIZE = 400; // Under Firestore's 500 operation limit
+  const BATCH_SIZE = 100; // 100 questions = 200 Firestore write ops (well within limits and fast over gRPC)
 
   for (let i = 0; i < files.length; i++) {
     const filePath = files[i];
@@ -271,13 +308,15 @@ export async function runMigration({ dryRun = true } = {}) {
         difficulty,
         priority: q.priority || 'P1',
         estimated_minutes: q.estimated_minutes || 5,
-        answer: q.answer || q.detailed_answer || '',
+        answer: q.sample_answer || q.answer || q.detailed_answer || '',
         detailed_explanation: q.detailed_explanation || q.detailedExplanation || q.explanation || '',
-        detailedAnswer: (q.answer && q.detailed_explanation)
-          ? `${q.answer}\n\n${q.detailed_explanation}`
-          : (q.detailed_explanation || q.answer || ''),
-        practical_examples: q.practical_examples || q.examples || [],
+        detailedAnswer: ((q.sample_answer || q.answer) && q.detailed_explanation)
+          ? `${q.sample_answer || q.answer}\n\n${q.detailed_explanation}`
+          : (q.detailed_explanation || q.sample_answer || q.answer || ''),
+        practical_examples: q.practical_example || q.practical_examples || q.examples || [],
         follow_ups: q.follow_ups || q.followups || [],
+        star_guidance: q.star_guidance || null,
+        evaluation_rubric: q.evaluation_rubric || null,
         questionHash: hash,
         sourceFile: fileName,
         importedAt: new Date().toISOString(),
@@ -291,49 +330,45 @@ export async function runMigration({ dryRun = true } = {}) {
     console.log(`  Questions Detected: ${rawList.length} | Unique to Upload: ${uniqueForThisFile.length} | Duplicates Skipped: ${fileDupes}`);
     overallStats.uniqueQuestionsToUpload += uniqueForThisFile.length;
 
-    // Write in batches if not dry run
+    // Direct master collection ingestion for SkillVerse AI (interviewQuestions)
     if (!dryRun && uniqueForThisFile.length > 0 && db) {
-      for (let b = 0; b < uniqueForThisFile.length; b += BATCH_SIZE) {
-        const chunk = uniqueForThisFile.slice(b, b + BATCH_SIZE);
-        const batch = db.batch();
-        for (const item of chunk) {
-          // 1. Root collection: interviewQuestions
-          const rootRef = db.collection('interviewQuestions').doc(item.docId);
-          batch.set(rootRef, item.payload, { merge: true });
-
-          // 2. Skill-specific collection: interview_skills/{skill}/questions
-          const skillRef = db.collection('interview_skills').doc(item.skillSlug).collection('questions').doc(item.docId);
-          batch.set(skillRef, item.payload, { merge: true });
-        }
-
+      const CONCURRENCY = 20;
+      for (let b = 0; b < uniqueForThisFile.length; b += CONCURRENCY) {
+        const chunk = uniqueForThisFile.slice(b, b + CONCURRENCY);
         let retries = 3;
         let delay = 1000;
-        let committed = false;
-        while (retries > 0 && !committed) {
+        let written = false;
+        while (retries > 0 && !written) {
           try {
-            await batch.commit();
-            committed = true;
+            await Promise.all(chunk.map((item) => {
+              const rootRef = db.collection('interviewQuestions').doc(item.docId);
+              return rootRef.set(item.payload, { merge: true });
+            }));
+            written = true;
           } catch (err) {
             retries--;
-            console.warn(`  Batch write failed (${err.message}). Retrying in ${delay}ms... (attempts remaining: ${retries})`);
+            console.warn(`  Write failed (${err.message}). Retrying in ${delay}ms... (attempts left: ${retries})`);
             await new Promise((r) => setTimeout(r, delay));
             delay *= 2;
             if (retries === 0) {
-              console.error(`❌ Batch write failed permanently for ${fileName}:`, err.message);
-              fs.appendFileSync(FAILURE_LOG_FILE, `[${new Date().toISOString()}] Batch commit failed in ${fileName}: ${err.message}\n`);
+              console.error(`❌ Write failed permanently for ${fileName}:`, err.message);
+              fs.appendFileSync(FAILURE_LOG_FILE, `[${new Date().toISOString()}] Write failed in ${fileName}: ${err.message}\n`);
               overallStats.failedQuestions += chunk.length;
             }
           }
         }
       }
+      console.log(`  ✓ Successfully uploaded ${uniqueForThisFile.length} questions to Firestore.`);
     }
 
-    checkpoint.completedFiles.push(filePath);
-    uniqueForThisFile.forEach(item => checkpoint.uploadedHashes.push(item.payload.questionHash));
-    checkpoint.totalProcessed += rawList.length;
-    checkpoint.totalUploaded += uniqueForThisFile.length;
-    checkpoint.totalSkipped += fileDupes;
-    saveCheckpoint(checkpoint);
+    if (!dryRun) {
+      checkpoint.completedFiles.push(filePath);
+      uniqueForThisFile.forEach(item => checkpoint.uploadedHashes.push(item.payload.questionHash));
+      checkpoint.totalProcessed += rawList.length;
+      checkpoint.totalUploaded += uniqueForThisFile.length;
+      checkpoint.totalSkipped += fileDupes;
+      saveCheckpoint(checkpoint);
+    }
 
     overallStats.processedFiles++;
   }

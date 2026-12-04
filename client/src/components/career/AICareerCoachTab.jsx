@@ -60,16 +60,16 @@ export const AICareerCoachTab = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-14rem)] min-h-[580px] bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-sm dark:shadow-lg overflow-hidden animate-in fade-in duration-200">
+    <div className="flex flex-col h-[calc(100vh-14rem)] min-h-[580px] bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-3xl shadow-sm dark:shadow-lg overflow-hidden animate-in fade-in duration-200">
       {/* 1. Header Bar */}
-      <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-[#151A24]/90 flex items-center justify-between gap-4">
+      <div className="px-6 py-4 border-b border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/90 dark:bg-[#161D2E]/90 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
             <Bot className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 SkillVerse AI Career Coach
               </h2>
               <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 shadow-xs">
@@ -96,7 +96,7 @@ export const AICareerCoachTab = () => {
       </div>
 
       {/* 2. Suggested Prompt Chips Ribbon */}
-      <div className="px-6 py-3 bg-slate-100/80 dark:bg-[#090B0F]/90 border-b border-slate-200/80 dark:border-slate-800/80 overflow-x-auto custom-scrollbar flex items-center gap-2">
+      <div className="px-6 py-3 bg-slate-100/80 dark:bg-[#090B0F]/90 border-b border-[#DCE3EE] dark:border-[#303C50]/80 overflow-x-auto custom-scrollbar flex items-center gap-2">
         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 flex-shrink-0">
           <Lightbulb className="w-3.5 h-3.5" /> Quick Prompts:
         </span>
@@ -106,7 +106,7 @@ export const AICareerCoachTab = () => {
             type="button"
             disabled={isCoachLoading}
             onClick={() => handlePromptClick(prompt)}
-            className="text-[11px] font-semibold px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#151A24] hover:bg-emerald-500/5 dark:hover:bg-white/5 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/30 dark:hover:border-emerald-500/40/60 text-slate-700 dark:text-white transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 shadow-xs"
+            className="text-[11px] font-semibold px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#161D2E] hover:bg-emerald-500/5 dark:hover:bg-white/5 border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-emerald-500/40/60 text-slate-700 dark:text-[#F8FAFC] transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 shadow-xs"
           >
             {prompt}
           </button>
@@ -132,7 +132,7 @@ export const AICareerCoachTab = () => {
                   'w-9 h-9 rounded-2xl flex items-center justify-center text-xs flex-shrink-0 border shadow-xs',
                   isUser
                     ? 'bg-emerald-500 border-emerald-400/40 text-slate-950 font-bold'
-                    : 'bg-emerald-500/10 dark:bg-[#151A24] border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-emerald-500/10 dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400'
                 )}
               >
                 {isUser ? <User className="w-4 h-4" /> : <Bot className="w-5 h-5" />}
@@ -145,7 +145,7 @@ export const AICareerCoachTab = () => {
                     'p-4 sm:p-5 rounded-3xl text-xs sm:text-sm leading-relaxed whitespace-pre-line shadow-sm',
                     isUser
                       ? 'bg-emerald-500 text-slate-950 font-bold rounded-tr-none font-medium'
-                      : 'bg-slate-100 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-zinc-100 rounded-tl-none'
+                      : 'bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-slate-800 dark:text-zinc-100 rounded-tl-none'
                   )}
                 >
                   {msg.content}
@@ -161,7 +161,7 @@ export const AICareerCoachTab = () => {
                         type="button"
                         disabled={isCoachLoading}
                         onClick={() => handlePromptClick(fUp)}
-                        className="text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-[#151A24] hover:bg-slate-200 dark:hover:bg-white/5 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-slate-300 transition-colors cursor-pointer shadow-xs"
+                        className="text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-500/10 dark:bg-[#161D2E] hover:bg-slate-200 dark:hover:bg-white/5 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-700 dark:text-[#A8B5CA] transition-colors cursor-pointer shadow-xs"
                       >
                         {fUp}
                       </button>
@@ -176,10 +176,10 @@ export const AICareerCoachTab = () => {
         {/* Loading Indicator */}
         {isCoachLoading && (
           <div className="flex items-center gap-3.5 mr-auto max-w-xl animate-in fade-in duration-200">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
               <Bot className="w-5 h-5" />
             </div>
-            <div className="p-4 rounded-3xl rounded-tl-none bg-slate-100 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 flex items-center gap-2.5 shadow-sm">
+            <div className="p-4 rounded-3xl rounded-tl-none bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] flex items-center gap-2.5 shadow-sm">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/50 dark:bg-emerald-400 animate-bounce" />
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 dark:bg-emerald-300 animate-bounce [animation-delay:0.2s]" />
               <span className="w-2.5 h-2.5 rounded-full bg-teal-500 dark:bg-teal-400 animate-bounce [animation-delay:0.4s]" />
@@ -202,7 +202,7 @@ export const AICareerCoachTab = () => {
       {/* 4. Text Input Bar */}
       <form
         onSubmit={handleSubmit}
-        className="p-4 sm:p-5 bg-slate-50/95 dark:bg-[#151A24]/95 border-t border-slate-200/80 dark:border-slate-800 flex items-center gap-3"
+        className="p-4 sm:p-5 bg-slate-50/95 dark:bg-[#161D2E]/95 border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center gap-3"
       >
         <input
           type="text"
@@ -210,7 +210,7 @@ export const AICareerCoachTab = () => {
           onChange={(e) => setInputText(e.target.value)}
           placeholder={`Ask anything about placement readiness, skill gaps, or becoming a ${actionPlanRoleId}...`}
           disabled={isCoachLoading}
-          className="flex-1 bg-white dark:bg-[#12161F] border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-all disabled:opacity-50 shadow-xs"
+          className="flex-1 bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl px-5 py-3 text-xs sm:text-sm text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-all disabled:opacity-50 shadow-xs"
         />
 
         <Button

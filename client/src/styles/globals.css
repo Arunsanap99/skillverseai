@@ -82,51 +82,53 @@ text.error-text {
   }
 
   .dark {
-    /* Senior Engineer Obsidian & Matte Carbon Design System */
-    --app-bg: #07090E;
-    --sidebar-bg: #0A0D15;
-    --navbar-bg: rgba(7, 9, 14, 0.92);
-    --card-bg: #0C101A;
-    --primary-purple: #6366F1;
-    --secondary-purple: #10B981;
-    --primary-text: #F1F5F9;
-    --secondary-text: #94A3B8;
-    --text-primary: #F1F5F9;
-    --text-secondary: #94A3B8;
-    --border-color: rgba(255, 255, 255, 0.08);
-    --hover-bg: rgba(255, 255, 255, 0.04);
-    --input-bg: #090C14;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    /* SkillVerse AI — Approved Midnight Navy Dark Theme */
+    --app-bg: #0B1222;
+    --sidebar-bg: #101628;
+    --navbar-bg: rgba(16, 22, 40, 0.94);
+    --card-bg: #161E32;
+    --surface-secondary: #1B243C;
+    --primary-purple: #536DFE;
+    --secondary-purple: #748BFF;
+    --primary-accent: #748BFF;
+    --primary-text: #F4F6FC;
+    --secondary-text: #B4BFD6;
+    --text-primary: #F4F6FC;
+    --text-secondary: #B4BFD6;
+    --border-color: #34435E;
+    --hover-bg: #23314D;
+    --input-bg: #1B243C;
+    --background: #0B1222;
+    --foreground: #F4F6FC;
+    --card: #161E32;
+    --card-foreground: #F4F6FC;
+    --popover: #161E32;
+    --popover-foreground: #F4F6FC;
+    --primary: #536DFE;
+    --primary-foreground: #F4F6FC;
+    --secondary: #1B243C;
+    --secondary-foreground: #F4F6FC;
+    --muted: #1B243C;
+    --muted-foreground: #B4BFD6;
+    --accent: #23314D;
+    --accent-foreground: #F4F6FC;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: #34435E;
+    --input: #34435E;
+    --ring: #748BFF;
+    --chart-1: #748BFF;
+    --chart-2: #536DFE;
+    --chart-3: #B4BFD6;
+    --chart-4: #34435E;
+    --chart-5: #1B243C;
+    --sidebar: #101628;
+    --sidebar-foreground: #F4F6FC;
+    --sidebar-primary: #536DFE;
+    --sidebar-primary-foreground: #F4F6FC;
+    --sidebar-accent: #23314D;
+    --sidebar-accent-foreground: #F4F6FC;
+    --sidebar-border: #34435E;
+    --sidebar-ring: #748BFF;
   }
 
   * {
@@ -228,8 +230,8 @@ text.error-text {
   }
 
   .dark .dashboard-card-hover:hover {
-    box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.45), 0 2px 6px -2px rgba(0, 0, 0, 0.3);
-    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 10px 24px -6px rgba(12, 17, 34, 0.5), 0 2px 6px -2px rgba(12, 17, 34, 0.35);
+    border-color: #748BFF;
   }
 }
 
@@ -314,13 +316,11 @@ text.error-text {
 }
 
 .dark .glass-card-career {
-  background: rgba(18, 22, 31, 0.85);
+  background: rgba(22, 30, 50, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.7),
-    0 0 20px -2px rgba(16, 185, 129, 0.1),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid #34435E;
+  box-shadow: 0 14px 32px -10px rgba(12, 17, 34, 0.55);
 }
 
 /* Enlarged Flipped Glassmorphism */
@@ -335,13 +335,11 @@ text.error-text {
 }
 
 .dark .glass-card-career-enlarged {
-  background: rgba(18, 22, 31, 0.95);
+  background: rgba(22, 30, 50, 0.96);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  border: 1.5px solid rgba(16, 185, 129, 0.4);
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9),
-    0 0 30px -2px rgba(16, 185, 129, 0.25),
-    inset 0 1px 2px 0 rgba(255, 255, 255, 0.1);
+  border: 1.5px solid #748BFF;
+  box-shadow: 0 20px 48px -14px rgba(12, 17, 34, 0.65);
 }
 
 /* Floating Pop-Out Animation */
@@ -760,5 +758,30 @@ text.error-text {
   .break-inside-avoid {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+  }
+}
+
+/* Keep floating Skillio launcher clear of sticky mobile Continue bar without covering left-column step badges on desktop */
+body[data-interview-sticky-bar="true"] .skillio-fab-dock {
+  bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 1023px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body[data-android-bottom-nav="true"] .skillio-fab-dock {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-interview-room-active="true"] .skillio-fab-dock {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  body[data-interview-sticky-bar="true"] .skillio-fab-dock {
+    bottom: 1.25rem;
+    right: 1.5rem;
+    left: auto;
   }
 }

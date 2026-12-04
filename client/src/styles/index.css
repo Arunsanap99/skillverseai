@@ -15,15 +15,15 @@
   }
 
   .dark {
-    /* Senior Engineer Obsidian & Matte Carbon Design System */
-    --bg-primary: #07090E;
-    --bg-secondary: #0C101A;
-    --bg-card: #0C101A;
-    --text-primary: #F1F5F9;
-    --text-secondary: #94A3B8;
-    --border-color: rgba(255, 255, 255, 0.08);
-    --accent-primary: #10B981;
-    --accent-secondary: #34D399;
+    /* SkillVerse AI — Approved Midnight Navy Dark Theme */
+    --bg-primary: #0B1222;
+    --bg-secondary: #1B243C;
+    --bg-card: #161E32;
+    --text-primary: #F4F6FC;
+    --text-secondary: #B4BFD6;
+    --border-color: #34435E;
+    --accent-primary: #536DFE;
+    --accent-secondary: #748BFF;
   }
 
   body {
@@ -55,10 +55,10 @@
 
 /* Glassmorphism helpers */
 .glass-panel {
-  background: rgba(18, 22, 31, 0.8);
+  background: rgba(16, 22, 40, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid #34435E;
 }
 
 .glass-panel-light {
@@ -219,5 +219,66 @@
 .animate-core-pulse {
   animation: pulseCoreGlow 3.5s ease-in-out infinite;
 }
+
+/* Unified Guided Resume Builder Form Field & Surface Tokens (Steps 1-10) */
+.guided-builder-form input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']):not([data-compact='true']),
+.guided-builder-form select:not([data-compact='true']) {
+  min-height: 42px;
+  height: 42px;
+  border-radius: 0.625rem;
+  border-color: #DCE3EE;
+  background-color: #FFFFFF;
+  color: #0F172A;
+  font-size: 0.84rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.guided-builder-form input:not([type='checkbox']):not([type='radio']):not([type='file'])::placeholder,
+.guided-builder-form textarea::placeholder {
+  color: #64748B;
+  opacity: 0.85;
+}
+
+.guided-builder-form textarea {
+  border-radius: 0.625rem;
+  border-color: #DCE3EE;
+  background-color: #FFFFFF;
+  color: #0F172A;
+  font-size: 0.84rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+html.dark .guided-builder-form input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+html.dark .guided-builder-form select,
+html.dark .guided-builder-form textarea {
+  border-color: #303C50;
+  background-color: #111A29;
+  color: #F8FAFC;
+}
+
+html.dark .guided-builder-form input:not([type='checkbox']):not([type='radio']):not([type='file'])::placeholder,
+html.dark .guided-builder-form textarea::placeholder {
+  color: #94A3B8;
+  opacity: 0.8;
+}
+
+.guided-builder-form input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+.guided-builder-form select:focus,
+.guided-builder-form textarea:focus {
+  outline: none;
+  border-color: #5064F5 !important;
+  box-shadow: 0 0 0 2px rgba(80, 100, 245, 0.22);
+}
+
+.guided-builder-form label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #0F172A;
+}
+
+html.dark .guided-builder-form label {
+  color: #F8FAFC;
+}
+
 
 

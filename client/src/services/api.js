@@ -28,6 +28,11 @@ api.interceptors.request.use(
       const token = useAuthStore.getState()?.token;
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
+      } else if (config.headers && typeof sessionStorage !== 'undefined') {
+        const demoRole = sessionStorage.getItem('skillverse_demo_role');
+        if (demoRole && import.meta.env.DEV) {
+          config.headers.Authorization = `Bearer demo-${demoRole}-local`;
+        }
       }
     } catch (e) {
       // Store not yet initialized; continue without header

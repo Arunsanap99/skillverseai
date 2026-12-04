@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck, Download } from 'lucide-react';
+import { Sparkles, Layers } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useResumeStore } from '../../../stores/useResumeStore';
 
@@ -7,60 +7,51 @@ export const ResumeFinalCta = () => {
   const navigate = useNavigate();
   const { createNewResume, setViewMode } = useResumeStore();
 
-  const handleCreateResume = () => {
+  const handleStartBuilding = () => {
     createNewResume('My Resume');
+    setViewMode('form');
+    navigate('/app/career/resume-builder/create');
+  };
+
+  const handleExploreTemplates = () => {
     setViewMode('templates');
     navigate('/app/career/resume-builder/templates');
   };
 
   return (
-    <section className="py-10 sm:py-14 border-t border-slate-200/80 dark:border-white/[0.08] relative overflow-hidden">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
-        <div className="group relative rounded-xl border border-slate-200/90 dark:border-white/[0.12] bg-white dark:bg-[#0B0F19] p-5 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 shadow-sm transition-colors overflow-hidden">
-          {/* Left Content Area */}
-          <div className="space-y-2 text-center sm:text-left min-w-0 relative z-10">
-            {/* Live Status Pill */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>Step 1 of 4 • Choose Template</span>
-            </div>
+    <section className="py-6 sm:py-8 border-t border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422]">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="relative rounded-[16px] border border-[#CFD9FB] dark:border-[#35466B] bg-gradient-to-r from-white via-[#F6F8FF] to-[#EBF0FF] dark:from-[#161D2E] dark:via-[#17213B] dark:to-[#1B2B52] px-6 py-5 sm:px-8 sm:py-6 overflow-hidden shadow-sm flex flex-col lg:flex-row items-center justify-between gap-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_85%_at_88%_50%,rgba(80,100,245,0.18),transparent_70%)]"
+          />
 
-            {/* Headline */}
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
-              Ready to build your resume?
-            </h3>
-
-            {/* Description */}
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-normal leading-relaxed max-w-xl">
-              Create a recruiter-approved, single-page ATS resume in minutes. Production-ready formatting and instant vector PDF export.
-            </p>
-
-            {/* Crisp Feature Badges */}
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-medium text-[11px]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                Single-Page Strict
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-medium text-[11px]">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
-                ATS Parser Safe
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                <Download className="w-3.5 h-3.5 text-slate-500" />
-                Vector PDF Export
-              </span>
-            </div>
+          <div className="space-y-1 text-center lg:text-left relative z-10 max-w-2xl">
+            <h2
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="font-bold tracking-tight text-[clamp(1.45rem,2.2vw,1.95rem)] text-[#0F172A] dark:text-[#F8FAFC]"
+            >
+              Ready to build a resume that opens doors?
+            </h2>
           </div>
 
-          {/* Right Action Button with High-Craft Styling */}
-          <div className="shrink-0 w-full sm:w-auto relative z-10 flex justify-center sm:justify-end">
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={handleCreateResume}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-medium text-xs sm:text-sm shadow-xs transition-colors cursor-pointer"
+              onClick={handleStartBuilding}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-[#5064F5] hover:bg-[#4356E0] text-white text-sm font-semibold shadow-[0_8px_24px_rgba(80,100,245,0.28)] transition-all cursor-pointer active:scale-[0.98]"
             >
-              <span>Start Building</span>
-              <ArrowRight className="w-4 h-4" />
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span>Start building resume</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExploreTemplates}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl border border-[#DCE3EE] dark:border-[#38496B] bg-white/90 dark:bg-[#1B2436]/90 hover:border-[#5064F5]/65 hover:bg-slate-50 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] text-sm font-semibold transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <Layers className="w-4 h-4 text-[#5064F5]" aria-hidden="true" />
+              <span>Explore templates</span>
             </button>
           </div>
         </div>
@@ -68,3 +59,5 @@ export const ResumeFinalCta = () => {
     </section>
   );
 };
+
+export default ResumeFinalCta;

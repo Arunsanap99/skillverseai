@@ -176,7 +176,7 @@ export const RepositoryIngestionModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Sync Stats & Quick Actions Bar */}
-        <div className="py-3 px-4 my-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-app-border flex flex-wrap items-center justify-between gap-3 text-xs flex-shrink-0">
+        <div className="py-3 px-4 my-3 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-app-border flex flex-wrap items-center justify-between gap-3 text-xs flex-shrink-0">
           <div className="flex items-center gap-4">
             <div>
               <span className="text-app-muted">Sources: </span>
@@ -366,7 +366,7 @@ export const RepositoryIngestionModal = ({ isOpen, onClose }) => {
         {/* Tab Content 3: Schema Specification */}
         {activeTab === 'schema' && (
           <div className="flex-1 overflow-y-auto pr-1 space-y-3 text-xs text-app-muted">
-            <div className="p-3 rounded-xl border border-app-border bg-slate-50 dark:bg-slate-900/60 space-y-2">
+            <div className="p-3 rounded-xl border border-app-border bg-slate-50 dark:bg-[#1C2639]/60 space-y-2">
               <h4 className="font-bold text-app-text flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-emerald-400" />
                 <span>Strict 26-Field Universal Question Schema</span>

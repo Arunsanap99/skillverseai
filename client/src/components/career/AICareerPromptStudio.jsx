@@ -161,7 +161,7 @@ export const AICareerPromptStudio = () => {
   return (
     <div className="space-y-6 font-sans animate-in fade-in duration-200">
       {/* 1. Header Banner */}
-      <div className="rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
+      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
         <div className="space-y-1">
           <div className="flex items-center gap-3 flex-wrap">
             <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
@@ -169,7 +169,7 @@ export const AICareerPromptStudio = () => {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                   Career Trajectory Planner
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -177,7 +177,7 @@ export const AICareerPromptStudio = () => {
                   Adaptive Intelligence
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] mt-0.5">
                 Generate personalized milestones, skill acquisition plans, and company readiness roadmaps
               </p>
             </div>
@@ -189,7 +189,7 @@ export const AICareerPromptStudio = () => {
           <button
             type="button"
             onClick={() => setShowSavedModal(!showSavedModal)}
-            className="px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-[#0A0D14] hover:bg-slate-100 dark:hover:bg-[#1C2436]/40 border border-slate-200 dark:border-[#1C2436] text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center gap-2"
+            className="px-3.5 py-2 rounded-lg bg-[#F5F7FB] dark:bg-[#0E1422] hover:bg-slate-100 dark:hover:bg-[#1C2436]/40 border border-[#DCE3EE] dark:border-[#303C50] text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center gap-2"
           >
             <Bookmark className="w-3.5 h-3.5 text-emerald-500" />
             <span>Saved Plans ({savedCareerPlans.length})</span>
@@ -198,7 +198,7 @@ export const AICareerPromptStudio = () => {
       </div>
 
       {/* 2. Hero Career Prompt Input Area */}
-      <div className="rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] p-6 space-y-5 relative overflow-hidden transition-all">
+      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 space-y-5 relative overflow-hidden transition-all">
         <div className="flex items-center justify-between">
           <label
             htmlFor="career-prompt-textarea"
@@ -212,7 +212,7 @@ export const AICareerPromptStudio = () => {
               'text-xs sm:text-sm font-mono font-medium',
               currentChars > 1400
                 ? 'text-rose-500 font-bold'
-                : 'text-slate-500 dark:text-slate-400'
+                : 'text-slate-500 dark:text-[#B4BFD6]'
             )}
           >
             {currentChars} / {charLimit}
@@ -232,7 +232,7 @@ export const AICareerPromptStudio = () => {
               if (validationMessage) setValidationMessage('');
             }}
             placeholder="Describe your career goal, current experience, interests, and where you want to reach..."
-            className="w-full text-base sm:text-lg p-5 sm:p-6 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/80 dark:bg-[#101722] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 transition-all resize-none shadow-inner leading-relaxed min-h-[140px]"
+            className="w-full text-base sm:text-lg p-5 sm:p-6 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/80 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/15 transition-all resize-none shadow-inner leading-relaxed min-h-[140px]"
           />
 
           {validationMessage && (
@@ -266,13 +266,13 @@ export const AICareerPromptStudio = () => {
               type="button"
               onClick={handleClearPrompt}
               disabled={!careerPrompt}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-2 shadow-2xs"
+              className="px-4 py-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] text-xs sm:text-sm font-semibold text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-2 shadow-2xs"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Clear Prompt</span>
             </button>
 
-            <span className="hidden md:inline-block text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-mono">
+            <span className="hidden md:inline-block text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] font-mono">
               Natural language enabled • Any engineering domain
             </span>
           </div>
@@ -306,7 +306,7 @@ export const AICareerPromptStudio = () => {
             <Flame className="w-4 h-4 text-amber-500" />
             <span>Example Career Inquiries (Click to populate)</span>
           </span>
-          <span className="text-xs sm:text-sm font-mono text-slate-500 dark:text-slate-400 font-semibold">
+          <span className="text-xs sm:text-sm font-mono text-slate-500 dark:text-[#B4BFD6] font-semibold">
             5 Curated Tracks
           </span>
         </div>
@@ -334,12 +334,12 @@ export const AICareerPromptStudio = () => {
                     </span>
                     <Icon className="w-4 h-4 text-slate-400 group-hover:text-purple-500 transition-colors" />
                   </div>
-                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white line-clamp-3 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors leading-snug">
+                  <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] line-clamp-3 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors leading-snug">
                     &ldquo;{ex.prompt}&rdquo;
                   </h4>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/[0.06] text-xs sm:text-sm font-bold text-purple-600 dark:text-purple-400">
+                <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-[#303C50] text-xs sm:text-sm font-bold text-purple-600 dark:text-purple-400">
                   <span>Use this prompt</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
                 </div>
@@ -350,38 +350,38 @@ export const AICareerPromptStudio = () => {
       </div>
 
       {/* 4. Optional Career Preferences (Collapsible Accordion) */}
-      <div className="rounded-3xl border border-slate-200/80 dark:border-app-border bg-white dark:bg-app-card p-6 sm:p-7 shadow-xs space-y-4">
+      <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-app-border bg-white dark:bg-app-card p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
         <button
           type="button"
           onClick={() => setIsPreferencesOpen(!isPreferencesOpen)}
-          className="w-full flex items-center justify-between text-left cursor-pointer group"
+          className="w-full flex items-center justify-between gap-2.5 text-left cursor-pointer group"
         >
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20 flex-shrink-0">
               <Sliders className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+              <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                 Refine With Optional Career Preferences
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">
                 Optional: Target role, companies, available study hours, and timeline
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-semibold text-slate-400 dark:text-slate-500 hidden sm:inline">
+            <span className="text-xs font-mono font-semibold text-slate-400 dark:text-[#77869D] hidden sm:inline">
               {isPreferencesOpen ? 'Collapse' : 'Expand Form'}
             </span>
-            <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.06] flex items-center justify-center text-slate-500">
+            <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center text-slate-500">
               {isPreferencesOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </div>
           </div>
         </button>
 
         {isPreferencesOpen && (
-          <div className="pt-4 border-t border-slate-100 dark:border-white/[0.06] space-y-4 animate-in fade-in">
+          <div className="pt-4 border-t border-slate-100 dark:border-[#303C50] space-y-4 animate-in fade-in">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Education */}
               <div className="space-y-1.5">
@@ -391,7 +391,7 @@ export const AICareerPromptStudio = () => {
                 <select
                   value={optionalPreferences.education || 'B.Tech Computer Science'}
                   onChange={(e) => updateOptionalPreferences({ education: e.target.value })}
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-purple-500 shadow-2xs"
                 >
                   <option value="B.Tech Computer Science">B.Tech / B.E Computer Science</option>
                   <option value="BCA / MCA">BCA / MCA</option>
@@ -410,7 +410,7 @@ export const AICareerPromptStudio = () => {
                 <select
                   value={optionalPreferences.experienceLevel || 'Beginner / Student'}
                   onChange={(e) => updateOptionalPreferences({ experienceLevel: e.target.value })}
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-purple-500 shadow-2xs"
                 >
                   <option value="Complete Beginner">Complete Beginner (No coding experience)</option>
                   <option value="Beginner / Student">Beginner / Student (Knows basic syntax)</option>
@@ -429,7 +429,7 @@ export const AICareerPromptStudio = () => {
                   value={optionalPreferences.targetRole || ''}
                   onChange={(e) => updateOptionalPreferences({ targetRole: e.target.value })}
                   placeholder="e.g. Full-Stack Developer, AI Engineer"
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-purple-500 shadow-2xs"
                 />
               </div>
 
@@ -443,7 +443,7 @@ export const AICareerPromptStudio = () => {
                   value={optionalPreferences.targetCompanies || ''}
                   onChange={(e) => updateOptionalPreferences({ targetCompanies: e.target.value })}
                   placeholder="e.g. Google, Microsoft, Amazon, Top Unicorns"
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-purple-500 shadow-2xs"
                 />
               </div>
 
@@ -455,7 +455,7 @@ export const AICareerPromptStudio = () => {
                 <select
                   value={optionalPreferences.dailyHours || '2-4 hours/day'}
                   onChange={(e) => updateOptionalPreferences({ dailyHours: e.target.value })}
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-purple-500 shadow-2xs"
                 >
                   <option value="1-2 hours/day">1-2 hours/day (Light consistency)</option>
                   <option value="2-4 hours/day">2-4 hours/day (Recommended standard)</option>
@@ -472,7 +472,7 @@ export const AICareerPromptStudio = () => {
                 <select
                   value={optionalPreferences.timeline || '6 months'}
                   onChange={(e) => updateOptionalPreferences({ timeline: e.target.value })}
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#101722] text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 shadow-2xs"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-purple-500 shadow-2xs"
                 >
                   <option value="3 months">3 Months (Aggressive Sprint)</option>
                   <option value="6 months">6 Months (Optimal Balance)</option>
@@ -484,7 +484,7 @@ export const AICareerPromptStudio = () => {
 
             {/* Quick Pill presets for Target Career */}
             <div className="pt-2">
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-[#B4BFD6] block mb-2">
                 Popular Target Careers (Click to set):
               </span>
               <div className="flex flex-wrap gap-2">
@@ -497,7 +497,7 @@ export const AICareerPromptStudio = () => {
                       'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer',
                       optionalPreferences.targetRole === roleName
                         ? 'bg-purple-500/15 border-purple-500 text-purple-700 dark:text-purple-300 font-bold shadow-xs'
-                        : 'bg-slate-100 dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        : 'bg-slate-100 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                     )}
                   >
                     {roleName}
@@ -515,10 +515,10 @@ export const AICareerPromptStudio = () => {
           <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
             <Compass className="w-5 h-5" />
           </div>
-          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+          <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
             Mermaid.js Visual Roadmaps
           </h4>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] leading-relaxed">
             Generates interactive, zooming flowchart diagrams mapping phases from fundamentals to production placement.
           </p>
         </div>
@@ -527,10 +527,10 @@ export const AICareerPromptStudio = () => {
           <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
             <CheckCircle2 className="w-5 h-5" />
           </div>
-          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+          <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
             Deterministic Skill Analysis
           </h4>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] leading-relaxed">
             Diagnoses programming, framework, and database competencies with prioritized learning activities.
           </p>
         </div>
@@ -539,10 +539,10 @@ export const AICareerPromptStudio = () => {
           <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-500/20">
             <Briefcase className="w-5 h-5" />
           </div>
-          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+          <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
             Portfolio Projects & DSA
           </h4>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] leading-relaxed">
             Recommends beginner-to-advanced project features, complexity standards, and tailored interview questions.
           </p>
         </div>
@@ -552,10 +552,10 @@ export const AICareerPromptStudio = () => {
       {showSavedModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-app-card border border-slate-200 dark:border-app-border rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.08]">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#303C50]">
               <div className="flex items-center gap-2">
                 <Bookmark className="w-4 h-4 text-purple-500" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   Your Saved Career Plans
                 </h3>
               </div>
@@ -577,7 +577,7 @@ export const AICareerPromptStudio = () => {
                 savedCareerPlans.map((plan) => (
                   <div
                     key={plan.id}
-                    className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/50 dark:bg-[#151c28] flex items-center justify-between gap-3 shadow-2xs hover:border-purple-400 transition-colors group cursor-pointer"
+                    className="p-3.5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/50 dark:bg-[#161D2E] flex items-center justify-between gap-3 shadow-2xs hover:border-purple-400 transition-colors group cursor-pointer"
                   >
                     <div
                       className="space-y-0.5 flex-1 min-w-0"
@@ -586,7 +586,7 @@ export const AICareerPromptStudio = () => {
                         setShowSavedModal(false);
                       }}
                     >
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                      <h4 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
                         {plan.title}
                       </h4>
                       <p className="text-[11px] text-slate-500 font-mono">

@@ -72,7 +72,8 @@ export const authenticate = async (req, res, next) => {
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,
-      role: decodedToken.role || 'student',
+      role: decodedToken.admin === true ? 'admin' : decodedToken.role || 'student',
+      admin: decodedToken.admin === true,
       emailVerified: decodedToken.email_verified || false,
       name: decodedToken.name,
     };

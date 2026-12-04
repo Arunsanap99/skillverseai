@@ -199,7 +199,7 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
             initial={{ opacity: 0, y: 12, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.94, pointerEvents: 'none', transition: { duration: 0.15 } }}
-            className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 select-none"
+            className="skillio-fab-dock fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 select-none overflow-hidden rounded-xl"
           >
             <motion.button
               type="button"
@@ -221,7 +221,7 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
               }
               whileHover={{ scale: 1.03, y: -2 }}
               whileTap={{ scale: 0.97 }}
-              className={`group relative h-10 pl-2 pr-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-violet-500 text-white border transition-all duration-200 cursor-pointer flex items-center gap-2 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#0B0F17] ${buttonState === 'speaking'
+              className={`group relative h-10 pl-2 pr-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-violet-500 text-white border transition-all duration-200 cursor-pointer flex items-center gap-2 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161D2E] ${buttonState === 'speaking'
                 ? 'border-indigo-300/60 shadow-[0_12px_32px_-6px_rgba(99,102,241,0.65),0_6px_16px_-4px_rgba(139,92,246,0.55)]'
                 : buttonState === 'disconnected'
                   ? 'border-rose-400/50 opacity-90 shadow-[0_8px_20px_-6px_rgba(244,63,94,0.3)]'

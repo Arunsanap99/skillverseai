@@ -26,6 +26,15 @@ const ProjectWorkspacePage = lazy(() => import('../pages/ProjectWorkspacePage'))
 const PortfolioBuilderPage = lazy(() => import('../pages/PortfolioBuilderPage'));
 const PlacementDashboardPage = lazy(() => import('../pages/PlacementDashboardPage'));
 const RecruiterPortalPage = lazy(() => import('../pages/RecruiterPortalPage'));
+const RecruitmentOverviewPage = lazy(() => import('../pages/recruitment/RecruitmentOverviewPage'));
+const ExploreJobsPage = lazy(() => import('../pages/recruitment/ExploreJobsPage'));
+const CompaniesDirectoryPage = lazy(() => import('../pages/recruitment/CompaniesDirectoryPage'));
+const CompanyProfilePage = lazy(() => import('../pages/recruitment/CompanyProfilePage'));
+const JobDetailsPage = lazy(() => import('../pages/recruitment/JobDetailsPage'));
+import { AdminGuard } from '../components/recruitment/AdminGuard';
+const SavedJobsPage = lazy(() => import('../pages/recruitment/SavedJobsPage'));
+const RecruitmentAdminPage = lazy(() => import('../pages/recruitment/RecruitmentAdminPage'));
+const ProjectAdminPage = lazy(() => import('../pages/admin/ProjectAdminPage'));
 const AptitudeDashboardPage = lazy(() => import('../pages/AptitudeDashboardPage'));
 const AptitudeCategoryPage = lazy(() => import('../pages/AptitudeCategoryPage'));
 const AptitudeTopicPage = lazy(() => import('../pages/AptitudeTopicPage'));
@@ -229,6 +238,74 @@ export const router = createBrowserRouter([
         element: <PlacementDashboardPage />,
       },
       {
+        path: 'recruitment',
+        element: <RecruitmentOverviewPage />,
+      },
+      {
+        path: 'recruitment/jobs',
+        element: <ExploreJobsPage />,
+      },
+      {
+        path: 'recruitment/jobs/:jobId',
+        element: <JobDetailsPage />,
+      },
+      {
+        path: 'recruitment/companies',
+        element: <CompaniesDirectoryPage />,
+      },
+      {
+        path: 'recruitment/companies/:companyId',
+        element: <CompanyProfilePage />,
+      },
+      {
+        path: 'recruitment/fresher',
+        element: (
+          <ExploreJobsPage
+            title="Fresher Jobs"
+            description="Entry-level roles for 0–1 year experience and recent graduates."
+            presetExperience="fresher"
+          />
+        ),
+      },
+      {
+        path: 'recruitment/internships',
+        element: (
+          <ExploreJobsPage
+            title="Internships"
+            description="Verified engineering, product, and data internships across global companies."
+            presetEmploymentType="internship"
+          />
+        ),
+      },
+      {
+        path: 'recruitment/experienced',
+        element: (
+          <ExploreJobsPage
+            title="Experienced Jobs"
+            description="Mid-level and senior engineering roles across verified employers."
+            presetExperience="experienced"
+          />
+        ),
+      },
+      {
+        path: 'recruitment/remote',
+        element: (
+          <ExploreJobsPage
+            title="Remote Jobs"
+            description="Work-from-anywhere and distributed roles worldwide."
+            presetWorkMode="remote"
+          />
+        ),
+      },
+      {
+        path: 'recruitment/saved',
+        element: <SavedJobsPage />,
+      },
+      {
+        path: 'recruitment/admin',
+        element: <Navigate to="/admin/recruitment" replace />,
+      },
+      {
         path: 'recruitment/recruiter-portal',
         element: <RecruiterPortalPage />,
       },
@@ -283,6 +360,22 @@ export const router = createBrowserRouter([
   {
     path: '/learning/*',
     element: <RedirectToApp />,
+  },
+  {
+    path: '/admin',
+    element: (
+      <AdminGuard>
+        {withSuspense(ProjectAdminPage, 'Loading Project Admin...')}
+      </AdminGuard>
+    ),
+  },
+  {
+    path: '/admin/recruitment',
+    element: (
+      <AdminGuard>
+        {withSuspense(RecruitmentAdminPage, 'Loading Recruitment Admin...')}
+      </AdminGuard>
+    ),
   },
   {
     path: '/career/*',

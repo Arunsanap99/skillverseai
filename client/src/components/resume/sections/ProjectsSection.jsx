@@ -132,8 +132,8 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                 className={cn(
                   'p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors',
                   isRetro
-                    ? 'hover:bg-amber-50/20 dark:hover:bg-slate-800'
-                    : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                    ? 'hover:bg-amber-50/20 dark:hover:bg-[#222E45]'
+                    : 'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                 )}
               >
                 <div className="min-w-0">
@@ -151,7 +151,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                     <h4
                       className={cn(
                         'text-xs sm:text-sm font-bold truncate',
-                        isRetro ? 'font-mono text-slate-900 dark:text-white uppercase' : 'text-slate-900 dark:text-white'
+                        isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC] uppercase' : 'text-[#0F172A] dark:text-[#F8FAFC]'
                       )}
                     >
                       {proj.title || 'Untitled Project'}
@@ -192,7 +192,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                         'w-4 h-4 transition-transform duration-200',
                         isExpanded
                           ? isRetro
-                            ? 'rotate-180 text-slate-900 dark:text-white'
+                            ? 'rotate-180 text-[#0F172A] dark:text-[#F8FAFC]'
                             : 'rotate-180 text-sky-600 dark:text-sky-400'
                           : 'text-slate-400'
                       )}
@@ -206,8 +206,8 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                   className={cn(
                     'p-4 pt-3 space-y-4 animate-in fade-in duration-150',
                     isRetro
-                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-slate-950/40'
-                      : 'border-t border-slate-200/70 dark:border-white/[0.06]'
+                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-[#0E1422]/40'
+                      : 'border-t border-slate-200/70 dark:border-[#303C50]'
                   )}
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -269,7 +269,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
 
                     {/* Description */}
                     <div className="sm:col-span-2">
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-[#A8B5CA] mb-1.5">
                         <span className={isRetro ? 'font-mono text-[11px] uppercase tracking-wider' : ''}>
                           Project Description & Highlights
                         </span>
@@ -295,7 +295,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                     <div
                       className={cn(
                         'sm:col-span-2 pt-2 space-y-2',
-                        isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-white/[0.06]'
+                        isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-[#303C50]'
                       )}
                     >
                       <label className={labelClasses}>
@@ -308,7 +308,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                             className={cn(
                               'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold',
                               isRetro
-                                ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[1px_1px_0px_0px_#0f172a]'
+                                ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] font-mono shadow-[1px_1px_0px_0px_#0f172a]'
                                 : 'rounded-lg bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/25'
                             )}
                           >
@@ -339,8 +339,8 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                           className={cn(
                             'bg-transparent text-[11px] px-2 py-1 w-36 focus:outline-none transition-colors',
                             isRetro
-                              ? 'border-b-2 border-slate-900 dark:border-white font-mono text-slate-900 dark:text-white placeholder:text-slate-400'
-                              : 'border-b border-slate-300 dark:border-white/[0.12] hover:border-indigo-500 focus:border-indigo-500 text-slate-900 dark:text-white'
+                              ? 'border-b-2 border-slate-900 dark:border-white font-mono text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400'
+                              : 'border-b border-slate-300 dark:border-[#303C50] hover:border-indigo-500 focus:border-indigo-500 text-[#0F172A] dark:text-[#F8FAFC]'
                           )}
                         />
                       </div>

@@ -19,31 +19,31 @@ export const Card = ({
   const variantClasses = {
     // Standard Enterprise Clean Card
     default:
-      'border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] text-slate-900 dark:text-slate-100 shadow-2xs',
+      'border border-slate-200/90 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-2xs',
 
     // Interactive Card with subtle hover lift and border transition
     interactive:
-      'border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] text-slate-900 dark:text-slate-100 shadow-2xs hover:border-indigo-500/40 dark:hover:border-indigo-400/30 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
+      'border border-slate-200/90 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-2xs hover:border-indigo-500/40 dark:hover:border-[#748BFF] dark:hover:bg-[#23314D]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
 
     // Glassmorphism with subtle backdrop blur
     glass:
-      'border border-slate-200/70 dark:border-white/[0.08] bg-white/70 dark:bg-[#0C101A]/75 backdrop-blur-md text-slate-900 dark:text-slate-100 shadow-sm',
+      'border border-slate-200/70 dark:border-[#34435E] bg-white/70 dark:bg-[#161E32]/85 backdrop-blur-md text-slate-900 dark:text-[#F4F6FC] shadow-sm',
 
     // Elevated Card with prominent soft shadow
     elevated:
-      'border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0E1322] text-slate-900 dark:text-slate-100 shadow-sm hover:shadow-md transition-shadow',
+      'border border-slate-200/80 dark:border-[#34435E] bg-white dark:bg-[#1B243C] text-slate-900 dark:text-[#F4F6FC] shadow-sm hover:shadow-md transition-shadow',
 
-    // Ambient Luminous Glow (Indigo / Emerald)
+    // Subtle Active Ring
     glow:
-      'border border-indigo-500/40 dark:border-indigo-500/30 ring-1 ring-indigo-500/20 bg-white dark:bg-[#0C101A] text-slate-900 dark:text-slate-100 shadow-[0_0_20px_rgba(99,102,241,0.08)]',
+      'border border-indigo-500/40 dark:border-[#748BFF] ring-1 ring-indigo-500/20 dark:ring-[#748BFF]/25 bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-sm',
 
     // Retro Arcade 8-Bit Card
     retro:
-      'border-2 border-slate-900 dark:border-white bg-white dark:bg-[#0E131F] text-slate-900 dark:text-slate-100 shadow-[4px_4px_0px_0px_#0f172a] dark:shadow-[4px_4px_0px_0px_#ffffff] rounded-none',
+      'border-2 border-slate-900 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-[4px_4px_0px_0px_#0f172a] dark:shadow-[4px_4px_0px_0px_#748BFF] rounded-none',
 
     // Minimal Flat Card
     flat:
-      'border border-slate-200/80 dark:border-white/[0.06] bg-slate-50/60 dark:bg-white/[0.02] text-slate-900 dark:text-slate-100',
+      'border border-slate-200/80 dark:border-[#34435E] bg-slate-50/60 dark:bg-[#1B243C] text-slate-900 dark:text-[#F4F6FC]',
   };
 
   const isRetro = variant === 'retro';
@@ -106,7 +106,7 @@ export const CardTitle = ({ className, size = 'md', children, ...props }) => {
 export const CardDescription = ({ className, children, ...props }) => (
   <p
     className={cn(
-      'text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 leading-relaxed font-normal',
+      'text-xs sm:text-[13px] text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal',
       className
     )}
     {...props}
@@ -124,7 +124,7 @@ export const CardContent = ({ className, children, ...props }) => (
 export const CardFooter = ({ className, children, ...props }) => (
   <div
     className={cn(
-      'p-5 sm:p-6 pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-3',
+      'p-5 sm:p-6 pt-3 border-t border-slate-100 dark:border-[#34435E] flex items-center justify-between gap-3',
       className
     )}
     {...props}

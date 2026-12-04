@@ -1,194 +1,176 @@
 import React from 'react';
-import {
-  LayoutTemplate,
-  PenLine,
-  Sliders,
-  Download,
-  FileText,
-  Zap,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useResumeStore } from '../../../stores/useResumeStore';
+import { User, Briefcase, GraduationCap, ArrowRight, Download, Check } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const STEPS = [
   {
-    step: '01',
-    title: 'Choose ATS Template',
-    description:
-      'Select from 12+ recruiter-tested architectures (Stockholm, Zurich, Harvard, Modern) optimized to pass ATS algorithms with 98%+ accuracy.',
-    highlight: 'Recruiter-Tested',
-    icon: LayoutTemplate,
-    iconBg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+    num: 1,
+    title: 'Choose a template',
+    description: 'Pick from a range of modern, ATS-friendly templates.',
+    illustration: 'templates',
   },
   {
-    step: '02',
-    title: 'Fill Your Details',
-    description:
-      'Guided section-by-section entry for work experience, skills, and projects with real-time field validation and smart suggestions.',
-    highlight: 'Smart Validation',
-    icon: PenLine,
-    iconBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    num: 2,
+    title: 'Add your details',
+    description: 'Fill in your education, experience, projects, skills and more.',
+    illustration: 'details',
   },
   {
-    step: '03',
-    title: 'Live Edit & Studio',
-    description:
-      'Interactive split studio with real-time preview. Adjust typography, customize layout margins, and monitor your live ATS audit score.',
-    highlight: 'Real-Time Preview',
-    icon: Sliders,
-    iconBg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+    num: 3,
+    title: 'Customize your resume',
+    description: 'Edit content, styles, colors and layout to make it yours.',
+    illustration: 'customize',
   },
   {
-    step: '04',
-    title: 'Export Vector PDF',
-    description:
-      'Guaranteed single-page layout with zero overflow. Instantly download a crisp, professional vector PDF ready for job applications.',
-    highlight: 'Single-Page Fit',
-    icon: Download,
-    iconBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    num: 4,
+    title: 'Download PDF',
+    description: 'Get a clean, professional resume ready to share and apply with.',
+    illustration: 'download',
   },
 ];
 
+const StepIllustration = ({ type }) => {
+  if (type === 'templates') {
+    return (
+      <div className="relative w-[108px] h-[74px] flex items-center justify-center shrink-0">
+        <div className="absolute left-1 w-9 h-14 rounded-md bg-slate-200 dark:bg-[#232F46] border border-slate-300/70 dark:border-[#303C50] -rotate-6" />
+        <div className="absolute right-1 w-9 h-14 rounded-md bg-slate-200 dark:bg-[#232F46] border border-slate-300/70 dark:border-[#303C50] rotate-6" />
+        <div className="relative w-12 h-16 rounded-md bg-white border border-slate-200 shadow-md p-1.5 flex flex-col gap-1">
+          <div className="h-1.5 w-6 rounded-full bg-[#5064F5]" />
+          <div className="h-1 w-full rounded bg-slate-200" />
+          <div className="h-1 w-4/5 rounded bg-slate-200" />
+          <div className="mt-1 h-1 w-5 rounded bg-[#5064F5]/50" />
+          <div className="h-1 w-full rounded bg-slate-200" />
+          <div className="h-1 w-3/4 rounded bg-slate-200" />
+          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#5064F5] text-white flex items-center justify-center shadow">
+            <Check className="w-2.5 h-2.5" strokeWidth={3} />
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (type === 'details') {
+    return (
+      <div className="w-[108px] h-[74px] rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] p-2 flex flex-col justify-between shrink-0">
+        {[User, Briefcase, GraduationCap].map((Icon, idx) => (
+          <div key={idx} className="flex items-center gap-1.5">
+            <div className="w-4 h-4 rounded bg-[#5064F5]/15 flex items-center justify-center shrink-0">
+              <Icon className="w-2.5 h-2.5 text-[#5064F5]" />
+            </div>
+            <div className="flex-1 h-2 rounded bg-slate-200 dark:bg-[#2A3750]" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (type === 'customize') {
+    return (
+      <div className="w-[108px] h-[74px] rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] p-2 flex flex-col justify-between shrink-0">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#2A3750] text-[9px] font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+            Aa
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#5064F5]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-300" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <div className="h-6 rounded bg-slate-200/80 dark:bg-[#26324A] p-1 space-y-1">
+            <div className="h-1 w-6 rounded bg-slate-400/70" />
+            <div className="h-1 w-8 rounded bg-slate-400/40" />
+          </div>
+          <div className="h-6 rounded bg-[#5064F5]/20 border border-[#5064F5]/40 p-1 space-y-1">
+            <div className="h-1 w-6 rounded bg-[#5064F5]" />
+            <div className="h-1 w-8 rounded bg-[#5064F5]/60" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-[108px] h-[74px] flex items-center justify-center shrink-0">
+      <div className="relative w-12 h-16 rounded-lg bg-white border border-slate-200 shadow-md p-1.5 flex flex-col justify-between">
+        <div className="space-y-1">
+          <div className="h-1 w-6 rounded bg-slate-300" />
+          <div className="h-1 w-full rounded bg-slate-200" />
+        </div>
+        <div className="py-0.5 rounded bg-rose-500 text-white text-[8px] font-extrabold text-center tracking-wider">
+          PDF
+        </div>
+        <div className="h-1 w-3/4 rounded bg-slate-200" />
+        <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#5064F5] text-white flex items-center justify-center shadow-md border-2 border-white dark:border-[#161D2E]">
+          <Download className="w-3 h-3" strokeWidth={2.5} />
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const ResumeHowItWorks = () => {
-  const navigate = useNavigate();
-  const { createNewResume, setViewMode } = useResumeStore();
-
-  const handleStartBuilding = () => {
-    createNewResume('My Resume');
-    setViewMode('templates');
-    navigate('/app/career/resume-builder/templates');
-  };
-
   return (
     <section
       id="how-to-build"
-      className="py-16 sm:py-24 border-t border-slate-200/80 dark:border-white/[0.08] relative scroll-mt-12 bg-slate-50/40 dark:bg-white/[0.01]"
+      className="py-12 sm:py-16 bg-[#F5F7FB] dark:bg-[#0E1422] relative"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-3">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Build Your Resume in 4 Simple Steps
-          </h2>
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
+        {/* Centered Serif Heading matching Reference Image */}
+        <h2
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+          className="text-center font-bold tracking-tight text-[clamp(1.65rem,2.7vw,2.4rem)] text-[#0F172A] dark:text-[#F8FAFC] mb-9 sm:mb-11"
+        >
+          Your resume, ready in four steps.
+        </h2>
 
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed font-normal">
-            Follow our guided step-by-step workflow. Complete your details at your own pace and export your interview-ready PDF.
-          </p>
-        </div>
-
-        {/* 4 Clean Steps Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-          {STEPS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.step}
-                className="relative rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#0B0F19] p-6 shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-colors flex flex-col justify-between overflow-hidden"
+        {/* 4-Step Connected Cards Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-stretch relative">
+          {STEPS.map((item, idx) => (
+            <div key={item.num} className="relative flex items-center">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.3, delay: idx * 0.06 }}
+                className="relative w-full h-full rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/50 p-4 sm:p-5 flex items-center gap-3.5 shadow-2xs transition-colors"
               >
-                <div className="space-y-4">
-                  {/* Icon & Step Number */}
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center border ${item.iconBg}`}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="font-mono text-xl font-bold text-slate-300 dark:text-white/20">
-                      {item.step}
-                    </span>
-                  </div>
+                {/* Top-Left Numbered Pill */}
+                <span className="absolute -top-2.5 left-3.5 w-6 h-6 rounded-md bg-[#5064F5] text-white text-xs font-bold flex items-center justify-center shadow-md">
+                  {item.num}
+                </span>
 
-                  {/* Title & Description */}
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight mb-2">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-                      {item.description}
-                    </p>
-                  </div>
+                {/* Step Mini UI Graphic */}
+                <StepIllustration type={item.illustration} />
+
+                {/* Text Content */}
+                <div className="min-w-0 space-y-1">
+                  <h3 className="text-[13.5px] font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="text-[11.5px] text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
+                    {item.description}
+                  </p>
                 </div>
+              </motion.div>
 
-                {/* Step Footer: Clear step count & highlight tag */}
-                <div className="pt-4 mt-5 border-t border-slate-100 dark:border-white/[0.08] flex items-center justify-between text-xs">
-                  <span className="font-mono font-medium text-slate-500 dark:text-slate-400">
-                    Step {item.step} of 04
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    {item.highlight}
-                  </span>
+              {/* Connecting Arrow on Desktop between cards */}
+              {idx < STEPS.length - 1 && (
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:flex items-center justify-center -mr-5 ml-1 text-[#64748B] dark:text-[#A8B5CA] z-10 shrink-0"
+                >
+                  <ArrowRight className="w-4 h-4 opacity-70" />
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Why SkillVerse — 4-Feature Info Row */}
-        <div className="mt-12 sm:mt-16">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-
-            {/* Feature 1 */}
-            <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-[#0B0F19] p-5 flex flex-col gap-3 shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <FileText className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">12+ ATS Templates</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">Stockholm, Zurich, Harvard, Jake's LaTeX and more — all recruiter-approved.</p>
-              </div>
+              )}
             </div>
-
-            {/* Feature 2 */}
-            <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-[#0B0F19] p-5 flex flex-col gap-3 shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                <Zap className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">Live Edit & Preview</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">Real-time split view. See your changes instantly as you type — no refresh needed.</p>
-              </div>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-[#0B0F19] p-5 flex flex-col gap-3 shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 flex items-center justify-center text-sky-600 dark:text-sky-400">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">ATS Score Audit</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">Built-in ATS readiness checker scores your resume before you export it.</p>
-              </div>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.07] bg-white dark:bg-[#0B0F19] p-5 flex flex-col gap-3 shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-colors">
-              <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                <Users className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">Role-Specific Examples</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">Pre-filled with real metrics for Full-Stack, AI/ML, and CS Fresher roles.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* CTA row below features */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handleStartBuilding}
-              className="inline-flex items-center justify-center px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer"
-            >
-              Start Building Resume
-            </button>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
-              Instant vector PDF export in minutes.
-            </span>
-          </div>
+          ))}
         </div>
       </div>
     </section>
   );
 };
+
+export default ResumeHowItWorks;

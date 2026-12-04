@@ -2,7 +2,7 @@
  * Sample resume dataset used for real-time document preview rendering
  * inside ResumeTemplateCard and template preview displays.
  */
-export const SAMPLE_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80';
+export const SAMPLE_AVATAR = '/avatars/arjun-mehta.jpg';
 
 export const SAMPLE_PREVIEW_RESUME = {
   personal: {

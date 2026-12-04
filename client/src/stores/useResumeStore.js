@@ -85,7 +85,7 @@ export const useResumeStore = create((set, get) => ({
   // UI & Workspace state
   viewMode: 'landing', // 'landing' | 'templates' | 'editor'
   activeTab: 'write', // 'write' | 'design' | 'check'
-  zoomLevel: 0.9,
+  zoomLevel: 1.0,
   currentPage: 1,
   totalPages: 1,
   mobileView: 'editor', // 'editor' | 'preview'
@@ -108,10 +108,10 @@ export const useResumeStore = create((set, get) => ({
   setEditorStyle: () => set({ editorStyle: 'smooth' }),
 
   // Zoom controls
-  setZoomLevel: (zoom) => set({ zoomLevel: Math.max(0.5, Math.min(1.5, zoom)) }),
+  setZoomLevel: (zoom) => set({ zoomLevel: Math.max(0.28, Math.min(1.5, zoom)) }),
   zoomIn: () => set((state) => ({ zoomLevel: Math.min(1.5, Math.round((state.zoomLevel + 0.1) * 10) / 10) })),
-  zoomOut: () => set((state) => ({ zoomLevel: Math.max(0.5, Math.round((state.zoomLevel - 0.1) * 10) / 10) })),
-  resetZoom: () => set({ zoomLevel: 0.9 }),
+  zoomOut: () => set((state) => ({ zoomLevel: Math.max(0.28, Math.round((state.zoomLevel - 0.1) * 10) / 10) })),
+  resetZoom: () => set({ zoomLevel: 1.0 }),
   fitToWidth: () => set({ zoomLevel: 1.0 }),
 
   // Internal helper to push current state to past history
@@ -204,11 +204,11 @@ export const useResumeStore = create((set, get) => ({
     userId = userId || getCurrentUserId();
     const cached = loadResumeLocally(userId, resumeId);
     if (cached && (cached.isSavedByUser || cached.isImported || hasResumeUserContent(cached))) {
-      const cleanCached = sanitizeResumeData(cached);
+      const cleanCached = cached.isRoleStarter ? cached : sanitizeResumeData(cached);
       set({
         resume: {
           ...cleanCached,
-          isRoleStarter: false,
+          isRoleStarter: Boolean(cached.isRoleStarter),
           languages: cleanCached.languages || [],
           sectionOrder: cleanCached.sectionOrder || [],
           sectionVisibility: cleanCached.sectionVisibility || {},
@@ -345,7 +345,9 @@ export const useResumeStore = create((set, get) => ({
   cleanupEmptyDrafts: async () => {
     const userId = getCurrentUserId();
     const currentViewMode = get().viewMode;
-    const catalog = get().catalog || [];
+    const stateCatalog = get().catalog || [];
+    const catalog = stateCatalog.length > 0 ? stateCatalog : loadResumesCatalogLocally(userId);
+    if (catalog.length === 0) return;
     const activeResume = get().resume;
     const activeId = activeResume?.id;
 
@@ -450,14 +452,17 @@ export const useResumeStore = create((set, get) => ({
       }
     }
 
-    if (hasContent) {
+    if (hasContent || currentResume.isRoleStarter) {
       get()._recordHistory();
-      // User filled information first: preserve their exact user data, strip any lingering dummy fields, apply new design
-      const cleanResume = sanitizeResumeData(currentResume);
+      // Preserve intentional Role Starter data without stripping starter companies; otherwise sanitize user draft
+      const cleanResume = currentResume.isRoleStarter
+        ? currentResume
+        : sanitizeResumeData(currentResume);
       set({
         resume: {
           ...cleanResume,
-          isRoleStarter: false,
+          templateSelected: true,
+          isRoleStarter: Boolean(currentResume.isRoleStarter),
           design: {
             ...defaultDesign,
             ...(accentColor ? { accentColor } : {}),
@@ -473,6 +478,7 @@ export const useResumeStore = create((set, get) => ({
       set({
         resume: {
           ...fresh,
+          templateSelected: true,
           isRoleStarter: false,
           design: {
             ...defaultDesign,
@@ -599,7 +605,7 @@ export const useResumeStore = create((set, get) => ({
     const newCat = {
       id: `sk_cat_${Date.now()}`,
       category: categoryName,
-      skills: ['New Skill'],
+      skills: [],
     };
     set((state) => ({
       resume: {
@@ -607,6 +613,7 @@ export const useResumeStore = create((set, get) => ({
         skills: [...state.resume.skills, newCat],
       },
     }));
+    get().triggerAutosave();
   },
   updateSkillCategoryName: (catId, newName) => {
     get()._recordHistory();
@@ -712,15 +719,15 @@ export const useResumeStore = create((set, get) => ({
       },
     }));
   },
-  addExperienceBullet: (expId, bulletText) => {
-    if (!bulletText.trim()) return;
+  addExperienceBullet: (expId, bulletText = '') => {
+    const cleanText = typeof bulletText === 'string' ? bulletText.trim() : '';
     get()._recordHistory();
     set((state) => ({
       resume: {
         ...state.resume,
         experience: state.resume.experience.map((item) =>
           item.id === expId
-            ? { ...item, responsibilities: [...(item.responsibilities || []), bulletText.trim()] }
+            ? { ...item, responsibilities: [...(item.responsibilities || []), cleanText] }
             : item
         ),
       },
@@ -1192,6 +1199,61 @@ export const useResumeStore = create((set, get) => ({
     }));
   },
 
+  // Generic list-item reorder across any resume array section (education, experience, skills, projects, etc.)
+  moveSectionItem: (sectionKey, fromIndex, toIndex) => {
+    const list = get().resume?.[sectionKey];
+    if (!Array.isArray(list)) return;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    get()._recordHistory();
+    const updated = [...list];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    set((state) => ({
+      resume: {
+        ...state.resume,
+        [sectionKey]: updated,
+      },
+    }));
+    get().triggerAutosave();
+  },
+
+  // Reorder bullets inside an experience item
+  moveExperienceBullet: (expId, fromIndex, toIndex) => {
+    const exp = (get().resume?.experience || []).find((e) => e.id === expId);
+    const bullets = exp?.responsibilities;
+    if (!Array.isArray(bullets)) return;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= bullets.length ||
+      toIndex >= bullets.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    get()._recordHistory();
+    const updated = [...bullets];
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+    set((state) => ({
+      resume: {
+        ...state.resume,
+        experience: state.resume.experience.map((item) =>
+          item.id === expId ? { ...item, responsibilities: updated } : item
+        ),
+      },
+    }));
+    get().triggerAutosave();
+  },
+
   // Design Settings
   updateDesignSettings: (newSettings) => {
     get()._recordHistory();
@@ -1343,6 +1405,14 @@ export const useResumeStore = create((set, get) => ({
     const effectivePhone = !isDummyValue(personalDefaults.phone) ? (personalDefaults.phone || '') : '';
     const effectiveLocation = !isDummyValue(personalDefaults.location) ? (personalDefaults.location || '') : '';
 
+    const starterDesign = parsedData.templateId
+      ? {
+          ...getTemplateDefaultDesign(parsedData.templateId),
+          ...(parsedData.accentColor ? { accentColor: parsedData.accentColor } : {}),
+          ...(parsedData.fontFamily ? { fontFamily: parsedData.fontFamily } : {}),
+        }
+      : defaultData.design;
+
     const newResume = {
       ...defaultData,
       id: `resume_${Date.now()}`,
@@ -1351,6 +1421,7 @@ export const useResumeStore = create((set, get) => ({
       isRoleStarter: isStarter,
       isSavedByUser: true,
       lastUpdated: new Date().toISOString(),
+      design: normalizeResumeDesign(starterDesign),
       personal: {
         ...defaultData.personal,
         fullName: effectiveFullName || (!isDummyValue(parsedData.fullName || parsedData.personal?.fullName) ? (parsedData.fullName || parsedData.personal?.fullName || '') : ''),
@@ -1359,6 +1430,7 @@ export const useResumeStore = create((set, get) => ({
         phone: effectivePhone || (!isDummyValue(parsedData.phone || parsedData.personal?.phone) ? (parsedData.phone || parsedData.personal?.phone || '') : ''),
         location: effectiveLocation || (!isDummyValue(parsedData.location || parsedData.personal?.location) ? (parsedData.location || parsedData.personal?.location || '') : ''),
         website: !isDummyValue(parsedData.website || parsedData.personal?.website) ? (parsedData.website || parsedData.personal?.website || personalDefaults.website || '') : (personalDefaults.website || ''),
+        portfolio: !isDummyValue(parsedData.portfolio || parsedData.personal?.portfolio) ? (parsedData.portfolio || parsedData.personal?.portfolio || personalDefaults.portfolio || '') : (personalDefaults.portfolio || ''),
         linkedin: !isDummyValue(parsedData.linkedin || parsedData.personal?.linkedin) ? (parsedData.linkedin || parsedData.personal?.linkedin || personalDefaults.linkedin || '') : (personalDefaults.linkedin || ''),
         github: !isDummyValue(parsedData.github || parsedData.personal?.github) ? (parsedData.github || parsedData.personal?.github || personalDefaults.github || '') : (personalDefaults.github || ''),
       },
@@ -1439,7 +1511,7 @@ export const useResumeStore = create((set, get) => ({
       future: [],
     }));
 
-    get().triggerAutosave();
+    get().saveNow();
   },
 }));
 

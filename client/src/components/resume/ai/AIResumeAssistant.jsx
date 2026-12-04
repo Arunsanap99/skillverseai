@@ -106,10 +106,10 @@ export const AIResumeAssistant = () => {
           <PenLine className="w-4 h-4" />
         </div>
         <div>
-          <h4 className="font-bold text-slate-900 dark:text-white text-xs">
+          <h4 className="font-bold text-[#0F172A] dark:text-[#F8FAFC] text-xs">
             Resume Writing Assistant
           </h4>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
             Polish bullet points, improve summaries, and elevate technical phrasing.
           </p>
         </div>
@@ -117,7 +117,7 @@ export const AIResumeAssistant = () => {
 
       {/* Target Role Field */}
       <div>
-        <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 font-bold">
+        <label className="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] mb-1.5 font-bold">
           Target Job Role
         </label>
         <div className="relative">
@@ -127,7 +127,7 @@ export const AIResumeAssistant = () => {
             value={targetRole}
             onChange={(e) => setTargetRole(e.target.value)}
             placeholder="e.g. Senior Frontend Engineer"
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs font-medium"
           />
         </div>
       </div>
@@ -145,7 +145,7 @@ export const AIResumeAssistant = () => {
             'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center gap-2',
             activeAction === 'improve-summary'
               ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-              : 'bg-white dark:bg-[#0C101A] border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-50 dark:hover:bg-[#222E45]'
           )}
         >
           <BookOpen className="w-3.5 h-3.5" />
@@ -166,7 +166,7 @@ export const AIResumeAssistant = () => {
             'p-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center gap-2',
             activeAction === 'rewrite-experience'
               ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-              : 'bg-white dark:bg-[#0C101A] border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-50 dark:hover:bg-[#222E45]'
           )}
         >
           <Wand2 className="w-3.5 h-3.5" />
@@ -177,7 +177,7 @@ export const AIResumeAssistant = () => {
       {/* Input Area */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold">
+          <label className="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] font-bold">
             {activeAction === 'improve-summary' ? 'Current Summary Text' : 'Bullet Points to Elevate'}
           </label>
           <button
@@ -197,7 +197,7 @@ export const AIResumeAssistant = () => {
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Paste or type text here..."
-          className="w-full p-3 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans custom-scrollbar text-xs leading-relaxed"
+          className="w-full p-3 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-sans custom-scrollbar text-xs leading-relaxed"
         />
       </div>
 
@@ -212,7 +212,7 @@ export const AIResumeAssistant = () => {
               key={verb}
               type="button"
               onClick={() => handleSelectVerb(verb)}
-              className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-slate-100 hover:bg-indigo-50 dark:bg-white/[0.05] dark:hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/80 dark:border-white/[0.06] hover:border-indigo-500/30 whitespace-nowrap transition-all cursor-pointer shadow-2xs"
+              className="px-2.5 py-1 rounded-lg text-[10px] font-mono font-semibold bg-slate-100 hover:bg-indigo-50 dark:bg-[#1B2436] dark:hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 border border-[#DCE3EE] dark:border-[#303C50] hover:border-indigo-500/30 whitespace-nowrap transition-all cursor-pointer shadow-2xs"
             >
               {verb}
             </button>
@@ -255,12 +255,12 @@ export const AIResumeAssistant = () => {
             </span>
           </div>
 
-          <div className="p-2.5 rounded-lg bg-white dark:bg-[#0C101A] border border-slate-200/80 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 leading-relaxed font-sans text-xs whitespace-pre-wrap select-all">
+          <div className="p-2.5 rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-slate-800 dark:text-slate-200 leading-relaxed font-sans text-xs whitespace-pre-wrap select-all">
             {result.improvedText}
           </div>
 
           {result.explanation && (
-            <div className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-[#B4BFD6]">
               <HelpCircle className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
               <span>{result.explanation}</span>
             </div>
@@ -285,7 +285,7 @@ export const AIResumeAssistant = () => {
             <button
               type="button"
               onClick={handleCopy}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.05] text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-slate-700 dark:text-[#A8B5CA] font-semibold text-xs hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? (
                 <>
@@ -312,7 +312,7 @@ export const AIResumeAssistant = () => {
       )}
 
       {/* Safety & Grounding Notice */}
-      <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-start gap-1.5 text-[10px] text-slate-400">
+      <div className="pt-2 border-t border-slate-100 dark:border-[#303C50] flex items-start gap-1.5 text-[10px] text-slate-400">
         <AlertCircle className="w-3 h-3 text-slate-400 flex-shrink-0 mt-0.5" />
         <span>
           SkillVerse AI enhances phrasing and impact verbs without inventing qualifications or metrics.

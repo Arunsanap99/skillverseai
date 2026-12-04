@@ -329,30 +329,30 @@ export const CommunicationCoachPage = () => {
   });
 
   return (
-    <div className="flex flex-col min-h-0 space-y-6 animate-in fade-in duration-200">
+    <div className="flex flex-col min-h-0 space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       {/* 1. Header Hero Bar (Two-Tier Layout) */}
-      <header className="z-10 bg-white/95 dark:bg-app-card/95 backdrop-blur-xl border border-slate-200/90 dark:border-app-border rounded-3xl p-5 sm:p-6 lg:p-7 shadow-sm space-y-5 transition-colors">
+      <header className="z-10 bg-white dark:bg-[#161D2E] backdrop-blur-xl border border-slate-200/90 dark:border-[#303C50] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-7 shadow-sm space-y-3.5 sm:space-y-5 transition-colors">
         {/* Top Tier: Branding & Quick Context */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-inner">
-              <Mic className="w-6 h-6 text-emerald-500 dark:text-emerald-400" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 shadow-inner">
+              <Mic className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-500 dark:text-emerald-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                   AI Communication Coach
                 </h1>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shadow-xs">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
+                <span className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 shadow-xs">
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500 dark:text-emerald-400" />
                   Voice AI Studio
                 </span>
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                <span className="hidden sm:flex text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Real-Time Speech Telemetry
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 pt-1 font-medium">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] pt-1 font-medium">
                 Master spoken English, technical interview pitches, STAR-method storytelling, and executive presence.
               </p>
             </div>
@@ -364,7 +364,7 @@ export const CommunicationCoachPage = () => {
               size="md"
               onClick={() => navigate('/app/dashboard')}
               leftIcon={<ArrowLeft className="w-4 h-4 text-emerald-500" />}
-              className="border-slate-300 dark:border-app-border hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-app-text text-xs sm:text-sm font-semibold bg-slate-50 dark:bg-app-input shadow-xs px-4 py-2"
+              className="border-slate-300 dark:border-[#303C50] hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-[#F8FAFC] text-xs sm:text-sm font-semibold bg-slate-50 dark:bg-[#1B2436] shadow-xs h-9 sm:h-auto px-3 sm:px-4 py-1.5 sm:py-2"
             >
               Back to Dashboard
             </Button>
@@ -372,10 +372,10 @@ export const CommunicationCoachPage = () => {
         </div>
 
         {/* Bottom Tier: Full-Width Symmetrical Navigation Strip */}
-        <div className="pt-3 border-t border-slate-200/80 dark:border-app-border/40">
+        <div className="pt-2.5 sm:pt-3 border-t border-slate-200/80 dark:border-[#303C50]/60">
           <nav
             aria-label="Communication Coach Navigation"
-            className="flex items-center gap-2 p-1.5 bg-slate-100/90 dark:bg-app-input rounded-2xl border border-slate-200 dark:border-app-border flex-wrap sm:flex-nowrap"
+            className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 bg-slate-100/90 dark:bg-[#111A29] rounded-xl sm:rounded-2xl border border-slate-200 dark:border-[#303C50] overflow-x-auto no-scrollbar"
           >
             {[
               { id: 'voice-studio', label: 'Voice Practice Studio', icon: Mic, badge: 'Live AI' },
@@ -392,10 +392,10 @@ export const CommunicationCoachPage = () => {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'flex-1 min-w-[140px] flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap',
+                    'shrink-0 sm:flex-1 sm:min-w-[140px] flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap',
                     isActive
                       ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm shadow-emerald-500/25 scale-[1.01]'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/5'
+                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/5'
                   )}
                 >
                   <Icon className="w-4 h-4 flex-shrink-0" />
@@ -422,11 +422,11 @@ export const CommunicationCoachPage = () => {
       {/* 2. Compact Longitudinal Telemetry Metrics Bar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-app-border bg-white dark:bg-app-card space-y-1 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#B4BFD6]">
             <span>Average Fluency</span>
             <Award className="w-4 h-4 text-emerald-500" />
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <p className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
             {avgOverallScore}%
           </p>
           <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -435,11 +435,11 @@ export const CommunicationCoachPage = () => {
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-app-border bg-white dark:bg-app-card space-y-1 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#B4BFD6]">
             <span>Speaking Cadence</span>
             <Clock className="w-4 h-4 text-teal-500" />
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <p className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
             {avgWpm} <span className="text-sm font-bold text-slate-500 font-mono">WPM</span>
           </p>
           <span className="text-[11px] font-semibold text-teal-600 dark:text-teal-400">
@@ -448,11 +448,11 @@ export const CommunicationCoachPage = () => {
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-app-border bg-white dark:bg-app-card space-y-1 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#B4BFD6]">
             <span>Speech Practice Time</span>
             <Flame className="w-4 h-4 text-amber-500" />
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <p className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
             {totalSpeakingMins} <span className="text-sm font-bold text-slate-500 font-mono">Mins</span>
           </p>
           <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
@@ -461,11 +461,11 @@ export const CommunicationCoachPage = () => {
         </div>
 
         <div className="p-4 sm:p-5 rounded-2xl border border-slate-200/90 dark:border-app-border bg-white dark:bg-app-card space-y-1 shadow-2xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#B4BFD6]">
             <span>Filler Word Control</span>
             <Target className="w-4 h-4 text-purple-500" />
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <p className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
             Low <span className="text-sm font-bold text-slate-500 font-mono">(&lt;2/session)</span>
           </p>
           <span className="text-[11px] font-semibold text-purple-600 dark:text-purple-400">
@@ -489,17 +489,17 @@ export const CommunicationCoachPage = () => {
                   <Badge variant="brand" size="md">
                     {selectedPrompt.difficulty}
                   </Badge>
-                  <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                  <span className="text-xs font-mono font-bold text-slate-500 dark:text-[#B4BFD6] flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-emerald-500" />
                     Target: {selectedPrompt.timeLimit}s
                   </span>
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight leading-snug">
+                  <h3 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
                     {selectedPrompt.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] leading-relaxed font-medium">
                     {selectedPrompt.context}
                   </p>
                 </div>
@@ -527,7 +527,7 @@ export const CommunicationCoachPage = () => {
                       )}
                     </button>
                   </div>
-                  <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 leading-relaxed italic">
+                  <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-[#F4F6FC] leading-relaxed italic">
                     &ldquo;{selectedPrompt.promptText}&rdquo;
                   </p>
                 </div>
@@ -539,7 +539,7 @@ export const CommunicationCoachPage = () => {
                   </span>
                   <div className="space-y-2">
                     {selectedPrompt.keyPointsToCover.map((pt, idx) => (
-                      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-[#A8B5CA]">
                         <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" />
                         <span>{pt}</span>
                       </div>
@@ -548,8 +548,8 @@ export const CommunicationCoachPage = () => {
                 </div>
 
                 {/* Quick Scenario Picker */}
-                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2">
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
+                <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] space-y-2">
+                  <span className="text-xs font-bold text-slate-500 dark:text-[#B4BFD6] block">
                     Quick Scenario Switch:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -566,7 +566,7 @@ export const CommunicationCoachPage = () => {
                           'px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border',
                           selectedPrompt.id === p.id
                             ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-2xs font-extrabold'
-                            : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-emerald-500/40'
+                            : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-[#A8B5CA] border-slate-200 dark:border-white/10 hover:border-emerald-500/40'
                         )}
                       >
                         {p.title}
@@ -602,18 +602,18 @@ export const CommunicationCoachPage = () => {
 
                   {/* Timer & Word Count */}
                   <div className="flex items-center gap-3">
-                    <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 shadow-2xs">
+                    <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 font-mono text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5 shadow-2xs">
                       <Clock className="w-3.5 h-3.5 text-emerald-500" />
                       {formatTimer(recordingSeconds)}
                     </span>
-                    <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-mono font-bold text-slate-500 dark:text-[#B4BFD6]">
                       {transcript.trim() ? transcript.trim().split(/\s+/).length : 0} Words
                     </span>
                   </div>
                 </div>
 
                 {/* Audio Waveform Animation (Live When Recording) */}
-                <div className="h-14 rounded-2xl bg-slate-50 dark:bg-[#101722] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center gap-1.5 px-4 overflow-hidden">
+                <div className="h-14 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center gap-1.5 px-4 overflow-hidden">
                   {[40, 75, 30, 90, 60, 100, 45, 80, 50, 95, 35, 70, 85, 40, 65, 90, 55, 30, 75, 45].map((h, i) => (
                     <div
                       key={i}
@@ -634,7 +634,7 @@ export const CommunicationCoachPage = () => {
                 {/* Speech Transcript Textarea */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    <label className="text-xs font-bold text-slate-700 dark:text-[#A8B5CA] uppercase tracking-wider">
                       Spoken Answer Transcript:
                     </label>
                     <span className="text-[11px] text-slate-400 font-medium">
@@ -651,7 +651,7 @@ export const CommunicationCoachPage = () => {
                         ? 'Listening to your microphone... Start answering the prompt naturally.'
                         : 'Click "Start Speaking" or type your spoken answer here to evaluate grammar, fluency, vocabulary, and STAR structure.'
                     }
-                    className="w-full text-sm sm:text-base p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#101722] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all resize-none leading-relaxed shadow-inner"
+                    className="w-full text-sm sm:text-base p-4 sm:p-5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all resize-none leading-relaxed shadow-inner"
                   />
                 </div>
 
@@ -691,7 +691,7 @@ export const CommunicationCoachPage = () => {
                       }}
                       leftIcon={<RotateCcw className="w-4 h-4" />}
                       disabled={!transcript && !isRecording}
-                      className="border-slate-300 dark:border-app-border text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-semibold rounded-xl"
+                      className="border-slate-300 dark:border-app-border text-slate-700 dark:text-[#A8B5CA] text-xs sm:text-sm font-semibold rounded-xl"
                     >
                       Clear
                     </Button>
@@ -715,16 +715,16 @@ export const CommunicationCoachPage = () => {
               {/* Instant AI Evaluation Report (Appears after analysis) */}
               {analysisResult && (
                 <div className="p-6 sm:p-8 rounded-3xl border border-emerald-500/30 bg-white dark:bg-app-card space-y-6 shadow-sm animate-in fade-in">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-white/[0.08]">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#303C50]">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                         <Award className="w-5 h-5" />
                       </div>
                       <div>
-                        <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                        <h4 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-[#F8FAFC]">
                           AI Diagnostic Speech Scorecard
                         </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                        <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                           Deterministic evaluation based on FAANG placement benchmarks
                         </p>
                       </div>
@@ -739,27 +739,27 @@ export const CommunicationCoachPage = () => {
 
                   {/* 4 Core Pillars Score Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] text-center space-y-1">
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block">Fluency</span>
-                      <p className="text-lg font-black text-slate-900 dark:text-white font-mono">{analysisResult.fluencyScore}%</p>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1">
+                      <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-bold block">Fluency</span>
+                      <p className="text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">{analysisResult.fluencyScore}%</p>
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">{analysisResult.wpm} WPM</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] text-center space-y-1">
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block">Grammar</span>
-                      <p className="text-lg font-black text-slate-900 dark:text-white font-mono">{analysisResult.grammarScore}%</p>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1">
+                      <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-bold block">Grammar</span>
+                      <p className="text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">{analysisResult.grammarScore}%</p>
                       <span className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold">Structured</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] text-center space-y-1">
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block">Vocabulary</span>
-                      <p className="text-lg font-black text-slate-900 dark:text-white font-mono">{analysisResult.vocabularyScore}%</p>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1">
+                      <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-bold block">Vocabulary</span>
+                      <p className="text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">{analysisResult.vocabularyScore}%</p>
                       <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">Technical</span>
                     </div>
 
-                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] text-center space-y-1">
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-bold block">Fillers</span>
-                      <p className="text-lg font-black text-slate-900 dark:text-white font-mono">{analysisResult.fillerCount}</p>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1">
+                      <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-bold block">Fillers</span>
+                      <p className="text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">{analysisResult.fillerCount}</p>
                       <span className={cn('text-[10px] font-semibold', analysisResult.fillerCount > 2 ? 'text-amber-500' : 'text-emerald-500')}>
                         {analysisResult.fillerCount > 2 ? 'Needs Reduction' : 'Well Controlled'}
                       </span>
@@ -767,12 +767,12 @@ export const CommunicationCoachPage = () => {
                   </div>
 
                   {/* Feedback Summary */}
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#101722] border border-slate-200/80 dark:border-white/[0.06] space-y-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#A8B5CA] flex items-center gap-1.5">
                       <MessageSquare className="w-3.5 h-3.5 text-emerald-500" />
                       Executive Coach Verdict:
                     </span>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-[#A8B5CA] leading-relaxed font-medium">
                       {analysisResult.feedback}
                     </p>
                   </div>
@@ -786,7 +786,7 @@ export const CommunicationCoachPage = () => {
                       </span>
                       <ul className="space-y-1.5">
                         {analysisResult.strengths.map((s, idx) => (
-                          <li key={idx} className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                          <li key={idx} className="text-xs text-slate-700 dark:text-[#A8B5CA] flex items-start gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0" />
                             <span>{s}</span>
                           </li>
@@ -801,7 +801,7 @@ export const CommunicationCoachPage = () => {
                       </span>
                       <ul className="space-y-1.5">
                         {analysisResult.improvements.map((imp, idx) => (
-                          <li key={idx} className="text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                          <li key={idx} className="text-xs text-slate-700 dark:text-[#A8B5CA] flex items-start gap-2">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 flex-shrink-0" />
                             <span>{imp}</span>
                           </li>
@@ -858,7 +858,7 @@ export const CommunicationCoachPage = () => {
                     'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap border',
                     selectedCategory === cat.id
                       ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-sm'
-                      : 'bg-white dark:bg-app-card text-slate-700 dark:text-slate-300 border-slate-200 dark:border-app-border hover:border-emerald-500/40'
+                      : 'bg-white dark:bg-app-card text-slate-700 dark:text-[#A8B5CA] border-slate-200 dark:border-app-border hover:border-emerald-500/40'
                   )}
                 >
                   {cat.label}
@@ -878,27 +878,27 @@ export const CommunicationCoachPage = () => {
                       <Badge variant="brand" size="sm">
                         {p.difficulty}
                       </Badge>
-                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                      <span className="text-xs font-mono font-bold text-slate-500 dark:text-[#B4BFD6] flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-emerald-500" />
                         {p.timeLimit}s Target
                       </span>
                     </div>
 
-                    <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug">
+                    <h4 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
                       {p.title}
                     </h4>
 
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5CA] italic leading-relaxed">
                       &ldquo;{p.promptText}&rdquo;
                     </p>
 
-                    <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-1">
+                    <div className="pt-2 border-t border-slate-100 dark:border-[#303C50] space-y-1">
                       <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                         Focus Areas:
                       </span>
                       <ul className="space-y-1">
                         {p.keyPointsToCover.slice(0, 3).map((pt, i) => (
-                          <li key={i} className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                          <li key={i} className="text-xs text-slate-700 dark:text-[#A8B5CA] flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
                             <span className="truncate">{pt}</span>
                           </li>
@@ -907,11 +907,11 @@ export const CommunicationCoachPage = () => {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between">
                     <button
                       type="button"
                       onClick={() => handleSpeakText(p.promptText, 'prompt')}
-                      className="text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-emerald-500 flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-slate-600 dark:text-[#B4BFD6] hover:text-emerald-500 flex items-center gap-1 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" /> Listen
                     </button>
@@ -942,11 +942,11 @@ export const CommunicationCoachPage = () => {
             {/* Search Bar & Context */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-3xl bg-white dark:bg-app-card border border-slate-200/90 dark:border-app-border shadow-2xs">
               <div className="space-y-1">
-                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-black text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-emerald-500" />
                   Executive Vocabulary & Phrase Transformer
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] font-medium">
                   Replace informal college slang with high-impact, technical engineering terminology.
                 </p>
               </div>
@@ -958,7 +958,7 @@ export const CommunicationCoachPage = () => {
                   value={vocabSearch}
                   onChange={(e) => setVocabSearch(e.target.value)}
                   placeholder="Search phrases or categories..."
-                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-app-input text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 shadow-2xs"
+                  className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-app-input text-xs sm:text-sm text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 shadow-2xs"
                 />
               </div>
             </div>
@@ -997,7 +997,7 @@ export const CommunicationCoachPage = () => {
                     </div>
 
                     {/* In-Context Example */}
-                    <div className="text-xs text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-white/[0.06] space-y-1">
+                    <div className="text-xs text-slate-600 dark:text-[#B4BFD6] pt-2 border-t border-slate-100 dark:border-[#303C50] space-y-1">
                       <span className="font-bold text-slate-800 dark:text-slate-200 block">Interview Example:</span>
                       <p className="italic leading-relaxed">&ldquo;{v.example}&rdquo;</p>
                     </div>
@@ -1024,10 +1024,10 @@ export const CommunicationCoachPage = () => {
             <div className="p-6 rounded-3xl border border-slate-200/90 dark:border-app-border bg-white dark:bg-app-card space-y-4 shadow-2xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                  <h3 className="text-lg sm:text-xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
                     Recorded Speech Sessions Log
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B4BFD6] font-medium">
                     Review your cadence, filler word reduction, and placement readiness over time.
                   </p>
                 </div>
@@ -1037,11 +1037,11 @@ export const CommunicationCoachPage = () => {
                 </Badge>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+              <div className="divide-y divide-slate-100 dark:divide-[#303C50]">
                 {sessions.map((s) => (
                   <div key={s.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                         {s.title}
                       </h4>
                       <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">

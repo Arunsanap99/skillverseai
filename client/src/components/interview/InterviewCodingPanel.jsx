@@ -136,9 +136,9 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 h-full gap-4 font-sans">
       {/* Left Column: Problem Statement & Hints */}
-      <div className="lg:col-span-5 flex flex-col h-full max-h-[460px] overflow-hidden border border-slate-200 dark:border-white/[0.08] rounded-xl bg-white dark:bg-[#0B0F17]">
+      <div className="lg:col-span-5 flex flex-col h-full max-h-[460px] overflow-hidden border border-[#DCE3EE] dark:border-[#303C50] rounded-xl bg-white dark:bg-[#0E1422]">
         {/* Tab Header */}
-        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] shrink-0">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-[#303C50] bg-slate-50/70 dark:bg-[#1B2436] shrink-0">
           <div role="tablist" className="flex items-center gap-1">
             <button
               type="button"
@@ -149,7 +149,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
                 'text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer',
                 activeTab === 'problem'
                   ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
               )}
             >
               Problem
@@ -163,7 +163,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
                 'text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5',
                 activeTab === 'results'
                   ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
               )}
             >
               <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
@@ -171,7 +171,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
             </button>
           </div>
 
-          <span className="text-[11px] font-medium px-2 py-0.5 border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] rounded-md text-slate-600 dark:text-slate-300">
+          <span className="text-[11px] font-medium px-2 py-0.5 border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] rounded-md text-[#64748B] dark:text-[#A8B5CA]">
             {normalizedProblem.difficulty}
           </span>
         </div>
@@ -181,36 +181,36 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
           {activeTab === 'problem' ? (
             <>
               <div className="space-y-1">
-                <h3 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
+                <h3 className="text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                   {normalizedProblem.title}
                 </h3>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block">
+                <span className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono block">
                   {normalizedProblem.category}
                 </span>
               </div>
 
-              <div className="whitespace-pre-line text-slate-700 dark:text-slate-300">
+              <div className="whitespace-pre-line text-slate-700 dark:text-[#A8B5CA]">
                 {normalizedProblem.description}
               </div>
 
               {normalizedProblem.examples.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                  <span className="font-semibold text-slate-900 dark:text-white block">Examples:</span>
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#303C50]">
+                  <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] block">Examples:</span>
                   {normalizedProblem.examples.map((ex, i) => (
                     <div
                       key={i}
-                      className="p-3 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] space-y-1 font-mono text-[11px]"
+                      className="p-3 rounded-lg bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-1 font-mono text-[11px]"
                     >
                       <div>
-                        <span className="font-semibold text-slate-900 dark:text-white">Input: </span>
-                        <span className="text-slate-700 dark:text-slate-300">{ex.input}</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">Input: </span>
+                        <span className="text-slate-700 dark:text-[#A8B5CA]">{ex.input}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-900 dark:text-white">Output: </span>
-                        <span className="text-slate-700 dark:text-slate-300">{ex.output}</span>
+                        <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">Output: </span>
+                        <span className="text-slate-700 dark:text-[#A8B5CA]">{ex.output}</span>
                       </div>
                       {ex.explanation && (
-                        <div className="text-slate-600 dark:text-slate-400 font-sans text-[11px] pt-0.5">
+                        <div className="text-slate-600 dark:text-[#B4BFD6] font-sans text-[11px] pt-0.5">
                           {ex.explanation}
                         </div>
                       )}
@@ -220,9 +220,9 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
               )}
 
               {normalizedProblem.hints.length > 0 && (
-                <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] space-y-2">
+                <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5">
                       <Lightbulb className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
                       <span>Hints</span>
                     </span>
@@ -230,7 +230,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
                       type="button"
                       onClick={handleRequestHint}
                       disabled={activeHintIndex >= normalizedProblem.hints.length - 1}
-                      className="text-[11px] px-2.5 py-1 rounded-md border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors disabled:opacity-40 cursor-pointer"
+                      className="text-[11px] px-2.5 py-1 rounded-md border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-50 dark:hover:bg-[#222E45] transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       {activeHintIndex === -1 ? 'Show Hint' : 'Next Hint'}
                     </button>
@@ -241,7 +241,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
                       {normalizedProblem.hints.slice(0, activeHintIndex + 1).map((hint, i) => (
                         <div
                           key={i}
-                          className="p-3 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/30 text-slate-700 dark:text-slate-300 text-[11px]"
+                          className="p-3 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/30 text-slate-700 dark:text-[#A8B5CA] text-[11px]"
                         >
                           {hint}
                         </div>
@@ -261,9 +261,9 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
               )}
 
               {!evaluationResult ? (
-                <div className="text-center py-8 space-y-1.5 text-slate-500 dark:text-slate-400">
+                <div className="text-center py-8 space-y-1.5 text-slate-500 dark:text-[#B4BFD6]">
                   <Terminal className="w-6 h-6 mx-auto text-slate-400" aria-hidden="true" />
-                  <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <p className="text-xs font-medium text-slate-700 dark:text-[#A8B5CA]">
                     No test runs executed yet
                   </p>
                   <p className="text-[11px]">
@@ -298,7 +298,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
                   </div>
 
                   {evaluationResult.feedback && (
-                    <div className="p-3 rounded-lg border border-slate-200 dark:border-white/[0.06] bg-slate-50 dark:bg-white/[0.02] text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <div className="p-3 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1B2436] text-[11px] text-slate-700 dark:text-[#A8B5CA] leading-relaxed">
                       {evaluationResult.feedback}
                     </div>
                   )}
@@ -310,18 +310,18 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
       </div>
 
       {/* Right Column: Monaco Editor */}
-      <div className="lg:col-span-7 flex flex-col h-full border border-slate-200 dark:border-white/[0.08] rounded-xl bg-white dark:bg-[#0B0F17] overflow-hidden">
+      <div className="lg:col-span-7 flex flex-col h-full border border-[#DCE3EE] dark:border-[#303C50] rounded-xl bg-white dark:bg-[#0E1422] overflow-hidden">
         {/* Controls Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-white/[0.02] shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 dark:border-[#303C50] bg-slate-50/70 dark:bg-[#1B2436] shrink-0">
           <div className="flex items-center gap-2">
-            <label htmlFor="coding-lang-select" className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="coding-lang-select" className="text-xs font-medium text-slate-600 dark:text-[#B4BFD6]">
               Language
             </label>
             <select
               id="coding-lang-select"
               value={language}
               onChange={(e) => handleLanguageChange(e.target.value)}
-              className="text-xs py-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#0B0F17] text-slate-900 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+              className="text-xs py-1.5 px-2.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
             >
               <option value="javascript">JavaScript</option>
               <option value="python">Python 3</option>
@@ -333,7 +333,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
               type="button"
               onClick={handleResetCode}
               title="Reset starter template"
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -344,7 +344,7 @@ export const InterviewCodingPanel = ({ problem, onCodeSubmitted }) => {
               type="button"
               disabled={isRunning || isSubmitting}
               onClick={handleRunCode}
-              className="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.08] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+              className="text-xs px-3 py-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222E45] font-medium transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
             >
               <Play className="w-3 h-3 fill-current" aria-hidden="true" />
               <span>{isRunning ? 'Running...' : 'Run Code'}</span>

@@ -57,18 +57,18 @@ export const CodingNavHeader = () => {
   };
 
   return (
-    <header className="sticky top-[56px] sm:top-[64px] z-20 bg-white/90 dark:bg-[#07090E]/90 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/[0.08] -mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6 py-2.5 mb-6 transition-colors shadow-xs">
+    <header className="sticky top-[56px] sm:top-[64px] z-20 bg-white/90 dark:bg-[#0E1422]/90 backdrop-blur-2xl border-b border-[#DCE3EE] dark:border-[#303C50] -mx-3 sm:-mx-5 lg:-mx-6 px-3 sm:px-5 lg:px-6 py-2.5 mb-6 transition-colors shadow-xs">
       <div className="flex items-center justify-between gap-3.5 w-full max-w-[1920px] mx-auto">
         {/* Core Segmented Switcher: Dashboard, Companies & Topics */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] rounded-xl shadow-inner">
+        <div className="flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl shadow-inner">
           <button
             type="button"
             onClick={() => handleTabClick('dashboard')}
             className={cn(
               'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-semibold',
               activeTab === 'dashboard'
-                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-white border border-slate-800 dark:border-white/[0.16] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-[#F8FAFC] border border-slate-800 dark:border-[#303C50] shadow-xs'
+                : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#222E45]'
             )}
           >
             <LayoutDashboard className={cn('w-3.5 h-3.5', activeTab === 'dashboard' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
@@ -81,8 +81,8 @@ export const CodingNavHeader = () => {
             className={cn(
               'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-semibold',
               activeTab === 'companies'
-                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-white border border-slate-800 dark:border-white/[0.16] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-[#F8FAFC] border border-slate-800 dark:border-[#303C50] shadow-xs'
+                : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#222E45]'
             )}
           >
             <Building2 className={cn('w-3.5 h-3.5', activeTab === 'companies' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
@@ -95,8 +95,8 @@ export const CodingNavHeader = () => {
             className={cn(
               'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer font-semibold',
               activeTab === 'topics'
-                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-white border border-slate-800 dark:border-white/[0.16] shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                ? 'bg-slate-900 text-white dark:bg-white/[0.12] dark:text-[#F8FAFC] border border-slate-800 dark:border-[#303C50] shadow-xs'
+                : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#222E45]'
             )}
           >
             <Tag className={cn('w-3.5 h-3.5', activeTab === 'topics' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
@@ -107,13 +107,13 @@ export const CodingNavHeader = () => {
         {/* Real-time Status Badges */}
         <div className="flex items-center gap-2.5 flex-shrink-0">
           {/* Live Questions Counter */}
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] shadow-2xs">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-2xs">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span className="text-xs text-slate-600 dark:text-slate-400">
-              <strong className="text-slate-900 dark:text-white font-mono font-bold">
+            <span className="text-xs text-slate-600 dark:text-[#B4BFD6]">
+              <strong className="text-[#0F172A] dark:text-[#F8FAFC] font-mono font-bold">
                 {(problems.length || 3392).toLocaleString()}
               </strong>{' '}
               Problems

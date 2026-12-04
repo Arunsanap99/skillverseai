@@ -70,17 +70,17 @@ export const InterviewTypeSelection = () => {
           <button
             type="button"
             onClick={() => setStage('dashboard')}
-            className="inline-flex items-center gap-1.5 py-1.5 px-2 -ml-2 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/[0.05] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            className="inline-flex items-center gap-1.5 py-1.5 px-2 -ml-2 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-[#222E45] transition-colors duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to Dashboard</span>
           </button>
 
           <div className="space-y-1.5">
-            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em] text-slate-900 dark:text-white leading-snug">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
               Choose Your Interview Type
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-slate-600 dark:text-slate-400">
+            <p className="text-[14px] sm:text-[15px] text-slate-600 dark:text-[#B4BFD6]">
               Select how you would like to practice for your next technical interview.
             </p>
           </div>
@@ -97,10 +97,10 @@ export const InterviewTypeSelection = () => {
                 key={type.id}
                 type="button"
                 onClick={() => handleSelectType(type.id)}
-                className={`group relative flex flex-col justify-between p-6 min-h-[172px] text-left rounded-2xl border transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#07090E] ${
+                className={`group relative flex flex-col justify-between p-6 min-h-[172px] text-left rounded-2xl border transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#161D2E] ${
                   isActive
-                    ? 'border-indigo-600/80 dark:border-indigo-500/70 bg-white dark:bg-[#0B0F17] ring-1 ring-indigo-600/20 dark:ring-indigo-500/20 shadow-xs'
-                    : 'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0B0F17] hover:bg-slate-50/70 dark:hover:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs'
+                    ? 'border-indigo-600/80 dark:border-indigo-500/70 bg-white dark:bg-[#0E1422] ring-1 ring-indigo-600/20 dark:ring-indigo-500/20 shadow-xs'
+                    : 'border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#0E1422] hover:bg-slate-50/70 dark:hover:bg-white/[0.02] hover:border-slate-300 dark:hover:border-white/[0.16] shadow-2xs'
                 }`}
               >
                 <div className="space-y-4">
@@ -122,24 +122,24 @@ export const InterviewTypeSelection = () => {
                           <span>Last Used</span>
                         </span>
                       )}
-                      <span className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/[0.05] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]">
+                      <span className="text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 dark:bg-[#1B2436] text-slate-700 dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50]">
                         {type.badge}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <h2 className="text-[17px] sm:text-[18px] font-semibold text-slate-900 dark:text-white tracking-tight">
+                    <h2 className="text-[17px] sm:text-[18px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                       {type.title}
                     </h2>
-                    <p className="text-[14px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    <p className="text-[14px] text-slate-600 dark:text-[#B4BFD6] mt-1 leading-relaxed">
                       {type.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-end">
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 group-hover:text-indigo-600 dark:text-slate-300 dark:group-hover:text-indigo-400 transition-colors duration-150">
+                <div className="pt-4 mt-4 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-end">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-700 group-hover:text-indigo-600 dark:text-[#A8B5CA] dark:group-hover:text-indigo-400 transition-colors duration-150">
                     <span>Configure Track</span>
                     <ArrowRight className="w-3.5 h-3.5 transform group-hover:translate-x-0.5 transition-transform duration-150" aria-hidden="true" />
                   </span>

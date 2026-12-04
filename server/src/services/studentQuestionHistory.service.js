@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
+import admin from 'firebase-admin';
+import { isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +22,7 @@ class StudentQuestionHistoryService {
   constructor() {
     this.histories = new Map(); // studentId -> array of question records
     this.studentProfiles = new Map(); // studentId -> learning profile
+    this._recordMetaCache = new WeakMap(); // record -> { normText, tokens } (never serialized to disk/Firestore)
     this.loadFromDisk();
   }
 
@@ -66,13 +69,9 @@ class StudentQuestionHistoryService {
     return crypto.createHash('sha256').update(cleaned).digest('hex').substring(0, 16);
   }
 
-  /**
-   * Token overlap similarity between two question strings with technical token normalization
-   */
-  computeSemanticSimilarity(textA, textB) {
-    if (!textA || !textB) return 0;
-
-    const normalize = w => {
+  _extractTokens(text) {
+    if (!text) return new Set();
+    const normalize = (w) => {
       let s = w.toLowerCase().replace(/[^a-z0-9]/g, '');
       if (s === 'js') s = 'javascript';
       if (s.endsWith('ing')) s = s.slice(0, -3);
@@ -81,30 +80,36 @@ class StudentQuestionHistoryService {
       else if (s.endsWith('s') && !s.endsWith('ss')) s = s.slice(0, -1);
       return s;
     };
-
-    const tokensA = new Set(
-      textA.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
+    return new Set(
+      text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
         .map(normalize)
-        .filter(w => w.length > 2 && !STOPWORDS.has(w))
+        .filter((w) => w.length > 2 && !STOPWORDS.has(w))
     );
-    const tokensB = new Set(
-      textB.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-        .map(normalize)
-        .filter(w => w.length > 2 && !STOPWORDS.has(w))
-    );
+  }
 
-    if (tokensA.size === 0 || tokensB.size === 0) return 0;
-
+  _similarityFromSets(tokensA, tokensB) {
+    if (!tokensA?.size || !tokensB?.size) return 0;
     let intersectionCount = 0;
-    tokensA.forEach(token => {
-      if (tokensB.has(token)) intersectionCount++;
-    });
-
-    const unionCount = new Set([...tokensA, ...tokensB]).size;
+    const [smaller, larger] = tokensA.size <= tokensB.size ? [tokensA, tokensB] : [tokensB, tokensA];
+    for (const token of smaller) {
+      if (larger.has(token)) intersectionCount += 1;
+    }
+    if (intersectionCount === 0) return 0;
+    const unionCount = tokensA.size + tokensB.size - intersectionCount;
     const jaccard = intersectionCount / unionCount;
-    const overlapCoeff = intersectionCount / Math.min(tokensA.size, tokensB.size);
-
+    const overlapCoeff = intersectionCount / smaller.size;
     return Math.max(jaccard, overlapCoeff * 0.75);
+  }
+
+  /**
+   * Token overlap similarity between two question strings with technical token normalization
+   */
+  computeSemanticSimilarity(textA, textB) {
+    if (!textA || !textB) return 0;
+    return this._similarityFromSets(this._extractTokens(textA), this._extractTokens(textB));
   }
 
   /**
@@ -150,12 +155,55 @@ class StudentQuestionHistoryService {
     this.histories.get(studentId).push(record);
     this.saveToDisk();
 
+    if (isFirebaseInitialized) {
+      admin
+        .firestore()
+        .collection('interview_user_history')
+        .doc(String(studentId))
+        .set(
+          {
+            studentId: String(studentId),
+            records: this.histories.get(studentId).slice(-250),
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        )
+        .catch((err) => logger.warn({ err: err.message }, 'Failed to sync question history to Firestore'));
+    }
+
     logger.info(
       { studentId, questionId: record.questionId, fingerprint },
       'Permanently recorded question for student history'
     );
 
     return record;
+  }
+
+  async hydrateFromFirestore(studentId) {
+    if (!studentId || !isFirebaseInitialized) return;
+    try {
+      const snap = await admin.firestore().collection('interview_user_history').doc(String(studentId)).get();
+      if (!snap.exists) return;
+      const remoteRecords = Array.isArray(snap.data()?.records) ? snap.data().records : [];
+      if (remoteRecords.length === 0) return;
+
+      const local = this.histories.get(studentId) || [];
+      const seenIds = new Set(local.map((r) => `${r.questionId}:${r.semanticFingerprint}`));
+      let added = false;
+      for (const rec of remoteRecords) {
+        const key = `${rec.questionId}:${rec.semanticFingerprint}`;
+        if (!seenIds.has(key)) {
+          local.push(rec);
+          seenIds.add(key);
+          added = true;
+        }
+      }
+      if (added || !this.histories.has(studentId)) {
+        this.histories.set(studentId, local);
+      }
+    } catch (err) {
+      logger.warn({ err: err.message, studentId }, 'Firestore history hydration skipped');
+    }
   }
 
   /**
@@ -166,11 +214,22 @@ class StudentQuestionHistoryService {
     const history = this.histories.get(studentId) || [];
     if (history.length === 0) return { isDuplicate: false };
 
+    const normNew = questionText.trim().toLowerCase();
     const newFingerprint = this.computeSemanticFingerprint(questionText);
+    const newTokens = this._extractTokens(questionText);
 
     for (const past of history) {
+      let meta = this._recordMetaCache.get(past);
+      if (!meta) {
+        meta = {
+          normText: (past.questionText || '').trim().toLowerCase(),
+          tokens: this._extractTokens(past.questionText),
+        };
+        this._recordMetaCache.set(past, meta);
+      }
+
       // 1. Exact text match
-      if (past.questionText.trim().toLowerCase() === questionText.trim().toLowerCase()) {
+      if (meta.normText === normNew) {
         return { isDuplicate: true, reason: 'Exact text match', pastRecord: past };
       }
 
@@ -180,7 +239,7 @@ class StudentQuestionHistoryService {
       }
 
       // 3. High Jaccard / Overlap similarity (>= 0.40 threshold indicates semantic duplication in technical interviews)
-      const similarity = this.computeSemanticSimilarity(past.questionText, questionText);
+      const similarity = this._similarityFromSets(meta.tokens, newTokens);
       if (similarity >= 0.40) {
         return { isDuplicate: true, reason: `High semantic similarity (${Math.round(similarity * 100)}%)`, pastRecord: past };
       }
@@ -192,14 +251,19 @@ class StudentQuestionHistoryService {
   /**
    * Filter an array of candidate questions to return ONLY unseen, fresh questions for this student
    */
-  filterUnseenQuestions(studentId, candidateQuestions) {
+  filterUnseenQuestions(studentId, candidateQuestions, maxResults = 0) {
     if (!studentId || !Array.isArray(candidateQuestions)) return candidateQuestions;
 
-    return candidateQuestions.filter(q => {
+    const results = [];
+    for (const q of candidateQuestions) {
       const text = q.question || q.questionText || '';
       const dupCheck = this.isQuestionDuplicateOrSimilar(studentId, text, q.topic);
-      return !dupCheck.isDuplicate;
-    });
+      if (!dupCheck.isDuplicate) {
+        results.push(q);
+        if (maxResults > 0 && results.length >= maxResults) break;
+      }
+    }
+    return results;
   }
 
   /**

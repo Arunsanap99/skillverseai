@@ -96,10 +96,18 @@ export const interviewService = {
       fresherOrExperienced: typeof config.fresherOrExperienced === 'string' ? config.fresherOrExperienced : 'experienced',
       experienceLevel: typeof config.experienceLevel === 'string' ? config.experienceLevel : '1-3 years',
       interviewType: typeof config.interviewType === 'string' ? config.interviewType : 'Technical',
+      questionSource: config.questionSource === 'ai-generated' ? 'ai-generated' : 'question-bank',
       difficulty: typeof config.difficulty === 'string' ? config.difficulty : 'Medium',
       language: typeof config.language === 'string' ? config.language : 'English',
       duration: typeof config.duration === 'number' ? config.duration : 30,
       codingRound: Boolean(config.codingRound),
+      adaptiveFollowUps: config.adaptiveFollowUps !== false,
+      personaId:
+        typeof config.interviewerId === 'string'
+          ? config.interviewerId
+          : typeof config.interviewerPersona === 'string'
+          ? config.interviewerPersona
+          : 'ananya-deshmukh',
       videoEnabled: Boolean(config.videoEnabled),
       visualCoachingEnabled: config.visualCoachingEnabled !== false,
       jobDescription: typeof config.jobDescription === 'string' ? config.jobDescription : '',
@@ -107,20 +115,35 @@ export const interviewService = {
       resumeText: typeof config.resumeText === 'string' ? config.resumeText : '',
       selectedTechnologies: Array.isArray(config.selectedTechnologies) ? config.selectedTechnologies : [],
       selectedCoreSubjects: Array.isArray(config.selectedCoreSubjects) ? config.selectedCoreSubjects : [],
+      hrRounds: Array.isArray(config.hrRounds) ? config.hrRounds : [],
       studentId: currentUid || (typeof config.studentId === 'string' ? config.studentId : 'guest'),
     };
 
-    try {
-      const response = await api.post('/interviews/session', safePayload);
-      const sessionPlan = response?.data?.data || response?.data;
-      if (sessionPlan && Array.isArray(sessionPlan.questions) && sessionPlan.questions.length > 0) {
-        return sessionPlan;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await api.post('/interviews/session', safePayload, { timeout: 60000 });
+        const sessionPlan = response?.data?.data || response?.data;
+        if (sessionPlan && Array.isArray(sessionPlan.questions) && sessionPlan.questions.length > 0) {
+          return sessionPlan;
+        }
+      } catch (_) {
+        // Retry once on transient connection/reload interruption before fallback
       }
-      const datasetQuestions = await interviewDatasetService.getQuestions(safePayload);
-      return generateClientSessionPlan(safePayload, datasetQuestions);
-    } catch (error) {
-      const datasetQuestions = await interviewDatasetService.getQuestions(safePayload);
-      return generateClientSessionPlan(safePayload, datasetQuestions);
+    }
+    const datasetQuestions = await interviewDatasetService.getQuestions({ ...safePayload, count: 10 });
+    return generateClientSessionPlan(safePayload, datasetQuestions);
+  },
+
+  /**
+   * Restore an existing interview session by ID (for reconnection recovery)
+   */
+  async getSession(interviewId) {
+    if (!interviewId) return null;
+    try {
+      const response = await api.get(`/interviews/session/${encodeURIComponent(interviewId)}`);
+      return response.data?.data || null;
+    } catch {
+      return null;
     }
   },
 
@@ -129,8 +152,12 @@ export const interviewService = {
    */
   async processTurn(payload) {
     try {
-      const response = await api.post('/interviews/chat', payload);
-      return response.data;
+      const currentUid = auth?.currentUser?.uid;
+      const response = await api.post('/interviews/chat', {
+        ...payload,
+        userId: payload?.userId || currentUid || 'guest',
+      });
+      return response.data?.data || response.data;
     } catch (error) {
       console.warn('Error in interview turn, using local conversational fallback:', error);
       return {
@@ -141,29 +168,47 @@ export const interviewService = {
   },
 
   /**
-   * Fetch natural speech audio from Fish Audio TTS (with backend stream and Web Speech fallback)
+   * Fetch natural speech audio from Fish Audio TTS (with fast 2.2s timeout + 60s circuit-breaker cooldown)
    */
-  async getSpeechAudio(text, voice = 'alloy') {
-    try {
-      const baseURL = env.api.baseURL;
-      const response = await fetch(`${baseURL}/interviews/tts`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, voice }),
-      });
-
-      if (response.ok) {
-        const blob = await response.blob();
-        return URL.createObjectURL(blob);
+  async getSpeechAudio(text, voice = 'alloy', geminiVoice = null) {
+    if (this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil && !env.fishAudio.apiKey) {
+      return null;
+    }
+    const fetchWithTimeout = async (url, options, timeoutMs = 4500) => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, { ...options, ...(ctrl ? { signal: ctrl.signal } : {}) });
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-    } catch (error) {
-      console.warn('Backend TTS endpoint unavailable, attempting direct Fish Audio:', error);
+    };
+
+    if (!this._ttsCooldownUntil || Date.now() >= this._ttsCooldownUntil) {
+      try {
+        const baseURL = env.api.baseURL;
+        const response = await fetchWithTimeout(`${baseURL}/interviews/tts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, voice, geminiVoice }),
+        });
+
+        if (response.ok) {
+          this._ttsCooldownUntil = 0;
+          const blob = await response.blob();
+          return URL.createObjectURL(blob);
+        }
+        this._ttsCooldownUntil = Date.now() + 60000;
+      } catch (error) {
+        this._ttsCooldownUntil = Date.now() + 60000;
+        console.warn('Backend TTS endpoint unavailable, using instant fallback:', error?.message || error);
+      }
     }
 
     // Direct Fish Audio client-side fallback
     if (env.fishAudio.apiKey) {
       try {
-        const fishRes = await fetch(
+        const fishRes = await fetchWithTimeout(
           env.fishAudio.apiUrl,
           {
             method: 'POST',
@@ -186,6 +231,73 @@ export const interviewService = {
     }
 
     return null;
+  },
+
+  /**
+   * Fetch interviewer metadata & cached preview video URLs from Firebase-backed API
+   */
+  async getInterviewerPersonas() {
+    try {
+      const response = await api.get('/interviews/personas', { timeout: 4000 });
+      return response.data?.data || [];
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * Check MuseTalk GPU avatar service availability
+   */
+  async getAvatarStatus() {
+    try {
+      const response = await api.get('/interviews/avatar/status', { timeout: 3000 });
+      return response.data?.data || { available: false, status: 'offline' };
+    } catch {
+      return { available: false, status: 'offline' };
+    }
+  },
+
+  /**
+   * Request audio-synchronized MuseTalk lip-sync video for an AI interviewer turn.
+   * Returns { mode: 'musetalk' | 'voice-only', videoUrl, audioUrl, telemetry, reason }.
+   */
+  async renderAvatarTurn({ avatarId = 'ananya-deshmukh', text, voice, geminiVoice, audioBase64, audioFormat = 'mp3', fps = 25 }) {
+    try {
+      const response = await api.post(
+        '/interviews/avatar/render',
+        { avatarId, text, voice, geminiVoice, audioBase64, audioFormat, fps },
+        { timeout: 155000 }
+      );
+      const data = response.data?.data || {};
+      const toBlobUrl = (b64, mime) => {
+        if (!b64) return null;
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: mime }));
+      };
+
+      const videoUrl = data.videoBase64 ? toBlobUrl(data.videoBase64, data.mimeType || 'video/mp4') : null;
+      const audioUrl = data.audioBase64 ? toBlobUrl(data.audioBase64, data.audioMimeType || 'audio/mpeg') : null;
+
+      return {
+        mode: data.mode || (videoUrl ? 'musetalk' : 'voice-only'),
+        avatarId: data.avatarId || avatarId,
+        videoUrl,
+        audioUrl,
+        telemetry: data.telemetry || null,
+        reason: data.reason || null,
+      };
+    } catch (err) {
+      return {
+        mode: 'voice-only',
+        avatarId,
+        videoUrl: null,
+        audioUrl: null,
+        telemetry: null,
+        reason: err?.message || 'Avatar service unreachable',
+      };
+    }
   },
 
   /**

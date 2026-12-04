@@ -162,7 +162,7 @@ export const HelpSupportPage = () => {
               placeholder="Search guides, FAQs, concepts..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              className="w-full pl-9 pr-4 py-2 bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-[#303C50] rounded-xl text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
             />
             {searchQuery && (
               <button
@@ -178,7 +178,7 @@ export const HelpSupportPage = () => {
       </Card>
 
       {/* Main Tab Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-[#DCE3EE] dark:border-[#303C50] pb-2 overflow-x-auto">
         {[
           { id: 'guides', label: 'Interactive Walkthroughs', icon: BookOpen },
           { id: 'faqs', label: 'Frequently Asked Questions', icon: HelpCircle },
@@ -197,7 +197,7 @@ export const HelpSupportPage = () => {
                 'flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer',
                 isActive
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45]/60 hover:text-slate-900 dark:hover:text-white'
               )}
             >
               <Icon className="w-4 h-4" />
@@ -225,7 +225,7 @@ export const HelpSupportPage = () => {
             <div className="text-xs font-bold text-app-muted uppercase tracking-wider px-1 mb-2">
               Select Module Guide
             </div>
-            <div className="space-y-2">
+            <div className="flex lg:block gap-2.5 lg:gap-0 lg:space-y-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
               {SYSTEM_WALKTHROUGHS.map((guide) => {
                 const isSelected = selectedWalkthroughId === guide.id;
                 return (
@@ -234,24 +234,24 @@ export const HelpSupportPage = () => {
                     type="button"
                     onClick={() => setSelectedWalkthroughId(guide.id)}
                     className={cn(
-                      'w-full text-left p-3.5 rounded-xl border transition-all cursor-pointer group',
+                      'shrink-0 w-[210px] lg:w-full text-left p-3 lg:p-3.5 rounded-xl border transition-all cursor-pointer group',
                       isSelected
                         ? 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/30'
-                        : 'border-slate-200 dark:border-slate-800 bg-app-card hover:border-slate-300 dark:hover:border-slate-700'
+                        : 'border-[#DCE3EE] dark:border-[#303C50] bg-app-card hover:border-slate-300 dark:hover:border-slate-700'
                     )}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                    <div className="flex items-center justify-between mb-1 gap-1.5">
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">
                         {guide.category}
                       </span>
-                      <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-full font-mono font-semibold">
+                      <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-[#B4BFD6] px-2 py-0.5 rounded-full font-mono font-semibold shrink-0">
                         {guide.badge}
                       </span>
                     </div>
-                    <div className="text-sm font-bold text-app-text group-hover:text-emerald-500 transition-colors">
+                    <div className="text-xs lg:text-sm font-bold text-app-text group-hover:text-emerald-500 transition-colors truncate">
                       {guide.title}
                     </div>
-                    <p className="text-[11px] text-app-muted mt-1 line-clamp-2 leading-relaxed">
+                    <p className="hidden lg:line-clamp-2 text-[11px] text-app-muted mt-1 leading-relaxed">
                       {guide.description}
                     </p>
                   </button>
@@ -262,8 +262,8 @@ export const HelpSupportPage = () => {
 
           {/* Guide Details View */}
           <div className="lg:col-span-8 space-y-4">
-            <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <Card className="p-4 sm:p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DCE3EE] dark:border-[#303C50] pb-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs">
@@ -297,7 +297,7 @@ export const HelpSupportPage = () => {
                   {activeWalkthrough.steps.map((st) => (
                     <div
                       key={st.step}
-                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/20 flex items-start gap-3.5"
+                      className="p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-slate-800/20 flex items-start gap-3.5"
                     >
                       <div className="w-6 h-6 rounded-full bg-emerald-500 text-slate-950 text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">
                         {st.step}
@@ -313,7 +313,7 @@ export const HelpSupportPage = () => {
 
               {/* Essential Keyboard Shortcuts */}
               {activeWalkthrough.keyShortcuts && (
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50]">
                   <div className="text-xs font-bold text-app-text uppercase tracking-wider mb-2 flex items-center gap-2">
                     <Terminal className="w-3.5 h-3.5 text-emerald-500" />
                     Essential Keyboard Shortcuts:
@@ -322,7 +322,7 @@ export const HelpSupportPage = () => {
                     {activeWalkthrough.keyShortcuts.map((sc, i) => (
                       <span
                         key={i}
-                        className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700 px-2.5 py-1 rounded-lg font-semibold"
+                        className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-[#303C50] px-2.5 py-1 rounded-lg font-semibold"
                       >
                         {sc}
                       </span>
@@ -349,7 +349,7 @@ export const HelpSupportPage = () => {
                   'px-3 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer',
                   selectedFaqCategory === cat
                     ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40'
-                    : 'text-app-muted hover:text-app-text hover:bg-slate-100 dark:hover:bg-slate-800'
+                    : 'text-app-muted hover:text-app-text hover:bg-slate-100 dark:hover:bg-[#222E45]'
                 )}
               >
                 {cat}
@@ -360,7 +360,7 @@ export const HelpSupportPage = () => {
           {/* Accordion List */}
           <div className="space-y-3">
             {filteredFaqs.length === 0 ? (
-              <Card className="p-8 text-center border-slate-200 dark:border-slate-800 bg-app-card">
+              <Card className="p-8 text-center border-[#DCE3EE] dark:border-[#303C50] bg-app-card">
                 <HelpCircle className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-50" />
                 <div className="text-sm font-bold text-app-text">No questions match your filter</div>
                 <p className="text-xs text-app-muted mt-1">Try clearing your search query or selecting "All".</p>
@@ -375,7 +375,7 @@ export const HelpSupportPage = () => {
                       'transition-all border bg-app-card overflow-hidden',
                       isExpanded
                         ? 'border-emerald-500/40 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-slate-300 dark:hover:border-slate-700'
                     )}
                   >
                     <button
@@ -395,7 +395,7 @@ export const HelpSupportPage = () => {
                     </button>
 
                     {isExpanded && (
-                      <div className="px-4 pb-4 pt-1 text-xs text-app-muted leading-relaxed border-t border-slate-100 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-900/30">
+                      <div className="px-4 pb-4 pt-1 text-xs text-app-muted leading-relaxed border-t border-slate-100 dark:border-[#303C50]/50 bg-slate-50/50 dark:bg-[#161D2E]/30">
                         {faq.answer}
                       </div>
                     )}
@@ -424,7 +424,7 @@ export const HelpSupportPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               {SYSTEM_ARCHITECTURE.pillars.map((pil, idx) => (
-                <Card key={idx} className="p-4 border-slate-200 dark:border-slate-800 bg-app-card space-y-2">
+                <Card key={idx} className="p-4 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-app-text">{pil.title}</span>
                     <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px]">
@@ -438,7 +438,7 @@ export const HelpSupportPage = () => {
           </div>
 
           {/* Real-time Telemetry Status */}
-          <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+          <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-app-text flex items-center gap-2">
@@ -458,16 +458,16 @@ export const HelpSupportPage = () => {
             <div className="overflow-x-auto pt-1">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-app-muted uppercase font-bold text-[10px]">
+                  <tr className="border-b border-[#DCE3EE] dark:border-[#303C50] text-app-muted uppercase font-bold text-[10px]">
                     <th className="py-2.5 pr-4">Service Component</th>
                     <th className="py-2.5 pr-4">Status</th>
                     <th className="py-2.5 pr-4">Latency</th>
                     <th className="py-2.5">30-Day Uptime</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                <tbody className="divide-y divide-slate-100 dark:divide-[#303C50]/60">
                   {SYSTEM_ARCHITECTURE.telemetry.map((t, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/30">
+                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-[#222E45]/30">
                       <td className="py-3 pr-4 font-semibold text-app-text">{t.service}</td>
                       <td className="py-3 pr-4">
                         <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
@@ -475,7 +475,7 @@ export const HelpSupportPage = () => {
                           {t.status}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-slate-500 dark:text-slate-400">{t.latency}</td>
+                      <td className="py-3 pr-4 font-mono text-slate-500 dark:text-[#B4BFD6]">{t.latency}</td>
                       <td className="py-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">{t.uptime}</td>
                     </tr>
                   ))}
@@ -491,7 +491,7 @@ export const HelpSupportPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in duration-150">
           {/* Ticket Submission Form */}
           <div className="lg:col-span-7 space-y-4">
-            <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+            <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
               <div>
                 <h3 className="text-base font-bold text-app-text flex items-center gap-2">
                   <LifeBuoy className="w-5 h-5 text-emerald-500" />
@@ -511,7 +511,7 @@ export const HelpSupportPage = () => {
                     value={ticketSubject}
                     onChange={(e) => setTicketSubject(e.target.value)}
                     placeholder="Brief summary of your inquiry..."
-                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                 </div>
 
@@ -522,7 +522,7 @@ export const HelpSupportPage = () => {
                     <select
                       value={ticketCategory}
                       onChange={(e) => setTicketCategory(e.target.value)}
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     >
                       <option value="DSA & Coding">DSA & Coding Sandbox</option>
                       <option value="Communication Coach">Communication Coach</option>
@@ -539,7 +539,7 @@ export const HelpSupportPage = () => {
                     <select
                       value={ticketPriority}
                       onChange={(e) => setTicketPriority(e.target.value)}
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     >
                       <option value="Low">Low (General guidance)</option>
                       <option value="Medium">Medium (Standard question)</option>
@@ -557,7 +557,7 @@ export const HelpSupportPage = () => {
                     value={ticketDescription}
                     onChange={(e) => setTicketDescription(e.target.value)}
                     placeholder="Provide details, test case numbers, or error messages..."
-                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40 resize-none"
+                    className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40 resize-none"
                   />
                 </div>
 
@@ -575,7 +575,7 @@ export const HelpSupportPage = () => {
 
           {/* Active Tickets List */}
           <div className="lg:col-span-5 space-y-4">
-            <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+            <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-app-text">My Active Tickets</h3>
@@ -590,7 +590,7 @@ export const HelpSupportPage = () => {
                 {tickets.map((t) => (
                   <div
                     key={t.id}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-800/30 space-y-2"
+                    className="p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50]/80 bg-slate-50 dark:bg-slate-800/30 space-y-2"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
@@ -619,7 +619,7 @@ export const HelpSupportPage = () => {
                     </div>
 
                     {t.resolutionNotes && (
-                      <div className="mt-2 p-2 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                      <div className="mt-2 p-2 rounded-lg bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-[11px] text-[#64748B] dark:text-[#A8B5CA]">
                         <span className="font-bold text-emerald-500">Support Response: </span>
                         {t.resolutionNotes}
                       </div>
@@ -630,7 +630,7 @@ export const HelpSupportPage = () => {
             </Card>
 
             {/* Direct Contact Card */}
-            <Card className="p-4 border-slate-200 dark:border-slate-800 bg-app-card text-xs space-y-2">
+            <Card className="p-4 border-[#DCE3EE] dark:border-[#303C50] bg-app-card text-xs space-y-2">
               <div className="font-bold text-app-text flex items-center gap-2">
                 <Mail className="w-4 h-4 text-emerald-500" />
                 Direct Communication Channels
@@ -646,7 +646,7 @@ export const HelpSupportPage = () => {
 
       {/* TAB 5: VIDEO TUTORIALS (BUILD LATER AS REQUESTED) */}
       {activeTab === 'videos' && (
-        <Card className="p-8 border-slate-200 dark:border-slate-800 bg-app-card text-center space-y-4 animate-in fade-in duration-150">
+        <Card className="p-8 border-[#DCE3EE] dark:border-[#303C50] bg-app-card text-center space-y-4 animate-in fade-in duration-150">
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-500">
             <Video className="w-7 h-7" />
           </div>
@@ -668,7 +668,7 @@ export const HelpSupportPage = () => {
               { ep: 'EP 02', title: 'RAG Syllabus Vector Ingestion', dur: '30 mins' },
               { ep: 'EP 03', title: 'Executive Voice & Pitch Coaching', dur: '25 mins' },
             ].map((v) => (
-              <div key={v.ep} className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30">
+              <div key={v.ep} className="p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-slate-800/30">
                 <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">{v.ep}</span>
                 <div className="text-xs font-bold text-app-text mt-1">{v.title}</div>
                 <span className="text-[10px] text-app-muted mt-1 block font-mono">{v.dur} · In Studio</span>

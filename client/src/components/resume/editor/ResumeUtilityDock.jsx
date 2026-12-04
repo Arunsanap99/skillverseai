@@ -15,10 +15,10 @@ export const ResumeUtilityDock = ({ defaultTab = 'ai', onClose }) => {
   ];
 
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-[#0C101A] shadow-xs">
+    <div className="h-full flex flex-col bg-white dark:bg-[#161D2E] shadow-xs">
       {/* Dock Header Tabs */}
-      <div className="px-3 pt-3 pb-2 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/[0.05] p-1 rounded-xl flex-1">
+      <div className="px-3 pt-3 pb-2 border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1B2436] p-1 rounded-xl flex-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -30,7 +30,7 @@ export const ResumeUtilityDock = ({ defaultTab = 'ai', onClose }) => {
                 className={cn(
                   'flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                   isActive
-                    ? 'bg-white dark:bg-[#121826] text-slate-900 dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 )}
               >
@@ -50,7 +50,7 @@ export const ResumeUtilityDock = ({ defaultTab = 'ai', onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

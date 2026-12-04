@@ -108,5 +108,68 @@ service cloud.firestore {
       allow read: if true;
       allow write: if request.auth != null;
     }
+
+    match /interviewFeedback/{feedbackId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if (request.auth != null && resource.data.userId == request.auth.uid)
+        || (resource.data.consentFeatured == true && resource.data.rating >= 4);
+      allow update, delete: if false;
+    }
+
+    // Global Recruitment Portal Collections
+    match /companies/{companyId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /jobs/{jobId} {
+      allow read: if resource.data.status == 'published' || (request.auth != null && request.auth.token.admin == true);
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /job_sources/{sourceId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /company_sources/{sourceId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /scan_history/{scanId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /scan_queue/{queueId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /scan_errors/{errorId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /job_versions/{versionId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /recruitment_settings/{settingId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /saved_jobs/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /job_matches/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if request.auth != null && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /saved_searches/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
   }
 }

@@ -72,7 +72,7 @@ export const SkillGapAnalysisTab = () => {
       case 'Not Assessed':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-900/60 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700 shadow-xs">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-[#161D2E]/60 text-slate-600 dark:text-zinc-300 border border-[#DCE3EE] dark:border-[#303C50] shadow-xs">
             <HelpCircle className="w-3 h-3 text-slate-400 dark:text-zinc-400" />
             Not Assessed
           </span>
@@ -83,11 +83,11 @@ export const SkillGapAnalysisTab = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
       {/* 1. Target Role Selector Bar */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm dark:shadow-md">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm dark:shadow-md">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Target className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
               Target Career Role Selection
             </h2>
           </div>
@@ -101,10 +101,10 @@ export const SkillGapAnalysisTab = () => {
           <select
             value={gapAnalysisTargetRoleId}
             onChange={(e) => setGapAnalysisTargetRoleId(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 cursor-pointer shadow-xs appearance-none pr-9"
+            className="w-full bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl px-4 py-2.5 text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-emerald-500 cursor-pointer shadow-xs appearance-none pr-9"
           >
             {CAREER_ROLES.map((role) => (
-              <option key={role.id} value={role.id} className="bg-white dark:bg-[#12161F] text-slate-900 dark:text-white">
+              <option key={role.id} value={role.id} className="bg-white dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC]">
                 {role.title} ({role.sector})
               </option>
             ))}
@@ -116,11 +116,11 @@ export const SkillGapAnalysisTab = () => {
       {/* 2. Visual Analysis KPI Dashboard */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
         {/* Metric 1: Readiness */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 text-center space-y-1 shadow-sm">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-center space-y-1 shadow-sm">
           <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider block">
             Readiness Index
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono">
+          <div className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">
             {summary.readinessPercentage}%
           </div>
           <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">
@@ -136,7 +136,7 @@ export const SkillGapAnalysisTab = () => {
             'p-5 rounded-2xl border text-center space-y-1 transition-all cursor-pointer shadow-sm',
             activeFilterStatus === 'Achieved'
               ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-400 ring-2 ring-emerald-500/40'
-              : 'bg-white dark:bg-[#12161F] border-slate-200 dark:border-slate-800 hover:border-emerald-500/40'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/40'
           )}
         >
           <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-300 tracking-wider block">
@@ -156,7 +156,7 @@ export const SkillGapAnalysisTab = () => {
             'p-5 rounded-2xl border text-center space-y-1 transition-all cursor-pointer shadow-sm',
             activeFilterStatus === 'Needs Improvement'
               ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 ring-2 ring-amber-500/40'
-              : 'bg-white dark:bg-[#12161F] border-slate-200 dark:border-slate-800 hover:border-amber-500/40'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-amber-500/40'
           )}
         >
           <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-300 tracking-wider block">
@@ -176,7 +176,7 @@ export const SkillGapAnalysisTab = () => {
             'p-5 rounded-2xl border text-center space-y-1 transition-all cursor-pointer shadow-sm',
             activeFilterStatus === 'Missing'
               ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-400 ring-2 ring-rose-500/40'
-              : 'bg-white dark:bg-[#12161F] border-slate-200 dark:border-slate-800 hover:border-rose-500/40'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-rose-500/40'
           )}
         >
           <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-300 tracking-wider block">
@@ -196,7 +196,7 @@ export const SkillGapAnalysisTab = () => {
             'p-5 rounded-2xl border text-center space-y-1 transition-all cursor-pointer col-span-2 sm:col-span-1 shadow-sm',
             activeFilterStatus === 'Not Assessed'
               ? 'bg-slate-100 dark:bg-zinc-800/80 border-slate-400 dark:border-zinc-400 ring-2 ring-slate-400/40'
-              : 'bg-white dark:bg-[#12161F] border-slate-200 dark:border-slate-800 hover:border-slate-400'
+              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-400'
           )}
         >
           <span className="text-[10px] uppercase font-bold text-slate-700 dark:text-zinc-300 tracking-wider block">
@@ -212,11 +212,11 @@ export const SkillGapAnalysisTab = () => {
       {/* 3. Category Breakdown & Visual Proficiency Bars */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Category Breakdown Progress */}
-        <div className="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
+        <div className="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-4 shadow-sm">
+          <div className="flex items-center justify-between pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]/80">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Category Proficiency Breakdown</h3>
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">Category Proficiency Breakdown</h3>
             </div>
             <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium">Avg. Level / 5.0</span>
           </div>
@@ -231,20 +231,20 @@ export const SkillGapAnalysisTab = () => {
                   <div className="flex items-center justify-between">
                     <span className="font-semibold text-slate-800 dark:text-zinc-200">{categoryName}</span>
                     <span className="font-mono text-[11px] text-slate-500 dark:text-zinc-400">
-                      Demonstrated: <strong className="text-slate-900 dark:text-white">{data.demonstratedAvg}</strong> / Required: <strong className="text-emerald-600 dark:text-emerald-400">{data.requiredAvg}</strong>
+                      Demonstrated: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{data.demonstratedAvg}</strong> / Required: <strong className="text-emerald-600 dark:text-emerald-400">{data.requiredAvg}</strong>
                     </span>
                   </div>
 
                   {/* Dual comparison bar */}
                   <div className="space-y-1">
-                    <div className="w-full h-1.5 bg-slate-100 dark:bg-[#151A24] rounded-full overflow-hidden flex items-center border border-slate-200 dark:border-slate-800">
+                    <div className="w-full h-1.5 bg-slate-100 dark:bg-[#161D2E] rounded-full overflow-hidden flex items-center border border-[#DCE3EE] dark:border-[#303C50]">
                       <div
                         className="h-full bg-emerald-500/60 dark:bg-emerald-500/40 rounded-full"
                         style={{ width: `${reqPct}%` }}
                         title={`Required Level: ${data.requiredAvg}`}
                       />
                     </div>
-                    <div className="w-full h-1.5 bg-slate-100 dark:bg-[#151A24] rounded-full overflow-hidden flex items-center border border-slate-200 dark:border-slate-800">
+                    <div className="w-full h-1.5 bg-slate-100 dark:bg-[#161D2E] rounded-full overflow-hidden flex items-center border border-[#DCE3EE] dark:border-[#303C50]">
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-300',
@@ -260,7 +260,7 @@ export const SkillGapAnalysisTab = () => {
             })}
           </div>
 
-          <div className="flex items-center justify-center gap-4 pt-2 text-[11px] text-slate-500 dark:text-zinc-400 border-t border-slate-200/80 dark:border-slate-800/80">
+          <div className="flex items-center justify-center gap-4 pt-2 text-[11px] text-slate-500 dark:text-zinc-400 border-t border-[#DCE3EE] dark:border-[#303C50]/80">
             <span className="flex items-center gap-1.5 font-medium">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 dark:bg-emerald-500/40" />
               Required Level
@@ -275,7 +275,7 @@ export const SkillGapAnalysisTab = () => {
         {/* Strengths & Immediate Improvement Priorities */}
         <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Strengths Card */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 space-y-3 flex flex-col justify-between shadow-sm">
+          <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-3 flex flex-col justify-between shadow-sm">
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                 <Award className="w-4 h-4" />
@@ -291,7 +291,7 @@ export const SkillGapAnalysisTab = () => {
                     key={idx}
                     className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-between text-xs"
                   >
-                    <span className="font-bold text-slate-900 dark:text-white">{s.skill}</span>
+                    <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{s.skill}</span>
                     <span className="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 rounded-full">
                       Lvl {s.demonstratedProficiency}/5
                     </span>
@@ -306,7 +306,7 @@ export const SkillGapAnalysisTab = () => {
           </div>
 
           {/* Improvement Priority Card */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 space-y-3 flex flex-col justify-between shadow-sm">
+          <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-3 flex flex-col justify-between shadow-sm">
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertCircle className="w-4 h-4" />
@@ -323,7 +323,7 @@ export const SkillGapAnalysisTab = () => {
                     className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-bold text-slate-900 dark:text-white block">{s.skill}</span>
+                      <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block">{s.skill}</span>
                       <span className="text-[10px] text-amber-700 dark:text-amber-300 font-medium">{s.status}</span>
                     </div>
                     <span className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 rounded-full">
@@ -342,10 +342,10 @@ export const SkillGapAnalysisTab = () => {
       </div>
 
       {/* 4. Complete Skill Comparison Matrix Table */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]/80">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <span>Skill Comparison & Evidence Matrix</span>
             </h3>
@@ -365,7 +365,7 @@ export const SkillGapAnalysisTab = () => {
                   'px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap',
                   activeFilterStatus === st
                     ? 'bg-emerald-500 text-slate-950 font-bold shadow-xs'
-                    : 'bg-slate-100 dark:bg-[#151A24] text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                    : 'bg-slate-100 dark:bg-[#161D2E] text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-[#DCE3EE] dark:border-[#303C50]'
                 )}
               >
                 {st}
@@ -378,7 +378,7 @@ export const SkillGapAnalysisTab = () => {
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-left text-xs min-w-[750px]">
             <thead>
-              <tr className="border-b border-slate-200/80 dark:border-slate-800/80 text-slate-500 dark:text-zinc-400 text-[11px] font-bold uppercase tracking-wider">
+              <tr className="border-b border-[#DCE3EE] dark:border-[#303C50]/80 text-slate-500 dark:text-zinc-400 text-[11px] font-bold uppercase tracking-wider">
                 <th className="py-3 px-3">Skill & Category</th>
                 <th className="py-3 px-3 text-center">Required Lvl</th>
                 <th className="py-3 px-3 text-center">Demonstrated Lvl</th>
@@ -387,12 +387,12 @@ export const SkillGapAnalysisTab = () => {
                 <th className="py-3 px-3">Objective Evidence & Recommended Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-[#303C50]">
               {filteredMatrix.map((item, idx) => (
                 <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                   {/* Skill & Category */}
                   <td className="py-3.5 px-3">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs block">{item.skill}</span>
+                    <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] text-xs block">{item.skill}</span>
                     <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">{item.category}</span>
                   </td>
 
@@ -454,7 +454,7 @@ export const SkillGapAnalysisTab = () => {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <span>Recommended Improvements & Skill Action Plans</span>
             </h3>
@@ -470,7 +470,7 @@ export const SkillGapAnalysisTab = () => {
               if (setActiveTab) setActiveTab('action-plan');
             }}
             rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-            className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs flex-shrink-0 rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
+            className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 text-xs flex-shrink-0 rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
           >
             Open in Action Plan
           </Button>
@@ -480,12 +480,12 @@ export const SkillGapAnalysisTab = () => {
           {improvementAreas.map((skillItem, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/30 dark:hover:border-emerald-500/40/40 transition-all space-y-3.5 flex flex-col justify-between shadow-sm"
+              className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-emerald-500/40/40 transition-all space-y-3.5 flex flex-col justify-between shadow-sm"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h4 className="text-base font-bold text-slate-900 dark:text-white">{skillItem.skill}</h4>
+                    <h4 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">{skillItem.skill}</h4>
                     <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">{skillItem.category}</span>
                   </div>
                   {getStatusBadge(skillItem.status)}
@@ -495,10 +495,10 @@ export const SkillGapAnalysisTab = () => {
                   {skillItem.explanation}
                 </p>
 
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-1 text-xs">
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1 text-xs">
                   <div className="text-[11px] text-slate-500 dark:text-zinc-400">
                     <span>Target Proficiency: </span>
-                    <strong className="text-slate-900 dark:text-white">Level {skillItem.requiredProficiency}/5</strong>
+                    <strong className="text-[#0F172A] dark:text-[#F8FAFC]">Level {skillItem.requiredProficiency}/5</strong>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-zinc-400">
                     <span>Current Evidence: </span>
@@ -522,14 +522,14 @@ export const SkillGapAnalysisTab = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
+              <div className="pt-3 border-t border-[#DCE3EE] dark:border-[#303C50]/80 flex items-center justify-between">
                 <span className="text-[11px] text-slate-500 dark:text-zinc-400">Connected Module:</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => navigate(skillItem.moduleRoute)}
                   rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                  className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
+                  className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 text-xs rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
                 >
                   {skillItem.moduleName}
                 </Button>

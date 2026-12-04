@@ -27,13 +27,13 @@ export const QuickActionsGrid = ({ actions = [] }) => {
   const navigate = useNavigate();
 
   return (
-    <Card className="p-5 space-y-3.5 border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] shadow-xs dashboard-card-hover">
-      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#1C2436]">
-        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+    <Card className="p-5 space-y-3.5 border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#151C2C] shadow-xs dashboard-card-hover">
+      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#303C50]">
+        <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
           <Zap className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
           Quick Launch Workspaces
         </h3>
-        <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider font-bold">
+        <span className="text-[10px] text-slate-400 dark:text-[#77869D] uppercase tracking-wider font-bold">
           Shortcuts
         </span>
       </div>
@@ -54,7 +54,7 @@ export const QuickActionsGrid = ({ actions = [] }) => {
               }}
               tabIndex={0}
               role="button"
-              className="p-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] hover:border-indigo-500/40 dark:hover:border-indigo-400/30 hover:-translate-y-[2px] hover:shadow-xs transition-all duration-200 ease-out cursor-pointer group flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+              className="p-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] hover:border-indigo-500/40 dark:hover:border-indigo-400/30 hover:-translate-y-[2px] hover:shadow-xs transition-all duration-200 ease-out cursor-pointer group flex flex-col justify-between shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -69,16 +69,16 @@ export const QuickActionsGrid = ({ actions = [] }) => {
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
+                  <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-tight">
                     {act.title}
                   </h4>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5 line-clamp-1">
+                  <p className="text-[10px] text-slate-500 dark:text-[#B4BFD6] leading-tight mt-0.5 line-clamp-1">
                     {act.description}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-[#1C2436]/80 flex items-center justify-between text-[10px] text-indigo-500 dark:text-indigo-400 font-semibold">
+              <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-[#303C50]/80 flex items-center justify-between text-[10px] text-indigo-500 dark:text-indigo-400 font-semibold">
                 <span>Launch</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </div>

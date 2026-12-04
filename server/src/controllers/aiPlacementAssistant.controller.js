@@ -1,32 +1,15 @@
 import { aiPlacementAssistantService } from '../services/aiPlacementAssistant.service.js';
 import { geminiLiveSessionService } from '../services/geminiLiveSession.service.js';
 import { skillioMemoryService } from '../services/skillioMemory.service.js';
-import { auth, isFirebaseInitialized } from '../config/firebase.js';
+import {
+  resolveVerifiedIdentity,
+  assertOwnerScope,
+  runPlatformTool,
+} from '../services/skillioPlatformTools.service.js';
 
 const resolveOptionalUserId = async (req) => {
-  if (req.user?.uid) return req.user.uid;
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice(7).trim();
-    if (isFirebaseInitialized && auth) {
-      try {
-        const decoded = await auth.verifyIdToken(token);
-        if (decoded?.uid) return decoded.uid;
-      } catch {
-        return null;
-      }
-    }
-    try {
-      const parts = token.split('.');
-      if (parts.length === 3) {
-        const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
-        if (payload?.user_id || payload?.sub) return payload.user_id || payload.sub;
-      }
-    } catch {
-      return null;
-    }
-  }
-  return `guest_${req.ip || 'local'}`;
+  const id = await resolveVerifiedIdentity(req);
+  return id.tokenInvalid ? null : id.uid;
 };
 
 export const handleAssistantChat = async (req, res, next) => {
@@ -38,6 +21,7 @@ export const handleAssistantChat = async (req, res, next) => {
       modelPreference = 'auto',
       sessionId = null,
       targetLanguage = 'Java',
+      clientSnapshot = null,
     } = req.body;
 
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -47,8 +31,17 @@ export const handleAssistantChat = async (req, res, next) => {
       });
     }
 
-    const resolvedUserId = await resolveOptionalUserId(req);
-    const effectiveUserId = req.user?.uid || req.user?.id || req.body.userId || resolvedUserId;
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, req.body?.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+
+    const effectiveUserId = scopeCheck.effectiveUid;
 
     const response = await aiPlacementAssistantService.generateResponse({
       messages,
@@ -58,16 +51,16 @@ export const handleAssistantChat = async (req, res, next) => {
       targetLanguage,
       userId: effectiveUserId,
       sessionId,
+      identity,
+      clientSnapshot,
     });
 
-    // Optionally save session if userId and sessionId provided
-    const userId = req.user?.uid || req.user?.id || req.body.userId;
-    if (userId && sessionId) {
+    if (identity.isAuthenticated && effectiveUserId && sessionId) {
       const updatedMessages = [
         ...messages,
         { role: 'assistant', content: response.content, model: response.model },
       ];
-      aiPlacementAssistantService.saveChatSession(userId, sessionId, updatedMessages).catch(() => {});
+      aiPlacementAssistantService.saveChatSession(effectiveUserId, sessionId, updatedMessages).catch(() => {});
     }
 
     res.json({
@@ -75,8 +68,6 @@ export const handleAssistantChat = async (req, res, next) => {
       data: response,
     });
   } catch (error) {
-    // When a user manually selects a model, respect that selection and return the error
-    // rather than silently switching providers.
     if (req.body?.modelPreference && req.body.modelPreference !== 'auto') {
       return res.status(502).json({
         success: false,
@@ -84,7 +75,6 @@ export const handleAssistantChat = async (req, res, next) => {
       });
     }
 
-    // Graceful error protection for Auto mode: deliver safe educational fallback
     const fallback = aiPlacementAssistantService.generateOfflineFallback(
       req.body?.messages || [],
       req.body?.activeContext,
@@ -97,9 +87,60 @@ export const handleAssistantChat = async (req, res, next) => {
   }
 };
 
+export const handleExecuteAssistantTool = async (req, res) => {
+  try {
+    const identity = await resolveVerifiedIdentity(req);
+    if (identity.tokenInvalid) {
+      return res.status(401).json({
+        success: false,
+        code: 'UNAUTHORIZED',
+        message: 'Invalid authentication credentials.',
+      });
+    }
+
+    const { toolName, args = {}, clientSnapshot = {} } = req.body;
+    const scopeCheck = assertOwnerScope(identity, args?.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+
+    const result = await runPlatformTool({
+      toolName,
+      args,
+      identity: { ...identity, uid: scopeCheck.effectiveUid },
+      activeContext: args?.activeContext || null,
+      clientSnapshot,
+    });
+
+    return res.json({
+      success: Boolean(result?.ok),
+      data: result,
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: err.message || 'Failed to execute platform tool.',
+    });
+  }
+};
+
 export const getAssistantHistory = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.user?.uid || req.user?.id;
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, req.params.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+
+    const userId = scopeCheck.effectiveUid;
     if (!userId) {
       return res.status(400).json({
         success: false,
@@ -123,14 +164,24 @@ export const getAssistantHistory = async (req, res, next) => {
 export const saveAssistantHistory = async (req, res, next) => {
   try {
     const { userId, sessionId, messages } = req.body;
-    if (!userId || !sessionId || !Array.isArray(messages)) {
+    if (!sessionId || !Array.isArray(messages)) {
       return res.status(400).json({
         success: false,
-        message: 'userId, sessionId, and messages are required.',
+        message: 'sessionId and messages are required.',
       });
     }
 
-    await aiPlacementAssistantService.saveChatSession(userId, sessionId, messages);
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+
+    await aiPlacementAssistantService.saveChatSession(scopeCheck.effectiveUid, sessionId, messages);
     res.json({
       success: true,
       message: 'Chat session saved successfully.',
@@ -145,9 +196,18 @@ export const saveAssistantHistory = async (req, res, next) => {
 
 export const deleteAssistantSession = async (req, res, next) => {
   try {
-    const userId = req.params.userId || req.user?.uid || req.user?.id;
     const { sessionId } = req.params;
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, req.params.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
 
+    const userId = scopeCheck.effectiveUid;
     if (!userId || !sessionId) {
       return res.status(400).json({
         success: false,
@@ -332,7 +392,16 @@ export const handleRenewLiveVoiceSession = async (req, res) => {
  */
 export const getAssistantMemories = async (req, res) => {
   try {
-    const userId = req.params?.userId || (await resolveOptionalUserId(req));
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, req.params?.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+    const userId = scopeCheck.effectiveUid;
     const memories = await skillioMemoryService.getUserMemories(userId);
     const enabled = await skillioMemoryService.isMemoryEnabled(userId);
     return res.json({
@@ -355,8 +424,16 @@ export const getAssistantMemories = async (req, res) => {
  */
 export const saveAssistantMemory = async (req, res) => {
   try {
-    const userId = req.body?.userId || (await resolveOptionalUserId(req));
-    const memory = await skillioMemoryService.saveMemory(userId, req.body);
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, req.body?.userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+    const memory = await skillioMemoryService.saveMemory(scopeCheck.effectiveUid, req.body);
     return res.status(201).json({
       success: true,
       data: memory,
@@ -375,8 +452,17 @@ export const saveAssistantMemory = async (req, res) => {
 export const updateAssistantMemory = async (req, res) => {
   try {
     const { userId, memoryId } = req.params;
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
     const { content } = req.body;
-    const success = await skillioMemoryService.updateMemory(userId, memoryId, content);
+    const success = await skillioMemoryService.updateMemory(scopeCheck.effectiveUid, memoryId, content);
     return res.json({
       success: Boolean(success),
     });
@@ -394,7 +480,16 @@ export const updateAssistantMemory = async (req, res) => {
 export const deleteAssistantMemory = async (req, res) => {
   try {
     const { userId, memoryId } = req.params;
-    const success = await skillioMemoryService.deleteMemory(userId, memoryId);
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+    const success = await skillioMemoryService.deleteMemory(scopeCheck.effectiveUid, memoryId);
     return res.json({
       success: Boolean(success),
     });
@@ -412,7 +507,16 @@ export const deleteAssistantMemory = async (req, res) => {
 export const clearAllAssistantMemories = async (req, res) => {
   try {
     const { userId } = req.params;
-    const success = await skillioMemoryService.clearAllMemories(userId);
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
+    const success = await skillioMemoryService.clearAllMemories(scopeCheck.effectiveUid);
     return res.json({
       success: Boolean(success),
     });
@@ -430,8 +534,17 @@ export const clearAllAssistantMemories = async (req, res) => {
 export const toggleAssistantMemory = async (req, res) => {
   try {
     const { userId } = req.params;
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
     const { enabled } = req.body;
-    await skillioMemoryService.setMemoryEnabled(userId, enabled);
+    await skillioMemoryService.setMemoryEnabled(scopeCheck.effectiveUid, enabled);
     return res.json({
       success: true,
       data: { enabled: Boolean(enabled) },
@@ -450,9 +563,17 @@ export const toggleAssistantMemory = async (req, res) => {
 export const extractAssistantMemories = async (req, res) => {
   try {
     const { userId, messages, sourceChatId } = req.body;
-    const effectiveUserId = userId || (await resolveOptionalUserId(req));
+    const identity = await resolveVerifiedIdentity(req);
+    const scopeCheck = assertOwnerScope(identity, userId);
+    if (!scopeCheck.allowed) {
+      return res.status(scopeCheck.status).json({
+        success: false,
+        code: scopeCheck.code,
+        message: scopeCheck.message,
+      });
+    }
     const extracted = await skillioMemoryService.extractMemoriesFromConversation(
-      effectiveUserId,
+      scopeCheck.effectiveUid,
       messages,
       sourceChatId
     );

@@ -144,7 +144,7 @@ export const ResumeAgentShowcase = () => {
   };
 
   return (
-    <section className="py-16 sm:py-24 border-t border-slate-200/80 dark:border-white/[0.08] relative overflow-hidden bg-slate-50/50 dark:bg-[#07090E]/60">
+    <section className="py-16 sm:py-24 border-t border-[#DCE3EE] dark:border-[#303C50] relative overflow-hidden bg-slate-50/50 dark:bg-[#0E1422]/60">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-indigo-500/5 blur-[120px] pointer-events-none rounded-full" />
 
@@ -157,20 +157,20 @@ export const ResumeAgentShowcase = () => {
             <span>Autonomous AI Career Agents</span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
             Four Specialized Agents.{' '}
             <span className="text-emerald-600 dark:text-emerald-400">
               One Perfect Resume.
             </span>
           </h2>
 
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
             SkillVerse doesn't just format text. Our autonomous multi-agent pipeline reverse engineers applicant tracking systems, quantifies your achievements, and guarantees strict single-page perfection.
           </p>
         </div>
 
         {/* Agent Navigation Tabs */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 p-1.5 rounded-2xl bg-white dark:bg-[#0C101A] border border-slate-200/80 dark:border-white/[0.08] shadow-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 p-1.5 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs">
           {AGENTS.map((agent) => {
             const AgentIcon = agent.icon;
             const isSelected = agent.id === activeAgentId;
@@ -182,14 +182,14 @@ export const ResumeAgentShowcase = () => {
                 className={`flex items-center gap-3 p-3 sm:p-3.5 rounded-xl text-left transition-all cursor-pointer group ${
                   isSelected
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                    : 'hover:bg-slate-50 dark:hover:bg-white/[0.04] text-slate-700 dark:text-slate-300'
+                    : 'hover:bg-slate-50 dark:hover:bg-[#222E45] text-slate-700 dark:text-[#A8B5CA]'
                 }`}
               >
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform ${
                     isSelected
                       ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 group-hover:scale-105'
+                      : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 group-hover:scale-105'
                   }`}
                 >
                   <AgentIcon className="w-4 h-4" />
@@ -210,7 +210,7 @@ export const ResumeAgentShowcase = () => {
         </div>
 
         {/* Active Agent Interactive Showcase Container */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] rounded-3xl p-6 sm:p-10 shadow-xl shadow-slate-900/5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-3xl p-6 sm:p-10 shadow-xl shadow-slate-900/5">
           
           {/* Left Column: Agent Overview & Metrics */}
           <div className="lg:col-span-5 space-y-6">
@@ -220,11 +220,11 @@ export const ResumeAgentShowcase = () => {
                 <span>{activeAgent.role}</span>
               </div>
 
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 {activeAgent.name}
               </h3>
 
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
                 {activeAgent.summary}
               </p>
             </div>
@@ -234,12 +234,12 @@ export const ResumeAgentShowcase = () => {
               {activeAgent.metrics.map((m) => (
                 <div
                   key={m.label}
-                  className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06]"
+                  className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]"
                 >
                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     {m.label}
                   </p>
-                  <p className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1">
+                  <p className="text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] mt-1">
                     {m.value}
                   </p>
                   <p className="text-[9.5px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 truncate">
@@ -263,7 +263,7 @@ export const ResumeAgentShowcase = () => {
 
           {/* Right Column: Live Interactive Agent Simulation */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-slate-900 text-slate-100 p-5 sm:p-7 shadow-2xl space-y-5 font-mono text-xs">
+            <div className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-900 text-slate-100 p-5 sm:p-7 shadow-2xl space-y-5 font-mono text-xs">
               
               {/* Agent Terminal Header */}
               <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-[11px] text-slate-400">

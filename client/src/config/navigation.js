@@ -143,6 +143,14 @@ export const NAVIGATION_GROUPS = [
         description: 'Campus placement drives, company criteria evaluation, interview schedules, and college analytics.',
       },
       {
+        id: 'recruitment',
+        name: 'Recruitment',
+        path: '/app/recruitment',
+        icon: Briefcase,
+        badge: 'Global',
+        description: 'Global A–Z companies, fresher, internship, remote, and experienced jobs from official ATS boards.',
+      },
+      {
         id: 'recruiter-portal',
         name: 'Recruiter Portal',
         path: '/app/recruitment/recruiter-portal',

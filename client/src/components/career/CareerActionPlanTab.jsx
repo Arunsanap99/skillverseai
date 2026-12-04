@@ -69,18 +69,18 @@ export const CareerActionPlanTab = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
       {/* 1. Header & Role Selector */}
-      <section className="bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-md">
+      <section className="bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-3xl p-6 sm:p-7 shadow-sm dark:shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50]">
                 Structured Trajectory
               </span>
               <span className="text-xs text-slate-500 dark:text-zinc-400 font-medium">
                 {currentRoleObj.category} Domain
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
               Career Action Plan: {currentRoleObj.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
@@ -90,15 +90,15 @@ export const CareerActionPlanTab = () => {
 
           {/* Role Selector & Reset CTA */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-100 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-2">
+            <div className="flex items-center gap-2 bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl px-3.5 py-2">
               <Target className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={actionPlanRoleId}
                 onChange={(e) => setActionPlanRoleId(e.target.value)}
-                className="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer pr-2"
+                className="bg-transparent text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none cursor-pointer pr-2"
               >
                 {CAREER_ROLES.map((role) => (
-                  <option key={role.id} value={role.id} className="bg-white dark:bg-[#12161F] text-slate-900 dark:text-white">
+                  <option key={role.id} value={role.id} className="bg-white dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC]">
                     {role.title}
                   </option>
                 ))}
@@ -110,7 +110,7 @@ export const CareerActionPlanTab = () => {
               size="sm"
               onClick={() => regenerateActionPlan(actionPlanRoleId)}
               leftIcon={<RefreshCw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-              className="border-slate-300 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 text-xs rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
+              className="border-slate-300 dark:border-[#303C50] hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-[#A8B5CA] text-xs rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
               title="Reset tasks to default template"
             >
               Reset Plan
@@ -119,7 +119,7 @@ export const CareerActionPlanTab = () => {
         </div>
 
         {/* Overall Progress Gauge */}
-        <div className="mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800/80 grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+        <div className="mt-6 pt-5 border-t border-[#DCE3EE] dark:border-[#303C50]/80 grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
           <div className="md:col-span-3 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-800 dark:text-zinc-200">
@@ -129,7 +129,7 @@ export const CareerActionPlanTab = () => {
                 {completedTasks} of {totalTasks} Tasks Done ({progressPct}%)
               </span>
             </div>
-            <div className="w-full h-3 bg-slate-100 dark:bg-[#151A24] rounded-full overflow-hidden border border-slate-200 dark:border-slate-800 p-0.5">
+            <div className="w-full h-3 bg-slate-100 dark:bg-[#161D2E] rounded-full overflow-hidden border border-[#DCE3EE] dark:border-[#303C50] p-0.5">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500 shadow-sm shadow-emerald-500/20"
                 style={{ width: `${progressPct}%` }}
@@ -137,14 +137,14 @@ export const CareerActionPlanTab = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between md:justify-end gap-3 text-xs bg-slate-50 dark:bg-[#151A24] px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center justify-between md:justify-end gap-3 text-xs bg-slate-50 dark:bg-[#161D2E] px-4 py-2.5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] shadow-xs">
             <div>
               <p className="text-[10px] text-slate-500 dark:text-zinc-400 font-medium">Milestones Done</p>
-              <p className="text-base font-black text-slate-900 dark:text-white font-mono">
+              <p className="text-base font-black text-[#0F172A] dark:text-[#F8FAFC] font-mono">
                 {completedMilestones} <span className="text-slate-400 dark:text-zinc-500 text-xs font-normal">/ {totalMilestones}</span>
               </p>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
           </div>
@@ -163,10 +163,10 @@ export const CareerActionPlanTab = () => {
             <div
               key={milestone.id}
               className={cn(
-                'bg-white dark:bg-[#12161F] border rounded-3xl transition-all duration-200 overflow-hidden shadow-sm',
+                'bg-white dark:bg-[#161D2E] border rounded-3xl transition-all duration-200 overflow-hidden shadow-sm',
                 isAllCompleted
-                  ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/20 dark:bg-[#12161F]/95'
-                  : 'border-slate-200/90 dark:border-slate-800 hover:border-emerald-500/30 dark:hover:border-emerald-500/40/40'
+                  ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/20 dark:bg-[#161D2E]/95'
+                  : 'border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-emerald-500/40/40'
               )}
             >
               {/* Milestone Header Strip */}
@@ -181,8 +181,8 @@ export const CareerActionPlanTab = () => {
                       isAllCompleted
                         ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400 shadow-xs'
                         : milestone.status === 'In Progress'
-                        ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                        : 'bg-slate-100 dark:bg-[#151A24] border-slate-300 dark:border-zinc-700 text-slate-500 dark:text-zinc-400'
+                        ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-[#303C50] text-emerald-600 dark:text-emerald-400 shadow-xs'
+                        : 'bg-slate-100 dark:bg-[#161D2E] border-slate-300 dark:border-[#303C50] text-slate-500 dark:text-zinc-400'
                     )}
                   >
                     {isAllCompleted ? <CheckCircle2 className="w-5 h-5" /> : idx + 1}
@@ -190,7 +190,7 @@ export const CareerActionPlanTab = () => {
 
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                      <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                         {milestone.title}
                       </h3>
 
@@ -201,8 +201,8 @@ export const CareerActionPlanTab = () => {
                           isAllCompleted
                             ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                             : milestone.status === 'In Progress'
-                            ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-slate-700 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-400'
+                            ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-[#303C50] text-emerald-600 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-[#303C50] text-slate-600 dark:text-zinc-400'
                         )}
                       >
                         {milestone.status}
@@ -234,7 +234,7 @@ export const CareerActionPlanTab = () => {
                     <span>{milestone.estimatedDuration}</span>
                   </div>
 
-                  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/5 dark:bg-[#151A24] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 font-mono shadow-xs">
+                  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/5 dark:bg-[#161D2E] px-3 py-1.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] font-mono shadow-xs">
                     {mCompletedCount}/{mTasks.length} Tasks
                   </div>
 
@@ -250,7 +250,7 @@ export const CareerActionPlanTab = () => {
 
               {/* Collapsible Content */}
               {isExpanded && (
-                <div className="px-6 pb-6 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-[#151A24]/50 space-y-5">
+                <div className="px-6 pb-6 pt-2 border-t border-[#DCE3EE] dark:border-[#303C50]/80 bg-slate-50/70 dark:bg-[#161D2E]/50 space-y-5">
                   {/* Related Skills Tags */}
                   {milestone.relatedSkills?.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -258,7 +258,7 @@ export const CareerActionPlanTab = () => {
                       {milestone.relatedSkills.map((skill, sIdx) => (
                         <span
                           key={sIdx}
-                          className="text-[10px] font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-500/10 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-emerald-700 dark:text-slate-300"
+                          className="text-[10px] font-semibold px-2.5 py-0.5 rounded-lg bg-emerald-500/10 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-700 dark:text-[#A8B5CA]"
                         >
                           {skill}
                         </span>
@@ -282,7 +282,7 @@ export const CareerActionPlanTab = () => {
                             'flex items-center gap-3.5 p-3.5 rounded-2xl border transition-all cursor-pointer shadow-xs',
                             task.completed
                               ? 'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-500/35 text-slate-600 dark:text-zinc-200'
-                              : 'bg-white dark:bg-[#12161F] border-slate-200 dark:border-slate-800 hover:border-emerald-500/30 dark:hover:border-emerald-500/40/50 text-slate-900 dark:text-white'
+                              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-emerald-500/40/50 text-[#0F172A] dark:text-[#F8FAFC]'
                           )}
                         >
                           <button
@@ -323,7 +323,7 @@ export const CareerActionPlanTab = () => {
                             href={res.url}
                             target={res.url.startsWith('/') ? '_self' : '_blank'}
                             rel="noreferrer"
-                            className="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-[#12161F] border border-slate-200 dark:border-slate-800 hover:border-emerald-500/30 dark:hover:border-emerald-500/40/50 hover:bg-emerald-500/5 dark:hover:bg-white/5 transition-all text-xs text-slate-800 dark:text-zinc-200 group shadow-xs"
+                            className="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-emerald-500/40/50 hover:bg-emerald-500/5 dark:hover:bg-white/5 transition-all text-xs text-slate-800 dark:text-zinc-200 group shadow-xs"
                           >
                             <span className="truncate pr-2 font-semibold">{res.title}</span>
                             <ArrowUpRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform flex-shrink-0" />
@@ -334,7 +334,7 @@ export const CareerActionPlanTab = () => {
                   )}
 
                   {/* Bottom Actions Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#DCE3EE] dark:border-[#303C50]/80">
                     {/* Status Changer */}
                     <div className="flex items-center gap-2 text-xs">
                       <span className="text-slate-500 dark:text-zinc-400 font-medium">Mark Status:</span>
@@ -347,7 +347,7 @@ export const CareerActionPlanTab = () => {
                             'px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer',
                             milestone.status === st
                               ? 'bg-emerald-500 text-slate-950 font-bold shadow-xs'
-                              : 'bg-white dark:bg-[#12161F] text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                              : 'bg-white dark:bg-[#161D2E] text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-[#DCE3EE] dark:border-[#303C50]'
                           )}
                         >
                           {st}
@@ -361,7 +361,7 @@ export const CareerActionPlanTab = () => {
                       size="sm"
                       onClick={() => openAddToRoadmapModal(milestone)}
                       leftIcon={<MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-                      className="border-slate-300 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-white text-xs shadow-xs rounded-xl font-bold bg-white dark:bg-transparent"
+                      className="border-slate-300 dark:border-[#303C50] hover:bg-slate-100 dark:hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-[#F8FAFC] text-xs shadow-xs rounded-xl font-bold bg-white dark:bg-transparent"
                     >
                       Add to My Learning Roadmap
                     </Button>

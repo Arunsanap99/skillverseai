@@ -314,10 +314,19 @@ export const ResumePreviewDocument = ({
       contentRef.current.style.transform = 'none';
       contentRef.current.style.width = '100%';
 
+      const fullBleedGrids = contentRef.current.querySelectorAll('[data-fullbleed-grid]');
+      fullBleedGrids.forEach((grid) => {
+        grid.style.minHeight = '0px';
+      });
+
       const contentH = contentRef.current.scrollHeight;
-      // 1mm = 3.7795px at 96 DPI
-      const paddingVerticalPx = effectiveMargins * 3.7795 * 2;
+      // 1mm = 3.7795px at 96 DPI (skip margin deduction when template is full-bleed zero-padding)
+      const paddingVerticalPx = isZeroPadding ? 0 : effectiveMargins * 3.7795 * 2;
       const availableH = minHeightPx - paddingVerticalPx - 8; // safety cushion
+
+      fullBleedGrids.forEach((grid) => {
+        grid.style.minHeight = '';
+      });
 
       let computedScale = 1;
       let computedPages = 1;
@@ -3184,7 +3193,11 @@ export const ResumePreviewDocument = ({
 
         {/* Full Bleed Professional Template: Left Emerald Sidebar + Right Content */}
         {isProfessional ? (
-          <div className="grid grid-cols-12 min-h-full" style={{ minHeight: `${minHeightPx}px` }}>
+          <div
+            data-fullbleed-grid
+            className="grid grid-cols-12 min-h-full"
+            style={{ minHeight: `${Math.ceil(totalDocHeight / (scale || 1))}px` }}
+          >
             <div
               className="col-span-4 p-5 sm:p-6 text-white space-y-4"
               style={{ backgroundColor: accentColor || '#0D5C46' }}
@@ -3220,7 +3233,11 @@ export const ResumePreviewDocument = ({
           </div>
         ) : isBalanced ? (
           /* Full Bleed Balanced Template: Left Content + Right Slate/Navy Sidebar */
-          <div className="grid grid-cols-12 min-h-full" style={{ minHeight: `${minHeightPx}px` }}>
+          <div
+            data-fullbleed-grid
+            className="grid grid-cols-12 min-h-full"
+            style={{ minHeight: `${Math.ceil(totalDocHeight / (scale || 1))}px` }}
+          >
             <div className="col-span-8 p-6 space-y-4">
               <div className="pb-3 border-b border-slate-200">
                 <h1 className="text-xl font-bold text-slate-900 tracking-tight">{personal.fullName || ''}</h1>

@@ -68,8 +68,8 @@ export const EducationSection = ({ onMoveUp, onMoveDown }) => {
                 className={cn(
                   'p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors',
                   isRetro
-                    ? 'hover:bg-amber-50/20 dark:hover:bg-slate-800'
-                    : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                    ? 'hover:bg-amber-50/20 dark:hover:bg-[#222E45]'
+                    : 'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                 )}
               >
                 <div className="min-w-0">
@@ -87,7 +87,7 @@ export const EducationSection = ({ onMoveUp, onMoveDown }) => {
                     <h4
                       className={cn(
                         'text-xs sm:text-sm font-bold truncate',
-                        isRetro ? 'font-mono text-slate-900 dark:text-white uppercase' : 'text-slate-900 dark:text-white'
+                        isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC] uppercase' : 'text-[#0F172A] dark:text-[#F8FAFC]'
                       )}
                     >
                       {edu.degree || 'Degree / Diploma'}
@@ -133,7 +133,7 @@ export const EducationSection = ({ onMoveUp, onMoveDown }) => {
                         'w-4 h-4 transition-transform duration-200',
                         isExpanded
                           ? isRetro
-                            ? 'rotate-180 text-slate-900 dark:text-white'
+                            ? 'rotate-180 text-[#0F172A] dark:text-[#F8FAFC]'
                             : 'rotate-180 text-emerald-600 dark:text-emerald-400'
                           : 'text-slate-400'
                       )}
@@ -147,8 +147,8 @@ export const EducationSection = ({ onMoveUp, onMoveDown }) => {
                   className={cn(
                     'p-4 pt-3 space-y-4 animate-in fade-in duration-150',
                     isRetro
-                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-slate-950/40'
-                      : 'border-t border-slate-200/70 dark:border-white/[0.06]'
+                      ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-[#0E1422]/40'
+                      : 'border-t border-slate-200/70 dark:border-[#303C50]'
                   )}
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

@@ -57,6 +57,18 @@ export default {
           primary: 'var(--primary-purple)',
           secondary: 'var(--secondary-purple)',
         },
+        navy: {
+          bg: '#0B1222',
+          nav: '#101628',
+          card: '#161E32',
+          surface: '#1B243C',
+          hover: '#23314D',
+          border: '#34435E',
+          primary: '#536DFE',
+          accent: '#748BFF',
+          text: '#F4F6FC',
+          muted: '#B4BFD6',
+        },
       },
       fontFamily: {
         sans: ['Geist Variable', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],

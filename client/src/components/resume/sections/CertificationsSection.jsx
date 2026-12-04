@@ -94,7 +94,7 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
               'p-6 text-center space-y-4 transition-all',
               isRetro
                 ? 'border-2 border-dashed border-slate-900 dark:border-white bg-amber-50/20'
-                : 'rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] bg-slate-50/50 dark:bg-white/[0.02]'
+                : 'rounded-2xl border border-dashed border-slate-300 dark:border-[#303C50] bg-slate-50/50 dark:bg-[#1B2436]'
             )}
           >
             <div
@@ -109,17 +109,17 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
             </div>
 
             <div className="max-w-md mx-auto space-y-1">
-              <h3 className={cn('text-sm font-bold', isRetro ? 'font-mono uppercase text-slate-900 dark:text-white' : 'text-slate-900 dark:text-white')}>
+              <h3 className={cn('text-sm font-bold', isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]')}>
                 Add Industry-Recognized Certifications
               </h3>
-              <p className={cn('text-xs leading-relaxed font-normal', isRetro ? 'font-mono text-slate-600 dark:text-slate-300' : 'text-slate-500 dark:text-slate-400')}>
+              <p className={cn('text-xs leading-relaxed font-normal', isRetro ? 'font-mono text-[#64748B] dark:text-[#A8B5CA]' : 'text-slate-500 dark:text-[#B4BFD6]')}>
                 Credentials validate your domain expertise and increase recruiter search match rates by up to 40%.
               </p>
             </div>
 
             {/* Quick Add Presets */}
             <div className="space-y-2 pt-1">
-              <span className={cn('text-[11px] font-semibold uppercase tracking-wider block', isRetro ? 'font-mono text-slate-900 dark:text-white' : 'text-slate-400')}>
+              <span className={cn('text-[11px] font-semibold uppercase tracking-wider block', isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC]' : 'text-slate-400')}>
                 Popular Credentials:
               </span>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -131,8 +131,8 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                     className={cn(
                       'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer group transition-all',
                       isRetro
-                        ? 'border-2 border-slate-900 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[2px_2px_0px_0px_#0f172a] hover:bg-amber-100 active:translate-x-[1px] active:translate-y-[1px]'
-                        : 'rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-indigo-50 dark:hover:bg-indigo-500/10 hover:border-indigo-300 text-slate-700 dark:text-slate-300 hover:text-indigo-600 shadow-2xs'
+                        ? 'border-2 border-slate-900 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] font-mono shadow-[2px_2px_0px_0px_#0f172a] hover:bg-amber-100 active:translate-x-[1px] active:translate-y-[1px]'
+                        : 'rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:bg-indigo-50 dark:hover:bg-indigo-500/10 hover:border-indigo-300 text-slate-700 dark:text-[#A8B5CA] hover:text-indigo-600 shadow-2xs'
                     )}
                   >
                     <Plus className="w-3 h-3 text-indigo-500" />
@@ -171,8 +171,8 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                     className={cn(
                       'p-3.5 sm:p-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors',
                       isRetro
-                        ? 'hover:bg-amber-50/20 dark:hover:bg-slate-800'
-                        : 'hover:bg-slate-50/80 dark:hover:bg-white/[0.04]'
+                        ? 'hover:bg-amber-50/20 dark:hover:bg-[#222E45]'
+                        : 'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                     )}
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
@@ -192,12 +192,12 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                         <span
                           className={cn(
                             'text-xs sm:text-sm font-bold block truncate',
-                            isRetro ? 'font-mono uppercase text-slate-900 dark:text-white' : 'text-slate-900 dark:text-white'
+                            isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]'
                           )}
                         >
                           {cert.name || `Certification #${index + 1}`}
                         </span>
-                        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-[#B4BFD6] mt-0.5 truncate">
                           {cert.issuer && (
                             <span className="inline-flex items-center gap-1">
                               <Building2 className="w-3 h-3 text-slate-400" />
@@ -241,7 +241,7 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                             'w-3.5 h-3.5 transition-transform duration-200',
                             isItemOpen
                               ? isRetro
-                                ? 'rotate-180 text-slate-900 dark:text-white'
+                                ? 'rotate-180 text-[#0F172A] dark:text-[#F8FAFC]'
                                 : 'rotate-180 text-indigo-600'
                               : 'text-slate-400'
                           )}
@@ -255,8 +255,8 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                       className={cn(
                         'p-4 pt-3 space-y-3.5',
                         isRetro
-                          ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-slate-950/40'
-                          : 'border-t border-slate-200/60 dark:border-white/[0.06] bg-slate-50/40 dark:bg-[#0C101A]'
+                          ? 'border-t-2 border-slate-900 dark:border-white bg-amber-50/10 dark:bg-[#0E1422]/40'
+                          : 'border-t border-slate-200/60 dark:border-[#303C50] bg-slate-50/40 dark:bg-[#161D2E]'
                       )}
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

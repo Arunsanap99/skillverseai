@@ -248,7 +248,7 @@ export const MostRepeatedQuestionsPage = () => {
   return (
     <div className="space-y-6 pb-16 animate-in fade-in duration-200 max-w-7xl mx-auto">
       {/* 1. Header Hero Banner — Follows WelcomeBanner.jsx layout */}
-      <div className="rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] p-5 sm:p-6 shadow-xs relative overflow-hidden">
+      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 sm:p-6 shadow-xs relative overflow-hidden">
         <div className="relative z-10 space-y-4">
           {/* Breadcrumbs */}
           <div className="flex items-center gap-2 text-xs">
@@ -260,7 +260,7 @@ export const MostRepeatedQuestionsPage = () => {
               <span>Aptitude Practice</span>
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#8B949E]" />
-            <span className="text-slate-900 dark:text-white font-semibold">Most Repeated Company Questions</span>
+            <span className="text-[#0F172A] dark:text-[#F8FAFC] font-semibold">Most Repeated Company Questions</span>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -269,7 +269,7 @@ export const MostRepeatedQuestionsPage = () => {
                 <Flame className="w-3.5 h-3.5 text-indigo-500" />
                 <span>Placement Assessment Tests • TCS Ninja & Company Drives</span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                 Most Repeated Company Questions
               </h1>
               <p className="text-xs text-slate-500 dark:text-[#8B949E] leading-relaxed font-normal">
@@ -279,19 +279,19 @@ export const MostRepeatedQuestionsPage = () => {
 
             {/* Quick Metrics */}
             <div className="grid grid-cols-3 gap-3 shrink-0">
-              <div className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-center">
-                <span className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white block font-mono">
+              <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
+                <span className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] block font-mono">
                   {stats.totalTests}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-[#8B949E] font-medium">Tests</span>
               </div>
-              <div className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-center">
+              <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
                 <span className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 block font-mono">
                   {stats.completed} / {stats.totalTests}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-[#8B949E] font-medium">Completed</span>
               </div>
-              <div className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-center">
+              <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
                 <span className="text-xl sm:text-2xl font-bold text-indigo-600 dark:text-indigo-400 block font-mono">
                   {stats.avgScore}%
                 </span>
@@ -301,7 +301,7 @@ export const MostRepeatedQuestionsPage = () => {
           </div>
 
           {/* Guidelines Strip */}
-          <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-[#1C2436] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#8B949E]">
+          <div className="mt-4 pt-4 border-t border-slate-200/60 dark:border-[#303C50] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#8B949E]">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
               <span>Timed Simulations • Official Placement Exam</span>
@@ -329,7 +329,7 @@ export const MostRepeatedQuestionsPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
               selectedCompany === 'tcs'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-semibold'
-                : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
             <span>TCS NQT</span>
@@ -337,7 +337,7 @@ export const MostRepeatedQuestionsPage = () => {
               className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
                 selectedCompany === 'tcs'
                   ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6]'
               }`}
             >
               {companyCounts.tcs.q} Qs • {companyCounts.tcs.t} Tests
@@ -351,7 +351,7 @@ export const MostRepeatedQuestionsPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
               selectedCompany === 'tcs-ninja'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-semibold'
-                : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
             <span>TCS Ninja</span>
@@ -359,7 +359,7 @@ export const MostRepeatedQuestionsPage = () => {
               className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
                 selectedCompany === 'tcs-ninja'
                   ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6]'
               }`}
             >
               {companyCounts['tcs-ninja']?.q || 65} Qs • {companyCounts['tcs-ninja']?.t || 1} Test
@@ -373,7 +373,7 @@ export const MostRepeatedQuestionsPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
               selectedCompany === 'kody'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-semibold'
-                : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
             <span>Kody</span>
@@ -381,7 +381,7 @@ export const MostRepeatedQuestionsPage = () => {
               className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
                 selectedCompany === 'kody'
                   ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6]'
               }`}
             >
               {companyCounts.kody.q} Qs • {companyCounts.kody.t} Tests
@@ -394,7 +394,7 @@ export const MostRepeatedQuestionsPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
               selectedCompany === 'aress'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-semibold'
-                : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
             <span>Aress</span>
@@ -402,7 +402,7 @@ export const MostRepeatedQuestionsPage = () => {
               className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
                 selectedCompany === 'aress'
                   ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6]'
               }`}
             >
               {companyCounts.aress.q} Qs • {companyCounts.aress.t} Tests
@@ -415,7 +415,7 @@ export const MostRepeatedQuestionsPage = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all border cursor-pointer flex items-center gap-1.5 ${
               selectedCompany === 'all'
                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs font-semibold'
-                : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
             <span>All Companies</span>
@@ -423,7 +423,7 @@ export const MostRepeatedQuestionsPage = () => {
               className={`text-[10px] font-mono px-1.5 py-0.5 rounded leading-none ${
                 selectedCompany === 'all'
                   ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6]'
               }`}
             >
               {companyCounts.all.q} Qs • {companyCounts.all.t} Tests
@@ -439,7 +439,7 @@ export const MostRepeatedQuestionsPage = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search assessment tests..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-[#111622] border border-slate-200 dark:border-[#1C2436] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 transition-all"
           />
         </div>
       </div>
@@ -447,7 +447,7 @@ export const MostRepeatedQuestionsPage = () => {
       {/* 3. Company Assessment Test Cards Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
             <Building2 className="w-5 h-5 text-indigo-500" />
             <span>
               {selectedCompany === 'tcs'
@@ -459,7 +459,7 @@ export const MostRepeatedQuestionsPage = () => {
                 : 'All Placement Assessment Tests'}
             </span>
           </h2>
-          <span className="text-xs font-mono text-slate-400 dark:text-slate-500 hidden sm:inline">
+          <span className="text-xs font-mono text-slate-400 dark:text-[#77869D] hidden sm:inline">
             Timed Assessment Simulation
           </span>
         </div>
@@ -467,8 +467,8 @@ export const MostRepeatedQuestionsPage = () => {
         {loading ? (
           <LoadingState message="Loading assessment tests..." />
         ) : filteredTests.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200/80 dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.02] space-y-3">
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+          <div className="p-12 text-center rounded-2xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] bg-white/50 dark:bg-[#1B2436] space-y-3">
+            <p className="text-sm font-semibold text-slate-700 dark:text-[#A8B5CA]">
               No tests found matching your search.
             </p>
             {searchQuery && (
@@ -496,7 +496,7 @@ export const MostRepeatedQuestionsPage = () => {
 
               let statusLabel = 'Not Started';
               let statusBadgeClass =
-                'bg-slate-100 dark:bg-white/[0.04] text-slate-500 dark:text-slate-400 border-slate-200/80 dark:border-white/[0.08]';
+                'bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6] border-[#DCE3EE] dark:border-[#303C50]';
 
               if (isCurrentActive) {
                 statusLabel = 'In Progress';
@@ -514,7 +514,7 @@ export const MostRepeatedQuestionsPage = () => {
               return (
                 <div
                   key={test.id}
-                  className="rounded-2xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] hover:border-indigo-400 dark:hover:border-indigo-500/40 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
+                  className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-indigo-400 dark:hover:border-indigo-500/40 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-5 group"
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -526,14 +526,14 @@ export const MostRepeatedQuestionsPage = () => {
                       </span>
 
                       {compBadge && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-50 dark:bg-[#0A0D14] text-slate-600 dark:text-[#8B949E] border border-slate-200 dark:border-[#1C2436]">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#F5F7FB] dark:bg-[#0E1422] text-slate-600 dark:text-[#8B949E] border border-[#DCE3EE] dark:border-[#303C50]">
                           {compBadge}
                         </span>
                       )}
                     </div>
 
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors tracking-tight">
+                      <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors tracking-tight">
                         {test.title?.toLowerCase().startsWith('tcs') || test.title?.toLowerCase().startsWith('kody') || test.title?.toLowerCase().startsWith('aress')
                           ? test.title
                           : `TCS NQT — ${test.title}`}
@@ -544,7 +544,7 @@ export const MostRepeatedQuestionsPage = () => {
                     </div>
 
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#8B949E] font-mono pt-1">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      <span className="font-semibold text-slate-700 dark:text-[#A8B5CA]">
                         {test.totalQuestions || test.questionCount || test.questionIds?.length || 15} Questions
                       </span>
                       <span className="flex items-center gap-1">
@@ -574,7 +574,7 @@ export const MostRepeatedQuestionsPage = () => {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 dark:border-white/[0.06]">
+                  <div className="pt-4 border-t border-slate-100 dark:border-[#303C50]">
                     {isCurrentActive ? (
                       <button
                         type="button"
@@ -597,7 +597,7 @@ export const MostRepeatedQuestionsPage = () => {
                         <button
                           type="button"
                           onClick={() => handleStartTest(test.id)}
-                          className="p-2.5 rounded-xl border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-[#0C101A] text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-all cursor-pointer"
+                          className="p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-[#64748B] dark:text-[#A8B5CA] hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-[#222E45] transition-all cursor-pointer"
                           title="Retake Test"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />

@@ -21,20 +21,20 @@ export const EmptyState = ({
   return (
     <div
       className={cn(
-        'rounded-xl border border-dashed border-slate-200/90 dark:border-white/[0.08] bg-slate-50/40 dark:bg-white/[0.02] p-8 text-center space-y-3.5 max-w-md mx-auto',
+        'rounded-xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/40 dark:bg-[#1B2436] p-8 text-center space-y-3.5 max-w-md mx-auto',
         className
       )}
     >
-      <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-slate-400 border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center mx-auto shadow-2xs">
+      <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-[#1B2436] text-slate-500 dark:text-[#B4BFD6] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center mx-auto shadow-2xs">
         <Icon className="w-5 h-5" />
       </div>
 
       <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
+        <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
           {title}
         </h3>
         {description && (
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+          <p className="text-xs text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
             {description}
           </p>
         )}

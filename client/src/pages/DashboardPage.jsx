@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Brain, ArrowRight } from 'lucide-react';
+import { Brain, ArrowRight, Briefcase } from 'lucide-react';
 import { usePreferencesStore } from '../stores/usePreferencesStore';
 import { useDashboardStore } from '../stores/useDashboardStore';
 import { QUICK_ACTIONS_CONFIG } from '../config/quickActions';
+import { recruitmentService } from '../services/recruitmentService';
 
 // Modular Dashboard Components
 import { WelcomeBanner } from '../components/dashboard/WelcomeBanner';
@@ -38,8 +39,13 @@ export const DashboardPage = () => {
     initRealtime,
   } = useDashboardStore();
 
+  const [recruitmentStats, setRecruitmentStats] = useState({ activeJobs: 0, totalCompanies: 0 });
+
   useEffect(() => {
     initRealtime(user?.id);
+    recruitmentService.getOverview().then((ov) => {
+      if (ov?.stats) setRecruitmentStats(ov.stats);
+    });
   }, [user?.id, initRealtime]);
 
   return (
@@ -47,7 +53,7 @@ export const DashboardPage = () => {
       {/* 1. Welcome Banner */}
       <WelcomeBanner
         userName={user?.name || 'Student'}
-        streak={streak?.current || 7}
+        streak={streak?.current ?? 0}
       />
 
       {/* 2. Overview Metrics Cards (Real-time computed) */}
@@ -85,7 +91,7 @@ export const DashboardPage = () => {
             }}
             tabIndex={0}
             role="button"
-            className="p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/25 bg-gradient-to-br from-indigo-500/10 via-white to-emerald-500/10 dark:from-[#0C101A] dark:via-[#0F1424] dark:to-[#0B1A18] shadow-xs hover:border-indigo-500/50 hover:shadow-md transition-all duration-200 cursor-pointer group space-y-3 relative overflow-hidden dashboard-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+            className="p-5 rounded-2xl border border-blue-200/80 dark:border-blue-500/25 bg-gradient-to-br from-blue-500/8 via-white to-indigo-500/8 dark:from-[#0C101A] dark:via-[#0F1524] dark:to-[#111A2E] shadow-xs hover:border-blue-500/50 hover:shadow-md transition-all duration-200 cursor-pointer group space-y-3 relative overflow-hidden dashboard-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -93,21 +99,57 @@ export const DashboardPage = () => {
                   <Brain className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                     Aptitude Practice
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Placement Assessment Portal</p>
+                  <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">Placement Assessment Portal</p>
                 </div>
               </div>
               <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                 105 Topics
               </span>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
               Quantitative, Logical Reasoning & Verbal Ability with timed 15-question assessments.
             </p>
-            <div className="pt-2 border-t border-slate-200/60 dark:border-white/[0.08] flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+            <div className="pt-2 border-t border-slate-200/60 dark:border-[#303C50] flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
               <span>Start Practicing</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </div>
+
+          {/* Live Global Recruitment Card */}
+          <div
+            onClick={() => navigate('/app/recruitment')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/app/recruitment');
+              }
+            }}
+            tabIndex={0}
+            role="button"
+            className="p-5 rounded-2xl border border-indigo-200/80 dark:border-[#34435E] bg-white dark:bg-[#161E32] shadow-xs hover:border-indigo-500/50 hover:shadow-md transition-all duration-200 cursor-pointer group space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">Global Recruitment</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Live ATS Openings</p>
+                </div>
+              </div>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
+                {recruitmentStats.activeJobs || 0} Jobs
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Explore {recruitmentStats.totalCompanies || 0} hiring companies across fresher, internship, remote, and experienced roles.
+            </p>
+            <div className="pt-2 border-t border-slate-200/60 dark:border-[#303C50] flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+              <span>Explore Recruitment</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>

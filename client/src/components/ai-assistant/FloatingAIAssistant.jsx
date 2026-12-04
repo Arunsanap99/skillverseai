@@ -1,6 +1,6 @@
 import { voiceAgentEngine } from '../../services/voiceAgentEngine';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import katex from 'katex';
 import {
@@ -101,7 +101,7 @@ const renderInlineTokens = (text) => {
       return (
         <span
           key={idx}
-          className="inline-math px-0.5 text-slate-900 dark:text-slate-100 font-serif"
+          className="inline-math px-0.5 text-slate-900 dark:text-[#F4F6FC] font-serif"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       );
@@ -112,7 +112,7 @@ const renderInlineTokens = (text) => {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-emerald-700 dark:text-emerald-400 font-mono text-[12px] font-medium border border-slate-200/80 dark:border-slate-700/60 break-all"
+          className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800/80 text-blue-700 dark:text-blue-400 font-mono text-[12px] font-medium border border-[#DCE3EE] dark:border-[#303C50]/60 break-all"
         >
           {tok.slice(1, -1)}
         </code>
@@ -122,7 +122,7 @@ const renderInlineTokens = (text) => {
     // 3. Bold: **...**
     if (tok.startsWith('**') && tok.endsWith('**')) {
       return (
-        <strong key={idx} className="font-semibold text-slate-900 dark:text-white">
+        <strong key={idx} className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
           {tok.slice(2, -2)}
         </strong>
       );
@@ -147,7 +147,7 @@ const renderInlineTokens = (text) => {
             href={match[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-emerald-600 dark:text-emerald-400 font-medium underline underline-offset-2 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
+            className="text-blue-600 dark:text-blue-400 font-medium underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
           >
             {match[1]}
           </a>
@@ -197,9 +197,9 @@ const CodeContainer = ({ language, codeBody }) => {
   }, [lines]);
 
   return (
-    <div className="w-full min-w-0 max-w-full rounded-xl border border-slate-700/60 dark:border-white/[0.09] bg-slate-900/65 dark:bg-[#0c121e]/70 backdrop-blur-xl text-slate-100 overflow-hidden my-3 shadow-md transition-all">
+    <div className="w-full min-w-0 max-w-full rounded-xl border border-slate-700/60 dark:border-[#303C50] bg-slate-900/65 dark:bg-[#161D2E]/70 backdrop-blur-xl text-slate-100 overflow-hidden my-3 shadow-md transition-all">
       {/* Code Header - Slim, transparent, non-bulky */}
-      <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/40 dark:bg-white/[0.03] border-b border-slate-700/50 dark:border-white/[0.06] backdrop-blur-sm text-xs select-none">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-800/40 dark:bg-[#1B2436] border-b border-slate-700/50 dark:border-[#303C50] backdrop-blur-sm text-xs select-none">
         <div className="flex items-center gap-2 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 shadow-sm ${meta.dotColor || 'bg-emerald-400'}`} />
           <span className="font-mono font-medium text-[11px] text-slate-300 truncate">
@@ -237,7 +237,7 @@ const CodeContainer = ({ language, codeBody }) => {
               return (
                 <tr key={lineIdx} className="hover:bg-white/[0.02] transition-colors group">
                   {/* Subtle, non-intrusive line number */}
-                  <td className="pr-3 text-right text-slate-600/70 dark:text-slate-500/50 select-none text-[11px] w-6 shrink-0 align-top font-mono">
+                  <td className="pr-3 text-right text-slate-600/70 dark:text-[#77869D]/50 select-none text-[11px] w-6 shrink-0 align-top font-mono">
                     {lineIdx + 1}
                   </td>
                   {/* Code line with vertical indentation guides */}
@@ -248,7 +248,7 @@ const CodeContainer = ({ language, codeBody }) => {
                         className="inline-block relative select-none pointer-events-none"
                         style={{ width: `${indentStep}ch` }}
                       >
-                        <span className="absolute inset-y-0 left-0 border-l border-white/[0.09] dark:border-white/[0.09] group-hover:border-white/[0.18] transition-colors" />
+                        <span className="absolute inset-y-0 left-0 border-l border-white/[0.09] dark:border-[#303C50] group-hover:border-white/[0.18] transition-colors" />
                       </span>
                     ))}
                     <span>{highlightSyntax(trimmedLine, language)}</span>
@@ -283,7 +283,7 @@ const PromptBlock = ({ promptText }) => {
 
   return (
     <div className="w-full min-w-0 max-w-full rounded-xl border border-indigo-500/30 dark:border-indigo-400/20 bg-indigo-50/40 dark:bg-indigo-950/20 backdrop-blur-md overflow-hidden my-3 shadow-sm transition-all">
-      <div className="flex items-center justify-between px-3.5 py-1.5 bg-indigo-500/[0.08] dark:bg-white/[0.03] border-b border-indigo-500/20 dark:border-indigo-400/15 text-xs select-none">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-indigo-500/[0.08] dark:bg-[#1B2436] border-b border-indigo-500/20 dark:border-indigo-400/15 text-xs select-none">
         <div className="flex items-center gap-2 min-w-0">
           <Sparkles className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
           <span className="font-semibold text-[11px] text-indigo-900 dark:text-indigo-200 tracking-tight">
@@ -296,7 +296,7 @@ const PromptBlock = ({ promptText }) => {
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300 hover:text-indigo-950 dark:hover:text-white transition-colors cursor-pointer text-[11px] px-2 py-0.5 rounded-md bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] active:scale-95 shadow-xs"
+          className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300 hover:text-indigo-950 dark:hover:text-white transition-colors cursor-pointer text-[11px] px-2 py-0.5 rounded-md bg-white/70 dark:bg-[#1B2436] hover:bg-white dark:hover:bg-[#222E45] active:scale-95 shadow-xs"
           title="Copy prompt"
           aria-label="Copy prompt"
         >
@@ -411,20 +411,20 @@ const VisualLayoutWireframe = ({ rawContent }) => {
   return (
     <div className="w-full min-w-0 max-w-full rounded-2xl border border-sky-500/25 dark:border-sky-400/20 bg-slate-900/70 dark:bg-[#0b121e]/80 backdrop-blur-xl text-slate-100 overflow-hidden my-4 shadow-lg transition-all">
       {/* Container Header */}
-      <div className="flex items-center justify-between px-3.5 py-2 bg-sky-500/[0.08] dark:bg-white/[0.03] border-b border-sky-500/20 dark:border-white/[0.07] text-xs select-none">
+      <div className="flex items-center justify-between px-3.5 py-2 bg-sky-500/[0.08] dark:bg-[#1B2436] border-b border-sky-500/20 dark:border-[#303C50] text-xs select-none">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-400 font-medium text-[11px]">
             <Layers className="w-3.5 h-3.5" />
             <span>UI Architecture & Layout</span>
           </div>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 dark:bg-white/[0.06] text-slate-400">
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 dark:bg-[#1B2436] text-slate-400">
             Interactive Wireframe
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           {/* View Toggle */}
-          <div className="flex items-center bg-slate-800/80 dark:bg-white/[0.06] p-0.5 rounded-lg border border-slate-700/60 dark:border-white/[0.08] text-[11px]">
+          <div className="flex items-center bg-slate-800/80 dark:bg-[#1B2436] p-0.5 rounded-lg border border-slate-700/60 dark:border-[#303C50] text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('visual')}
@@ -482,7 +482,7 @@ const VisualLayoutWireframe = ({ rawContent }) => {
                       ? 'border-sky-500/35 bg-sky-950/20'
                       : isFooter
                       ? 'border-slate-700/60 bg-slate-900/30 text-center'
-                      : 'border-slate-700/70 dark:border-white/[0.1] bg-slate-800/40 dark:bg-white/[0.03]'
+                      : 'border-slate-700/70 dark:border-[#303C50] bg-slate-800/40 dark:bg-[#1B2436]'
                   }`}
                 >
                   {sec.title && (
@@ -735,7 +735,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
           return (
             <div
               key={pIdx}
-              className="my-4 py-2 overflow-x-auto text-center text-slate-900 dark:text-slate-100"
+              className="my-4 py-2 overflow-x-auto text-center text-slate-900 dark:text-[#F4F6FC]"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );
@@ -800,7 +800,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h1
                       key={bIdx}
-                      className="text-lg sm:text-[19px] font-bold text-slate-900 dark:text-white mt-5 mb-2.5 pb-1.5 border-b border-slate-200/80 dark:border-white/[0.08] leading-tight"
+                      className="text-lg sm:text-[19px] font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-5 mb-2.5 pb-1.5 border-b border-[#DCE3EE] dark:border-[#303C50] leading-tight"
                     >
                       {renderInlineTokens(block.text)}
                     </h1>
@@ -810,7 +810,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h2
                       key={bIdx}
-                      className="text-base sm:text-[16.5px] font-bold text-slate-900 dark:text-white mt-4 sm:mt-5 mb-2 leading-snug"
+                      className="text-base sm:text-[16.5px] font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-4 sm:mt-5 mb-2 leading-snug"
                     >
                       {renderInlineTokens(block.text)}
                     </h2>
@@ -820,7 +820,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                   return (
                     <h3
                       key={bIdx}
-                      className="text-[14px] sm:text-[15px] font-bold text-slate-900 dark:text-white mt-3.5 sm:mt-4 mb-1.5 leading-snug"
+                      className="text-[14px] sm:text-[15px] font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-3.5 sm:mt-4 mb-1.5 leading-snug"
                     >
                       {renderInlineTokens(block.text)}
                     </h3>
@@ -841,7 +841,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 return (
                   <div
                     key={bIdx}
-                    className="text-[13.5px] sm:text-[14px] font-bold text-slate-900 dark:text-white mt-4 mb-1.5 flex items-center gap-1.5"
+                    className="text-[13.5px] sm:text-[14px] font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-4 mb-1.5 flex items-center gap-1.5"
                   >
                     {renderInlineTokens(block.text)}
                   </div>
@@ -857,7 +857,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                         key={itemIdx}
                         className="flex items-start gap-2.5 text-slate-700 dark:text-[#C9D1D9] leading-[1.65]"
                       >
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 shrink-0" />
                         <div className="flex-1 min-w-0">{renderInlineTokens(item)}</div>
                       </li>
                     ))}
@@ -873,12 +873,12 @@ const FormattedMessage = ({ content, onRetry = null }) => {
 
                 if (isRoadmapOrPhases) {
                   return (
-                    <div key={bIdx} className="my-4 relative pl-3.5 sm:pl-4 border-l-2 border-emerald-500/30 dark:border-emerald-400/25 space-y-2.5">
+                    <div key={bIdx} className="my-4 relative pl-3.5 sm:pl-4 border-l-2 border-blue-500/30 dark:border-blue-400/25 space-y-2.5">
                       {block.items.map((item, itemIdx) => (
                         <div key={itemIdx} className="relative group">
                           {/* Timeline node */}
-                          <div className="absolute -left-[20px] sm:-left-[23px] top-1.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-[#0B0F17] shadow-xs group-hover:scale-125 transition-transform" />
-                          <div className="bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] rounded-xl p-3 text-slate-700 dark:text-[#C9D1D9] text-[12.5px] leading-relaxed shadow-2xs">
+                          <div className="absolute -left-[20px] sm:-left-[23px] top-1.5 w-2.5 h-2.5 rounded-full bg-blue-500 border-2 border-white dark:border-[#0B0F17] shadow-xs group-hover:scale-125 transition-transform" />
+                          <div className="bg-slate-50/70 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-3 text-slate-700 dark:text-[#C9D1D9] text-[12.5px] leading-relaxed shadow-2xs">
                             {renderInlineTokens(item)}
                           </div>
                         </div>
@@ -894,7 +894,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                         key={itemIdx}
                         className="flex items-start gap-2 text-slate-700 dark:text-[#C9D1D9] leading-[1.65]"
                       >
-                        <span className="font-mono font-semibold text-[12px] tabular-nums text-emerald-600 dark:text-emerald-400 shrink-0 min-w-[20px]">
+                        <span className="font-mono font-semibold text-[12px] tabular-nums text-blue-600 dark:text-blue-400 shrink-0 min-w-[20px]">
                           {itemIdx + 1}.
                         </span>
                         <div className="flex-1 min-w-0">{renderInlineTokens(item)}</div>
@@ -940,7 +940,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>{calloutConfig.label}</span>
                       </div>
-                      <div className="text-slate-700 dark:text-slate-300 leading-relaxed text-[12.5px]">
+                      <div className="text-slate-700 dark:text-[#A8B5CA] leading-relaxed text-[12.5px]">
                         {renderInlineTokens(calloutBody)}
                       </div>
                     </div>
@@ -950,7 +950,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 return (
                   <blockquote
                     key={bIdx}
-                    className="border-l-2 border-emerald-500/40 dark:border-emerald-400/30 bg-emerald-500/[0.02] rounded-r-lg py-1 pl-3.5 my-3 text-slate-600 dark:text-slate-400 text-[13px] leading-relaxed space-y-1"
+                    className="border-l-2 border-blue-500/40 dark:border-blue-400/30 bg-blue-500/[0.03] rounded-r-lg py-1 pl-3.5 my-3 text-slate-600 dark:text-[#B4BFD6] text-[13px] leading-relaxed space-y-1"
                   >
                     {block.lines.map((line, lIdx) => (
                       <div key={lIdx}>{renderInlineTokens(line)}</div>
@@ -974,26 +974,26 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                 return (
                   <div
                     key={bIdx}
-                    className="overflow-x-auto my-3.5 rounded-xl border border-slate-200/90 dark:border-white/[0.09] bg-white/80 dark:bg-[#0c121e]/80 backdrop-blur-md shadow-sm"
+                    className="overflow-x-auto my-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/80 dark:bg-[#161D2E]/80 backdrop-blur-md shadow-sm"
                   >
                     <table className="w-full min-w-[320px] text-left border-collapse text-[12px] sm:text-[12.5px]">
                       <thead>
-                        <tr className="bg-slate-100/90 dark:bg-white/[0.04] border-b border-slate-200/80 dark:border-white/[0.08]">
+                        <tr className="bg-slate-100/90 dark:bg-[#1B2436] border-b border-[#DCE3EE] dark:border-[#303C50]">
                           {headers.map((h, hIdx) => (
                             <th
                               key={hIdx}
-                              className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white tracking-tight uppercase text-[11px]"
+                              className="px-3.5 py-2.5 font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight uppercase text-[11px]"
                             >
                               {renderInlineTokens(h)}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#303C50]">
                         {rows.map((row, rIdx) => (
                           <tr
                             key={rIdx}
-                            className={`transition-colors hover:bg-emerald-500/[0.03] ${rIdx % 2 === 0
+                            className={`transition-colors hover:bg-blue-500/[0.04] ${rIdx % 2 === 0
                                 ? 'bg-transparent'
                                 : 'bg-slate-50/50 dark:bg-white/[0.015]'
                               }`}
@@ -1032,6 +1032,8 @@ const FormattedMessage = ({ content, onRetry = null }) => {
 
 export const FloatingAIAssistant = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const handledActionMsgIdsRef = useRef(new Set());
 
   const hideAssistant = location.pathname.startsWith('/app/career/resume-builder');
 
@@ -1182,12 +1184,131 @@ export const FloatingAIAssistant = () => {
     } else if (location.pathname.includes('/dsa-platform')) {
       setActiveContext({
         type: 'dsa_platform',
-        title: 'Data Structures and Algorithms Practice',
+        route: location.pathname,
+        title: 'DSA Coding Platform',
+      });
+    } else if (location.pathname.includes('/mock-interviews') || location.pathname.includes('/interviews')) {
+      setActiveContext({
+        type: 'mock_interviews',
+        route: location.pathname,
+        title: 'AI Mock Interviews',
+      });
+    } else if (location.pathname.includes('/resume-builder')) {
+      setActiveContext({
+        type: 'resume_builder',
+        route: location.pathname,
+        title: 'AI Resume Builder',
+      });
+    } else if (location.pathname.includes('/career-advisor')) {
+      setActiveContext({
+        type: 'career_advisor',
+        route: location.pathname,
+        title: 'AI Career Advisor',
+      });
+    } else if (location.pathname.includes('/roadmap')) {
+      setActiveContext({
+        type: 'learning_roadmap',
+        route: location.pathname,
+        title: 'Learning Roadmap',
+      });
+    } else if (location.pathname.includes('/study-assistant')) {
+      setActiveContext({
+        type: 'study_assistant',
+        route: location.pathname,
+        title: 'AI Study Assistant',
+      });
+    } else if (location.pathname.includes('/communication-coach')) {
+      setActiveContext({
+        type: 'communication_coach',
+        route: location.pathname,
+        title: 'Communication Coach',
+      });
+    } else if (location.pathname.includes('/skill-assessments')) {
+      setActiveContext({
+        type: 'skill_assessments',
+        route: location.pathname,
+        title: 'Skill Assessments',
+      });
+    } else if (location.pathname.includes('/job-matching')) {
+      setActiveContext({
+        type: 'job_matching',
+        route: location.pathname,
+        title: 'Internships & Job Matching',
+      });
+    } else if (location.pathname.includes('/project-workspace') || location.pathname.includes('/portfolio-builder')) {
+      setActiveContext({
+        type: 'projects_portfolio',
+        route: location.pathname,
+        title: location.pathname.includes('/portfolio-builder') ? 'Portfolio Builder' : 'Projects Workspace',
+      });
+    } else if (location.pathname.includes('/placement/dashboard')) {
+      setActiveContext({
+        type: 'placement_dashboard',
+        route: location.pathname,
+        title: 'College Placement Dashboard',
+      });
+    } else if (location.pathname.includes('/recruitment/recruiter-portal')) {
+      setActiveContext({
+        type: 'recruiter_portal',
+        route: location.pathname,
+        title: 'Recruiter Portal',
+      });
+    } else if (location.pathname.includes('/student-profile')) {
+      setActiveContext({
+        type: 'student_profile',
+        route: location.pathname,
+        title: 'Student Profile & Achievements',
+      });
+    } else if (location.pathname.includes('/dashboard')) {
+      setActiveContext({
+        type: 'dashboard',
+        route: location.pathname,
+        title: 'Dashboard & Progress Analytics',
+      });
+    } else if (location.pathname.includes('/aptitude')) {
+      setActiveContext({
+        type: 'aptitude_practice',
+        route: location.pathname,
+        title: 'Aptitude Practice',
       });
     } else {
       setActiveContext(null);
     }
   }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, setActiveContext]);
+
+  // Execute authorized clientActions (navigation) from text & voice tools without duplicates
+  const executeClientActions = useCallback(
+    (actions = []) => {
+      if (!Array.isArray(actions) || actions.length === 0) return;
+      actions.forEach((act) => {
+        if (act?.type === 'navigate' && typeof act.route === 'string' && act.route.startsWith('/')) {
+          if (location.pathname !== act.route) {
+            navigate(act.route);
+          }
+        }
+      });
+    },
+    [location.pathname, navigate]
+  );
+
+  useEffect(() => {
+    const latest = messages[messages.length - 1];
+    if (!latest || latest.role !== 'assistant' || !Array.isArray(latest.clientActions) || latest.clientActions.length === 0) {
+      return;
+    }
+    if (handledActionMsgIdsRef.current.has(latest.id)) return;
+    handledActionMsgIdsRef.current.add(latest.id);
+    executeClientActions(latest.clientActions);
+  }, [messages, executeClientActions]);
+
+  useEffect(() => {
+    const unsub = voiceAgentEngine?.on?.('platform_action', (payload) => {
+      executeClientActions(payload?.actions);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [executeClientActions]);
 
   // Global keyboard shortcut listener (Cmd+K / Ctrl+K & Escape hierarchy)
   useEffect(() => {
@@ -1395,24 +1516,24 @@ export const FloatingAIAssistant = () => {
             }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className={`fixed right-3 sm:right-5 bottom-3 sm:bottom-4 z-50 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0B0F17]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out ${isMinimized
+            className={`fixed right-3 sm:right-5 bottom-3 sm:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out ${isMinimized
               ? 'w-72 sm:w-80 h-[52px]'
               : 'w-[calc(100vw-1.5rem)] sm:w-[480px] max-w-[calc(100vw-1.5rem)] h-[min(640px,calc(100vh-4.5rem))]'
               }`}
           >
             {/* Header Bar */}
             <div
-              className={`px-3.5 py-2.5 bg-slate-50/90 dark:bg-[#0E131D]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+              className={`relative z-30 px-3.5 py-2.5 bg-slate-50/90 dark:bg-[#161D2E]/90 backdrop-blur-md border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
                 }`}
               onClick={isMinimized ? toggleMinimize : undefined}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-500/20 dark:to-cyan-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-400/25 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-500/20 dark:to-cyan-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-400/25 flex items-center justify-center shrink-0">
                   <SkillioBrandMark className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-xs font-semibold text-slate-900 dark:text-white tracking-tight truncate">
+                    <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
                       Skillio
                     </h3>
                     <span
@@ -1429,7 +1550,7 @@ export const FloatingAIAssistant = () => {
                           e.stopPropagation();
                           setShowModelPicker((prev) => !prev);
                         }}
-                        className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500 rounded"
+                        className="text-[11px] font-medium text-slate-500 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-500 rounded"
                         title="Select AI model provider"
                         aria-expanded={showModelPicker}
                       >
@@ -1452,7 +1573,7 @@ export const FloatingAIAssistant = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -4, scale: 0.97 }}
                             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute left-0 mt-1.5 z-30 w-52 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/95 dark:bg-[#121824]/95 backdrop-blur-xl shadow-lg p-1.5 space-y-0.5"
+                            className="absolute left-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
                           >
                             {[
                               { id: 'auto', label: 'Auto Router', hint: 'Balanced smart routing' },
@@ -1470,8 +1591,8 @@ export const FloatingAIAssistant = () => {
                                     setShowModelPicker(false);
                                   }}
                                   className={`w-full text-left px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-between gap-2 ${isSelected
-                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium'
-                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                                    ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 font-medium'
+                                    : 'text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45]'
                                     }`}
                                 >
                                   <div className="min-w-0">
@@ -1491,7 +1612,7 @@ export const FloatingAIAssistant = () => {
               </div>
 
               {/* Header Action Controls */}
-              <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 shrink-0">
+              <div className="flex items-center gap-1 text-slate-500 dark:text-[#B4BFD6] shrink-0">
                 {!isMinimized && (
                   <>
                     <button
@@ -1503,7 +1624,7 @@ export const FloatingAIAssistant = () => {
                       }}
                       className={`h-7 px-2.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
                         ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/25'
-                        : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-white/[0.06] hover:bg-slate-100 dark:hover:bg-white/[0.11] border border-slate-200 dark:border-white/[0.09]'
+                        : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] border border-[#DCE3EE] dark:border-[#303C50]'
                         }`}
                       title={isVoiceCallActive ? 'Exit voice conversation' : 'Start voice conversation'}
                     >
@@ -1516,7 +1637,7 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         startNewChat();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="New chat"
                       aria-label="New chat"
                     >
@@ -1528,7 +1649,7 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         openHistory();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="Chat history"
                       aria-label="Chat history"
                     >
@@ -1540,11 +1661,11 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         openMemoryTab();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="30-Day Memory"
                       aria-label="30-Day Memory"
                     >
-                      <Sparkles className="w-4 h-4 text-indigo-400" />
+                      <Sparkles className="w-4 h-4 text-blue-500 dark:text-blue-400" />
                     </button>
                   </>
                 )}
@@ -1554,7 +1675,7 @@ export const FloatingAIAssistant = () => {
                     e.stopPropagation();
                     toggleMinimize();
                   }}
-                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title={isMinimized ? 'Expand' : 'Minimize'}
                   aria-label={isMinimized ? 'Expand' : 'Minimize'}
                 >
@@ -1566,7 +1687,7 @@ export const FloatingAIAssistant = () => {
                     e.stopPropagation();
                     setIsOpen(false);
                   }}
-                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/[0.08] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title="Close"
                   aria-label="Close"
                 >
@@ -1607,9 +1728,9 @@ export const FloatingAIAssistant = () => {
                   >
                     {/* Context-Aware Question Bar */}
                     {activeContext && (
-                      <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-[#101622] border-b border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 shrink-0">
+                      <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-[#101622] border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#A8B5CA] shrink-0">
                         <div className="flex items-center gap-2 truncate">
-                          <Layers className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                           <span className="font-medium truncate">
                             {activeContext.type === 'aptitude_question'
                               ? `Aptitude: ${activeContext.topic} (Q${activeContext.questionNumber} of ${activeContext.totalQuestions})`
@@ -1618,7 +1739,7 @@ export const FloatingAIAssistant = () => {
                                 : activeContext.title}
                           </span>
                         </div>
-                        <label className="flex items-center gap-1.5 shrink-0 text-[11px] cursor-pointer font-medium text-slate-600 dark:text-slate-400 select-none">
+                        <label className="flex items-center gap-1.5 shrink-0 text-[11px] cursor-pointer font-medium text-slate-600 dark:text-[#B4BFD6] select-none">
                           <input
                             type="checkbox"
                             checked={includeActiveContext}
@@ -1633,7 +1754,7 @@ export const FloatingAIAssistant = () => {
                     {/* Messages Area + Centered Unobtrusive Minimized Voice Orb */}
                     <div className="relative flex-1 min-h-0 flex flex-col">
                       <div
-                        className={`flex-1 overflow-y-auto px-3.5 py-4 sm:px-4 space-y-4 bg-white dark:bg-[#0B0F17] ${
+                        className={`flex-1 overflow-y-auto px-3.5 py-4 sm:px-4 space-y-4 bg-white dark:bg-[#0E1422] ${
                           isVoiceCallActive && isVoiceMinimized ? 'pb-16' : ''
                         }`}
                       >
@@ -1657,7 +1778,7 @@ export const FloatingAIAssistant = () => {
                               className={`flex flex-col min-w-0 ${isUser ? 'items-end' : 'items-start'} space-y-1`}
                             >
                               {isUser ? (
-                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white dark:bg-[#142322] dark:text-slate-100 dark:border dark:border-emerald-500/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
+                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white dark:bg-[#142322] dark:text-[#F4F6FC] dark:border dark:border-emerald-500/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
                                   {msg.content
                                     ?.replace(/\[Action:\s*visualize_solution\]/gi, 'Visualize solution as a flowchart')
                                     ?.replace(/\[Action:\s*([^\]]+)\]/gi, '$1')
@@ -1671,14 +1792,14 @@ export const FloatingAIAssistant = () => {
 
                               {/* Mentor metadata & actions */}
                               {!isUser && (
-                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500 pt-0.5 flex-wrap">
+                                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-[#77869D] pt-0.5 flex-wrap">
                                   {isVoiceTurn ? (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-medium">
                                       <AudioLines className="w-2.5 h-2.5" />
                                       <span>Voice</span>
                                     </span>
                                   ) : (
-                                    <span className="text-[10.5px] font-medium text-slate-400 dark:text-slate-500">
+                                    <span className="text-[10.5px] font-medium text-slate-400 dark:text-[#77869D]">
                                       {msg.model || 'Skillio'}
                                     </span>
                                   )}
@@ -1688,7 +1809,7 @@ export const FloatingAIAssistant = () => {
                                       <button
                                         type="button"
                                         onClick={() => handleVisualizeMessage(msg)}
-                                        className="px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer font-medium"
+                                        className="px-1.5 py-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer font-medium"
                                         title="Generate flowchart"
                                       >
                                         <Eye className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
@@ -1700,7 +1821,7 @@ export const FloatingAIAssistant = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleCopyMessage(msg)}
-                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                     title="Copy response"
                                     aria-label="Copy response"
                                   >
@@ -1716,7 +1837,7 @@ export const FloatingAIAssistant = () => {
                                       if (isSpeaking) stopSpeaking();
                                       else speakText(msg.content);
                                     }}
-                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                     title={isSpeaking ? 'Stop audio' : 'Read aloud'}
                                     aria-label={isSpeaking ? 'Stop audio' : 'Read aloud'}
                                   >
@@ -1739,7 +1860,7 @@ export const FloatingAIAssistant = () => {
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.16 }}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#121824] border border-slate-200/80 dark:border-white/[0.08] text-xs text-slate-600 dark:text-slate-300 w-fit"
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-xs text-[#64748B] dark:text-[#A8B5CA] w-fit"
                         >
                           <motion.span
                             animate={{ scale: [0.92, 1.08, 0.92], opacity: [0.75, 1, 0.75] }}
@@ -1785,14 +1906,14 @@ export const FloatingAIAssistant = () => {
                             <button
                               type="button"
                               onClick={() => setModelPreference('gemini')}
-                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A26] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-[11px] font-medium transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-[#DCE3EE] dark:border-[#303C50] text-[11px] font-medium transition-colors cursor-pointer"
                             >
                               Gemini
                             </button>
                             <button
                               type="button"
                               onClick={() => setModelPreference('llama')}
-                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141A26] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] text-[11px] font-medium transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-[#DCE3EE] dark:border-[#303C50] text-[11px] font-medium transition-colors cursor-pointer"
                             >
                               Llama (Groq)
                             </button>
@@ -1803,7 +1924,7 @@ export const FloatingAIAssistant = () => {
                       {/* Quick prompts on fresh conversation */}
                       {messages.length <= 1 && (
                         <div className="pt-2 pb-1 space-y-2">
-                          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block px-0.5">
+                          <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-medium block px-0.5">
                             Quick prompts
                           </span>
                           <div className="grid grid-cols-2 gap-2">
@@ -1817,14 +1938,14 @@ export const FloatingAIAssistant = () => {
                                 key={sIdx}
                                 type="button"
                                 onClick={() => sendMessage(text)}
-                                className="text-left p-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.08] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#121824] hover:bg-slate-100/80 dark:hover:bg-[#171F2E] transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] cursor-pointer group flex items-start gap-2"
+                                className="text-left p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#161D2E] hover:bg-slate-100/80 dark:hover:bg-[#171F2E] transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] cursor-pointer group flex items-start gap-2"
                               >
                                 <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mt-0.5 shrink-0 transition-colors" strokeWidth={1.6} />
                                 <div className="min-w-0">
                                   <div className="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate transition-colors">
                                     {text}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate mt-0.5">
                                     {desc}
                                   </div>
                                 </div>
@@ -1853,8 +1974,8 @@ export const FloatingAIAssistant = () => {
                     </div>
 
                     {/* Unified Modern Message Composer */}
-                    <div className="px-3 pt-2.5 pb-2.5 bg-white/90 dark:bg-[#0E131D]/90 backdrop-blur-md border-t border-slate-200/80 dark:border-white/[0.08] shrink-0 space-y-2">
-                      <div className="flex items-end gap-1.5 rounded-2xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/90 dark:bg-[#121824] focus-within:border-emerald-500/60 dark:focus-within:border-emerald-500/45 focus-within:ring-2 focus-within:ring-emerald-500/15 px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
+                    <div className="px-3 pt-2.5 pb-2.5 bg-white/90 dark:bg-[#161D2E]/90 backdrop-blur-md border-t border-[#DCE3EE] dark:border-[#303C50] shrink-0 space-y-2">
+                      <div className="flex items-end gap-1.5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/90 dark:bg-[#161D2E] focus-within:border-blue-500/60 dark:focus-within:border-blue-500/45 focus-within:ring-2 focus-within:ring-blue-500/15 px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
                         {/* Input Field */}
                         <textarea
                           ref={inputRef}
@@ -1879,7 +2000,7 @@ export const FloatingAIAssistant = () => {
                               ? 'Listening...'
                               : 'Ask Skillio in English, Hindi, or Marathi'
                           }
-                          className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-[12.5px] bg-transparent border-0 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
+                          className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-[12.5px] bg-transparent border-0 text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
                         />
 
                         {/* Composer Actions */}
@@ -1887,9 +2008,9 @@ export const FloatingAIAssistant = () => {
                           <button
                             type="button"
                             onClick={handleVoiceInput}
-                            className={`w-8 h-8 rounded-xl transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isListening
+                            className={`w-8 h-8 rounded-xl transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isListening
                                 ? 'bg-rose-500/15 text-rose-500 animate-pulse'
-                                : 'text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-200/70 dark:hover:bg-white/[0.07]'
+                                : 'text-slate-500 dark:text-[#B4BFD6] hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-200/70 dark:hover:bg-[#222E45]'
                               }`}
                             title={isListening ? 'Stop dictation' : 'Voice dictation'}
                             aria-label={isListening ? 'Stop dictation' : 'Voice dictation'}
@@ -1901,7 +2022,7 @@ export const FloatingAIAssistant = () => {
                             <button
                               type="button"
                               onClick={stopGeneration}
-                              className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               title="Stop generation"
                               aria-label="Stop generation"
                             >
@@ -1912,7 +2033,7 @@ export const FloatingAIAssistant = () => {
                               type="button"
                               onClick={() => handleSend()}
                               disabled={!inputVal.trim()}
-                              className="w-8 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-white/[0.08] disabled:text-slate-400 dark:disabled:text-slate-500 text-white transition-colors active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                              className="w-8 h-8 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-200 dark:disabled:bg-white/[0.08] disabled:text-slate-400 dark:disabled:text-slate-500 text-white transition-colors active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               title="Send message"
                               aria-label="Send message"
                             >
@@ -1923,11 +2044,11 @@ export const FloatingAIAssistant = () => {
                       </div>
 
                       {/* Sub-footer Controls */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-0.5">
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#B4BFD6] px-0.5">
                         <button
                           type="button"
                           onClick={startVoiceCall}
-                          className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 font-medium cursor-pointer transition-colors"
+                          className="flex items-center gap-1.5 text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-600 dark:hover:text-emerald-400 font-medium cursor-pointer transition-colors"
                         >
                           <AudioLines className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>Live voice conversation</span>
@@ -1945,7 +2066,7 @@ export const FloatingAIAssistant = () => {
                               <span>Regenerate</span>
                             </button>
                           )}
-                          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-slate-200 dark:border-white/[0.1] bg-slate-100/80 dark:bg-white/[0.04] text-slate-400 dark:text-slate-500">
+                          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-[#DCE3EE] dark:border-[#303C50] bg-slate-100/80 dark:bg-[#1B2436] text-slate-400 dark:text-[#77869D]">
                             Ctrl+K
                           </kbd>
                         </div>
@@ -1966,23 +2087,23 @@ export const FloatingAIAssistant = () => {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute inset-0 z-50 bg-white dark:bg-[#0B0F17] p-3.5 flex flex-col space-y-3"
+                  className="absolute inset-0 z-50 bg-white dark:bg-[#0E1422] p-3.5 flex flex-col space-y-3"
                 >
                   {/* Top Bar with Dual Tabs */}
-                  <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-2.5">
-                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/[0.05] p-0.5 rounded-lg border border-slate-200/80 dark:border-white/[0.06]">
+                  <div className="flex items-center justify-between border-b border-[#DCE3EE] dark:border-[#303C50] pb-2.5">
+                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1B2436] p-0.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50]">
                       <button
                         type="button"
                         onClick={() => setModalTab('history')}
                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${modalTab === 'history'
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            ? 'bg-white dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
+                            : 'text-slate-500 dark:text-[#B4BFD6] hover:text-slate-800 dark:hover:text-slate-200'
                           }`}
                       >
                         <History className="w-3.5 h-3.5 text-emerald-500" />
                         <span>History</span>
                         {sessions.length > 0 && (
-                          <span className="text-[10px] px-1 rounded-full bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-mono">
+                          <span className="text-[10px] px-1 rounded-full bg-slate-200 dark:bg-white/10 text-[#64748B] dark:text-[#A8B5CA] font-mono">
                             {sessions.length}
                           </span>
                         )}
@@ -1995,8 +2116,8 @@ export const FloatingAIAssistant = () => {
                           loadMemories();
                         }}
                         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${modalTab === 'memory'
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            ? 'bg-white dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] shadow-xs'
+                            : 'text-slate-500 dark:text-[#B4BFD6] hover:text-slate-800 dark:hover:text-slate-200'
                           }`}
                       >
                         <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
@@ -2012,7 +2133,7 @@ export const FloatingAIAssistant = () => {
                     <button
                       type="button"
                       onClick={() => setShowHistoryModal(false)}
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
                       aria-label="Close modal"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -2023,7 +2144,7 @@ export const FloatingAIAssistant = () => {
                   {modalTab === 'history' && (
                     <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
                       {sessions.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                        <div className="p-8 text-center text-xs text-slate-500 dark:text-[#B4BFD6]">
                           No saved conversations yet.
                         </div>
                       ) : (
@@ -2032,7 +2153,7 @@ export const FloatingAIAssistant = () => {
                           return (
                             <div
                               key={sid || idx}
-                              className="group flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-white/[0.08] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#121824] text-xs transition-colors gap-2"
+                              className="group flex items-center justify-between p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#161D2E] text-xs transition-colors gap-2"
                             >
                               <button
                                 type="button"
@@ -2042,10 +2163,10 @@ export const FloatingAIAssistant = () => {
                                 }}
                                 className="flex-1 text-left min-w-0 cursor-pointer space-y-1"
                               >
-                                <div className="font-medium text-slate-900 dark:text-white truncate">
+                                <div className="font-medium text-[#0F172A] dark:text-[#F8FAFC] truncate">
                                   {s.title || (s.messages?.[0]?.content?.slice(0, 45) ?? 'Skillio conversation')}
                                 </div>
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] tabular-nums">
                                   {s.updatedAt ? new Date(s.updatedAt).toLocaleString() : `Session ${idx + 1}`}
                                 </div>
                               </button>
@@ -2089,7 +2210,7 @@ export const FloatingAIAssistant = () => {
                             </div>
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-900 dark:text-white text-xs tracking-tight">
+                                <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] text-xs tracking-tight">
                                   Neural Context Core
                                 </span>
                                 <span className={cn(
@@ -2101,7 +2222,7 @@ export const FloatingAIAssistant = () => {
                                   {isMemoryEnabled ? '● Online' : '○ Disabled'}
                                 </span>
                               </div>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] mt-0.5">
                                 30-day cross-session cognitive retention
                               </p>
                             </div>
@@ -2158,7 +2279,7 @@ export const FloatingAIAssistant = () => {
                       {/* Interactive Custom Memory Creator - Real User Functionality */}
                       <form
                         onSubmit={handleCreateCustomMemory}
-                        className="p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.02] space-y-2.5"
+                        className="p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#1B2436] space-y-2.5"
                       >
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -2194,7 +2315,7 @@ export const FloatingAIAssistant = () => {
                             placeholder="Type a custom instruction or preference for Skillio..."
                             value={newMemoryText}
                             onChange={(e) => setNewMemoryText(e.target.value)}
-                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                           />
                           <button
                             type="submit"
@@ -2218,15 +2339,15 @@ export const FloatingAIAssistant = () => {
                           <span className="font-mono text-xs">Accessing cognitive graph...</span>
                         </div>
                       ) : memories.length === 0 ? (
-                        <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2.5 my-auto flex flex-col items-center justify-center">
+                        <div className="p-8 text-center text-xs text-slate-500 dark:text-[#B4BFD6] space-y-2.5 my-auto flex flex-col items-center justify-center">
                           <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shadow-inner">
                             <Sparkles className="w-6 h-6" />
                           </div>
                           <div className="space-y-1 max-w-xs">
-                            <h4 className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
+                            <h4 className="font-semibold text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-sm">
                               Autonomous Context Learning Active
                             </h4>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-relaxed">
                               Skillio automatically synthesizes key insights during chats and keeps your career goals in sync across sessions.
                             </p>
                           </div>
@@ -2254,7 +2375,7 @@ export const FloatingAIAssistant = () => {
                             return (
                               <div
                                 key={mem.id}
-                                className="p-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#121824] text-xs space-y-1.5 transition-all"
+                                className="p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#161D2E] text-xs space-y-1.5 transition-all"
                               >
                                 <div className="flex items-center justify-between text-[10px]">
                                   <span
@@ -2274,7 +2395,7 @@ export const FloatingAIAssistant = () => {
                                       type="text"
                                       value={editingContent}
                                       onChange={(e) => setEditingContent(e.target.value)}
-                                      className="w-full px-2 py-1 text-xs rounded-lg border border-indigo-500/50 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                      className="w-full px-2 py-1 text-xs rounded-lg border border-indigo-500/50 bg-white dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:ring-1 focus:ring-indigo-500"
                                       autoFocus
                                     />
                                     <div className="flex items-center justify-end gap-1.5">

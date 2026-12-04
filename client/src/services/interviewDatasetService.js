@@ -1,4 +1,5 @@
 import { db } from './firebase';
+import { api } from './api';
 import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 /**
@@ -55,8 +56,16 @@ export const interviewDatasetService = {
 
       const qRef = collection(db, 'interviewQuestions');
 
-      // 1. Try querying by roleSlug first (matches unified_interview_dataset schema)
+      // 1. Try querying by roles array (32k+ Firestore schema) then roleSlug/role
       if (role && role !== 'all') {
+        const roleTitleGuess = String(role)
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        const arrSnap = await getDocs(query(qRef, where('roles', 'array-contains', roleTitleGuess), limit(count)));
+        if (!arrSnap.empty) {
+          return arrSnap.docs.map(normalizeFirestoreQuestion);
+        }
+
         const slugSnap = await getDocs(query(qRef, where('roleSlug', '==', role), limit(count)));
         if (!slugSnap.empty) {
           return slugSnap.docs.map(normalizeFirestoreQuestion);
@@ -83,13 +92,30 @@ export const interviewDatasetService = {
         return snap.docs.map(normalizeFirestoreQuestion);
       }
 
-      // 3. Final direct Firestore read without narrow compound filters
+      // 3. Direct Firestore read without narrow compound filters
       const generalSnap = await getDocs(query(qRef, limit(count)));
-      return generalSnap.empty ? [] : generalSnap.docs.map(normalizeFirestoreQuestion);
+      if (!generalSnap.empty) {
+        return generalSnap.docs.map(normalizeFirestoreQuestion);
+      }
     } catch (err) {
       console.warn('[InterviewDataset] Dataset query notice:', err.message);
-      return [];
     }
+
+    // 4. Backend Question Bank API fallback (bypasses browser Firestore security rules when session endpoint fails)
+    try {
+      const bankRes = await api.get('/interviews/questions', {
+        params: { role, difficulty, limit: count },
+        timeout: 12000,
+      });
+      const qs = bankRes?.data?.data?.questions;
+      if (Array.isArray(qs) && qs.length > 0) return qs;
+
+      const broadRes = await api.get('/interviews/questions', { params: { limit: count }, timeout: 10000 });
+      const broadQs = broadRes?.data?.data?.questions;
+      if (Array.isArray(broadQs) && broadQs.length > 0) return broadQs;
+    } catch (_) {}
+
+    return [];
   },
 
   /**

@@ -216,13 +216,13 @@ export const SettingsPage = () => {
                       'w-full flex items-start gap-3 p-3 rounded-xl text-left transition-all cursor-pointer',
                       isActive
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/30 shadow-sm'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
+                        : 'text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45]/60 hover:text-slate-900 dark:hover:text-white'
                     )}
                   >
                     <Icon className={cn('w-4 h-4 mt-0.5 flex-shrink-0', isActive ? 'text-emerald-500' : 'text-slate-400')} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium leading-tight">{item.label}</div>
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 line-clamp-1">{item.desc}</div>
+                      <div className="text-[11px] text-slate-400 dark:text-[#77869D] mt-0.5 line-clamp-1">{item.desc}</div>
                     </div>
                     <ChevronRight className={cn('w-3.5 h-3.5 mt-1 transition-transform', isActive ? 'text-emerald-500 translate-x-0.5' : 'text-slate-400 opacity-40')} />
                   </button>
@@ -232,18 +232,18 @@ export const SettingsPage = () => {
           </Card>
 
           {/* Quick Account Info Mini-Card */}
-          <Card className="p-4 border-slate-200 dark:border-slate-800 bg-app-card text-xs space-y-2">
-            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+          <Card className="p-4 border-[#DCE3EE] dark:border-[#303C50] bg-app-card text-xs space-y-2">
+            <div className="flex items-center gap-2 text-slate-500 dark:text-[#B4BFD6]">
               <UserCheck className="w-4 h-4 text-emerald-500" />
               <span className="font-semibold text-slate-700 dark:text-slate-200">Account Identity</span>
             </div>
-            <p className="text-slate-600 dark:text-slate-300 font-medium truncate">
+            <p className="text-[#64748B] dark:text-[#A8B5CA] font-medium truncate">
               {authUser?.name || profileState?.personalInfo?.fullName || 'Alex Chen'}
             </p>
             <p className="text-[11px] text-slate-400 truncate">
               {authUser?.email || profileState?.personalInfo?.email || 'alex.chen@skillverse.edu'}
             </p>
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="pt-2 border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between">
               <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-bold">
                 Tier-1 Verified Student
               </span>
@@ -264,7 +264,7 @@ export const SettingsPage = () => {
           {activeTab === 'appearance' && (
             <div className="space-y-6 animate-in fade-in duration-150">
               {/* Theme Mode Switcher */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="text-base font-bold text-app-text flex items-center gap-2">
@@ -292,7 +292,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden group',
                       theme === 'dark' || theme === 'midnight'
                         ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-slate-900/60'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-slate-900/60'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -320,7 +320,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden group',
                       theme === 'light'
                         ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-white text-slate-900'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-white text-slate-900'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -346,7 +346,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden group',
                       theme === 'system' || theme === 'auto'
                         ? 'border-emerald-500 bg-emerald-500/5 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-slate-800/40'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-slate-800/40'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -366,7 +366,7 @@ export const SettingsPage = () => {
               </Card>
 
               {/* Interface Density & Accessibility */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-5">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-5">
                 <div>
                   <h3 className="text-base font-bold text-app-text flex items-center gap-2">
                     <Sliders className="w-5 h-5 text-emerald-500" />
@@ -394,7 +394,7 @@ export const SettingsPage = () => {
                         'p-3.5 rounded-xl border text-left transition-all cursor-pointer',
                         density === d.id
                           ? 'border-emerald-500 bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400'
-                          : 'border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-app-text'
+                          : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:bg-slate-50 dark:hover:bg-[#222E45]/40 text-app-text'
                       )}
                     >
                       <div className="text-sm font-semibold">{d.label}</div>
@@ -404,7 +404,7 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* Toggles */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50] space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-xs font-bold text-app-text">Reduced Motion</div>
@@ -452,7 +452,7 @@ export const SettingsPage = () => {
           {/* TAB 2: LANGUAGE & REGIONAL PREFERENCES */}
           {activeTab === 'language' && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-bold text-app-text flex items-center gap-2">
@@ -480,7 +480,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative group',
                       language === 'en'
                         ? 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -503,7 +503,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative group',
                       language === 'hi'
                         ? 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -526,7 +526,7 @@ export const SettingsPage = () => {
                       'p-4 rounded-xl border text-left transition-all cursor-pointer relative group',
                       language === 'mr'
                         ? 'border-emerald-500 bg-emerald-500/10 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
+                        : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:border-emerald-500/50 bg-slate-50 dark:bg-slate-800/30'
                     )}
                   >
                     <div className="flex items-center justify-between mb-2">
@@ -540,12 +540,12 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* Regional Date & Timezone */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50] grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-app-text block mb-1">Timezone</label>
                     <select
                       defaultValue="asia_kolkata"
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     >
                       <option value="asia_kolkata">Asia/Kolkata (IST · GMT +5:30)</option>
                       <option value="utc">UTC (Coordinated Universal Time)</option>
@@ -558,7 +558,7 @@ export const SettingsPage = () => {
                     <label className="text-xs font-bold text-app-text block mb-1">Date Format</label>
                     <select
                       defaultValue="dd_mm_yyyy"
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     >
                       <option value="dd_mm_yyyy">DD/MM/YYYY (e.g. 13/11/2026)</option>
                       <option value="yyyy_mm_dd">YYYY-MM-DD (ISO 8601 · e.g. 2026-11-13)</option>
@@ -574,7 +574,7 @@ export const SettingsPage = () => {
           {activeTab === 'security' && (
             <div className="space-y-6 animate-in fade-in duration-150">
               {/* Password Change Form */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card">
                 <div className="flex items-center gap-2 mb-4">
                   <Key className="w-5 h-5 text-emerald-500" />
                   <div>
@@ -593,7 +593,7 @@ export const SettingsPage = () => {
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-app-text pr-10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2.5 text-xs text-app-text pr-10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                       />
                       <button
                         type="button"
@@ -614,7 +614,7 @@ export const SettingsPage = () => {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="At least 8 characters with numbers & symbols"
-                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-app-text pr-10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2.5 text-xs text-app-text pr-10 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                       />
                       <button
                         type="button"
@@ -650,7 +650,7 @@ export const SettingsPage = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter your new password"
-                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-2.5 text-xs text-app-text focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     />
                   </div>
 
@@ -666,7 +666,7 @@ export const SettingsPage = () => {
               </Card>
 
               {/* Two-Factor Authentication (2FA) */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -723,7 +723,7 @@ export const SettingsPage = () => {
                         placeholder="6-digit code"
                         value={twoFactorCode}
                         onChange={(e) => setTwoFactorCode(e.target.value)}
-                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-center font-mono tracking-widest text-app-text"
+                        className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-[#303C50] rounded-xl px-3 py-1.5 text-xs text-center font-mono tracking-widest text-app-text"
                       />
                       <Button
                         size="sm"
@@ -755,7 +755,7 @@ export const SettingsPage = () => {
               </Card>
 
               {/* Active Sessions */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-base font-bold text-app-text flex items-center gap-2">
@@ -790,7 +790,7 @@ export const SettingsPage = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/20">
+                  <div className="flex items-center justify-between p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50]/60 bg-slate-50 dark:bg-slate-800/20">
                     <div className="flex items-center gap-3">
                       <Smartphone className="w-5 h-5 text-slate-400" />
                       <div>
@@ -809,7 +809,7 @@ export const SettingsPage = () => {
           {activeTab === 'privacy' && (
             <div className="space-y-6 animate-in fade-in duration-150">
               {/* Privacy Controls */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-app-text flex items-center gap-2">
                     <Shield className="w-5 h-5 text-emerald-500" />
@@ -837,7 +837,7 @@ export const SettingsPage = () => {
                         'p-3.5 rounded-xl border text-left transition-all cursor-pointer',
                         profileVisibility === v.id
                           ? 'border-emerald-500 bg-emerald-500/10 font-bold text-emerald-600 dark:text-emerald-400 ring-2 ring-emerald-500/20'
-                          : 'border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/40 text-app-text'
+                          : 'border-[#DCE3EE] dark:border-[#303C50]/80 hover:bg-slate-50 dark:hover:bg-[#222E45]/40 text-app-text'
                       )}
                     >
                       <div className="text-xs font-bold">{v.label}</div>
@@ -847,7 +847,7 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* Additional Privacy Toggles */}
-                <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50] space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-xs font-bold text-app-text">Batch Leaderboard Ranking</div>
@@ -891,7 +891,7 @@ export const SettingsPage = () => {
               </Card>
 
               {/* Data Export Center */}
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-app-text flex items-center gap-2">
                     <Database className="w-5 h-5 text-emerald-500" />
@@ -903,7 +903,7 @@ export const SettingsPage = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/30 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50]/80 bg-slate-50 dark:bg-slate-800/30 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-bold text-app-text">Complete Student Profile Archive (.JSON)</div>
                       <p className="text-[11px] text-app-muted mt-1">
@@ -920,7 +920,7 @@ export const SettingsPage = () => {
                     </Button>
                   </div>
 
-                  <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/30 flex flex-col justify-between">
+                  <div className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50]/80 bg-slate-50 dark:bg-slate-800/30 flex flex-col justify-between">
                     <div>
                       <div className="text-xs font-bold text-app-text">Verified DSA Code Solutions Archive</div>
                       <p className="text-[11px] text-app-muted mt-1">
@@ -1006,7 +1006,7 @@ export const SettingsPage = () => {
           {/* TAB 5: NOTIFICATIONS */}
           {activeTab === 'notifications' && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              <Card className="p-6 border-slate-200 dark:border-slate-800 bg-app-card space-y-4">
+              <Card className="p-6 border-[#DCE3EE] dark:border-[#303C50] bg-app-card space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-app-text flex items-center gap-2">
                     <Bell className="w-5 h-5 text-emerald-500" />
@@ -1025,7 +1025,7 @@ export const SettingsPage = () => {
                     { key: 'assessmentResults', title: 'Skill Benchmark & Assessment Scores', desc: 'Notification when automated test grading and percentiles are finalized.' },
                     { key: 'emailDigest', title: 'Weekly Performance Digest (Email)', desc: 'Consolidated weekly report of hours studied, problems solved, and roadmap progress.' },
                   ].map((n) => (
-                    <div key={n.key} className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-800/20">
+                    <div key={n.key} className="flex items-center justify-between p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50]/80 bg-slate-50 dark:bg-slate-800/20">
                       <div>
                         <div className="text-xs font-bold text-app-text">{n.title}</div>
                         <div className="text-[11px] text-app-muted mt-0.5">{n.desc}</div>

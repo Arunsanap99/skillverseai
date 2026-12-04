@@ -120,6 +120,15 @@ export const CustomTemplateModal = ({
 
   const fileInputRef = useRef(null);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Initialize or reset when editingTemplate changes or modal opens
   useEffect(() => {
     if (editingTemplate) {
@@ -296,19 +305,19 @@ export const CustomTemplateModal = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-4xl max-h-[92vh] bg-white dark:bg-[#0E1320] border border-slate-200/90 dark:border-white/[0.08] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="relative w-full max-w-4xl max-h-[92vh] bg-white dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Top Header - Clean, modern, no AI branding */}
-        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-white/[0.02]">
+        <div className="px-6 py-4 border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-[#1B2436]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-slate-200 dark:border-white/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
               <LayoutTemplate className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 {editingTemplate ? 'Modify Template' : 'Add Your Preferred Template'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                 Upload your resume layout file or customize styling & structure
               </p>
             </div>
@@ -316,15 +325,15 @@ export const CustomTemplateModal = ({
 
           <div className="flex items-center gap-2.5">
             {/* Clean Modern Switcher */}
-            <div className="flex items-center bg-slate-200/70 dark:bg-white/[0.06] p-1 rounded-xl text-xs font-semibold">
+            <div className="flex items-center bg-slate-200/70 dark:bg-[#1B2436] p-1 rounded-xl text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab('upload')}
                 className={cn(
                   'px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5',
                   activeTab === 'upload'
-                    ? 'bg-white dark:bg-[#151C2C] text-slate-900 dark:text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1C2639] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
                 <UploadCloud className="w-3.5 h-3.5" />
@@ -336,8 +345,8 @@ export const CustomTemplateModal = ({
                 className={cn(
                   'px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5',
                   activeTab === 'design'
-                    ? 'bg-white dark:bg-[#151C2C] text-slate-900 dark:text-white shadow-xs font-bold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#1C2639] text-[#0F172A] dark:text-[#F8FAFC] shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -349,7 +358,7 @@ export const CustomTemplateModal = ({
               type="button"
               onClick={onClose}
               title="Close (Esc)"
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -371,7 +380,7 @@ export const CustomTemplateModal = ({
                   'border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-3',
                   dragActive
                     ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10 scale-[1.01]'
-                    : 'border-slate-300 dark:border-white/[0.1] hover:border-indigo-400 hover:bg-slate-50/60 dark:hover:bg-white/[0.02]'
+                    : 'border-slate-300 dark:border-[#303C50] hover:border-indigo-400 hover:bg-slate-50/60 dark:hover:bg-white/[0.02]'
                 )}
               >
                 <input
@@ -382,20 +391,20 @@ export const CustomTemplateModal = ({
                   className="hidden"
                 />
 
-                <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-white/[0.05] border border-indigo-200/80 dark:border-white/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-[#1B2436] border border-indigo-200/80 dark:border-white/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <UploadCloud className="w-7 h-7" />
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     {uploadedFile ? uploadedFile.name : 'Click or drop your preferred template/resume here'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                  <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-1 max-w-md mx-auto">
                     Supports PDF, DOCX, TXT or JSON. Extracts your layout structure, headers, and section ordering.
                   </p>
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.08]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] border border-slate-200/70 dark:border-[#303C50]">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
                   <span>100% Client-Side Safe & Confidential</span>
                 </span>
@@ -430,33 +439,33 @@ export const CustomTemplateModal = ({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#1C2639] border border-slate-200/70 dark:border-[#303C50]">
                       <span className="text-[10px] text-slate-400 uppercase font-mono block">Detected Name</span>
-                      <span className="font-bold text-slate-800 dark:text-white truncate block">
+                      <span className="font-bold text-slate-800 dark:text-[#F8FAFC] truncate block">
                         {parsedData.fullName || 'Standard Template'}
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#1C2639] border border-slate-200/70 dark:border-[#303C50]">
                       <span className="text-[10px] text-slate-400 uppercase font-mono block">Work History</span>
-                      <span className="font-bold text-slate-800 dark:text-white block">
+                      <span className="font-bold text-slate-800 dark:text-[#F8FAFC] block">
                         {parsedData.experience?.length || 0} Positions
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#1C2639] border border-slate-200/70 dark:border-[#303C50]">
                       <span className="text-[10px] text-slate-400 uppercase font-mono block">Education</span>
-                      <span className="font-bold text-slate-800 dark:text-white block">
+                      <span className="font-bold text-slate-800 dark:text-[#F8FAFC] block">
                         {parsedData.education?.length || 0} Entries
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/70 dark:border-white/[0.06]">
+                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#1C2639] border border-slate-200/70 dark:border-[#303C50]">
                       <span className="text-[10px] text-slate-400 uppercase font-mono block">Skills Count</span>
-                      <span className="font-bold text-slate-800 dark:text-white block">
+                      <span className="font-bold text-slate-800 dark:text-[#F8FAFC] block">
                         {parsedData.skills?.reduce((acc, s) => acc + (s.skills?.length || 0), 0) || 0} Skills
                       </span>
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 dark:text-[#A8B5CA] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={importContentOption}
@@ -498,12 +507,12 @@ export const CustomTemplateModal = ({
                       value={templateName}
                       onChange={(e) => setTemplateName(e.target.value)}
                       placeholder="Template Name"
-                      className="px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      className="px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     />
                     <select
                       value={templateCategory}
                       onChange={(e) => setTemplateCategory(e.target.value)}
-                      className="px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                      className="px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
                     >
                       <option value="Software Developer">Software Developer</option>
                       <option value="ATS-Friendly">ATS-Friendly</option>
@@ -535,18 +544,18 @@ export const CustomTemplateModal = ({
                           'p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5',
                           selectedArchetype === arch.id
                             ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-500/10 ring-1 ring-indigo-500'
-                            : 'border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 bg-white dark:bg-[#0C101A]'
+                            : 'border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-white/20 bg-white dark:bg-[#1C2639]'
                         )}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">
+                          <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                             {arch.name}
                           </span>
                           {selectedArchetype === arch.id && (
                             <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                        <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-tight">
                           {arch.description}
                         </p>
                       </button>
@@ -565,7 +574,7 @@ export const CustomTemplateModal = ({
                     <select
                       value={selectedFont}
                       onChange={(e) => setSelectedFont(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
                     >
                       {FONT_OPTIONS.map((font) => (
                         <option key={font.id} value={font.id}>
@@ -611,13 +620,13 @@ export const CustomTemplateModal = ({
                 {/* 4. Fine-Tuning Spacing & Dividers */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+                    <label className="text-[11px] font-medium text-slate-500 dark:text-[#B4BFD6] block mb-1">
                       Header Divider
                     </label>
                     <select
                       value={sectionHeaderStyle}
                       onChange={(e) => setSectionHeaderStyle(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
                     >
                       <option value="bottom-border">Underline Rule</option>
                       <option value="filled-pill">Filled Pill Badge</option>
@@ -627,13 +636,13 @@ export const CustomTemplateModal = ({
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+                    <label className="text-[11px] font-medium text-slate-500 dark:text-[#B4BFD6] block mb-1">
                       Page Margin
                     </label>
                     <select
                       value={pageMargins}
                       onChange={(e) => setPageMargins(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
                     >
                       <option value={14}>Compact (14mm)</option>
                       <option value={20}>Standard (20mm)</option>
@@ -644,8 +653,8 @@ export const CustomTemplateModal = ({
               </div>
 
               {/* Right Column: Clean White Paper Live Layout Simulation */}
-              <div className="lg:col-span-5 flex flex-col items-center justify-center bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center gap-1.5 mb-3 text-slate-400 dark:text-slate-500">
+              <div className="lg:col-span-5 flex flex-col items-center justify-center bg-slate-50/80 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center gap-1.5 mb-3 text-slate-400 dark:text-[#77869D]">
                   <Eye className="w-3.5 h-3.5" />
                   <span className="text-[11px] font-bold uppercase tracking-wider">
                     Live Layout Simulation
@@ -753,8 +762,8 @@ export const CustomTemplateModal = ({
         </div>
 
         {/* Modal Bottom Actions */}
-        <div className="px-6 py-4 border-t border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-white/[0.02]">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="px-6 py-4 border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#1B2436]">
+          <div className="text-xs text-slate-500 dark:text-[#B4BFD6]">
             {editingTemplate ? 'Editing template configuration' : 'Custom templates are saved to your account'}
           </div>
 
@@ -762,14 +771,14 @@ export const CustomTemplateModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#B4BFD6] hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={() => handleSave(false)}
-              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:bg-slate-50 dark:hover:bg-[#222E45] text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer shadow-2xs"
             >
               Save to Templates
             </button>

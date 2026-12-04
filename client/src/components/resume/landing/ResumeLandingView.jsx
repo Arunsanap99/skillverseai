@@ -1,29 +1,29 @@
 import React from 'react';
 import { ResumeLandingHero } from './ResumeLandingHero';
 import { ResumeHowItWorks } from './ResumeHowItWorks';
+import { ResumeTemplatesPreview } from './ResumeTemplatesPreview';
+import { ResumeFinalCta } from './ResumeFinalCta';
 
 export const ResumeLandingView = () => {
   return (
-    <div className="w-full min-h-screen bg-white dark:bg-[#07090E] text-slate-900 dark:text-slate-100 selection:bg-indigo-500/25 selection:text-white transition-colors">
-      {/* 1. Hero Section: Focused headline, single clear CTA, adaptive preview card */}
+    <div className="w-full min-h-screen bg-[#F5F7FB] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] selection:bg-[#5064F5]/25 selection:text-white transition-colors">
       <ResumeLandingHero />
-
-      {/* 2. Simple 4-Step Process Guide with Integrated Action */}
       <ResumeHowItWorks />
+      <ResumeTemplatesPreview />
+      <ResumeFinalCta />
 
-      {/* 3. Minimalist Clean Footer */}
-      <footer className="py-8 border-t border-slate-200/60 dark:border-white/[0.06] bg-slate-50/40 dark:bg-[#06080D]/80 text-xs text-slate-500 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+      <footer className="py-7 border-t border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422] text-xs text-[#64748B] dark:text-[#A8B5CA]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <p className="font-semibold text-slate-700 dark:text-slate-300">
+            <p className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
               SkillVerse AI Resume Builder
             </p>
-            <span className="text-slate-300 dark:text-white/20">•</span>
-            <span className="text-slate-500 dark:text-slate-400 font-normal">Vector PDF Export</span>
+            <span className="opacity-40">•</span>
+            <span>Strict A4 Vector PDF Export</span>
           </div>
 
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+          <p className="text-[11px]">
             Strict Single-Page Guarantee • Recruiter-Tested Layouts • ATS Optimized
           </p>
         </div>
@@ -31,3 +31,5 @@ export const ResumeLandingView = () => {
     </div>
   );
 };
+
+export default ResumeLandingView;

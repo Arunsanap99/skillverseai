@@ -39,9 +39,17 @@ const defaultStudentProfile = {
 const getDemoUser = (role = 'student') => ({
   id: `usr_${role}_alpha`,
   email: `${role}.user@skillverse.edu`,
-  displayName: role === 'recruiter' ? 'Sarah Recruiter' : role === 'faculty' ? 'Prof. David Vance' : 'Alex Chen',
+  displayName:
+    role === 'admin'
+      ? 'Platform Admin'
+      : role === 'recruiter'
+        ? 'Sarah Recruiter'
+        : role === 'faculty'
+          ? 'Prof. David Vance'
+          : 'Alex Chen',
   photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
   role: role,
+  admin: role === 'admin',
   isActive: true,
   emailVerified: true,
   preferredLanguage: 'en',
@@ -139,6 +147,8 @@ export const useAuthStore = create((set, get) => ({
       if (firebaseUser) {
         try {
           const token = await firebaseUser.getIdToken();
+          const tokenResult = await firebaseUser.getIdTokenResult().catch(() => null);
+          const claimRole = tokenResult?.claims?.admin === true ? 'admin' : tokenResult?.claims?.role;
           set({ token });
 
           // Synchronize session with backend to get authorized role and metadata
@@ -149,6 +159,9 @@ export const useAuthStore = create((set, get) => ({
               photoURL: firebaseUser.photoURL,
             });
             userData = response.data?.user || response.data;
+            if (claimRole && (!userData.role || userData.role === 'student') && claimRole !== 'student') {
+              userData = { ...userData, role: claimRole, admin: claimRole === 'admin' };
+            }
           } catch (backendErr) {
             console.warn('Backend session sync fallback:', backendErr.message);
             userData = {
@@ -156,7 +169,8 @@ export const useAuthStore = create((set, get) => ({
               email: firebaseUser.email,
               displayName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'SkillVerse Learner',
               photoURL: firebaseUser.photoURL,
-              role: 'student',
+              role: claimRole || 'student',
+              admin: claimRole === 'admin',
               emailVerified: firebaseUser.emailVerified,
             };
           }

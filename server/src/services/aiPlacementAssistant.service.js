@@ -2,9 +2,14 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { db, isFirebaseInitialized } from '../config/firebase.js';
 import { skillioMemoryService } from './skillioMemory.service.js';
+import {
+  detectPlatformCommand,
+  runPlatformTool,
+  enforceActiveAptitudeGuard,
+} from './skillioPlatformTools.service.js';
 
-const SYSTEM_PROMPT = `You are "Skillio", the intelligent AI learning and career assistant for SkillVerse AI.
-You respond naturally, accurately, and with the exact level of detail requested by the user, matching the conversational quality of modern AI assistants like ChatGPT.
+const SYSTEM_PROMPT = `You are "Skillo" ("Skillio"), the intelligent, context-aware AI learning and career assistant for SkillVerse AI.
+You respond naturally, accurately, and with the exact level of detail requested by the user, matching the conversational clarity of modern AI assistants like ChatGPT.
 
 CREATOR ATTRIBUTION (STRICT REQUIREMENT):
 - If asked who developed this application, who created Skillio, who made SkillVerse AI, or who built this platform, ALWAYS answer:
@@ -71,11 +76,18 @@ INTENT-BASED RESPONSE RULES:
 7. DIAGRAM & FLOWCHART REQUESTS:
    Examples: "Show a flowchart for binary search.", "Visualize DFS.", "Show system architecture.", "Show a Venn diagram comparing Stack vs Queue."
    - Flowcharts / Process / Architecture diagrams: Output a valid \`\`\`mermaid ... \`\`\` code block followed by a short plain-English summary (1–2 crisp sentences explaining the flow).
-     - Always declare the diagram type (e.g. flowchart TD, sequenceDiagram, classDiagram).
+     - Keep diagrams compact, scannable, and mobile-readable: for complex architectures, show a high-level overview first (6–10 crisp nodes with short 2–4 word labels, minimal crossing edges).
+     - Always declare the diagram type (e.g. flowchart TD, flowchart LR, sequenceDiagram, classDiagram).
      - ALL node labels MUST be wrapped in double quotes: ID["Short label"].
      - ALL decision diamonds MUST be wrapped in double quotes: ID{"Condition?"}.
      - Standard arrows: --> or -->|Yes| / -->|No|.
    - Venn Diagrams: Output a clean, high-contrast, inline \`\`\`svg ... \`\`\` or Mermaid diagram plus a 1–2 sentence plain-English summary.
+
+PLATFORM TUTOR & INTEGRITY RULES:
+- Never fabricate compiler or runtime execution output if code was not executed.
+- Never reveal final answer options during an active Aptitude Test—only explain concepts, formulas, and reasoning hints. After submission, explain solutions step-by-step.
+- Never invent unverified resume experience, credentials, or percentages.
+- When asked to output a flashcard or expandable quiz/explanation, you may use concise Markdown or a \`\`\`flashcard ... \`\`\` / <details> toggle only when requested or helpful.
 
 8. MULTI-TURN CONVERSATIONS & FOLLOW-UP QUESTIONS:
    Examples: "Now write this in Java.", "What is its space complexity?", "Can you explain line 4?", "Aur aasan bhasha mein batao."
@@ -526,13 +538,20 @@ Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram speci
 
   /**
    * STAGE 1 & 2: User Question & Context Analysis
-   * Prepares screen context and action button modifiers.
+   * Prepares page/module context and action modifiers without loading excess DB payloads.
    */
-  buildEnrichedPrompt(userPrompt, actionModifier, activeContext, targetLanguage = 'Java', history = [], memoryContext = '') {
+  buildEnrichedPrompt(
+    userPrompt,
+    actionModifier,
+    activeContext,
+    targetLanguage = 'Java',
+    history = [],
+    memoryContext = '',
+    extraToolContext = ''
+  ) {
     let contextBlock = '';
     let effectiveUserPrompt = (userPrompt || '').trim();
 
-    // When an action modifier like visualize_solution is triggered, resolve the subject from history if userPrompt is empty or an action tag
     if (
       actionModifier === 'visualize_solution' ||
       effectiveUserPrompt.includes('[Action: visualize_solution]') ||
@@ -561,15 +580,61 @@ Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram speci
 
     const lowerPrompt = effectiveUserPrompt.toLowerCase();
     const isContextualQuestion =
-      actionModifier ||
-      /\b(this|here|current|question|problem|option|formula|solution|solve|hint|q\d+)\b/i.test(lowerPrompt);
+      Boolean(actionModifier) ||
+      Boolean(activeContext?.type && ['dsa_editor', 'aptitude_question', 'aptitude_result', 'resume_builder', 'career_roadmap'].includes(activeContext.type)) ||
+      /\b(this|here|current|my|question|problem|code|line|bug|error|option|formula|solution|solve|hint|resume|summary|roadmap|plan|progress|q\d+)\b/i.test(lowerPrompt);
 
     if (activeContext && isContextualQuestion) {
-      contextBlock = `\n\n[SCREEN CONTEXT (Use ONLY if directly relevant to what the student is asking):
-Question: ${activeContext.question || 'N/A'}
-Topic: ${activeContext.topic || activeContext.category || 'N/A'}
+      if (activeContext.type === 'dsa_editor') {
+        const numberedCode = String(activeContext.code || '')
+          .split('\n')
+          .slice(0, 120)
+          .map((line, i) => `${i + 1}: ${line}`)
+          .join('\n');
+        contextBlock = `\n\n[ACTIVE DSA EDITOR CONTEXT]
+Problem: ${activeContext.title || 'Coding Problem'} (${activeContext.difficulty || 'Medium'})
+Statement: ${activeContext.question || activeContext.description || 'See code'}
+Editor Language: ${activeContext.language || targetLanguage}
+Numbered Editor Code:
+\`\`\`${activeContext.language || targetLanguage}
+${numberedCode}
+\`\`\`
+${activeContext.lastEvaluationFeedback ? `Last Evaluation Feedback: ${activeContext.lastEvaluationFeedback}\n` : ''}[DSA TUTOR PROTOCOL:
+- Follow clear incremental tutoring: (1) Understand the problem & current code, (2) Identify mistakes cleanly, (3) Emit exact marker [[HIGHLIGHT_LINE:<lineNumber>]] on its own line if a clear faulty line exists in the numbered code above, (4) Give a small hint, (5) Explain correct approach step by step, (6) Include a compact Mermaid flowchart only if helpful, (7) Provide a concise dry run table, (8) State Time & Space complexity ($O(\\dots)$), (9) Provide optimized ${activeContext.language || targetLanguage || 'Java'} code when requested or appropriate (prefer Java for generic DSA code requests).
+- NEVER invent compiler execution outputs. Never tell the user their editor was modified automatically; if providing a fixed replacement for the editor, wrap it in \`\`\`proposed_code\n...\n\`\`\` so the user can approve before applying.]\n`;
+      } else if (activeContext.type === 'aptitude_question' || activeContext.isTestActive) {
+        contextBlock = `\n\n[ACTIVE APTITUDE TEST CONTEXT — EXAM RESTRICTIONS ENFORCED]
+Topic: ${activeContext.topic || activeContext.category || 'Aptitude'}
+Question #${activeContext.questionNumber || 1} of ${activeContext.totalQuestions || 15}: ${activeContext.question || 'N/A'}
 Options: ${JSON.stringify(activeContext.options || {})}
-]\n`;
+[STRICT EXAM RULES: Explain the underlying concept, formula, and step-by-step solving method or helpful hint ONLY. STRICTLY DO NOT reveal, confirm, highlight, or name the final answer option (A/B/C/D) or tell the student which option to choose.]\n`;
+      } else if (activeContext.type === 'aptitude_result') {
+        contextBlock = `\n\n[POST-TEST APTITUDE REVIEW CONTEXT (TEST ALREADY SUBMITTED)]
+Topic: ${activeContext.topic || 'Aptitude'}
+Score: ${activeContext.correctCount ?? 0} correct (${activeContext.percentage ?? 0}%)
+Incorrect Questions Snapshot: ${JSON.stringify((activeContext.incorrectQuestions || []).slice(0, 5))}
+[REVIEW RULES: The test is submitted. Provide clear step-by-step explanations and formulas for any missed question the student asks about.]\n`;
+      } else if (activeContext.type === 'resume_builder') {
+        contextBlock = `\n\n[ACTIVE RESUME BUILDER CONTEXT]
+View: ${activeContext.viewMode || 'editor'} | Tab: ${activeContext.activeTab || 'write'}
+Resume Title: ${activeContext.title || 'My Resume'}
+Headline: ${activeContext.headline || '(not set)'}
+Summary: "${activeContext.summary || '(empty)'}"
+Skills (${activeContext.skillsCount || 0}): ${activeContext.skillsPreview || 'None'}
+Experience Snapshot: ${activeContext.experiencePreview || 'None'}
+Projects Count: ${activeContext.projectsCount || 0}
+[RESUME RULES: Suggest concrete improvements grounded strictly in real content. Never invent metrics, companies, or skills. If suggesting replacement text for summary/headline/bullets, wrap ONLY the suggested replacement inside \`\`\`suggested_resume\n...\n\`\`\` so an explicit Apply Changes confirmation preview can be rendered.]\n`;
+      } else if (activeContext.type === 'career_roadmap') {
+        contextBlock = `\n\n[ACTIVE LEARNING ROADMAP CONTEXT]
+Target Role: ${activeContext.targetRole || 'Software Engineer'}
+Plan: ${activeContext.activePlanTitle || 'Career Roadmap'} (${activeContext.progress ?? 0}% complete)
+Upcoming Tasks: ${JSON.stringify((activeContext.upcomingTasks || []).slice(0, 6))}
+`;
+      } else {
+        contextBlock = `\n\n[SCREEN CONTEXT (Use ONLY if directly relevant to what the student is asking):
+Module: ${activeContext.title || activeContext.type || 'SkillVerse AI'}
+${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${activeContext.topic ? `Topic: ${activeContext.topic}\n` : ''}${activeContext.solvedCount !== undefined ? `Solved: ${activeContext.solvedCount}, Attempting: ${activeContext.attemptingCount || 0}\n` : ''}]\n`;
+      }
     }
 
     let actionInstruction = '';
@@ -605,7 +670,7 @@ Options: ${JSON.stringify(activeContext.options || {})}
     const intent = this.analyzeUserIntent(effectiveUserPrompt, history);
     const directive = this.buildDirectivePrompt(intent, targetLanguage);
 
-    return `${effectiveUserPrompt}${contextBlock}${actionInstruction}\n\n${directive}${memoryContext ? `\n\n${memoryContext}` : ''}`;
+    return `${effectiveUserPrompt}${contextBlock}${extraToolContext ? `\n\n${extraToolContext}` : ''}${actionInstruction}\n\n${directive}${memoryContext ? `\n\n${memoryContext}` : ''}`;
   }
 
   /**
@@ -930,6 +995,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
     targetLanguage = 'Java',
     userId = null,
     sessionId = null,
+    identity = null,
+    clientSnapshot = null,
   }) {
     // Stage 1 & 2: User Question & Context Analysis
     const preparedMessages = [...messages];
@@ -954,6 +1021,33 @@ Options: ${JSON.stringify(activeContext.options || {})}
       };
     }
 
+    // Stage 2b: Intelligent Platform Command & Authorized Tool Detection
+    let toolOutcome = null;
+    if (!actionModifier) {
+      const detectedCommand = detectPlatformCommand(rawUserMsg, activeContext);
+      if (detectedCommand) {
+        const effIdentity = identity || { uid: userId || 'guest_local', role: 'student', isAuthenticated: Boolean(userId && !String(userId).startsWith('guest_')) };
+        toolOutcome = await runPlatformTool({
+          toolName: detectedCommand.toolName,
+          args: detectedCommand.args,
+          identity: effIdentity,
+          activeContext,
+          clientSnapshot: clientSnapshot || {},
+        });
+
+        if (toolOutcome?.directContent) {
+          return {
+            content: enforceActiveAptitudeGuard(toolOutcome.directContent, activeContext),
+            model: 'Skillio Platform Agent',
+            provider: 'skillverse_tool',
+            clientActions: toolOutcome.clientActions || [],
+            pendingAction: toolOutcome.pendingAction || null,
+            toolData: toolOutcome.data || null,
+          };
+        }
+      }
+    }
+
     // Retrieve active 30-day user memory context
     let memoryContext = '';
     if (userId) {
@@ -963,6 +1057,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
         logger.warn({ err: memErr.message }, '[AIPlacementAssistant] Memory context retrieval failed');
       }
     }
+
+    const extraToolContext = toolOutcome?.contextForLLM || '';
 
     if (preparedMessages.length > 0) {
       const lastIdx = preparedMessages.length - 1;
@@ -976,7 +1072,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
             activeContext,
             targetLanguage,
             preparedMessages.slice(0, lastIdx),
-            memoryContext
+            memoryContext,
+            extraToolContext
           ),
         };
       }
@@ -992,7 +1089,6 @@ Options: ${JSON.stringify(activeContext.options || {})}
     const normPref = (modelPreference || 'auto').toLowerCase();
 
     // Stage 6: Multi-Model Selection & Generation
-    // STRICT MANUAL SELECTION: When user explicitly selects a provider, respect it without silent switching!
     if (normPref === 'openai') {
       rawResult = await this.callOpenAI(groqFormattedMessages);
     } else if (normPref === 'gemini') {
@@ -1000,12 +1096,8 @@ Options: ${JSON.stringify(activeContext.options || {})}
     } else if (normPref === 'llama' || normPref === 'groq') {
       rawResult = await this.callLlama(groqFormattedMessages);
     } else {
-      // AUTO MODE: Deterministic routing based on query complexity, coding, reasoning, and latency
-      // 1. Coding & Code-only requests -> Try Llama -> OpenAI -> Gemini
-      // 2. Diagrams & Comprehensive Deep-Dives -> Try Llama -> Gemini -> OpenAI
-      // 3. Definitions, Casual, Math & Hinglish -> Try Llama (Groq sub-200ms) -> Gemini -> OpenAI
       let autoChain = [];
-      if (intent.type === 'CODE_REQUEST' || intent.type === 'CODE_ONLY') {
+      if (intent.type === 'CODE_REQUEST' || intent.type === 'CODE_ONLY' || activeContext?.type === 'dsa_editor') {
         autoChain = ['llama', 'openai', 'gemini'];
       } else if (intent.type === 'DIAGRAM_REQUEST' || intent.type === 'DETAILED_EXPLANATION') {
         autoChain = ['llama', 'gemini', 'openai'];
@@ -1030,16 +1122,81 @@ Options: ${JSON.stringify(activeContext.options || {})}
         }
       }
 
-      // If all external LLMs fail in Auto mode, gracefully activate local educational fallback
       if (!rawResult || !rawResult.content) {
-        rawResult = this.generateOfflineFallback(messages, activeContext, targetLanguage);
+        rawResult = this.generateOfflineFallback(messages, activeContext, targetLanguage, toolOutcome);
       }
     }
 
-    // Stage 7: Response Validation & Clean Rendering
-    const validatedContent = this.validateAndCleanResponse(rawResult.content, intent);
+    // Stage 7: Response Validation, Structured Tool Marker Extraction & Exam Guard
+    let validatedContent = this.validateAndCleanResponse(rawResult.content, intent);
+    const clientActions = [...(toolOutcome?.clientActions || [])];
+    let pendingAction = toolOutcome?.pendingAction || null;
 
-    // Asynchronously trigger intelligent memory extraction from conversation without adding latency
+    // Extract optional DSA highlight line directive [[HIGHLIGHT_LINE: N]]
+    const highlightMatch = validatedContent.match(/\[\[HIGHLIGHT_LINE:\s*(\d+)\s*\]\]/i);
+    if (highlightMatch) {
+      const lineNum = Number(highlightMatch[1]);
+      validatedContent = validatedContent.replace(/\[\[HIGHLIGHT_LINE:\s*\d+\s*\]\]/gi, '').trim();
+      if (Number.isInteger(lineNum) && lineNum > 0) {
+        clientActions.push({
+          type: 'highlight_line',
+          line: lineNum,
+          message: `Skillo flagged line ${lineNum} for review`,
+        });
+      }
+    }
+
+    // Extract suggested DSA code patch preview (never overwrites code without user approval)
+    const dsaPatchMatch = validatedContent.match(/```proposed_code(?:\s+[a-zA-Z0-9+#_-]+)?\n([\s\S]*?)```/i);
+    if (dsaPatchMatch && activeContext?.type === 'dsa_editor') {
+      const proposedCode = dsaPatchMatch[1].trim();
+      const langTag = activeContext.language || targetLanguage || 'java';
+      validatedContent = validatedContent.replace(dsaPatchMatch[0], `\`\`\`${langTag}\n${proposedCode}\n\`\`\``);
+      pendingAction = {
+        id: `act_dsa_${Date.now()}`,
+        type: 'dsa_apply_code',
+        targetModule: 'Code Editor',
+        title: 'Apply Suggested Fix to Code Editor',
+        description: 'Review this updated code before replacing your editor buffer.',
+        originalPreview: String(activeContext.code || '').trim(),
+        proposedPreview: proposedCode,
+        payload: {
+          code: proposedCode,
+          language: activeContext.language || targetLanguage,
+        },
+      };
+    }
+
+    // Extract suggested resume change block into interactive Preview-Before-Apply confirmation
+    const resumeSuggestMatch = validatedContent.match(/```suggested_resume\n([\s\S]*?)```/i);
+    if (resumeSuggestMatch || toolOutcome?.requiresPreviewGeneration) {
+      const extractedText = resumeSuggestMatch
+        ? resumeSuggestMatch[1].trim()
+        : validatedContent.replace(/```[\s\S]*?```/g, '').trim();
+      const section = toolOutcome?.section || 'summary';
+      const originalText = toolOutcome?.originalText ?? (activeContext?.summary || '');
+      if (resumeSuggestMatch) {
+        validatedContent = validatedContent.replace(resumeSuggestMatch[0], '').trim() ||
+          `I prepared an improved **${section}** draft grounded in your profile. Review the preview below and click **Apply Changes** to update your resume.`;
+      }
+      pendingAction = {
+        id: `act_resume_${Date.now()}`,
+        type: 'resume_update',
+        targetModule: 'AI Resume Builder',
+        title: `Update Resume ${section.charAt(0).toUpperCase() + section.slice(1)}`,
+        description: 'Preview changes before updating your Resume Builder document.',
+        originalPreview: originalText || '(currently empty)',
+        proposedPreview: extractedText,
+        payload: {
+          section,
+          proposedText: extractedText,
+        },
+      };
+    }
+
+    // Enforce active aptitude test anti-spoiler guard
+    validatedContent = enforceActiveAptitudeGuard(validatedContent, activeContext);
+
     if (userId) {
       skillioMemoryService.extractMemoriesFromConversation(userId, messages, sessionId).catch((err) => {
         logger.warn({ err: err.message }, '[AIPlacementAssistant] Async memory extraction failed');
@@ -1050,13 +1207,47 @@ Options: ${JSON.stringify(activeContext.options || {})}
       content: validatedContent,
       model: rawResult.model,
       provider: rawResult.provider,
+      clientActions,
+      pendingAction,
+      toolData: toolOutcome?.data || null,
     };
   }
 
   /**
    * Resilient local educational generator used if external AI providers are temporarily unreachable
    */
-  generateOfflineFallback(messages = [], activeContext = null, targetLanguage = 'Java') {
+  generateOfflineFallback(messages = [], activeContext = null, targetLanguage = 'Java', toolOutcome = null) {
+    if (toolOutcome?.toolName === 'read_placement_preparation' && toolOutcome.data) {
+      const d = toolOutcome.data;
+      const rows = (d.readinessBreakdown || [])
+        .map((r) => `| ${r.pillar} | **${r.score}%** | ${r.detail} |`)
+        .join('\n');
+      return {
+        content: `### Placement Preparation Analysis\n\n| Area | Readiness | Details |\n| :--- | :--- | :--- |\n${rows}\n\n**Recommended Focus Next:** Practice 2–3 medium DSA problems in your weakest topics and complete at least one timed aptitude benchmark.`,
+        model: 'Skillio Platform Agent',
+        provider: 'skillverse_tool',
+      };
+    }
+
+    if (toolOutcome?.toolName === 'prepare_resume_preview') {
+      const orig = String(toolOutcome.originalText || '').trim();
+      const suggested = orig
+        ? `${orig.replace(/\.$/, '')}. Focused on modular architecture, algorithmic problem solving, and collaborative delivery across full-stack systems.`
+        : `Computer Science student experienced in ${toolOutcome.profileResume?.skills?.slice(0, 4).join(', ') || 'full-stack software engineering'}, data structures, and building reliable web applications.`;
+      return {
+        content: `I reviewed your current **${toolOutcome.section || 'summary'}** and prepared a concise upgrade grounded in your listed skills.\n\n\`\`\`suggested_resume\n${suggested}\n\`\`\``,
+        model: 'Skillio Resume Coach',
+        provider: 'skillverse_tool',
+      };
+    }
+
+    if (activeContext?.type === 'aptitude_question' || activeContext?.isTestActive) {
+      return {
+        content: `Here is how to approach this **${activeContext.topic || 'Aptitude'}** question step-by-step:\n\n1. Write down the given quantities and units cleanly.\n2. Identify the core formula relating the variables (e.g., ratio/percentage/rate relationship).\n3. Substitute carefully and check magnitude before choosing your option.\n\nSince your test is currently active, tell me which step you're stuck on and I'll walk through the math method without spoiling the final choice.`,
+        model: 'Skillio Exam Coach',
+        provider: 'skillverse_local',
+      };
+    }
     const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
     const lower = lastUserMsg.toLowerCase();
     const intent = this.analyzeUserIntent(lastUserMsg, messages);

@@ -8,10 +8,14 @@ import {
   createInterviewSession,
   handleInterviewTurn,
   streamTTS,
+  getInterviewersCatalog,
+  getAvatarStatus,
+  renderAvatarTurn,
   handleCodeSubmission,
   finalizeInterview,
   getSessionById,
   getUserHistory,
+  getInterviewCatalogStats,
   getDatasetsSummary,
   triggerRepoIngestionHandler,
   getModelTrainingStatus,
@@ -31,6 +35,7 @@ router.get('/export-sft-dataset', exportSFTDataset);
 router.post('/benchmark-test', runModelBenchmarkTest);
 
 // Public / Candidate Knowledge Base
+router.get('/stats', getInterviewCatalogStats);
 router.get('/blueprints', getCompanyBlueprints);
 router.get('/questions', getQuestionsBank);
 router.get('/history', getUserHistory);
@@ -44,9 +49,12 @@ router.post('/token', getLiveKitToken);
 router.post('/session', createInterviewSession);
 router.get('/session/:id', getSessionById);
 
-// Real-Time Interaction & Voice
+// Real-Time Interaction & Voice + MuseTalk Avatar
+router.get('/personas', getInterviewersCatalog);
 router.post('/chat', handleInterviewTurn);
 router.post('/tts', streamTTS);
+router.get('/avatar/status', getAvatarStatus);
+router.post('/avatar/render', renderAvatarTurn);
 
 // Coding & Final Evaluation
 router.post('/evaluate-code', handleCodeSubmission);

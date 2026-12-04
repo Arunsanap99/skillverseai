@@ -7,15 +7,28 @@ export const RESUME_EXAMPLES_DATA = [
   {
     id: 'ex_fullstack',
     title: 'Full-Stack Software Engineer',
+    cardTitle: 'Full-Stack Engineer',
     category: 'Engineering',
     level: 'Mid-Senior',
     fontFamily: 'Inter',
     fontLabel: 'Inter Sans',
     templateId: 'ats',
-    accentColor: '#4F46E5',
-    metricsHighlight: '45k req/s Scale • 38% Latency Cut',
+    accentColor: '#5064F5',
+    metricsHighlight: '45k req/s throughput • 38% API latency cut',
     targetBadge: 'FAANG & Scaleups',
     roleHeadline: 'Full-Stack Engineer • Distributed Systems & Cloud Platforms',
+    shortDescription:
+      'Distributed backend APIs, cloud-native web apps, and latency optimization.',
+    personal: {
+      fullName: 'Arjun Mehta',
+      headline: 'Full-Stack Engineer • Distributed Systems & Cloud Platforms',
+      email: 'arjun.mehta@devmail.in',
+      phone: '+91 98204 11420',
+      location: 'Bengaluru, India',
+      linkedin: 'linkedin.com/in/arjun-mehta-dev',
+      github: 'github.com/arjunmehta-dev',
+      portfolio: 'arjunmehta.dev',
+    },
     summary: 'Proactive Full-Stack Software Engineer with 3+ years of experience designing fault-tolerant distributed web applications, optimizing high-throughput REST/GraphQL APIs, and fine-tuning reactive frontends. Proven track record reducing API latency by 38% and mentoring junior engineers in test-driven development.',
     skills: [
       {
@@ -106,15 +119,28 @@ export const RESUME_EXAMPLES_DATA = [
   {
     id: 'ex_ai_ml',
     title: 'AI / Machine Learning Engineer',
+    cardTitle: 'AI/ML Engineer',
     category: 'AI & Data Science',
     level: 'Specialist',
     fontFamily: 'JetBrains Mono',
     fontLabel: 'JetBrains Mono',
     templateId: 'matrix-terminal',
     accentColor: '#8B5CF6',
-    metricsHighlight: '4-Bit AWQ • 52% Compute Cut',
+    metricsHighlight: '4-Bit AWQ quantization • 52% GPU compute saved',
     targetBadge: 'AI Labs & DeepTech',
     roleHeadline: 'AI Engineer • LLM Fine-Tuning, RAG Architectures & Vector Search',
+    shortDescription:
+      'LLM fine-tuning, retrieval pipelines (RAG), and low-latency GPU inference.',
+    personal: {
+      fullName: 'Priya Nair',
+      headline: 'AI/ML Engineer • LLM Systems, RAG & Vector Search',
+      email: 'priya.nair@aimail.in',
+      phone: '+91 97410 58320',
+      location: 'Hyderabad, India',
+      linkedin: 'linkedin.com/in/priya-nair-ml',
+      github: 'github.com/priyanair-ai',
+      portfolio: 'priyanair.ai',
+    },
     summary: 'Results-driven Machine Learning Engineer with deep specialization in retrieval-augmented generation (RAG), vector indexing, and quantized LLM inference on edge servers. Experienced bridging theoretical neural network research with low-latency production microservice deployments.',
     skills: [
       {
@@ -190,15 +216,28 @@ export const RESUME_EXAMPLES_DATA = [
   {
     id: 'ex_fresher',
     title: 'Computer Science Graduate / Fresher',
+    cardTitle: 'CS Graduate',
     category: 'Student / Fresher',
     level: 'Entry Level',
     fontFamily: 'Merriweather',
     fontLabel: 'Merriweather Serif',
-    templateId: 'harvard-classic',
+    templateId: 'harvard-executive',
     accentColor: '#10B981',
-    metricsHighlight: '350+ LeetCode • Top 1.5% • 8.9 CGPA',
+    metricsHighlight: '350+ DSA problems solved • 8.85 CGPA & Internship',
     targetBadge: 'Campus & Off-Campus',
     roleHeadline: 'Computer Science Graduate • Algorithmic Problem Solving & Web Development',
+    shortDescription:
+      'Strong DSA fundamentals, software internship experience, and full-stack builds.',
+    personal: {
+      fullName: 'Rohan Kulkarni',
+      headline: 'Computer Science Graduate • Software Engineering & DSA',
+      email: 'rohan.kulkarni@campusmail.in',
+      phone: '+91 96112 74930',
+      location: 'Pune, India',
+      linkedin: 'linkedin.com/in/rohan-kulkarni-cs',
+      github: 'github.com/rohankulkarni-dev',
+      portfolio: 'rohankulkarni.dev',
+    },
     summary: 'Driven Computer Science graduate with strong foundations in Data Structures, Algorithms, and modern web application development. Solved 350+ algorithmic problems across LeetCode and Codeforces with verifiable experience building responsive full-stack applications.',
     skills: [
       {

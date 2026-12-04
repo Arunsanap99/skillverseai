@@ -8,6 +8,8 @@ import careerRoutes from './career.routes.js';
 import studyRoutes from './study.routes.js';
 import aptitudeRoutes from './aptitude.routes.js';
 import aiPlacementAssistantRoutes from './aiPlacementAssistant.routes.js';
+import recruitmentRoutes from './recruitment.routes.js';
+import adminProjectRoutes from './adminProject.routes.js';
 
 const router = Router();
 
@@ -20,6 +22,8 @@ router.use('/career', careerRoutes);
 router.use('/study', studyRoutes);
 router.use('/aptitude', aptitudeRoutes);
 router.use('/ai-assistant', aiPlacementAssistantRoutes);
+router.use('/recruitment', recruitmentRoutes);
+router.use('/admin/project', adminProjectRoutes);
 
 export default router;
 

@@ -114,13 +114,13 @@ export const CompanyPlacementPage = () => {
           <span>Back to Aptitude Dashboard</span>
         </Link>
 
-        <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+        <span className="text-[11px] font-mono text-slate-400 dark:text-[#77869D]">
           Placement Drive • {theme.name}
         </span>
       </div>
 
       {/* 2. Company Hero Banner */}
-      <div className="rounded-2xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] p-6 sm:p-7 shadow-xs relative overflow-hidden">
+      <div className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 sm:p-7 shadow-xs relative overflow-hidden">
         <div className={`absolute top-0 right-0 w-80 h-80 rounded-full bg-gradient-to-br ${theme.gradient} opacity-5 blur-2xl pointer-events-none`} />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
@@ -135,7 +135,7 @@ export const CompanyPlacementPage = () => {
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               {theme.name} Placement Assessments
             </h1>
 
@@ -146,7 +146,7 @@ export const CompanyPlacementPage = () => {
 
           {/* Metrics summary */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-center min-w-[90px]">
+            <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center min-w-[90px]">
               <span className="text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400 block">
                 {tests.length}
               </span>
@@ -154,7 +154,7 @@ export const CompanyPlacementPage = () => {
                 Tests
               </span>
             </div>
-            <div className="px-4 py-3 rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-center min-w-[90px]">
+            <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center min-w-[90px]">
               <span className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 block">
                 {totalQuestions}
               </span>
@@ -166,7 +166,7 @@ export const CompanyPlacementPage = () => {
         </div>
 
         {/* Feature badges */}
-        <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-[#1C2436] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#8B949E]">
+        <div className="mt-6 pt-4 border-t border-slate-200/60 dark:border-[#303C50] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#8B949E]">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
             <span>Timed Placement Simulations</span>
@@ -193,7 +193,7 @@ export const CompanyPlacementPage = () => {
       {/* 3. Assessments List */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
             <Layers className="w-5 h-5 text-indigo-500" />
             <span>Available Assessments ({tests.length})</span>
           </h2>
@@ -213,7 +213,7 @@ export const CompanyPlacementPage = () => {
             return (
               <div
                 key={test.id || idx}
-                className="group rounded-2xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] hover:border-indigo-400 dark:hover:border-indigo-500/40 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                className="group rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-indigo-400 dark:hover:border-indigo-500/40 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-6"
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <div
@@ -231,7 +231,7 @@ export const CompanyPlacementPage = () => {
                       <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                         {isCoding ? 'Practical Coding Assessment' : 'MCQ Assessment'}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-[#8B949E] border border-slate-200 dark:border-[#1C2436]">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-[#8B949E] border border-[#DCE3EE] dark:border-[#303C50]">
                         {test.difficulty ? `${test.difficulty.toUpperCase()} Level` : 'Standard'}
                       </span>
                       {bestAttempt && (
@@ -241,7 +241,7 @@ export const CompanyPlacementPage = () => {
                       )}
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                    <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                       {test.title}
                     </h3>
 
@@ -270,7 +270,7 @@ export const CompanyPlacementPage = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/app/placement/aptitude/test/${test.id}`)}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#1C2436] hover:bg-slate-50 dark:hover:bg-[#151C2C] text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] hover:bg-slate-50 dark:hover:bg-[#151C2C] text-xs font-semibold text-slate-700 dark:text-[#A8B5CA] transition-colors cursor-pointer"
                     >
                       View Review
                     </button>

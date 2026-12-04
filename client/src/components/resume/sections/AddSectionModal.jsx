@@ -78,7 +78,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
         className={cn(
           'w-full max-w-md overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 transition-all',
           isRetro
-            ? 'border-4 border-slate-900 dark:border-white bg-amber-50 dark:bg-slate-900 shadow-[6px_6px_0px_0px_#0f172a] dark:shadow-[6px_6px_0px_0px_#ffffff] rounded-none'
+            ? 'border-4 border-slate-900 dark:border-white bg-amber-50 dark:bg-[#1C2639] shadow-[6px_6px_0px_0px_#0f172a] dark:shadow-[6px_6px_0px_0px_#ffffff] rounded-none'
             : 'rounded-2xl bg-app-card border border-app-border shadow-2xl'
         )}
         onClick={(e) => e.stopPropagation()}
@@ -106,7 +106,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
             <h3
               className={cn(
                 'text-sm font-bold',
-                isRetro ? 'font-mono uppercase text-slate-900 dark:text-white tracking-wider' : 'text-app-text'
+                isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC] tracking-wider' : 'text-app-text'
               )}
             >
               Add Resume Section
@@ -118,7 +118,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
             className={cn(
               'p-1 cursor-pointer transition-colors',
               isRetro
-                ? 'border border-slate-900 bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-[1px_1px_0px_0px_#0f172a] hover:bg-rose-50 hover:text-rose-600'
+                ? 'border border-slate-900 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] shadow-[1px_1px_0px_0px_#0f172a] hover:bg-rose-50 hover:text-rose-600'
                 : 'rounded-md text-app-muted hover:text-app-text hover:bg-app-hover'
             )}
           >
@@ -133,7 +133,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
               <label
                 className={cn(
                   'text-xs font-semibold block',
-                  isRetro ? 'font-mono uppercase text-slate-900 dark:text-white text-[11px]' : 'text-app-muted'
+                  isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC] text-[11px]' : 'text-app-muted'
                 )}
               >
                 Enable Standard Section
@@ -154,12 +154,12 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
                       )}
                     >
                       <div className="flex items-center gap-2.5">
-                        <Icon className={isRetro ? 'w-4 h-4 text-slate-900 dark:text-white' : 'w-4 h-4 text-emerald-400'} />
+                        <Icon className={isRetro ? 'w-4 h-4 text-[#0F172A] dark:text-[#F8FAFC]' : 'w-4 h-4 text-emerald-400'} />
                         <span
                           className={cn(
                             'text-xs font-bold',
                             isRetro
-                              ? 'font-mono uppercase text-slate-900 dark:text-white group-hover:text-indigo-600'
+                              ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-indigo-600'
                               : 'text-app-text group-hover:text-emerald-400'
                           )}
                         >
@@ -192,7 +192,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
             <label
               className={cn(
                 'text-xs font-semibold flex items-center gap-1',
-                isRetro ? 'font-mono uppercase text-slate-900 dark:text-white text-[11px]' : 'text-app-muted'
+                isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC] text-[11px]' : 'text-app-muted'
               )}
             >
               <FolderPlus className="w-3.5 h-3.5 text-indigo-500" /> Create Custom Section

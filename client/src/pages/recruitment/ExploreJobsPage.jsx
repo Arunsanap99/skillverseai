@@ -1,0 +1,182 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageHeader } from '../../components/ui/PageHeader';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { RecruitmentNavTabs } from '../../components/recruitment/RecruitmentNavTabs';
+import { JobFiltersBar } from '../../components/recruitment/JobFiltersBar';
+import { JobCard } from '../../components/recruitment/JobCard';
+import { recruitmentService } from '../../services/recruitmentService';
+import { toast } from 'sonner';
+
+export default function ExploreJobsPage({
+  title = 'Explore Jobs',
+  description = 'Search and filter verified job openings across global companies and ATS career boards.',
+  presetExperience = 'all',
+  presetWorkMode = 'all',
+  presetEmploymentType = 'all',
+}) {
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({
+    q: searchParams.get('q') || '',
+    company: searchParams.get('company') || '',
+    skill: searchParams.get('skill') || '',
+    location: searchParams.get('location') || '',
+    experienceLevel: presetExperience,
+    workMode: presetWorkMode,
+    employmentType: presetEmploymentType,
+    sort: 'newest',
+    page: 1,
+    limit: 18,
+  }));
+
+  const [state, setState] = useState({
+    items: [],
+    total: 0,
+    page: 1,
+    totalPages: 1,
+    loading: true,
+    offline: false,
+  });
+  const [savedIds, setSavedIds] = useState(() => recruitmentService.getSavedJobIds());
+
+  useEffect(() => {
+    setFilters((prev) => ({
+      ...prev,
+      experienceLevel: presetExperience,
+      workMode: presetWorkMode,
+      employmentType: presetEmploymentType,
+      page: 1,
+    }));
+  }, [presetExperience, presetWorkMode, presetEmploymentType]);
+
+  const loadJobs = useCallback(async () => {
+    setState((s) => ({ ...s, loading: true }));
+    const res = await recruitmentService.getJobs(filters);
+    setState({
+      items: res.items,
+      total: res.total,
+      page: res.page,
+      totalPages: res.totalPages,
+      loading: false,
+      offline: res.offline,
+    });
+  }, [filters]);
+
+  useEffect(() => {
+    const t = setTimeout(loadJobs, 180);
+    return () => clearTimeout(t);
+  }, [loadJobs]);
+
+  const handleReset = () => {
+    setFilters({
+      q: '',
+      company: '',
+      skill: '',
+      location: '',
+      experienceLevel: presetExperience,
+      workMode: presetWorkMode,
+      employmentType: presetEmploymentType,
+      sort: 'newest',
+      page: 1,
+      limit: 18,
+    });
+  };
+
+  const handleToggleSave = async (job) => {
+    const res = await recruitmentService.toggleSaveJob(job);
+    setSavedIds(new Set(res.items.map((j) => j.jobId || j.id)));
+    toast.success(res.saved ? 'Job saved' : 'Removed from saved jobs');
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={title}
+        description={description}
+        breadcrumbs={[{ label: 'Recruitment', path: '/app/recruitment' }, { label: title }]}
+      />
+
+      <RecruitmentNavTabs />
+
+      <JobFiltersBar
+        filters={filters}
+        onChange={setFilters}
+        onReset={handleReset}
+        hideExperience={presetExperience !== 'all'}
+        hideWorkMode={presetWorkMode !== 'all'}
+        hideEmploymentType={presetEmploymentType !== 'all'}
+      />
+
+      <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+        <span>
+          {state.loading ? 'Loading opportunities...' : `${state.total.toLocaleString()} opportunities found`}
+        </span>
+        <span>
+          Page {state.page} of {Math.max(1, state.totalPages)}
+        </span>
+      </div>
+
+      {!state.loading && state.items.length === 0 ? (
+        <Card className="p-8 text-center space-y-3">
+          <Briefcase className="w-9 h-9 text-indigo-500 mx-auto" />
+          <h3 className="text-base font-semibold text-slate-900 dark:text-[#F4F6FC]">
+            No matching jobs found
+          </h3>
+          <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+            {state.offline
+              ? 'Backend recruitment service is offline. Start the server or check your connection.'
+              : 'Try clearing some filters or run a company scan in the Recruitment Admin Panel.'}
+          </p>
+          <div className="flex justify-center gap-2 pt-1">
+            <Button size="sm" variant="outline" onClick={handleReset}>
+              Reset Filters
+            </Button>
+            <Link to="/app/recruitment/companies">
+              <Button size="sm">Browse Companies</Button>
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {state.items.map((job) => (
+            <JobCard
+              key={job.jobId || job.id}
+              job={job}
+              isSaved={savedIds.has(job.jobId || job.id)}
+              onToggleSave={handleToggleSave}
+              matchScore={job.matchScore}
+            />
+          ))}
+        </div>
+      )}
+
+      {state.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-4">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={state.page <= 1}
+            onClick={() => setFilters((f) => ({ ...f, page: Math.max(1, f.page - 1) }))}
+            className="gap-1"
+          >
+            <ChevronLeft className="w-4 h-4" /> Prev
+          </Button>
+          <span className="text-xs font-medium px-3 text-slate-600 dark:text-slate-300">
+            {state.page} / {state.totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={state.page >= state.totalPages}
+            onClick={() => setFilters((f) => ({ ...f, page: Math.min(state.totalPages, f.page + 1) }))}
+            className="gap-1"
+          >
+            Next <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

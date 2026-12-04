@@ -25,7 +25,7 @@ export const useDashboardStore = create((set, get) => {
         });
       });
 
-      set({ unsubscribe });
+      set({ unsubscribe, activeUserId: userId || null });
     },
 
     // Toggle Task status with instant reactive updates across metrics and activity
@@ -86,7 +86,7 @@ export const useDashboardStore = create((set, get) => {
       };
 
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Add a new custom task in real-time
@@ -121,7 +121,7 @@ export const useDashboardStore = create((set, get) => {
       };
 
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Delete a task in real-time
@@ -129,7 +129,7 @@ export const useDashboardStore = create((set, get) => {
       const updatedTasks = get().tasks.filter((t) => t.id !== id);
       const updatedData = { ...get(), tasks: updatedTasks };
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Update milestone progress in real-time
@@ -144,7 +144,7 @@ export const useDashboardStore = create((set, get) => {
       };
 
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Add missing skill from diagnostics directly into today's task plan
@@ -175,7 +175,7 @@ export const useDashboardStore = create((set, get) => {
       };
 
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Toggle Event reminder in real-time
@@ -188,7 +188,7 @@ export const useDashboardStore = create((set, get) => {
         events: updatedEvents,
       };
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
     },
 
     // Connect recommended career milestone to Learning Roadmap
@@ -251,7 +251,7 @@ export const useDashboardStore = create((set, get) => {
       };
 
       set(updatedData);
-      syncDashboardData(null, updatedData);
+      syncDashboardData(get().activeUserId, updatedData);
       return newMilestone;
     },
   };

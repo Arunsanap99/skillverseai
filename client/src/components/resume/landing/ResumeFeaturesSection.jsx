@@ -69,15 +69,15 @@ const FEATURES = [
 
 export const ResumeFeaturesSection = () => {
   return (
-    <section className="py-16 sm:py-24 border-t border-slate-200/80 dark:border-white/[0.08] relative">
+    <section className="py-16 sm:py-24 border-t border-[#DCE3EE] dark:border-[#303C50] relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16 space-y-2.5">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
             Features Designed to Get You Noticed
           </h2>
-          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+          <p className="text-sm sm:text-base text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
             Every tool and feature in SkillVerse Resume Builder is engineered to save you time and maximize your interview callbacks.
           </p>
         </div>
@@ -89,7 +89,7 @@ export const ResumeFeaturesSection = () => {
             return (
               <div
                 key={feat.title}
-                className="group rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-7 shadow-xs hover:shadow-xl hover:border-slate-300 dark:hover:border-white/[0.18] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+                className="group rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-7 shadow-xs hover:shadow-xl hover:border-slate-300 dark:hover:border-white/[0.18] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   {/* Top: Icon + Badge */}
@@ -99,23 +99,23 @@ export const ResumeFeaturesSection = () => {
                     >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-white/[0.06]">
+                    <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] border border-slate-200/60 dark:border-[#303C50]">
                       {feat.badge}
                     </span>
                   </div>
 
                   {/* Feature Title */}
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight mb-2">
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight mb-2">
                     {feat.title}
                   </h3>
 
                   {/* Feature Description */}
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
                     {feat.description}
                   </p>
                 </div>
 
-                <div className="pt-5 mt-5 border-t border-slate-100 dark:border-white/[0.05] flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                <div className="pt-5 mt-5 border-t border-slate-100 dark:border-[#303C50] flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Production Ready</span>
                 </div>

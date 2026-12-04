@@ -79,7 +79,7 @@ export const SkillsSection = ({ onMoveUp, onMoveDown }) => {
                 className={cn(
                   'bg-transparent text-xs font-bold px-1 py-0.5 max-w-sm w-full transition-colors focus:outline-none',
                   isRetro
-                    ? 'border-b-2 border-slate-900 dark:border-white font-mono uppercase text-slate-900 dark:text-white'
+                    ? 'border-b-2 border-slate-900 dark:border-white font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC]'
                     : 'text-slate-800 dark:text-slate-200 border-b border-transparent hover:border-slate-300 dark:hover:border-white/20 focus:border-indigo-500'
                 )}
               />
@@ -104,8 +104,8 @@ export const SkillsSection = ({ onMoveUp, onMoveDown }) => {
               className={cn(
                 'flex flex-wrap gap-1.5 min-h-[38px] p-2.5 transition-all',
                 isRetro
-                  ? 'border-2 border-slate-900 dark:border-white bg-amber-50/20 dark:bg-slate-900/60'
-                  : 'rounded-lg bg-white/70 dark:bg-white/[0.02] border border-slate-200/70 dark:border-white/[0.06]'
+                  ? 'border-2 border-slate-900 dark:border-white bg-amber-50/20 dark:bg-[#161D2E]/60'
+                  : 'rounded-lg bg-white/70 dark:bg-[#1B2436] border border-slate-200/70 dark:border-[#303C50]'
               )}
             >
               {(cat.skills || []).map((skill, sIdx) => (
@@ -114,7 +114,7 @@ export const SkillsSection = ({ onMoveUp, onMoveDown }) => {
                   className={cn(
                     'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium',
                     isRetro
-                      ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[1px_1px_0px_0px_#0f172a]'
+                      ? 'border-2 border-slate-900 dark:border-white bg-amber-100 dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] font-mono shadow-[1px_1px_0px_0px_#0f172a]'
                       : 'rounded-md bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/25 shadow-2xs'
                   )}
                 >

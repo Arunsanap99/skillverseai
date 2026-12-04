@@ -31,11 +31,18 @@ export const useResumeForm = (resume, totalSteps = 10) => {
     (stepId) => {
       switch (stepId) {
         case 1: {
-          const hasName = Boolean(personal.fullName?.trim() || (personal.firstName?.trim() && personal.lastName?.trim()));
+          const first = personal.firstName?.trim() || personal.fullName?.trim().split(/\s+/)[0] || '';
+          const last = personal.lastName?.trim() || personal.fullName?.trim().split(/\s+/).slice(1).join(' ') || '';
+          const hasHeadline = Boolean((personal.headline || personal.jobTarget || '').trim());
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
           const hasValidEmail = Boolean(personal.email?.trim() && emailRegex.test(personal.email.trim()));
-          if (!hasName) return { valid: false, error: 'Please enter your Full Name to proceed.' };
-          if (!hasValidEmail) return { valid: false, error: 'Please enter a valid Email Address to proceed.' };
+          const hasPhone = Boolean(personal.phone?.trim());
+          const hasLocation = Boolean((personal.location || personal.cityState || '').trim());
+          if (!first || !last) return { valid: false, error: 'Please enter your First Name and Last Name to continue.' };
+          if (!hasHeadline) return { valid: false, error: 'Please enter your Professional Title to continue.' };
+          if (!hasValidEmail) return { valid: false, error: 'Please enter a valid Email Address to continue.' };
+          if (!hasPhone) return { valid: false, error: 'Please enter your Phone Number to continue.' };
+          if (!hasLocation) return { valid: false, error: 'Please enter your Location to continue.' };
           return { valid: true };
         }
         case 2: {
@@ -112,6 +119,32 @@ export const useResumeForm = (resume, totalSteps = 10) => {
     };
   }, [resume, checkStepValidity, certifications.length, achievements.length, languages.length]);
 
+  // Strict data-driven completion check for sidebar & progress stepper indicators
+  const isSectionCompleted = useCallback(
+    (stepId) => {
+      switch (stepId) {
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+          return checkStepValidity(stepId).valid;
+        case 7:
+          return certifications.some((c) => Boolean((c?.name || c?.title || '').trim()));
+        case 8:
+          return achievements.some((a) => Boolean((a?.title || a?.name || '').trim()));
+        case 9:
+          return languages.some((l) => Boolean((l?.name || l?.language || '').trim()));
+        case 10:
+          return completedCount >= 5;
+        default:
+          return false;
+      }
+    },
+    [checkStepValidity, certifications, achievements, languages, completedCount]
+  );
+
   // Step Transition Controls
   const handleStepClick = useCallback(
     (targetStep) => {
@@ -166,6 +199,7 @@ export const useResumeForm = (resume, totalSteps = 10) => {
     atsScore,
     progressPercent,
     completedCount,
+    isSectionCompleted,
     checkStepValidity,
     handleStepClick,
     handleNext,

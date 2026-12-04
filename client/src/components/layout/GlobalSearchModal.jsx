@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ArrowRight, CornerDownLeft } from 'lucide-react';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
@@ -60,47 +61,54 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150"
+      aria-label="Global search command palette"
+      className="fixed inset-0 z-[1150] flex items-start justify-center pt-12 sm:pt-20 px-3 sm:px-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-[#12161F] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-xl bg-white dark:bg-[#161E32] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl shadow-2xl overflow-hidden transition-colors"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-800">
-          <Search className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+        <div className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3 sm:py-3.5 border-b border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC]/80 dark:bg-[#101628]/70">
+          <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#5064F5] dark:text-[#7B8CFF] flex-shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search pages, modules, tools... (e.g. Resume, DSA, Mock Interview)"
-            className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#8B98B0] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-300"
+              aria-label="Clear search query"
+              className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-lg text-[#64748B] dark:text-[#8B98B0] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-[#EEF2F7] dark:hover:bg-[#1B2436] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           )}
-          <span className="hidden sm:inline-flex items-center text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close search"
+            className="inline-flex items-center justify-center min-h-[28px] text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/40 transition-colors shrink-0"
+          >
             ESC
-          </span>
+          </button>
         </div>
 
         {/* Results List */}
-        <div className="max-h-[380px] overflow-y-auto p-2 divide-y divide-slate-800/40">
+        <div className="max-h-[60vh] sm:max-h-[380px] overflow-y-auto p-2 sm:p-2.5 space-y-1">
           {filteredItems.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500">
+            <div className="py-10 sm:py-12 px-4 text-center text-xs text-[#64748B] dark:text-[#8B98B0]">
               No matching modules found for "{query}".
             </div>
           ) : (
@@ -116,33 +124,33 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
                     onClose();
                   }}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-colors ${
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 sm:p-3 rounded-xl cursor-pointer transition-all border ${
                     isSelected
-                      ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
-                      : 'text-slate-300 hover:bg-slate-800/50 border border-transparent'
+                      ? 'bg-[#5064F5]/10 dark:bg-[#5064F5]/16 text-[#0F172A] dark:text-[#F8FAFC] border-[#5064F5]/40 shadow-xs'
+                      : 'text-[#334155] dark:text-[#CBD5E1] hover:bg-[#F8FAFC] dark:hover:bg-[#1B2436] border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
                         isSelected
-                          ? 'bg-emerald-500/20 text-emerald-400'
-                          : 'bg-slate-800 text-slate-400'
+                          ? 'bg-[#5064F5] text-white shadow-xs'
+                          : 'bg-[#F8FAFC] dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-100 truncate">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
                           {item.name}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded font-medium bg-slate-800 text-slate-400">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-md font-medium bg-[#F8FAFC] dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] truncate max-w-[170px]">
                           {item.groupTitle}
                         </span>
                       </div>
                       {item.description && (
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate mt-0.5">
                           {item.description}
                         </p>
                       )}
@@ -150,7 +158,7 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
                   </div>
 
                   {isSelected && (
-                    <span className="flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
+                    <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-[#5064F5] dark:text-[#7B8CFF] font-mono shrink-0 px-1.5 py-0.5 rounded-md bg-[#5064F5]/10 dark:bg-[#5064F5]/20">
                       Jump <CornerDownLeft className="w-3 h-3" />
                     </span>
                   )}
@@ -161,13 +169,25 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2 bg-slate-950/60 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-          <span>Navigate with ↑ ↓ keys</span>
-          <span>Select with ↵ Enter</span>
+        <div className="px-3.5 sm:px-4 py-2 bg-[#F8FAFC] dark:bg-[#101628] border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#8B98B0] font-mono">
+          <span className="inline-flex items-center gap-1.5">
+            <span>Navigate</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[10px] text-[#334155] dark:text-[#CBD5E1]">
+              ↑ ↓
+            </kbd>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>Select</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[10px] text-[#334155] dark:text-[#CBD5E1]">
+              ↵ Enter
+            </kbd>
+          </span>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export default GlobalSearchModal;

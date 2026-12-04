@@ -8,6 +8,10 @@ import {
   Github,
   Globe,
   Trash2,
+  Briefcase,
+  Mail,
+  Phone,
+  MapPin,
 } from 'lucide-react';
 import { SectionContainer } from './SectionContainer';
 import { Button } from '../../ui/Button';
@@ -68,8 +72,10 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
     <SectionContainer
       id="personal"
       title="Personal Details"
-      subtitle="Contact info, job title, and essential links"
+      subtitle="Add your basic contact & profile links."
       icon={User}
+      count={1}
+      defaultOpen={true}
       isVisible={isVisible}
       onToggleVisibility={() => toggleSectionVisibility('personal')}
       onMoveUp={onMoveUp}
@@ -82,8 +88,8 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
             className={cn(
               'p-2 sm:p-2.5 flex items-center justify-between gap-3 transition-all',
               isRetro
-                ? 'border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] dark:shadow-[2px_2px_0px_0px_#ffffff] rounded-none bg-amber-50/20 dark:bg-slate-900'
-                : 'rounded-xl bg-slate-50/90 dark:bg-[#121827] border border-slate-200/90 dark:border-white/[0.1] shadow-2xs'
+                ? 'border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] dark:shadow-[2px_2px_0px_0px_#ffffff] rounded-none bg-amber-50/20 dark:bg-[#161D2E]'
+                : 'rounded-xl bg-slate-50/90 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-2xs'
             )}
           >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -102,10 +108,10 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 ) : (
                   <div
                     className={cn(
-                      'w-8 h-8 flex items-center justify-center text-slate-400 dark:text-slate-500',
+                      'w-8 h-8 flex items-center justify-center text-slate-400 dark:text-[#77869D]',
                       isRetro
                         ? 'border-2 border-dashed border-slate-900 dark:border-white rounded-none bg-amber-50/30'
-                        : 'rounded-lg bg-slate-200/70 dark:bg-white/[0.06] border border-dashed border-slate-300 dark:border-white/15'
+                        : 'rounded-lg bg-slate-200/70 dark:bg-[#1B2436] border border-dashed border-slate-300 dark:border-white/15'
                     )}
                   >
                     <User className="w-3.5 h-3.5" />
@@ -116,7 +122,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span
                     className={cn(
-                      'text-xs font-semibold text-slate-900 dark:text-white',
+                      'text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]',
                       isRetro && 'font-mono uppercase font-bold tracking-wider text-[11px]'
                     )}
                   >
@@ -198,46 +204,55 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         {/* Row 1: Job Target Full-Width */}
         <div>
           <label className={labelClasses}>
-            Job Target / Professional Title
+            Job Target / Professional Title <span className="text-[#5064F5] font-bold">*</span>
           </label>
-          <input
-            type="text"
-            value={personal.headline || personal.jobTarget || ''}
-            onChange={(e) => {
-              handleChange('headline', e.target.value);
-              handleChange('jobTarget', e.target.value);
-            }}
-            placeholder="e.g. Full-Stack Developer & Distributed Systems Engineer"
-            className={inputClasses}
-          />
+          <div className="relative flex items-center">
+            <Briefcase className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={personal.headline || personal.jobTarget || ''}
+              onChange={(e) => {
+                handleChange('headline', e.target.value);
+                handleChange('jobTarget', e.target.value);
+              }}
+              placeholder="e.g. Full-Stack Developer & Distributed Systems Engineer"
+              className={cn(inputClasses, 'pl-9')}
+            />
+          </div>
         </div>
 
         {/* Row 2: First Name | Last Name */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className={labelClasses}>
-              First Name <span className="text-indigo-500 font-bold">*</span>
+              First Name <span className="text-[#5064F5] font-bold">*</span>
             </label>
-            <input
-              type="text"
-              value={firstName}
-              onChange={(e) => handleFirstNameChange(e.target.value)}
-              placeholder="e.g. Arun"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={firstName}
+                onChange={(e) => handleFirstNameChange(e.target.value)}
+                placeholder="e.g. Arun"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
 
           <div>
             <label className={labelClasses}>
-              Last Name <span className="text-indigo-500 font-bold">*</span>
+              Last Name <span className="text-[#5064F5] font-bold">*</span>
             </label>
-            <input
-              type="text"
-              value={lastName}
-              onChange={(e) => handleLastNameChange(e.target.value)}
-              placeholder="e.g. Doe"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={lastName}
+                onChange={(e) => handleLastNameChange(e.target.value)}
+                placeholder="e.g. Doe"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
         </div>
 
@@ -245,28 +260,34 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className={labelClasses}>
-              Email Address <span className="text-indigo-500 font-bold">*</span>
+              Email Address <span className="text-[#5064F5] font-bold">*</span>
             </label>
-            <input
-              type="email"
-              value={personal.email || ''}
-              onChange={(e) => handleChange('email', e.target.value)}
-              placeholder="e.g. john.doe@example.com"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <Mail className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="email"
+                value={personal.email || ''}
+                onChange={(e) => handleChange('email', e.target.value)}
+                placeholder="e.g. john.doe@example.com"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
 
           <div>
             <label className={labelClasses}>
               Phone Number
             </label>
-            <input
-              type="tel"
-              value={personal.phone || ''}
-              onChange={(e) => handleChange('phone', e.target.value)}
-              placeholder="e.g. +1 (555) 000-0000"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <Phone className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="tel"
+                value={personal.phone || ''}
+                onChange={(e) => handleChange('phone', e.target.value)}
+                placeholder="e.g. +1 (555) 000-0000"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
         </div>
 
@@ -276,29 +297,35 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
             <label className={labelClasses}>
               City, State / Region
             </label>
-            <input
-              type="text"
-              value={personal.cityState || personal.address || ''}
-              onChange={(e) => {
-                handleChange('cityState', e.target.value);
-                handleChange('address', e.target.value);
-              }}
-              placeholder="e.g. Bengaluru, Karnataka"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <MapPin className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={personal.cityState || personal.address || ''}
+                onChange={(e) => {
+                  handleChange('cityState', e.target.value);
+                  handleChange('address', e.target.value);
+                }}
+                placeholder="e.g. Bengaluru, Karnataka"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
 
           <div>
             <label className={labelClasses}>
               Country
             </label>
-            <input
-              type="text"
-              value={personal.country || ''}
-              onChange={(e) => handleChange('country', e.target.value)}
-              placeholder="e.g. India"
-              className={inputClasses}
-            />
+            <div className="relative flex items-center">
+              <Globe className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+              <input
+                type="text"
+                value={personal.country || ''}
+                onChange={(e) => handleChange('country', e.target.value)}
+                placeholder="e.g. India"
+                className={cn(inputClasses, 'pl-9')}
+              />
+            </div>
           </div>
         </div>
 
@@ -307,7 +334,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
           <button
             type="button"
             onClick={() => setShowMoreDetails(!showMoreDetails)}
-            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 flex items-center gap-1.5 py-1 cursor-pointer transition-colors"
+            className="text-xs font-semibold text-[#5064F5] hover:text-[#4356E0] flex items-center gap-1.5 py-1 cursor-pointer transition-colors"
           >
             <span>{showMoreDetails ? 'Hide professional links' : '+ Add LinkedIn, GitHub & Portfolio'}</span>
             {showMoreDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -317,47 +344,47 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-3 animate-in fade-in duration-150">
               {/* LinkedIn */}
               <div>
-                <label className={cn(labelClasses, 'flex items-center gap-1.5')}>
-                  <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" />
-                  <span>LinkedIn Profile</span>
-                </label>
-                <input
-                  type="url"
-                  value={personal.linkedin || ''}
-                  onChange={(e) => handleChange('linkedin', e.target.value)}
-                  placeholder="https://linkedin.com/in/username"
-                  className={inputClasses}
-                />
+                <label className={labelClasses}>LinkedIn Profile</label>
+                <div className="relative flex items-center">
+                  <Linkedin className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+                  <input
+                    type="url"
+                    value={personal.linkedin || ''}
+                    onChange={(e) => handleChange('linkedin', e.target.value)}
+                    placeholder="https://linkedin.com/in/username"
+                    className={cn(inputClasses, 'pl-9')}
+                  />
+                </div>
               </div>
 
               {/* GitHub */}
               <div>
-                <label className={cn(labelClasses, 'flex items-center gap-1.5')}>
-                  <Github className="w-3.5 h-3.5 text-slate-800 dark:text-slate-200" />
-                  <span>GitHub Profile</span>
-                </label>
-                <input
-                  type="url"
-                  value={personal.github || ''}
-                  onChange={(e) => handleChange('github', e.target.value)}
-                  placeholder="https://github.com/username"
-                  className={inputClasses}
-                />
+                <label className={labelClasses}>GitHub Profile</label>
+                <div className="relative flex items-center">
+                  <Github className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+                  <input
+                    type="url"
+                    value={personal.github || ''}
+                    onChange={(e) => handleChange('github', e.target.value)}
+                    placeholder="https://github.com/username"
+                    className={cn(inputClasses, 'pl-9')}
+                  />
+                </div>
               </div>
 
               {/* Website */}
               <div>
-                <label className={cn(labelClasses, 'flex items-center gap-1.5')}>
-                  <Globe className="w-3.5 h-3.5 text-indigo-500" />
-                  <span>Portfolio Website</span>
-                </label>
-                <input
-                  type="url"
-                  value={personal.website || ''}
-                  onChange={(e) => handleChange('website', e.target.value)}
-                  placeholder="https://yourportfolio.dev"
-                  className={inputClasses}
-                />
+                <label className={labelClasses}>Portfolio Website</label>
+                <div className="relative flex items-center">
+                  <Globe className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+                  <input
+                    type="url"
+                    value={personal.website || ''}
+                    onChange={(e) => handleChange('website', e.target.value)}
+                    placeholder="https://yourportfolio.dev"
+                    className={cn(inputClasses, 'pl-9')}
+                  />
+                </div>
               </div>
             </div>
           )}

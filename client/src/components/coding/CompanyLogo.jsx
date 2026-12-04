@@ -160,7 +160,7 @@ export const CompanyLogo = ({ name, letter, className = '' }) => {
   // Meta / Facebook (Authentic Meta Logo)
   if (norm === 'meta' || norm === 'facebook') {
     return (
-      <div className={`w-9 h-9 rounded-lg bg-white dark:bg-[#121826] border border-slate-200/90 dark:border-white/[0.08] flex items-center justify-center p-1 flex-shrink-0 shadow-2xs ${className}`}>
+      <div className={`w-9 h-9 rounded-lg bg-white dark:bg-[#151C2C] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center p-1 flex-shrink-0 shadow-2xs ${className}`}>
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="#0081FB">
           <path d="M16.98 6c-1.65 0-3.08.79-4.98 2.87C10.1 6.79 8.67 6 7.02 6 3.6 6 1 8.79 1 12.35 1 15.8 3.5 18 6.8 18c1.8 0 3.37-.88 5.2-3.05 1.83 2.17 3.4 3.05 5.2 3.05 3.3 0 5.8-2.2 5.8-5.65C23 8.79 20.4 6 16.98 6zm-10.18 9.9c-2.12 0-3.8-1.57-3.8-3.55 0-2.07 1.7-3.65 3.82-3.65 1.25 0 2.37.64 3.82 2.39-1.42 1.94-2.58 4.81-3.84 4.81zm10.38 0c-1.26 0-2.42-2.87-3.84-4.81 1.45-1.75 2.57-2.39 3.82-2.39 2.12 0 3.82 1.58 3.82 3.65 0 1.98-1.68 3.55-3.8 3.55z" />
         </svg>
@@ -171,7 +171,7 @@ export const CompanyLogo = ({ name, letter, className = '' }) => {
   // Apple
   if (norm === 'apple') {
     return (
-      <div className={`w-9 h-9 rounded-lg bg-white dark:bg-[#121826] border border-slate-200/90 dark:border-white/[0.08] flex items-center justify-center p-1 flex-shrink-0 shadow-2xs ${className}`}>
+      <div className={`w-9 h-9 rounded-lg bg-white dark:bg-[#151C2C] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center p-1 flex-shrink-0 shadow-2xs ${className}`}>
         <svg viewBox="0 0 170 170" className="w-4 h-4 fill-slate-900 dark:fill-white">
           <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.74 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.67-7.81-11.96-14.34-5.75-8.91-10.15-18.9-13.2-29.98-3.04-11.08-4.57-21.73-4.57-31.95 0-14.74 3.8-27.18 11.39-37.33 7.6-10.15 17.39-15.34 29.38-15.57 4.12 0 9.07 1.15 14.86 3.44 5.79 2.29 9.54 3.48 11.25 3.56 1.48 0 5.46-1.28 11.96-3.84 6.5-2.56 12.06-3.6 16.68-3.12 12.06 1.25 21.6 6.04 28.62 14.37-10.45 6.38-15.54 15.22-15.27 26.52.27 8.91 3.57 16.32 9.9 22.23 6.33 5.91 13.88 9.32 22.65 10.23-2.16 6.42-4.8 12.92-7.92 19.5zM119.22 33.56c0-6.19 2.23-12.08 6.7-17.67 4.47-5.59 10.12-9.35 16.95-11.28.37 1.11.55 2.14.55 3.09 0 6.19-2.27 12.18-6.81 17.96-4.54 5.78-10.27 9.47-17.19 11.08-.13-1.05-.2-2.11-.2-3.18z" />
         </svg>
@@ -293,7 +293,7 @@ export const CompanyLogo = ({ name, letter, className = '' }) => {
   const displayChar = (letter || name?.charAt(0) || '?').toUpperCase();
   return (
     <div
-      className={`w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#101524] border border-slate-200/90 dark:border-white/[0.08] flex items-center justify-center font-sans font-semibold text-xs text-slate-800 dark:text-slate-200 shadow-2xs flex-shrink-0 ${className}`}
+      className={`w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#101524] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center font-sans font-semibold text-xs text-slate-800 dark:text-slate-200 shadow-2xs flex-shrink-0 ${className}`}
     >
       {displayChar}
     </div>

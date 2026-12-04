@@ -41,11 +41,11 @@ export const Button = React.forwardRef(
     };
 
     const variantClasses = {
-      // Primary Indigo — SkillVerse Main Brand Action
+      // Primary Brand Action (#536DFE / #748BFF in Midnight Navy Dark Theme)
       primary:
-        'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-medium shadow-xs hover:shadow-indigo-500/20 active:scale-[0.98] border border-indigo-500/30',
+        'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 dark:bg-[#536DFE] dark:hover:bg-[#748BFF] dark:active:bg-[#536DFE] text-white dark:text-[#F4F6FC] font-medium shadow-xs active:scale-[0.98] border border-indigo-500/30 dark:border-[#748BFF]/40',
       default:
-        'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-medium shadow-xs hover:shadow-indigo-500/20 active:scale-[0.98] border border-indigo-500/30',
+        'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 dark:bg-[#536DFE] dark:hover:bg-[#748BFF] dark:active:bg-[#536DFE] text-white dark:text-[#F4F6FC] font-medium shadow-xs active:scale-[0.98] border border-indigo-500/30 dark:border-[#748BFF]/40',
 
       // Vibrant Emerald Accent
       emerald:
@@ -55,15 +55,15 @@ export const Button = React.forwardRef(
 
       // Secondary Neutral Surface
       secondary:
-        'bg-slate-100 hover:bg-slate-200/80 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] text-slate-800 dark:text-slate-100 border border-slate-200/90 dark:border-white/[0.08] shadow-2xs active:scale-[0.98]',
+        'bg-slate-100 hover:bg-slate-200/80 dark:bg-[#1B243C] dark:hover:bg-[#23314D] text-slate-800 dark:text-[#F4F6FC] border border-slate-200/90 dark:border-[#34435E] shadow-2xs active:scale-[0.98]',
 
       // Subtle Outline
       outline:
-        'border border-slate-200/90 dark:border-white/[0.12] bg-white/60 dark:bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.05] text-slate-700 dark:text-slate-200 active:scale-[0.98]',
+        'border border-slate-200/90 dark:border-[#34435E] bg-white/60 dark:bg-transparent hover:bg-slate-100 dark:hover:bg-[#23314D] text-slate-700 dark:text-[#F4F6FC] active:scale-[0.98]',
 
       // Minimal Ghost
       ghost:
-        'bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white active:scale-[0.98]',
+        'bg-transparent hover:bg-slate-100 dark:hover:bg-[#23314D] text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-[#F4F6FC] active:scale-[0.98]',
 
       // Danger / Destructive
       danger:

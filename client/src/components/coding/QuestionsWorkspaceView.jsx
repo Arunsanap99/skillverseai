@@ -55,7 +55,7 @@ const MiniCompanyBadge = ({ companyName }) => {
     return (
       <div
         title="Amazon"
-        className="w-6 h-6 rounded-md bg-white border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center p-0.5 flex-shrink-0 shadow-2xs"
+        className="w-6 h-6 rounded-md bg-white border border-[#DCE3EE] dark:border-[#303C50] flex flex-col items-center justify-center p-0.5 flex-shrink-0 shadow-2xs"
       >
         <span className="font-bold text-slate-900 text-xs font-sans tracking-tighter leading-none">
           a
@@ -78,7 +78,7 @@ const MiniCompanyBadge = ({ companyName }) => {
     return (
       <div
         title="Google"
-        className="w-6 h-6 rounded-md bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-0.5 flex-shrink-0 shadow-2xs font-bold text-xs"
+        className="w-6 h-6 rounded-md bg-white border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center p-0.5 flex-shrink-0 shadow-2xs font-bold text-xs"
       >
         <svg viewBox="0 0 24 24" className="w-3.5 h-3.5">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" />
@@ -109,7 +109,7 @@ const MiniCompanyBadge = ({ companyName }) => {
     return (
       <div
         title="Microsoft"
-        className="w-6 h-6 rounded-md bg-white border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1 flex-shrink-0 shadow-2xs"
+        className="w-6 h-6 rounded-md bg-white border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center p-1 flex-shrink-0 shadow-2xs"
       >
         <div className="grid grid-cols-2 gap-0.5 w-3 h-3">
           <div className="bg-[#F25022]" />
@@ -279,19 +279,19 @@ const ProblemStatusDropdown = ({ probId, isSolved, isAttempting, onCycle, onSetS
 
   return (
     <div className="relative inline-flex items-center justify-center" ref={dropdownRef}>
-      <div className="inline-flex items-center rounded-lg shadow-2xs border border-slate-200 dark:border-white/[0.08] overflow-hidden">
-        {/* Main status button: click cycles status */}
+      <div className="inline-flex items-center rounded-lg shadow-2xs border border-[#DCE3EE] dark:border-[#303C50] overflow-hidden">
+          {/* Main status button: click cycles status */}
         <button
           type="button"
           onClick={() => onCycle && onCycle(probId)}
           title="Click to cycle: Not Started ➔ Attempting ➔ Solved"
           className={cn(
-            'px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5',
+            'px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap',
             isSolved
               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25'
               : isAttempting
                 ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25'
-                : 'bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-white/[0.08]'
+                : 'bg-slate-100 dark:bg-[#1B2436] text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/80 dark:hover:bg-[#222E45]'
           )}
         >
           {isSolved ? (
@@ -315,12 +315,12 @@ const ProblemStatusDropdown = ({ probId, isSolved, isAttempting, onCycle, onSetS
           onClick={() => setOpen((prev) => !prev)}
           title="Change status directly"
           className={cn(
-            'px-1.5 py-1.5 border-l border-slate-200 dark:border-white/[0.08] text-xs transition-colors cursor-pointer',
+            'px-1.5 py-1.5 border-l border-[#DCE3EE] dark:border-[#303C50] text-xs transition-colors cursor-pointer',
             isSolved
               ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/30'
               : isAttempting
                 ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-amber-500/30'
-                : 'bg-slate-100 dark:bg-white/[0.04] text-slate-400 hover:text-slate-700 dark:hover:text-white'
+                : 'bg-slate-100 dark:bg-[#1B2436] text-slate-400 hover:text-slate-700 dark:hover:text-white'
           )}
         >
           <ChevronDown className={cn('w-3 h-3 transition-transform', open && 'rotate-180')} />
@@ -329,14 +329,14 @@ const ProblemStatusDropdown = ({ probId, isSolved, isAttempting, onCycle, onSetS
 
       {/* Dropdown popover */}
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-36 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute right-0 top-full mt-1 w-36 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-lg py-1 z-30 animate-in fade-in zoom-in-95 duration-100">
           <button
             type="button"
             onClick={() => {
               onSetStatus && onSetStatus(probId, 'not_started');
               setOpen(false);
             }}
-            className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer font-medium"
+            className="w-full text-left px-3 py-1.5 text-xs text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45] flex items-center gap-2 cursor-pointer font-medium"
           >
             <span className="w-2 h-2 rounded-full border border-slate-400 bg-transparent" />
             <span>Not Started</span>
@@ -380,10 +380,11 @@ const ProblemStatusDropdown = ({ probId, isSolved, isAttempting, onCycle, onSetS
 export const QuestionsWorkspaceView = ({
   title,
   subtitle,
-  type = 'topic', // 'topic' | 'company' | 'solved' | 'saved' | 'in_progress'
+  type = 'topic', // 'topic' | 'company' | 'solved' | 'saved' | 'in_progress' | 'neetcode'
   backLabel,
   onBack,
   allQuestions = [],
+  patterns = [],
   initialDifficultyFilter = 'All',
   initialStatusFilter = 'All',
 }) => {
@@ -399,9 +400,15 @@ export const QuestionsWorkspaceView = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState(initialDifficultyFilter);
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [patternFilter, setPatternFilter] = useState('All');
   const [sortBy, setSortBy] = useState('default');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
+
+  useEffect(() => {
+    setPatternFilter('All');
+    setCurrentPage(1);
+  }, [title]);
 
   // Real-time computed progress
   const stats = useMemo(() => {
@@ -441,10 +448,12 @@ export const QuestionsWorkspaceView = ({
           const matchTitle = (p.title || '').toLowerCase().includes(q);
           const matchId = String(p.id).includes(q);
           const matchTopic = (p.topics || []).some((t) => t.toLowerCase().includes(q));
+          const matchPattern = (p.pattern || '').toLowerCase().includes(q);
           const matchCompany = (p.companies || []).some((c) => c.toLowerCase().includes(q));
-          if (!matchTitle && !matchId && !matchTopic && !matchCompany) return false;
+          if (!matchTitle && !matchId && !matchTopic && !matchPattern && !matchCompany) return false;
         }
 
+        if (patternFilter !== 'All' && p.pattern !== patternFilter) return false;
         if (difficultyFilter !== 'All' && p.difficulty !== difficultyFilter) return false;
         if (statusFilter === 'Solved' && !solvedMap[p.id]) return false;
         if (statusFilter === 'Attempting' && !attemptingMap[p.id]) return false;
@@ -471,9 +480,12 @@ export const QuestionsWorkspaceView = ({
         if (sortBy === 'id_asc') {
           return a.id - b.id;
         }
+        if (type === 'neetcode' && a.order && b.order) {
+          return a.order - b.order;
+        }
         return (parseFloat(b.frequency) || 0) - (parseFloat(a.frequency) || 0);
       });
-  }, [allQuestions, searchQuery, difficultyFilter, statusFilter, sortBy, solvedMap, attemptingMap, bookmarkedMap]);
+  }, [allQuestions, searchQuery, difficultyFilter, statusFilter, patternFilter, sortBy, type, solvedMap, attemptingMap, bookmarkedMap]);
 
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / pageSize));
   const paginatedList = filteredQuestions.slice(
@@ -494,11 +506,11 @@ export const QuestionsWorkspaceView = ({
   return (
     <div className="space-y-3.5 animate-in fade-in duration-150 w-full max-w-[1920px] mx-auto">
       {/* 1. Header Banner */}
-      <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] shadow-xs space-y-2.5">
+      <div className="p-3.5 sm:p-4 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs space-y-2.5">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer group"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white transition-colors cursor-pointer group"
         >
           <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
           <span>Back to {backLabel || (type === 'company' ? 'Companies Directory' : type === 'topic' ? 'Topics Directory' : 'Dashboard')}</span>
@@ -521,24 +533,27 @@ export const QuestionsWorkspaceView = ({
                 <Shuffle className="w-5 h-5" />
               </div>
             ) : (
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-500/20 shadow-xs flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#5064F5]/10 text-[#5064F5] dark:text-[#748BFF] flex items-center justify-center border border-[#5064F5]/20 shadow-xs flex-shrink-0">
                 <Tag className="w-5 h-5" />
               </div>
             )}
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <h1
+                style={{ fontFamily: "'Poppins', 'Inter', sans-serif" }}
+                className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F4F6FC] tracking-[-0.02em]"
+              >
                 {title}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {allQuestions.length.toLocaleString()} Questions • {subtitle || (type === 'company' ? 'Technical Interview Practice' : 'Data Structures & Algorithms')}
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5 font-sans">
+                {allQuestions.length.toLocaleString()} Questions &bull; {subtitle || (type === 'company' ? 'Technical Interview Practice' : 'Data Structures & Algorithms')}
               </p>
             </div>
           </div>
 
           {/* Inline Difficulty Badges */}
-          <div className="flex items-center gap-2 text-xs font-mono self-start sm:self-auto flex-wrap">
-            <span className="text-slate-500 dark:text-slate-400 mr-1">
-              Solved: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{stats.solved}</strong> / {stats.total} ({stats.percent}%)
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-sans tabular-nums self-start sm:self-auto flex-wrap">
+            <span className="text-slate-500 dark:text-[#B4BFD6] mr-1 font-medium">
+              Solved: <strong className="text-[#5064F5] dark:text-[#748BFF] font-bold">{stats.solved}</strong> / {stats.total} ({stats.percent}%)
             </span>
             {stats.attempting > 0 && (
               <span className="px-2 py-0.5 rounded-md font-semibold text-[11px] bg-amber-50 dark:bg-amber-500/10 text-[#B45309] dark:text-[#FFC01E] border border-amber-200/60 dark:border-amber-500/20">
@@ -558,19 +573,19 @@ export const QuestionsWorkspaceView = ({
         </div>
 
         {/* Minimal Progress Bar */}
-        <div className="w-full h-1.5 bg-slate-100 dark:bg-white/[0.06] rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-slate-100 dark:bg-[#1B2436] rounded-full overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300 rounded-full"
+            className="h-full bg-gradient-to-r from-[#5064F5] to-[#748BFF] transition-all duration-300 rounded-full"
             style={{ width: `${Math.max(stats.percent, stats.solved > 0 ? 2 : 0)}%` }}
           />
         </div>
       </div>
 
       {/* 2. Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
         {/* Search */}
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+        <div className="relative w-full lg:max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 dark:text-[#77869D]" />
           <input
             type="text"
             placeholder="Search questions or companies..."
@@ -579,7 +594,7 @@ export const QuestionsWorkspaceView = ({
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
-            className="w-full bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] rounded-xl pl-9 pr-7 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors shadow-2xs"
+            className="w-full bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl pl-9 pr-7 py-2 text-xs text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 focus:outline-none focus:border-[#5064F5] transition-colors shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -595,7 +610,7 @@ export const QuestionsWorkspaceView = ({
         {/* Filter Pills & Actions */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Difficulty Filter */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#0C101A] border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-1 text-xs">
+          <div className="flex items-center bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-1 text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
             {['All', 'Easy', 'Medium', 'Hard'].map((diff) => (
               <button
                 key={diff}
@@ -605,7 +620,7 @@ export const QuestionsWorkspaceView = ({
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  'px-3 py-1 rounded-lg font-medium transition-all cursor-pointer',
+                  'px-2.5 sm:px-3 py-1 rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap',
                   difficultyFilter === diff
                     ? diff === 'Easy'
                       ? 'bg-white dark:bg-emerald-500/20 text-[#008A70] dark:text-[#00B8A3] font-bold shadow-2xs'
@@ -613,8 +628,8 @@ export const QuestionsWorkspaceView = ({
                         ? 'bg-white dark:bg-amber-500/20 text-[#B45309] dark:text-[#FFC01E] font-bold shadow-2xs'
                         : diff === 'Hard'
                           ? 'bg-white dark:bg-rose-500/20 text-[#BE123C] dark:text-[#FF375F] font-bold shadow-2xs'
-                          : 'bg-white dark:bg-white/[0.12] text-slate-900 dark:text-white font-bold shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          : 'bg-[#5064F5] text-white font-bold shadow-2xs'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
                 {diff}
@@ -622,8 +637,8 @@ export const QuestionsWorkspaceView = ({
             ))}
           </div>
 
-          {/* Status Filter matching user reference */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#0C101A] border border-slate-200/80 dark:border-white/[0.08] rounded-xl p-1 text-xs">
+          {/* Status Filter */}
+          <div className="flex items-center bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-1 text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
             {[
               { id: 'All', label: 'All' },
               { id: 'NotStarted', label: 'Not Started' },
@@ -639,10 +654,10 @@ export const QuestionsWorkspaceView = ({
                   setCurrentPage(1);
                 }}
                 className={cn(
-                  'px-2.5 sm:px-3 py-1 rounded-lg font-medium transition-all cursor-pointer',
+                  'px-2 sm:px-3 py-1 rounded-lg font-medium transition-all cursor-pointer whitespace-nowrap',
                   statusFilter === s.id
-                    ? 'bg-white dark:bg-white/[0.12] text-slate-900 dark:text-white font-bold shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[#5064F5] text-white font-bold shadow-2xs'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
                 {s.label}
@@ -650,41 +665,86 @@ export const QuestionsWorkspaceView = ({
             ))}
           </div>
 
-          {/* Sort Dropdown */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium shadow-2xs"
-          >
-            <option value="default">Most Frequent</option>
-            <option value="companies_desc">Most Companies</option>
-            <option value="diff_asc">Difficulty: Easy → Hard</option>
-            <option value="diff_desc">Difficulty: Hard → Easy</option>
-            <option value="title_asc">Title: A → Z</option>
-            <option value="id_asc">ID: Ascending</option>
-          </select>
+          {/* Sort Dropdown + Pick Random Grouped Together */}
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="flex-1 sm:flex-initial bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-[#A8B5CA] focus:outline-none focus:border-[#5064F5] cursor-pointer font-medium shadow-2xs"
+            >
+              <option value="default">Most Frequent</option>
+              <option value="companies_desc">Most Companies</option>
+              <option value="diff_asc">Difficulty: Easy → Hard</option>
+              <option value="diff_desc">Difficulty: Hard → Easy</option>
+              <option value="title_asc">Title: A → Z</option>
+              <option value="id_asc">ID: Ascending</option>
+            </select>
 
-          {/* Pick Random */}
-          <button
-            type="button"
-            onClick={handlePickRandom}
-            title="Pick a random problem"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] hover:bg-slate-50 dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-300 hover:text-emerald-500 dark:hover:text-emerald-400 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Pick One</span>
-          </button>
+            <button
+              type="button"
+              onClick={handlePickRandom}
+              title="Pick a random problem"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:bg-slate-50 dark:hover:bg-[#222E45] text-slate-700 dark:text-[#A8B5CA] hover:text-[#5064F5] dark:hover:text-[#748BFF] text-xs font-semibold transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span>Pick One</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* 3. Table Layout with Balanced Widths & Enhanced Status Column */}
+      {/* Optional Curated Pattern Filter Strip (e.g., NeetCode 18 Core Patterns) */}
+      {patterns.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5 px-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-2xs">
+          <button
+            type="button"
+            onClick={() => {
+              setPatternFilter('All');
+              setCurrentPage(1);
+            }}
+            className={cn(
+              'px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0',
+              patternFilter === 'All'
+                ? 'bg-[#5064F5] text-white shadow-2xs'
+                : 'text-slate-600 dark:text-[#B4BFD6] hover:text-[#0F172A] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1B2436]'
+            )}
+          >
+            All Patterns ({allQuestions.length})
+          </button>
+          {patterns.map((pat) => {
+            const count = allQuestions.filter((q) => q.pattern === pat).length;
+            if (!count) return null;
+            const active = patternFilter === pat;
+            return (
+              <button
+                key={pat}
+                type="button"
+                onClick={() => {
+                  setPatternFilter(pat);
+                  setCurrentPage(1);
+                }}
+                className={cn(
+                  'px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0',
+                  active
+                    ? 'bg-[#5064F5] text-white shadow-2xs'
+                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-[#5064F5] dark:hover:text-[#748BFF] hover:bg-slate-100 dark:hover:bg-[#1B2436]'
+                )}
+              >
+                {pat} <span className={cn('ml-0.5 text-[10px]', active ? 'text-white/80' : 'text-slate-400')}>({count})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 3. Mobile Card List (< md) + Desktop Full Table (md+) */}
       {allQuestions.length === 0 ? (
-        <div className="py-16 text-center space-y-2 text-slate-500 bg-white dark:bg-[#0C101A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">No questions currently indexed for {title}</p>
+        <div className="py-16 text-center space-y-2 text-slate-500 bg-white dark:bg-[#161D2E] rounded-xl border border-[#DCE3EE] dark:border-[#303C50] shadow-xs">
+          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">No questions currently indexed for {title}</p>
           <p className="text-xs">Explore other top companies and topics from the directory.</p>
         </div>
       ) : filteredQuestions.length === 0 ? (
-        <div className="py-12 text-center space-y-2 text-slate-500 bg-white dark:bg-[#0C101A] rounded-2xl border border-slate-200/90 dark:border-white/[0.08] shadow-xs">
+        <div className="py-12 text-center space-y-2 text-slate-500 bg-white dark:bg-[#161D2E] rounded-xl border border-[#DCE3EE] dark:border-[#303C50] shadow-xs">
           <p className="text-xs">No questions match your current search or filters.</p>
           <button
             type="button"
@@ -693,17 +753,167 @@ export const QuestionsWorkspaceView = ({
               setDifficultyFilter('All');
               setStatusFilter('All');
             }}
-            className="text-xs text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-medium"
+            className="text-xs text-[#5064F5] dark:text-[#748BFF] hover:underline cursor-pointer font-medium"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="border border-slate-200/90 dark:border-white/[0.08] rounded-2xl overflow-hidden bg-white dark:bg-[#0C101A] shadow-xs">
-          <div className="overflow-x-auto">
+        <div className="space-y-3">
+          {/* Android / Mobile Individual Separate Problem Cards */}
+          <div className="md:hidden space-y-2.5">
+            {paginatedList.map((prob) => {
+              const isSolved = !!solvedMap[prob.id];
+              const isAttempting = !!attemptingMap[prob.id];
+              const isBookmarked = !!bookmarkedMap[prob.id];
+
+              return (
+                <div
+                  key={prob.id}
+                  className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/45 p-3.5 shadow-2xs transition-all space-y-2.5"
+                >
+                  {/* Top Row: ID Pill + Question Title + Bookmark + External Link */}
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleBookmark && toggleBookmark(prob.id)}
+                        title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}
+                        className={cn(
+                          'p-1 -ml-1 rounded-lg text-slate-300 dark:text-slate-600 hover:text-amber-500 transition-colors cursor-pointer shrink-0 mt-0.5',
+                          isBookmarked && 'text-amber-500 dark:text-amber-400'
+                        )}
+                      >
+                        <Bookmark className={cn('w-3.5 h-3.5', isBookmarked && 'fill-amber-500')} />
+                      </button>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE]/90 dark:border-[#303C50] text-[10.5px] font-semibold tabular-nums text-[#64748B] dark:text-[#94A3B8]">
+                            #{prob.id}
+                          </span>
+                          {prob.difficulty === 'Easy' && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-[#008A70] dark:text-[#00B8A3] border border-emerald-200/60 dark:border-emerald-500/20">
+                              Easy
+                            </span>
+                          )}
+                          {prob.difficulty === 'Medium' && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-amber-50 dark:bg-amber-500/10 text-[#B45309] dark:text-[#FFC01E] border border-amber-200/60 dark:border-amber-500/20">
+                              Medium
+                            </span>
+                          )}
+                          {prob.difficulty === 'Hard' && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-rose-50 dark:bg-rose-500/10 text-[#BE123C] dark:text-[#FF375F] border border-rose-200/60 dark:border-rose-500/20">
+                              Hard
+                            </span>
+                          )}
+                        </div>
+
+                        <a
+                          href={prob.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontFamily: "'Inter', sans-serif" }}
+                          className={cn(
+                            'text-[14px] font-semibold tracking-[-0.01em] leading-snug text-[#0F172A] dark:text-[#F4F6FC] hover:text-[#5064F5] dark:hover:text-[#748BFF] transition-colors block',
+                            isSolved && 'text-slate-400 dark:text-[#77869D] line-through font-normal'
+                          )}
+                        >
+                          {prob.title}
+                        </a>
+                      </div>
+                    </div>
+
+                    <a
+                      href={prob.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open on LeetCode"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1B2436] text-slate-400 hover:text-[#5064F5] dark:hover:text-[#748BFF] shrink-0 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  {/* Topic Tags */}
+                  {prob.topics && prob.topics.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap pl-6">
+                      {prob.topics.slice(0, 3).map((t, i) => (
+                        <span
+                          key={i}
+                          className="text-[10.5px] font-medium text-slate-600 dark:text-[#B4BFD6] bg-slate-50 dark:bg-[#1B2436] px-2 py-0.5 rounded-md border border-[#DCE3EE]/80 dark:border-[#303C50]"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Footer Divider: Companies + Status Selector */}
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-[#303C50]/80">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {prob.companies && prob.companies.length > 0 ? (
+                        <>
+                          {getDisplayCompanies(prob.companies).slice(0, 3).map((compName, cIdx) => (
+                            <MiniCompanyBadge key={cIdx} companyName={compName} />
+                          ))}
+                          {prob.companies.length > 3 && (
+                            <span className="text-[10.5px] font-medium tabular-nums text-slate-500 dark:text-[#94A3B8] ml-0.5">
+                              +{prob.companies.length - 3} more
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 dark:text-[#77869D]">Core DSA</span>
+                      )}
+                    </div>
+
+                    <ProblemStatusDropdown
+                      probId={prob.id}
+                      isSolved={isSolved}
+                      isAttempting={isAttempting}
+                      onCycle={cycleProblemStatus}
+                      onSetStatus={setProblemStatus}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Mobile Pagination Card */}
+            {totalPages > 1 && (
+              <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] px-3.5 py-2.5 flex items-center justify-between text-xs shadow-2xs">
+                <span className="text-slate-500 dark:text-[#B4BFD6] text-[11px] tabular-nums">
+                  Page <strong className="text-[#0F172A] dark:text-[#F4F6FC]">{currentPage}</strong> / {totalPages} ({filteredQuestions.length.toLocaleString()})
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="px-2.5 py-1 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1B2436] text-slate-700 dark:text-[#A8B5CA] disabled:opacity-40 text-xs font-semibold"
+                  >
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="px-2.5 py-1 rounded-lg bg-[#5064F5] text-white disabled:opacity-40 text-xs font-semibold"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Table Layout Container */}
+          <div className="hidden md:block border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl overflow-hidden bg-white dark:bg-[#161D2E] shadow-xs">
+            <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse table-fixed">
               <thead>
-                <tr className="border-b border-slate-200/90 dark:border-white/[0.08] text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/80 dark:bg-white/[0.02] divide-x divide-slate-200/80 dark:divide-white/[0.06]">
+                <tr className="border-b border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold text-slate-500 dark:text-[#B4BFD6] bg-slate-50/80 dark:bg-[#1B2436] divide-x divide-slate-200/80 dark:divide-[#303C50]">
                   <th className="py-3 px-3 w-[52px] text-center">#</th>
                   <th className="py-3 px-3 w-[38%]">Title</th>
                   <th className="py-3 px-3 w-[13%] text-left font-medium">Difficulty</th>
@@ -724,9 +934,9 @@ export const QuestionsWorkspaceView = ({
                     <tr
                       key={prob.id}
                       className={cn(
-                        'group transition-colors divide-x divide-slate-100/80 dark:divide-white/[0.04]',
+                        'group transition-colors divide-x divide-slate-100/80 dark:divide-[#303C50]',
                         isEven ? 'bg-transparent' : 'bg-slate-50/40 dark:bg-white/[0.015]',
-                        'hover:bg-slate-50/80 dark:hover:bg-white/[0.03]'
+                        'hover:bg-slate-50/80 dark:hover:bg-[#222E45]'
                       )}
                     >
                       {/* Column 1: # Index & Bookmark */}
@@ -745,7 +955,7 @@ export const QuestionsWorkspaceView = ({
                               className={cn('w-3.5 h-3.5', isBookmarked && 'fill-amber-500')}
                             />
                           </button>
-                          <span className="font-mono text-slate-400 dark:text-slate-500 text-xs">
+                          <span className="font-mono text-slate-400 dark:text-[#77869D] text-xs">
                             {prob.id}
                           </span>
                         </div>
@@ -759,8 +969,8 @@ export const QuestionsWorkspaceView = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                              'text-left font-semibold text-slate-900 dark:text-slate-100 hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors cursor-pointer',
-                              isSolved && 'text-slate-400 dark:text-slate-500 line-through font-normal'
+                              'text-left font-semibold text-slate-900 dark:text-[#F4F6FC] hover:text-emerald-500 dark:hover:text-emerald-400 transition-colors cursor-pointer',
+                              isSolved && 'text-slate-400 dark:text-[#77869D] line-through font-normal'
                             )}
                           >
                             {prob.title}
@@ -769,7 +979,7 @@ export const QuestionsWorkspaceView = ({
                           {prob.topics?.slice(0, 2).map((t, i) => (
                             <span
                               key={i}
-                              className="text-[10px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-white/[0.05] px-2 py-0.5 rounded-full border border-slate-200/60 dark:border-white/[0.08] font-normal"
+                              className="text-[10px] text-slate-500 dark:text-[#B4BFD6] bg-slate-100 dark:bg-[#1B2436] px-2 py-0.5 rounded-full border border-slate-200/60 dark:border-[#303C50] font-normal"
                             >
                               {t}
                             </span>
@@ -808,7 +1018,7 @@ export const QuestionsWorkspaceView = ({
                             ))}
                             {prob.companies.length > 3 && (
                               <span
-                                className="px-1.5 h-6 rounded-md bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] flex items-center justify-center font-mono font-bold text-[10px] text-slate-600 dark:text-slate-400 cursor-pointer shadow-2xs hover:border-emerald-400 hover:text-emerald-400 transition-colors"
+                                className="px-1.5 h-6 rounded-md bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center font-mono font-bold text-[10px] text-slate-600 dark:text-[#B4BFD6] cursor-pointer shadow-2xs hover:border-emerald-400 hover:text-emerald-400 transition-colors"
                                 title={`All ${prob.companies.length} companies:\n${prob.companies.join(', ')}`}
                               >
                                 +{prob.companies.length - 3}
@@ -828,7 +1038,7 @@ export const QuestionsWorkspaceView = ({
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Open on LeetCode"
-                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.04] text-slate-400 hover:text-emerald-400 hover:border-emerald-500/30 transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1B2436] text-slate-400 hover:text-emerald-400 hover:border-emerald-500/30 transition-all cursor-pointer shadow-2xs"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
@@ -854,8 +1064,8 @@ export const QuestionsWorkspaceView = ({
 
           {/* 4. Pagination */}
           {totalPages > 1 && (
-            <div className="px-4 py-3 bg-slate-50/60 dark:bg-white/[0.015] border-t border-slate-200/90 dark:border-white/[0.08] flex items-center justify-between text-xs">
-              <span className="text-slate-500 dark:text-slate-400 font-mono">
+            <div className="px-4 py-3 bg-slate-50/60 dark:bg-white/[0.015] border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between text-xs">
+              <span className="text-slate-500 dark:text-[#B4BFD6] font-mono">
                 Showing {(currentPage - 1) * pageSize + 1} to{' '}
                 {Math.min(currentPage * pageSize, filteredQuestions.length)} of{' '}
                 {filteredQuestions.length.toLocaleString()} questions
@@ -866,7 +1076,7 @@ export const QuestionsWorkspaceView = ({
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs font-semibold shadow-2xs transition-colors"
+                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs font-semibold shadow-2xs transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5 inline mr-0.5" />
                   Prev
@@ -886,10 +1096,10 @@ export const QuestionsWorkspaceView = ({
                         type="button"
                         onClick={() => setCurrentPage(pageNum)}
                         className={cn(
-                          'w-7 h-7 rounded-lg text-xs font-mono transition-colors cursor-pointer',
+                          'w-7 h-7 rounded-lg text-xs font-sans tabular-nums transition-colors cursor-pointer',
                           isActive
-                            ? 'bg-emerald-600 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold shadow-xs'
-                            : 'hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-600 dark:text-slate-400'
+                            ? 'bg-[#5064F5] text-white font-bold shadow-xs'
+                            : 'hover:bg-slate-100 dark:hover:bg-[#222E45] text-slate-600 dark:text-[#B4BFD6]'
                         )}
                       >
                         {pageNum}
@@ -902,7 +1112,7 @@ export const QuestionsWorkspaceView = ({
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs font-semibold shadow-2xs transition-colors"
+                  className="px-2.5 py-1 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-xs font-semibold shadow-2xs transition-colors"
                 >
                   Next
                   <ChevronRight className="w-3.5 h-3.5 inline ml-0.5" />
@@ -910,6 +1120,7 @@ export const QuestionsWorkspaceView = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       )}
     </div>

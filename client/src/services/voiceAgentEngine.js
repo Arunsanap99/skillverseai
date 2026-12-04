@@ -1037,6 +1037,11 @@ class VoiceAgentEngine {
   handleRelayMessage(msg) {
     if (!msg || typeof msg !== 'object') return;
 
+    if (msg.type === 'platform_action') {
+      this.emit('platform_action', msg);
+      return;
+    }
+
     if (msg.type === 'user_transcript') {
       const text = (msg.text || '').trim();
       if (text) {

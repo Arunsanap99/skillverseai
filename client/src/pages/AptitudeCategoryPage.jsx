@@ -149,7 +149,7 @@ export const AptitudeCategoryPage = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200 max-w-7xl mx-auto">
       {/* 1. Header with Breadcrumb — Follows Dashboard Design Tokens */}
-      <div className="rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           {/* Breadcrumb Navigation */}
           <div className="flex items-center gap-2 mb-2 text-xs">
@@ -161,7 +161,7 @@ export const AptitudeCategoryPage = () => {
               <span>Aptitude Practice</span>
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#8B949E]" />
-            <span className="text-slate-900 dark:text-white font-semibold">{meta.title}</span>
+            <span className="text-[#0F172A] dark:text-[#F8FAFC] font-semibold">{meta.title}</span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -169,7 +169,7 @@ export const AptitudeCategoryPage = () => {
               <Icon className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
                 {meta.title}
               </h1>
               <p className="text-xs text-slate-500 dark:text-[#8B949E] mt-0.5">{meta.description}</p>
@@ -185,7 +185,7 @@ export const AptitudeCategoryPage = () => {
             placeholder={`Search in ${meta.title}...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#8B949E] focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-2xs"
+            className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#8B949E] focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-2xs"
           />
         </div>
       </div>
@@ -211,20 +211,20 @@ export const AptitudeCategoryPage = () => {
               className={`p-3.5 rounded-xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
                 isActive
                   ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10 ring-1 ring-indigo-500/30'
-                  : 'border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] hover:border-slate-300 dark:hover:border-[#2D3748]'
+                  : 'border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-slate-300 dark:hover:border-[#2D3748]'
               }`}
             >
               <div
                 className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
                   isActive
                     ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-[#0A0D14] text-slate-500 dark:text-[#8B949E]'
+                    : 'bg-slate-100 dark:bg-[#0E1422] text-slate-500 dark:text-[#8B949E]'
                 }`}
               >
                 <CIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{c.label}</div>
+                <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">{c.label}</div>
                 <div className="text-[11px] text-slate-500 dark:text-[#8B949E] font-mono">{c.count}</div>
               </div>
             </button>
@@ -243,7 +243,7 @@ export const AptitudeCategoryPage = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border shadow-2xs ${
                 selectedGroup === grp.id
                   ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
-                  : 'bg-white dark:bg-[#111622] border-slate-200 dark:border-[#1C2436] text-slate-600 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-[#2D3748]'
+                  : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-600 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-[#2D3748]'
               }`}
             >
               {grp.label}
@@ -256,8 +256,8 @@ export const AptitudeCategoryPage = () => {
       {loading ? (
         <LoadingState message="Loading topics..." />
       ) : topics.length === 0 ? (
-        <div className="p-12 text-center rounded-2xl border border-dashed border-slate-200/80 dark:border-white/[0.08] bg-white/50 dark:bg-white/[0.02] space-y-3">
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+        <div className="p-12 text-center rounded-2xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] bg-white/50 dark:bg-[#1B2436] space-y-3">
+          <p className="text-sm font-semibold text-slate-700 dark:text-[#A8B5CA]">
             No topics matched your search criteria.
           </p>
           <p className="text-xs text-slate-400">
@@ -284,10 +284,10 @@ export const AptitudeCategoryPage = () => {
             return (
               <div
                 key={topic.id}
-                className={`rounded-xl border transition-all duration-200 overflow-hidden bg-white dark:bg-[#111622] shadow-xs ${
+                className={`rounded-xl border transition-all duration-200 overflow-hidden bg-white dark:bg-[#161D2E] shadow-xs ${
                   isExpanded
                     ? 'border-indigo-500/50 dark:border-indigo-500/40 ring-1 ring-indigo-500/20'
-                    : 'border-slate-200 dark:border-[#1C2436] hover:border-slate-300 dark:hover:border-[#2D3748]'
+                    : 'border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-[#2D3748]'
                 }`}
               >
                 {/* Topic Header Row */}
@@ -296,12 +296,12 @@ export const AptitudeCategoryPage = () => {
                   className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer select-none group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-slate-500 dark:text-[#8B949E] flex items-center justify-center text-xs font-mono font-bold shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-slate-500 dark:text-[#8B949E] flex items-center justify-center text-xs font-mono font-bold shrink-0">
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+                        <h3 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
                           {topic.title}
                         </h3>
                         {topic.topicGroup && topic.topicGroup !== 'core' && (
@@ -330,7 +330,7 @@ export const AptitudeCategoryPage = () => {
                       </span>
                     </div>
 
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0A0D14] flex items-center justify-center text-slate-500 dark:text-[#8B949E] group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0E1422] flex items-center justify-center text-slate-500 dark:text-[#8B949E] group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
                       {isExpanded ? (
                         <ChevronUp className="w-4 h-4" />
                       ) : (
@@ -342,7 +342,7 @@ export const AptitudeCategoryPage = () => {
 
                 {/* Expanded Under Topic: 3 Unlocked Tests */}
                 {isExpanded && (
-                  <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-slate-200/60 dark:border-[#1C2436] bg-slate-50/50 dark:bg-[#0A0D14]/50 animate-in fade-in duration-150 space-y-3">
+                  <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-slate-200/60 dark:border-[#303C50] bg-slate-50/50 dark:bg-[#0E1422]/50 animate-in fade-in duration-150 space-y-3">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#8B949E]">
                       <span>Available Unlocked Assessments:</span>
                       <span className="text-[11px] font-normal text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
@@ -355,7 +355,7 @@ export const AptitudeCategoryPage = () => {
                       {DIFFICULTY_CONFIG.map((tier) => (
                         <div
                           key={tier.difficulty}
-                          className="p-4 rounded-xl border border-slate-200 dark:border-[#1C2436] bg-white dark:bg-[#111622] shadow-xs flex flex-col justify-between space-y-3 hover:border-slate-300 dark:hover:border-[#2D3748] transition-all"
+                          className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs flex flex-col justify-between space-y-3 hover:border-slate-300 dark:hover:border-[#2D3748] transition-all"
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
@@ -368,7 +368,7 @@ export const AptitudeCategoryPage = () => {
                                 15 Marks
                               </span>
                             </div>
-                            <h4 className="text-xs font-bold text-slate-900 dark:text-white capitalize">
+                            <h4 className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] capitalize">
                               {topic.title} — {tier.label}
                             </h4>
                             <p className="text-[11px] text-slate-500 dark:text-[#8B949E] leading-relaxed">
@@ -376,7 +376,7 @@ export const AptitudeCategoryPage = () => {
                             </p>
                           </div>
 
-                          <div className="pt-2 border-t border-slate-200/60 dark:border-[#1C2436] flex items-center justify-between">
+                          <div className="pt-2 border-t border-slate-200/60 dark:border-[#303C50] flex items-center justify-between">
                             <div className="text-[10px] text-slate-500 dark:text-[#8B949E] space-y-0.5 font-mono">
                               <div>15 MCQs · 30 Mins</div>
                               <div>0 Negative Marking</div>

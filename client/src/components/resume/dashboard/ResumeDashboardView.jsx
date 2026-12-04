@@ -1,32 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus,
-  Upload,
+  ArrowDownUp,
   ArrowLeft,
+  ChevronDown,
+  FileText,
   FileUp,
+  Plus,
   Search,
   Trash2,
-  Layers,
+  User,
 } from 'lucide-react';
-import { ResumeCard } from './ResumeCard';
+import { ResumeCard, getResumeAtsScore, getResumeCompletionPct } from './ResumeCard';
+import { TemplatePreviewModal } from '../templates/TemplatePreviewModal';
 import { useResumeStore } from '../../../stores/useResumeStore';
+import { getCurrentUserId, loadResumeLocally } from '../../../services/resumeService';
 import { triggerPdfExport } from '../../../utils/pdfExport';
-import { cn } from '../../../utils/cn';
+
+const SORT_OPTIONS = [
+  { id: 'updated', label: 'Last Updated' },
+  { id: 'title', label: 'Title (A-Z)' },
+  { id: 'completion', label: 'Completion' },
+  { id: 'ats', label: 'ATS Estimate' },
+];
 
 export const ResumeDashboardView = ({
   onOpenImportModal,
-  onOpenPdfModal,
   onOpenUploadModal,
   onOpenStartModal,
 }) => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('updated');
+  const [previewResume, setPreviewResume] = useState(null);
+
   const catalog = useResumeStore((state) => state.catalog || []);
   const currentResume = useResumeStore((state) => state.resume);
   const setViewMode = useResumeStore((state) => state.setViewMode);
   const createNewResume = useResumeStore((state) => state.createNewResume);
   const switchResume = useResumeStore((state) => state.switchResume);
+  const applyTemplate = useResumeStore((state) => state.applyTemplate);
   const duplicateResume = useResumeStore((state) => state.duplicateResume);
   const deleteResume = useResumeStore((state) => state.deleteResume);
   const renameResume = useResumeStore((state) => state.renameResume);
@@ -38,28 +51,52 @@ export const ResumeDashboardView = ({
     cleanupEmptyDrafts();
   }, [cleanupEmptyDrafts]);
 
-  // STRICT FILTER: Display active resumes ONLY if imported or built/saved by the user
-  const displayResumes = catalog
-    .filter((item) => Boolean(item.isImported || item.isSavedByUser))
-    .map((item) => {
-      if (item.id === currentResume.id) return currentResume;
-      return {
-        ...item,
-        personal: item.personal || currentResume.personal,
-        design: item.design || { template: item.template || 'stockholm' },
-      };
-    });
+  // STRICT FILTER: Display active resumes built, imported, or saved by the user, hydrated with full local body
+  const displayResumes = useMemo(() => {
+    const userId = getCurrentUserId();
+    return catalog
+      .filter((item) => Boolean(item.isImported || item.isSavedByUser))
+      .map((item) => {
+        if (item.id === currentResume?.id) return currentResume;
+        const fullLocal = loadResumeLocally(userId, item.id);
+        if (fullLocal) return fullLocal;
+        return {
+          ...item,
+          personal: item.personal || {},
+          design: item.design || { template: item.template || 'modern' },
+        };
+      });
+  }, [catalog, currentResume]);
 
   const unbuiltCount = catalog.filter((c) => !c.isImported && !c.isSavedByUser).length;
 
-  const filteredResumes = displayResumes.filter((r) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    const titleMatch = (r.title || '').toLowerCase().includes(query);
-    const roleMatch = (r.personal?.headline || '').toLowerCase().includes(query);
-    const nameMatch = (r.personal?.fullName || '').toLowerCase().includes(query);
-    return titleMatch || roleMatch || nameMatch;
-  });
+  const filteredResumes = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const list = displayResumes.filter((r) => {
+      if (!query) return true;
+      const titleMatch = (r.title || '').toLowerCase().includes(query);
+      const roleMatch = (r.personal?.headline || '').toLowerCase().includes(query);
+      const nameMatch = (r.personal?.fullName || '').toLowerCase().includes(query);
+      const tplMatch = (r.design?.template || '').toLowerCase().includes(query);
+      return titleMatch || roleMatch || nameMatch || tplMatch;
+    });
+
+    const sorted = [...list];
+    if (sortBy === 'title') {
+      sorted.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else if (sortBy === 'completion') {
+      sorted.sort((a, b) => getResumeCompletionPct(b) - getResumeCompletionPct(a));
+    } else if (sortBy === 'ats') {
+      sorted.sort((a, b) => getResumeAtsScore(b) - getResumeAtsScore(a));
+    } else {
+      sorted.sort((a, b) => {
+        const ta = a.lastUpdated ? new Date(a.lastUpdated).getTime() : 0;
+        const tb = b.lastUpdated ? new Date(b.lastUpdated).getTime() : 0;
+        return tb - ta;
+      });
+    }
+    return sorted;
+  }, [displayResumes, searchQuery, sortBy]);
 
   const handleCreateNew = () => {
     if (onOpenStartModal) {
@@ -72,188 +109,204 @@ export const ResumeDashboardView = ({
   };
 
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-200 max-w-7xl mx-auto">
-      {/* 1. Clean Header & Action Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-        <div>
-          <button
-            type="button"
-            onClick={() => {
-              setViewMode('landing');
-              navigate('/app/career/resume-builder');
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer mb-2.5 group"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-slate-500 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Overview</span>
-          </button>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            My Resumes
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage, edit, or create your professional ATS-optimized resumes.
-          </p>
-        </div>
+    <div className="w-full max-w-[1380px] mx-auto px-2 sm:px-4 lg:px-6 space-y-6 pb-12 animate-in fade-in duration-200">
+      {/* 1. Back Navigation & Top Page Header */}
+      <div className="space-y-2.5 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('landing');
+            navigate('/app/career/resume-builder');
+          }}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] transition-colors cursor-pointer group"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+          <span>Back to Overview</span>
+        </button>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={handleCreateNew}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create New Resume</span>
-          </button>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-[#5064F5] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-[26px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-tight">
+                My Resumes
+              </h1>
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5CA] mt-0.5">
+                Create, manage, and optimize your resumes with AI for better job matches.
+              </p>
+            </div>
+          </div>
 
-          {onOpenUploadModal && (
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 sm:flex-wrap w-full lg:w-auto">
             <button
               type="button"
-              onClick={onOpenUploadModal}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+              onClick={handleCreateNew}
+              className="col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs sm:text-[13px] font-semibold shadow-[0_6px_18px_rgba(80,100,245,0.28)] transition-colors cursor-pointer"
             >
-              <FileUp className="w-4 h-4 text-indigo-500" />
-              <span>Upload Resume</span>
+              <Plus className="w-4 h-4" />
+              <span>Create New Resume</span>
             </button>
-          )}
 
-          {onOpenImportModal && (
-            <button
-              type="button"
-              onClick={onOpenImportModal}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
-            >
-              <Upload className="w-4 h-4 text-slate-400" />
-              <span>Import Profile</span>
-            </button>
-          )}
+            {onOpenUploadModal && (
+              <button
+                type="button"
+                onClick={onOpenUploadModal}
+                className="h-10 inline-flex items-center justify-center gap-2 px-3 sm:px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:bg-slate-50 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-[13px] font-semibold shadow-2xs transition-colors cursor-pointer"
+              >
+                <FileUp className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] shrink-0" />
+                <span className="truncate">Upload Resume</span>
+              </button>
+            )}
+
+            {onOpenImportModal && (
+              <button
+                type="button"
+                onClick={onOpenImportModal}
+                className="h-10 inline-flex items-center justify-center gap-2 px-3 sm:px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:bg-slate-50 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-[13px] font-semibold shadow-2xs transition-colors cursor-pointer"
+              >
+                <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] shrink-0" />
+                <span className="truncate">Import Profile</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 2. Search Bar & Action Indicators */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pt-1">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* 2. Search Bar, Resume Count & Sort Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-[#DCE3EE]/70 dark:border-[#303C50]/70">
+        <div className="relative flex-1 max-w-md pt-3 sm:pt-2">
+          <Search className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3.5 top-[calc(50%+4px)] -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Search resumes"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search resumes..."
-            className="w-full pl-9 pr-3 h-9 rounded-lg border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-10 pr-3 h-10 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] text-xs sm:text-[13px] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#A8B5CA] focus:outline-none focus:ring-2 focus:ring-[#5064F5]/25 focus:border-[#5064F5] transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3 flex-wrap sm:pt-2">
           {unbuiltCount > 0 && (
             <button
               type="button"
               onClick={clearAllDrafts}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-medium shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-medium transition-colors cursor-pointer"
               title="Remove unbuilt empty draft resumes"
             >
               <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-              <span>Delete Empty Drafts ({unbuiltCount})</span>
+              <span>Delete Drafts ({unbuiltCount})</span>
             </button>
           )}
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-medium font-mono bg-slate-100 dark:bg-white/[0.04] px-3 py-1.5 rounded-lg border border-slate-200/60 dark:border-white/[0.06]">
+          <span className="text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] whitespace-nowrap">
             {filteredResumes.length} {filteredResumes.length === 1 ? 'resume' : 'resumes'}
+          </span>
+
+          <div className="relative inline-flex items-center">
+            <ArrowDownUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+            <select
+              aria-label="Sort resumes"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="h-10 pl-8 pr-8 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:bg-slate-50 dark:hover:bg-[#222E45] text-xs font-medium text-[#0F172A] dark:text-[#F8FAFC] appearance-none focus:outline-none focus:ring-2 focus:ring-[#5064F5]/25 focus:border-[#5064F5] cursor-pointer transition-colors"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  Sort: {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute right-2.5 pointer-events-none" />
           </div>
         </div>
       </div>
 
-      {/* 3. Resumes Grid & Empty State */}
-      <div className="space-y-4">
-        {filteredResumes.length === 0 && !searchQuery.trim() ? (
-          <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-8 sm:p-12 text-center max-w-2xl mx-auto shadow-xs space-y-5">
-            <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/60 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto shadow-xs">
-              <Layers className="w-7 h-7" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                No Resumes Created Yet
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                Follow our streamlined 5-step journey: <strong>1. Start</strong> → <strong>2. Choose Template</strong> → <strong>3. Fill Info</strong> → <strong>4. Live Edit</strong> → <strong>5. Download</strong>.
-              </p>
-            </div>
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={handleCreateNew}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all cursor-pointer hover:scale-[1.01] active:scale-95"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create New Resume</span>
-              </button>
-              {onOpenUploadModal && (
-                <button
-                  type="button"
-                  onClick={onOpenUploadModal}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
-                >
-                  <FileUp className="w-4 h-4 text-indigo-500" />
-                  <span>Upload Resume</span>
-                </button>
-              )}
-              {onOpenImportModal && (
-                <button
-                  type="button"
-                  onClick={onOpenImportModal}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-semibold shadow-2xs transition-all cursor-pointer"
-                >
-                  <Upload className="w-4 h-4 text-slate-400" />
-                  <span>Import Profile</span>
-                </button>
-              )}
-            </div>
+      {/* 3. Four-Column Desktop Resumes Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 items-stretch">
+        {/* New Resume Dashed Card */}
+        <button
+          type="button"
+          onClick={handleCreateNew}
+          className="h-full min-h-[176px] sm:min-h-[248px] rounded-[16px] border-2 border-dashed border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/70 bg-white/75 dark:bg-[#161D2E]/55 hover:bg-[#5064F5]/[0.04] p-5 sm:p-6 flex flex-col items-center justify-center gap-3 text-center transition-all duration-200 cursor-pointer group"
+        >
+          <div className="w-11 h-11 rounded-xl bg-[#5064F5]/15 border border-[#5064F5]/25 text-[#5064F5] flex items-center justify-center group-hover:scale-105 group-hover:bg-[#5064F5] group-hover:text-white transition-all duration-200">
+            <Plus className="w-5 h-5" />
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {/* New Resume Quick Card */}
-            <button
-              type="button"
-              onClick={handleCreateNew}
-              className="min-h-[220px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-white/[0.12] hover:border-indigo-500/60 dark:hover:border-indigo-500/60 bg-slate-50/60 dark:bg-white/[0.015] hover:bg-indigo-50/40 dark:hover:bg-indigo-500/[0.04] p-6 flex flex-col items-center justify-center gap-3 transition-all duration-200 cursor-pointer group shadow-2xs hover:shadow-md"
-            >
-              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-200 shadow-2xs">
-                <Plus className="w-5 h-5" />
-              </div>
-              <div className="text-center">
-                <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                  New Resume
-                </div>
-                <div className="text-xs text-slate-400 mt-0.5">
-                  Start from scratch or template
-                </div>
-              </div>
-            </button>
+          <div className="space-y-1 max-w-[200px]">
+            <div className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#5064F5] transition-colors">
+              New Resume
+            </div>
+            <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
+              Start from scratch with AI guidance and professional templates.
+            </p>
+          </div>
+        </button>
 
-            {filteredResumes.map((res) => (
-              <ResumeCard
-                key={res.id}
-                resume={res}
-                isActive={res.id === currentResume.id}
-                onOpen={() => {
-                  switchResume(res.id);
-                  setViewMode('editor');
-                  navigate('/app/career/resume-builder/edit');
-                }}
-                onDuplicate={() => duplicateResume(res.id)}
-                onDelete={() => deleteResume(res.id)}
-                onRename={(newTitle) => renameResume(res.id, newTitle)}
-                onDownloadPdf={() => {
-                  switchResume(res.id);
-                  setViewMode('editor');
-                  navigate('/app/career/resume-builder/edit');
-                  setTimeout(() => {
-                    triggerPdfExport(res);
-                  }, 350);
-                }}
-              />
-            ))}
-          </div>
-        )}
+        {filteredResumes.map((res) => (
+          <ResumeCard
+            key={res.id}
+            resume={res}
+            isActive={res.id === currentResume?.id}
+            onOpen={() => {
+              switchResume(res.id);
+              setViewMode('editor');
+              navigate('/app/career/resume-builder/edit');
+            }}
+            onPreview={() => setPreviewResume(res)}
+            onDuplicate={() => duplicateResume(res.id)}
+            onDelete={() => deleteResume(res.id)}
+            onRename={(newTitle) => renameResume(res.id, newTitle)}
+            onDownloadPdf={() => {
+              switchResume(res.id);
+              setViewMode('editor');
+              navigate('/app/career/resume-builder/edit');
+              setTimeout(() => {
+                triggerPdfExport(res);
+              }, 350);
+            }}
+          />
+        ))}
       </div>
+
+      {/* Empty Search Match Notice */}
+      {filteredResumes.length === 0 && searchQuery.trim().length > 0 && (
+        <div className="rounded-[16px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+            No resumes matched &ldquo;{searchQuery}&rdquo;
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            className="text-xs font-semibold text-[#5064F5] hover:underline cursor-pointer"
+          >
+            Clear search filter
+          </button>
+        </div>
+      )}
+
+      {/* Full A4 Preview Modal for Saved Resumes */}
+      <TemplatePreviewModal
+        isOpen={!!previewResume}
+        onClose={() => setPreviewResume(null)}
+        templateId={previewResume?.design?.template || 'modern'}
+        accentColor={previewResume?.design?.accentColor}
+        customResume={previewResume}
+        template={{
+          id: previewResume?.design?.template || 'modern',
+          name: previewResume?.title || 'Saved Resume',
+        }}
+        onApply={(tplId, color, customDesign) => {
+          if (previewResume?.id) {
+            switchResume(previewResume.id);
+            applyTemplate(tplId, color, customDesign);
+          }
+          setViewMode('editor');
+          navigate('/app/career/resume-builder/edit');
+        }}
+      />
     </div>
   );
 };

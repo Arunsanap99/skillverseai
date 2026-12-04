@@ -90,12 +90,12 @@ export const extractDiagramSteps = (rawCode) => {
 export const generateNativeSvgFlowchart = (steps = [], isDark = false) => {
   const safeSteps = Array.isArray(steps) && steps.length > 0 ? steps : extractDiagramSteps('');
   const nodeBg = isDark ? '#111827' : '#f8fafc';
-  const nodeBorder = isDark ? '#10b981' : '#059669';
+  const nodeBorder = isDark ? '#3b82f6' : '#2563eb';
   const textColor = isDark ? '#f8fafc' : '#0f172a';
   const lineColor = isDark ? '#94a3b8' : '#64748b';
   const accentGradient = isDark
-    ? '<linearGradient id="flowGlow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#10b981" stop-opacity="0.2"/><stop offset="100%" stop-color="#06b6d4" stop-opacity="0.08"/></linearGradient>'
-    : '<linearGradient id="flowGlow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.9"/><stop offset="100%" stop-color="#f0fdfa" stop-opacity="0.5"/></linearGradient>';
+    ? '<linearGradient id="flowGlow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.2"/><stop offset="100%" stop-color="#06b6d4" stop-opacity="0.08"/></linearGradient>'
+    : '<linearGradient id="flowGlow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#eff6ff" stop-opacity="0.9"/><stop offset="100%" stop-color="#ecfeff" stop-opacity="0.5"/></linearGradient>';
 
   const boxWidth = 320;
   const boxHeight = 44;
@@ -171,7 +171,7 @@ const initializeMermaidEngine = (isDark = false) => {
           primaryColor: '#131d2b',
           primaryTextColor: '#f8fafc',
           textColor: '#f8fafc',
-          primaryBorderColor: '#10b981',
+          primaryBorderColor: '#3b82f6',
           lineColor: '#94a3b8',
           secondaryColor: '#0f172a',
           tertiaryColor: '#1e293b',
@@ -179,7 +179,7 @@ const initializeMermaidEngine = (isDark = false) => {
           clusterBkg: '#0f172a',
           clusterBorder: '#334155',
           titleColor: '#f8fafc',
-          nodeBorder: '#10b981',
+          nodeBorder: '#3b82f6',
           mainBkg: '#131d2b',
           nodeTextColor: '#f8fafc',
           fontFamily: 'Geist Variable, Inter, system-ui, -apple-system, sans-serif',
@@ -191,7 +191,7 @@ const initializeMermaidEngine = (isDark = false) => {
           primaryColor: '#f8fafc',
           primaryTextColor: '#0f172a',
           textColor: '#0f172a',
-          primaryBorderColor: '#059669',
+          primaryBorderColor: '#2563eb',
           lineColor: '#64748b',
           secondaryColor: '#ffffff',
           tertiaryColor: '#f1f5f9',
@@ -199,7 +199,7 @@ const initializeMermaidEngine = (isDark = false) => {
           clusterBkg: '#f8fafc',
           clusterBorder: '#e2e8f0',
           titleColor: '#0f172a',
-          nodeBorder: '#059669',
+          nodeBorder: '#2563eb',
           mainBkg: '#f8fafc',
           nodeTextColor: '#0f172a',
           fontFamily: 'Geist Variable, Inter, system-ui, -apple-system, sans-serif',
@@ -528,18 +528,18 @@ export const MermaidRenderer = ({
       <div
         ref={containerRef}
         className={cn(
-          'relative group w-full my-2 overflow-x-auto rounded-xl p-3 sm:p-4 bg-slate-50/70 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.07] flex flex-col items-center justify-center transition-[border-color,background-color] duration-150',
+          'relative group w-full my-2 overflow-x-auto rounded-xl p-3 sm:p-4 bg-slate-50/70 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] flex flex-col items-center justify-center transition-[border-color,background-color] duration-150',
           className
         )}
       >
         {/* Discreet Export & Expand Actions on Hover */}
         {renderStatus === 'completed' && svgContent && (
-          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 bg-white/95 dark:bg-[#0D121D]/95 backdrop-blur-sm border border-slate-200/80 dark:border-white/[0.1] rounded-lg p-1 shadow-sm z-10">
+          <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 bg-white/95 dark:bg-[#0D121D]/95 backdrop-blur-sm border border-[#DCE3EE] dark:border-[#303C50] rounded-lg p-1 shadow-sm z-10">
             <button
               type="button"
               onClick={handleCopyCode}
               title="Copy diagram code"
-              className="p-1 rounded text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+              className="p-1 rounded text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white transition-colors cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -547,7 +547,7 @@ export const MermaidRenderer = ({
               type="button"
               onClick={handleDownloadSVG}
               title="Download SVG vector diagram"
-              className="p-1 rounded text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+              className="p-1 rounded text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
             </button>
@@ -555,7 +555,7 @@ export const MermaidRenderer = ({
               type="button"
               onClick={() => setIsFullscreen(true)}
               title="Expand diagram with zoom controls"
-              className="p-1 rounded text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+              className="p-1 rounded text-slate-500 hover:text-emerald-600 dark:text-[#B4BFD6] dark:hover:text-emerald-400 transition-colors cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -572,7 +572,7 @@ export const MermaidRenderer = ({
 
         {/* 2. Validating State */}
         {renderStatus === 'validating' && (
-          <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs py-4 font-mono">
+          <div className="flex items-center gap-2 text-slate-500 dark:text-[#B4BFD6] text-xs py-4 font-mono">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
             <span>Validating flowchart syntax...</span>
           </div>
@@ -580,7 +580,7 @@ export const MermaidRenderer = ({
 
         {/* 3. Rendering State */}
         {renderStatus === 'rendering' && (
-          <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs py-4">
+          <div className="flex items-center gap-2 text-slate-500 dark:text-[#B4BFD6] text-xs py-4">
             <span className="w-3.5 h-3.5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin shrink-0" />
             <span>Rendering SVG diagram vector...</span>
           </div>
@@ -589,7 +589,7 @@ export const MermaidRenderer = ({
         {/* 4. Native Box-and-Arrow Flow Fallback (Zero Broken Notices) */}
         {(renderStatus === 'failed' || renderStatus === 'timeout') && (
           <div className="w-full flex flex-col items-center py-2 select-none">
-            <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-slate-200/80 dark:border-white/[0.06] text-xs">
+            <div className="w-full flex items-center justify-between pb-2 mb-2 border-b border-[#DCE3EE] dark:border-[#303C50] text-xs">
               <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>{title || 'Visual Flowchart'}</span>
@@ -607,7 +607,7 @@ export const MermaidRenderer = ({
                 <button
                   type="button"
                   onClick={() => setShowCode(!showCode)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-emerald-600 text-[10px] font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-slate-800 text-slate-700 dark:text-[#A8B5CA] hover:text-emerald-600 text-[10px] font-medium transition-colors cursor-pointer"
                 >
                   <Code className="w-2.5 h-2.5" />
                   <span>{showCode ? 'Hide Code' : 'View Code'}</span>
@@ -629,7 +629,7 @@ export const MermaidRenderer = ({
                           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-semibold'
                           : isCondition
                           ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200'
-                          : 'border-slate-200 dark:border-white/[0.08] bg-white/90 dark:bg-[#131b28]/90 text-slate-800 dark:text-slate-200'
+                          : 'border-[#DCE3EE] dark:border-[#303C50] bg-white/90 dark:bg-[#131b28]/90 text-slate-800 dark:text-slate-200'
                       }`}
                     >
                       <div className="text-[11.5px] sm:text-[12px] leading-snug">{step}</div>
@@ -670,15 +670,15 @@ export const MermaidRenderer = ({
       className={cn(
         isFullscreen
           ? 'fixed inset-0 z-50 p-3 sm:p-6 bg-slate-950/90 backdrop-blur-2xl flex flex-col'
-          : 'rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white/90 dark:bg-[#151c28]/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col',
+          : 'rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/90 dark:bg-[#161D2E]/90 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.06)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col',
         className
       )}
     >
       {/* Visualizer Toolbar */}
-      <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.08] bg-slate-50/80 dark:bg-white/[0.02] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/80 dark:bg-[#1B2436] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-          <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
             {title}
           </h3>
           <span className="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold border border-emerald-500/20">
@@ -697,12 +697,12 @@ export const MermaidRenderer = ({
             type="button"
             onClick={() => setZoomLevel((z) => Math.min(2.5, +(z + 0.15).toFixed(2)))}
             title="Zoom In"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
 
-          <span className="px-2 py-1 text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#1c2433] border border-slate-200 dark:border-white/[0.08] rounded-lg shadow-2xs min-w-[50px] text-center">
+          <span className="px-2 py-1 text-[11px] font-mono font-bold text-[#64748B] dark:text-[#A8B5CA] bg-white dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-lg shadow-2xs min-w-[50px] text-center">
             {Math.round(zoomLevel * 100)}%
           </span>
 
@@ -710,7 +710,7 @@ export const MermaidRenderer = ({
             type="button"
             onClick={() => setZoomLevel((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))}
             title="Zoom Out"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -719,7 +719,7 @@ export const MermaidRenderer = ({
             type="button"
             onClick={() => setZoomLevel(1)}
             title="Reset Zoom"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -730,7 +730,7 @@ export const MermaidRenderer = ({
             type="button"
             onClick={handleCopyCode}
             title="Copy Diagram Code"
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5 flex items-center gap-1"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5 flex items-center gap-1"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
@@ -740,7 +740,7 @@ export const MermaidRenderer = ({
             onClick={handleDownloadSVG}
             title="Download SVG"
             disabled={!svgContent}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5 disabled:opacity-40"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5 disabled:opacity-40"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -750,8 +750,8 @@ export const MermaidRenderer = ({
             onClick={() => setShowCode(!showCode)}
             title="Inspect Code"
             className={cn(
-              'p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5',
-              showCode ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-indigo-500'
+              'p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5',
+              showCode ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-indigo-500'
             )}
           >
             <Code className="w-3.5 h-3.5" />
@@ -761,7 +761,7 @@ export const MermaidRenderer = ({
             type="button"
             onClick={() => setIsFullscreen(!isFullscreen)}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            className="p-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#1c2433] text-slate-600 dark:text-slate-300 hover:text-purple-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
+            className="p-1.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-purple-500 transition-all cursor-pointer shadow-2xs hover:-translate-y-0.5"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -797,14 +797,14 @@ export const MermaidRenderer = ({
             <span>Rendering SVG vector diagram...</span>
           </div>
         ) : (renderStatus === 'failed' || renderStatus === 'timeout') ? (
-          <div className="flex flex-col items-center justify-center gap-2.5 text-slate-500 dark:text-slate-400 text-xs py-10 px-4 text-center max-w-sm">
+          <div className="flex flex-col items-center justify-center gap-2.5 text-slate-500 dark:text-[#B4BFD6] text-xs py-10 px-4 text-center max-w-sm">
             <div className="p-2.5 rounded-full bg-amber-500/10 text-amber-500">
               <AlertCircle className="w-5 h-5" />
             </div>
             <p className="font-semibold text-slate-800 dark:text-slate-200">
               {renderStatus === 'timeout' ? 'Diagram Generation Timed Out' : 'Diagram Syntax Error'}
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-mono">{errorMessage}</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-mono">{errorMessage}</p>
             <div className="flex items-center gap-2 mt-2">
               <button
                 type="button"
@@ -817,7 +817,7 @@ export const MermaidRenderer = ({
               <button
                 type="button"
                 onClick={() => setShowCode(true)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-800 text-[11px] font-medium text-slate-700 dark:text-slate-300 hover:text-indigo-600 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-slate-800 text-[11px] font-medium text-slate-700 dark:text-[#A8B5CA] hover:text-indigo-600 transition-colors cursor-pointer"
               >
                 View Mermaid Code
               </button>
@@ -829,7 +829,7 @@ export const MermaidRenderer = ({
       </div>
 
       {/* Footer info */}
-      <div className="px-4 py-2.5 border-t border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.01] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+      <div className="px-4 py-2.5 border-t border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-white/[0.01] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono">
         <span>Vector SVG Diagram</span>
         <span>{isFullscreen ? 'Press Escape or click Minimize to exit' : 'Use Zoom controls or Fullscreen for expansive view'}</span>
       </div>

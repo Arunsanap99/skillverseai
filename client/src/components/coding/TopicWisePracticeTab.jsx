@@ -15,9 +15,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-semibold',
     inlineCount: 'text-blue-600/80 dark:text-blue-400/80 font-mono',
     count: 'text-blue-600 dark:text-blue-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-blue-50 text-blue-700 border-blue-200/80 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/30',
-    active: 'bg-blue-600 text-white font-bold shadow-[0_0_12px_rgba(37,99,235,0.4)] border-transparent',
+    active: 'bg-blue-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-blue-500/50',
     accentHoverText: 'group-hover:text-blue-600 dark:group-hover:text-blue-400',
   },
@@ -26,9 +26,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-purple-700 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 font-semibold',
     inlineCount: 'text-purple-600/80 dark:text-purple-400/80 font-mono',
     count: 'text-purple-600 dark:text-purple-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-purple-50 text-purple-700 border-purple-200/80 dark:bg-purple-500/10 dark:text-purple-300 dark:border-purple-500/30',
-    active: 'bg-purple-600 text-white font-bold shadow-[0_0_12px_rgba(147,51,234,0.4)] border-transparent',
+    active: 'bg-purple-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-purple-500/50',
     accentHoverText: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
   },
@@ -37,9 +37,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 font-semibold',
     inlineCount: 'text-emerald-600/80 dark:text-emerald-400/80 font-mono',
     count: 'text-emerald-600 dark:text-emerald-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30',
-    active: 'bg-emerald-600 text-white font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)] border-transparent',
+    active: 'bg-emerald-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-emerald-500/50',
     accentHoverText: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
   },
@@ -48,9 +48,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-rose-700 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 font-semibold',
     inlineCount: 'text-rose-600/80 dark:text-rose-400/80 font-mono',
     count: 'text-rose-600 dark:text-rose-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30',
-    active: 'bg-rose-600 text-white font-bold shadow-[0_0_12px_rgba(225,29,72,0.4)] border-transparent',
+    active: 'bg-rose-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-rose-500/50',
     accentHoverText: 'group-hover:text-rose-600 dark:group-hover:text-rose-400',
   },
@@ -59,9 +59,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-amber-800 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200 font-semibold',
     inlineCount: 'text-amber-700/80 dark:text-amber-400/80 font-mono',
     count: 'text-amber-700 dark:text-amber-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30',
-    active: 'bg-amber-500 text-slate-950 font-bold shadow-[0_0_12px_rgba(245,158,11,0.4)] border-transparent',
+    active: 'bg-amber-500 text-slate-950 font-bold border-transparent',
     accentBorder: 'hover:border-amber-500/50',
     accentHoverText: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
   },
@@ -70,9 +70,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-sky-800 hover:text-sky-900 dark:text-sky-400 dark:hover:text-sky-300 font-semibold',
     inlineCount: 'text-sky-700/80 dark:text-sky-400/80 font-mono',
     count: 'text-sky-700 dark:text-sky-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-sky-50 text-sky-800 border-sky-200/80 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/30',
-    active: 'bg-sky-600 text-white font-bold shadow-[0_0_12px_rgba(14,165,233,0.4)] border-transparent',
+    active: 'bg-sky-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-sky-500/50',
     accentHoverText: 'group-hover:text-sky-600 dark:group-hover:text-sky-400',
   },
@@ -81,9 +81,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-cyan-800 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-300 font-semibold',
     inlineCount: 'text-cyan-700/80 dark:text-cyan-400/80 font-mono',
     count: 'text-cyan-700 dark:text-cyan-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-cyan-50 text-cyan-800 border-cyan-200/80 dark:bg-cyan-500/10 dark:text-cyan-300 dark:border-cyan-500/30',
-    active: 'bg-cyan-600 text-white font-bold shadow-[0_0_12px_rgba(6,182,212,0.4)] border-transparent',
+    active: 'bg-cyan-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-cyan-500/50',
     accentHoverText: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
   },
@@ -92,9 +92,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-indigo-700 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-semibold',
     inlineCount: 'text-indigo-600/80 dark:text-indigo-400/80 font-mono',
     count: 'text-indigo-600 dark:text-indigo-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/30',
-    active: 'bg-indigo-600 text-white font-bold shadow-[0_0_12px_rgba(79,70,229,0.4)] border-transparent',
+    active: 'bg-indigo-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-indigo-500/50',
     accentHoverText: 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
   },
@@ -103,9 +103,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-orange-800 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300 font-semibold',
     inlineCount: 'text-orange-700/80 dark:text-orange-400/80 font-mono',
     count: 'text-orange-700 dark:text-orange-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-orange-50 text-orange-800 border-orange-200/80 dark:bg-orange-500/10 dark:text-orange-300 dark:border-orange-500/30',
-    active: 'bg-orange-600 text-white font-bold shadow-[0_0_12px_rgba(234,88,12,0.4)] border-transparent',
+    active: 'bg-orange-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-orange-500/50',
     accentHoverText: 'group-hover:text-orange-600 dark:group-hover:text-orange-400',
   },
@@ -114,9 +114,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-teal-800 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-300 font-semibold',
     inlineCount: 'text-teal-700/80 dark:text-teal-400/80 font-mono',
     count: 'text-teal-700 dark:text-teal-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-teal-50 text-teal-800 border-teal-200/80 dark:bg-teal-500/10 dark:text-teal-300 dark:border-teal-500/30',
-    active: 'bg-teal-600 text-white font-bold shadow-[0_0_12px_rgba(13,148,136,0.4)] border-transparent',
+    active: 'bg-teal-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-teal-500/50',
     accentHoverText: 'group-hover:text-teal-600 dark:group-hover:text-teal-400',
   },
@@ -125,9 +125,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-fuchsia-700 hover:text-fuchsia-800 dark:text-fuchsia-400 dark:hover:text-fuchsia-300 font-semibold',
     inlineCount: 'text-fuchsia-600/80 dark:text-fuchsia-400/80 font-mono',
     count: 'text-fuchsia-600 dark:text-fuchsia-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/80 dark:bg-fuchsia-500/10 dark:text-fuchsia-300 dark:border-fuchsia-500/30',
-    active: 'bg-fuchsia-600 text-white font-bold shadow-[0_0_12px_rgba(192,38,211,0.4)] border-transparent',
+    active: 'bg-fuchsia-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-fuchsia-500/50',
     accentHoverText: 'group-hover:text-fuchsia-600 dark:group-hover:text-fuchsia-400',
   },
@@ -136,9 +136,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-violet-700 hover:text-violet-800 dark:text-violet-400 dark:hover:text-violet-300 font-semibold',
     inlineCount: 'text-violet-600/80 dark:text-violet-400/80 font-mono',
     count: 'text-violet-600 dark:text-violet-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-500/10 dark:text-violet-300 dark:border-violet-500/30',
-    active: 'bg-violet-600 text-white font-bold shadow-[0_0_12px_rgba(124,58,237,0.4)] border-transparent',
+    active: 'bg-violet-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-violet-500/50',
     accentHoverText: 'group-hover:text-violet-600 dark:group-hover:text-violet-400',
   },
@@ -147,9 +147,9 @@ const TOPIC_COLOR_THEMES = {
     inline: 'text-lime-800 hover:text-lime-900 dark:text-lime-400 dark:hover:text-lime-300 font-semibold',
     inlineCount: 'text-lime-700/80 dark:text-lime-400/80 font-mono',
     count: 'text-lime-700 dark:text-lime-400 font-bold',
-    dot: 'bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
     badge: 'bg-lime-50 text-lime-800 border-lime-200/80 dark:bg-lime-500/10 dark:text-lime-300 dark:border-lime-500/30',
-    active: 'bg-lime-600 text-white font-bold shadow-[0_0_12px_rgba(101,163,13,0.4)] border-transparent',
+    active: 'bg-lime-600 text-white font-bold border-transparent',
     accentBorder: 'hover:border-lime-500/50',
     accentHoverText: 'group-hover:text-lime-600 dark:group-hover:text-lime-400',
   },
@@ -296,8 +296,8 @@ export const TopicWisePracticeTab = () => {
     return (
       <div className="space-y-3 animate-in fade-in duration-150">
         {/* Quick topic navigation pills with vibrant colors */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 pb-2 border-b border-slate-200/90 dark:border-white/[0.08]">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase font-mono mr-1 flex-shrink-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 pb-2 border-b border-[#DCE3EE] dark:border-[#303C50]">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B4BFD6] uppercase font-mono mr-1 flex-shrink-0">
             TOPICS:
           </span>
           {top74Topics.slice(0, 24).map((t) => {
@@ -337,20 +337,20 @@ export const TopicWisePracticeTab = () => {
   return (
     <div className="space-y-4 animate-in fade-in duration-150">
       {/* 1. Header & Fast Topic Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="space-y-0.5">
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <Code2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400" />
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight flex items-center gap-2">
+            <Code2 className="w-5 h-5 text-[#5064F5] dark:text-[#748BFF]" />
             Algorithmic Topics
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
             74 curated topic domains covering core data structures and competitive programming
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {/* View Mode Toggle: Pill Chips vs Inline Flow */}
-          <div className="hidden sm:flex items-center bg-slate-100 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] rounded-xl p-0.5 shadow-2xs">
+          <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-0.5 shadow-2xs">
             <button
               type="button"
               onClick={() => setViewMode('pills')}
@@ -358,8 +358,8 @@ export const TopicWisePracticeTab = () => {
               className={cn(
                 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer',
                 viewMode === 'pills'
-                  ? 'bg-white dark:bg-white/[0.1] text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  ? 'bg-white dark:bg-white/[0.1] text-[#5064F5] dark:text-[#748BFF] shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -372,8 +372,8 @@ export const TopicWisePracticeTab = () => {
               className={cn(
                 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer',
                 viewMode === 'flow'
-                  ? 'bg-white dark:bg-white/[0.1] text-emerald-600 dark:text-emerald-400 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  ? 'bg-white dark:bg-white/[0.1] text-[#5064F5] dark:text-[#748BFF] shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-[#B4BFD6] dark:hover:text-white'
               )}
             >
               <AlignLeft className="w-3.5 h-3.5" />
@@ -383,13 +383,13 @@ export const TopicWisePracticeTab = () => {
 
           {/* Search input for topics */}
           <div className="relative w-full sm:w-60">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#77869D]" />
             <input
               type="text"
               value={topicSearch}
               onChange={(e) => setTopicSearch(e.target.value)}
               placeholder="Filter 74 topics..."
-              className="w-full bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] rounded-xl pl-9 pr-8 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors shadow-2xs"
+              className="w-full bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl pl-9 pr-8 py-2 sm:py-1.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5064F5] transition-colors shadow-2xs"
             />
             {topicSearch && (
               <button
@@ -404,25 +404,25 @@ export const TopicWisePracticeTab = () => {
         </div>
       </div>
 
-      {/* 2. TOP COLORED TOPIC CLOUD (Vivid, distinct colored tags matching user request) */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] shadow-xs space-y-3">
-        <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-white/[0.04]">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              Algorithmic Domains ({displayedPills.length})
+      {/* 2. TOP COLORED TOPIC CLOUD */}
+      <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-2.5 sm:space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#303C50]">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-[#A8B5CA] flex items-center gap-1.5 whitespace-nowrap">
+              <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+              <span>Domains ({displayedPills.length})</span>
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 font-semibold border border-slate-200/60 dark:border-white/[0.06]">
-              {showAllPills ? 'Showing All 74' : 'Popular 32'}
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2436] text-slate-600 dark:text-[#B4BFD6] font-semibold border border-[#DCE3EE] dark:border-[#303C50] whitespace-nowrap shrink-0">
+              {showAllPills ? 'All 74' : 'Top 32'}
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => setShowAllPills(!showAllPills)}
-            className="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors cursor-pointer flex items-center gap-1"
+            className="text-[11px] font-mono font-bold text-[#5064F5] dark:text-[#748BFF] hover:opacity-80 transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
           >
-            {showAllPills ? 'Show Top 32 Topics ↑' : 'Show All 74 Topics ↓'}
+            {showAllPills ? 'Show Top 32 ↑' : 'Show All 74 ↓'}
           </button>
         </div>
 
@@ -472,7 +472,7 @@ export const TopicWisePracticeTab = () => {
                   type="button"
                   onClick={() => setSelectedTopicDetail(topic)}
                   className={cn(
-                    'inline-flex items-center gap-1 transition-all cursor-pointer group hover:-translate-y-0.5 px-1 py-0.5 rounded hover:bg-slate-100/70 dark:hover:bg-white/[0.05]',
+                    'inline-flex items-center gap-1 transition-all cursor-pointer group hover:-translate-y-0.5 px-1 py-0.5 rounded hover:bg-slate-100/70 dark:hover:bg-[#222E45]',
                     theme.inline
                   )}
                 >
@@ -484,7 +484,7 @@ export const TopicWisePracticeTab = () => {
                   </span>
                   {solved > 0 && (
                     <span
-                      className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] inline-block ml-0.5 animate-pulse"
+                      className="w-2 h-2 rounded-full bg-emerald-500 inline-block ml-0.5 animate-pulse"
                       title={`${solved} solved`}
                     />
                   )}
@@ -498,15 +498,15 @@ export const TopicWisePracticeTab = () => {
       {/* 3. "All Topics" 3-Column Grid */}
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-300 tracking-wide uppercase font-mono">
+          <h2 className="text-xs font-semibold text-slate-700 dark:text-[#A8B5CA] tracking-wide uppercase font-mono">
             {topicSearch ? `Matching Topics (${filteredTopics.length})` : 'All Topics Directory'}
           </h2>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-mono text-slate-500 dark:text-[#B4BFD6]">
             {filteredTopics.length} Domains
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           {filteredTopics.map((topic) => {
             const solved = topicSolvedCounts[topic.name.toLowerCase()] || 0;
             const percent = Math.min(100, Math.round((solved / topic.count) * 100));
@@ -517,38 +517,38 @@ export const TopicWisePracticeTab = () => {
                 key={topic.id}
                 onClick={() => setSelectedTopicDetail(topic)}
                 className={cn(
-                  'group p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.08)] dark:hover:shadow-[0_12px_30px_rgba(0,0,0,0.5)] transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3 shadow-xs',
+                  'group p-3 sm:p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs',
                   theme.accentBorder
                 )}
               >
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 mb-1.5">
-                      <span className={cn('text-[10px] font-mono font-bold px-2 py-0.5 rounded border', theme.badge)}>
+                      <span className={cn('text-[9.5px] sm:text-[10px] font-mono font-bold px-1.5 sm:px-2 py-0.5 rounded border truncate max-w-full', theme.badge)}>
                         {topic.category || 'DSA'}
                       </span>
                     </div>
-                    <h4 className={cn('text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate transition-colors', theme.accentHoverText)}>
+                    <h4 className={cn('text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate transition-colors', theme.accentHoverText)}>
                       {topic.name}
                     </h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                      {topic.count} problems
+                    <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono mt-0.5">
+                      {topic.count} Qs
                     </p>
                   </div>
 
-                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.06] flex items-center justify-center text-slate-400 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all flex-shrink-0">
+                  <div className="hidden sm:flex w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] items-center justify-center text-slate-400 group-hover:text-[#5064F5] dark:group-hover:text-[#748BFF] group-hover:translate-x-0.5 transition-all flex-shrink-0">
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </div>
 
                 {/* Real Live Progress Indicator */}
-                <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2 text-[10px] font-mono">
-                  <span className={solved > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-400 dark:text-slate-500'}>
-                    {solved > 0 ? `${solved} / ${topic.count} solved (${percent}%)` : 'Not started'}
+                <div className="pt-2 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between gap-1.5 text-[10px] font-mono">
+                  <span className={solved > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold truncate' : 'text-slate-400 dark:text-[#77869D] truncate'}>
+                    {solved > 0 ? `${solved}/${topic.count} (${percent}%)` : 'Not started'}
                   </span>
-                  <div className="w-16 h-1.5 bg-slate-100 dark:bg-white/[0.06] rounded-full overflow-hidden">
+                  <div className="w-10 sm:w-16 h-1.5 bg-slate-100 dark:bg-[#1B2436] rounded-full overflow-hidden shrink-0">
                     <div
-                      className="h-full bg-emerald-500 dark:bg-emerald-400 rounded-full transition-all duration-300"
+                      className="h-full bg-[#5064F5] dark:bg-[#748BFF] rounded-full transition-all duration-300"
                       style={{ width: `${percent}%` }}
                     />
                   </div>

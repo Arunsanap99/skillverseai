@@ -42,17 +42,17 @@ export const AddToRoadmapModal = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="w-full max-w-lg bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-lg bg-white dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-[#151A24]/60">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1C2639]/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 Add to Learning Roadmap
               </h3>
               <p className="text-xs text-slate-500 dark:text-app-muted">
@@ -76,7 +76,7 @@ export const AddToRoadmapModal = () => {
               <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h4 className="text-base font-bold text-slate-900 dark:text-white">Milestone Added!</h4>
+              <h4 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">Milestone Added!</h4>
               <p className="text-xs text-slate-600 dark:text-zinc-300 max-w-sm">
                 Successfully added <span className="text-emerald-600 dark:text-emerald-400 font-semibold">"{milestone.title}"</span> into your active Learning Roadmap.
               </p>
@@ -84,13 +84,13 @@ export const AddToRoadmapModal = () => {
           ) : (
             <>
               {/* Milestone Brief Card */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50]">
                       Career Milestone
                     </span>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1.5 leading-snug">
+                    <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-1.5 leading-snug">
                       {milestone.title}
                     </h4>
                   </div>
@@ -111,7 +111,7 @@ export const AddToRoadmapModal = () => {
                 </p>
 
                 {/* Meta details */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500 dark:text-zinc-400">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#DCE3EE] dark:border-[#303C50]/80 text-xs text-slate-500 dark:text-zinc-400">
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Duration: <strong className="text-slate-800 dark:text-zinc-200">{milestone.estimatedDuration}</strong></span>
@@ -128,7 +128,7 @@ export const AddToRoadmapModal = () => {
                     {milestone.relatedSkills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/10 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-emerald-700 dark:text-emerald-400"
+                        className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/10 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-700 dark:text-emerald-400"
                       >
                         {skill}
                       </span>
@@ -138,7 +138,7 @@ export const AddToRoadmapModal = () => {
               </div>
 
               {/* Notice Prompt */}
-              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/5 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-zinc-300">
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/5 border border-[#DCE3EE] dark:border-[#303C50] text-xs text-slate-700 dark:text-zinc-300">
                 <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
                 <p className="text-[11px] leading-relaxed">
                   Connecting this milestone to your <strong>Learning Roadmap</strong> syncs this sprint with your daily study schedule and trackable dashboard milestones without duplicating databases.

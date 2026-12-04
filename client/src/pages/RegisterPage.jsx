@@ -114,7 +114,7 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 selection:bg-indigo-500/30 selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#0E1422] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 selection:bg-indigo-500/30 selection:text-white relative overflow-hidden">
       {/* Subtle Background Grid & Ambient Blur */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#1f293d0f_1px,transparent_1px),linear-gradient(to_bottom,#1f293d0f_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-indigo-600/10 via-emerald-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
@@ -127,13 +127,13 @@ export const RegisterPage = () => {
         <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
           Create Your SkillVerse Account
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[#A8B5CA]">
           Join verified engineering students, educators, and recruiters on the placement platform.
         </p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-lg relative z-10">
-        <div className="bg-[#0E131F]/95 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+        <div className="bg-[#161D2E]/95 border border-[#303C50] rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
           {/* Top Edge Gradient Accent */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-teal-400 to-emerald-400" />
 
@@ -149,7 +149,7 @@ export const RegisterPage = () => {
                 className={`p-3 rounded-xl border text-center transition-all ${
                   role === 'student'
                     ? 'border-indigo-500 bg-indigo-500/15 text-white shadow-sm'
-                    : 'border-slate-800 bg-[#080B12] text-slate-400 hover:border-slate-700'
+                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
                 }`}
               >
                 <GraduationCap className="w-5 h-5 mx-auto mb-1 text-indigo-400" />
@@ -163,7 +163,7 @@ export const RegisterPage = () => {
                 className={`p-3 rounded-xl border text-center transition-all ${
                   role === 'faculty'
                     ? 'border-teal-500 bg-teal-500/15 text-white shadow-sm'
-                    : 'border-slate-800 bg-[#080B12] text-slate-400 hover:border-slate-700'
+                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
                 }`}
               >
                 <School className="w-5 h-5 mx-auto mb-1 text-teal-400" />
@@ -177,7 +177,7 @@ export const RegisterPage = () => {
                 className={`p-3 rounded-xl border text-center transition-all ${
                   role === 'recruiter'
                     ? 'border-emerald-500 bg-emerald-500/15 text-white shadow-sm'
-                    : 'border-slate-800 bg-[#080B12] text-slate-400 hover:border-slate-700'
+                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
                 }`}
               >
                 <Building2 className="w-5 h-5 mx-auto mb-1 text-emerald-400" />
@@ -213,7 +213,7 @@ export const RegisterPage = () => {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-[#080B12] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -235,7 +235,7 @@ export const RegisterPage = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#080B12] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -258,7 +258,7 @@ export const RegisterPage = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#080B12] border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                   <button
                     type="button"
@@ -286,7 +286,7 @@ export const RegisterPage = () => {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-[#080B12] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
               </div>
@@ -299,9 +299,9 @@ export const RegisterPage = () => {
                 type="checkbox"
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded border-slate-800 bg-[#080B12] text-indigo-600 focus:ring-indigo-500/40 cursor-pointer"
+                className="w-4 h-4 mt-0.5 rounded border-[#303C50] bg-[#1B2436] text-indigo-600 focus:ring-indigo-500/40 cursor-pointer"
               />
-              <label htmlFor="agree-terms" className="ml-2 block text-xs text-slate-400 select-none leading-relaxed">
+              <label htmlFor="agree-terms" className="ml-2 block text-xs text-[#A8B5CA] select-none leading-relaxed">
                 I agree to the{' '}
                 <a href="#terms" className="text-indigo-400 hover:underline">
                   Terms of Service
@@ -326,10 +326,10 @@ export const RegisterPage = () => {
           {/* Social Divider */}
           <div className="mt-5 relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-800" />
+              <div className="w-full border-t border-[#303C50]" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="px-2 bg-[#0E131F] text-slate-500 font-medium">Or register with</span>
+              <span className="px-2 bg-[#161D2E] text-slate-500 font-medium">Or register with</span>
             </div>
           </div>
 
@@ -339,7 +339,7 @@ export const RegisterPage = () => {
               type="button"
               onClick={handleGoogleSignUp}
               disabled={isSubmitting}
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-slate-800 bg-[#080B12] hover:bg-[#131926] text-slate-200 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#303C50] bg-[#1B2436] hover:bg-[#222E45] text-slate-200 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -365,7 +365,7 @@ export const RegisterPage = () => {
         </div>
 
         {/* Link to Login */}
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-[#A8B5CA]">
           Already registered?{' '}
           <Link to="/login" className="font-semibold text-indigo-400 hover:text-indigo-300 hover:underline">
             Sign In to Account

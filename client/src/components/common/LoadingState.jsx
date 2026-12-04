@@ -30,7 +30,7 @@ export const LoadingState = ({
           {message}
         </p>
         {description && (
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs leading-normal">
+          <p className="text-[11px] text-slate-400 dark:text-[#77869D] max-w-xs leading-normal">
             {description}
           </p>
         )}

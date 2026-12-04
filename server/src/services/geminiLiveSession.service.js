@@ -3,19 +3,47 @@ import WebSocket, { WebSocketServer } from 'ws';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { buildVoiceSystemPrompt } from './aiPlacementAssistant.service.js';
+import { buildPersistentSystemInstruction } from './aiInterview.service.js';
+import { detectPlatformCommand, runPlatformTool } from './skillioPlatformTools.service.js';
 
 const GEMINI_LIVE_WS_ENDPOINT =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 
 const PERSONA_TO_GEMINI_VOICE = {
+  'ananya-deshmukh': 'Aoede',
+  'rajesh-kulkarni': 'Charon',
+  'arjun-mehta': 'Puck',
+  'kavya-nair': 'Kore',
+  'vikram-rao': 'Orus',
+  'meera-iyer': 'Leda',
+  'rohan-verma': 'Fenrir',
+  'priya-sharma': 'Zephyr',
+  'neha-kapoor': 'Autonoe',
+  'siddharth-joshi': 'Enceladus',
+  'divya-menon': 'Callirrhoe',
+  'shreya-bhatt': 'Laomedeia',
+  'kabir-malhotra': 'Iapetus',
+  'aditya-varma': 'Umbriel',
+  'sunita-desai': 'Sulafat',
+  'radhika-sen': 'Vindemiatrix',
+  'nikhil-chawla': 'Achird',
+  'pooja-agarwal': 'Pulcherrima',
+  'sanjay-nambiar': 'Rasalgethi',
+  'manish-tiwari': 'Schedar',
+  'alex-morgan': 'Alnilam',
+  alex: 'Alnilam',
+  'sophia-bennett': 'Despina',
+  sophia: 'Despina',
   aarav: 'Puck',
   anaya: 'Aoede',
 };
 
-const normalizeVoiceAgentId = (voiceAgentId = 'aarav') => {
-  const id = String(voiceAgentId || 'aarav').trim().toLowerCase();
-  if (id === 'ananya') return 'anaya';
-  return PERSONA_TO_GEMINI_VOICE[id] ? id : 'aarav';
+const normalizeVoiceAgentId = (voiceAgentId = 'ananya-deshmukh') => {
+  const id = String(voiceAgentId || 'ananya-deshmukh').trim().toLowerCase();
+  if (id === 'ananya') return 'ananya-deshmukh';
+  if (id === 'alex' || id === 'marcus' || id === 'marcus-tech') return 'rajesh-kulkarni';
+  if (id === 'sophia' || id === 'sarah' || id === 'sarah-product') return 'ananya-deshmukh';
+  return PERSONA_TO_GEMINI_VOICE[id] ? id : 'ananya-deshmukh';
 };
 
 const MAX_SESSION_HISTORY = 16;
@@ -297,6 +325,47 @@ export class GeminiLiveSessionService {
   }
 
   buildSystemInstruction(sessionState) {
+    // Dedicated Mock Interview Persistent System Instruction (strictly isolated per session & user)
+    if (sessionState.interviewContext && typeof sessionState.interviewContext === 'object') {
+      const ctx = sessionState.interviewContext;
+      let prompt = buildPersistentSystemInstruction({
+        interviewId: ctx.interviewId || sessionState.sessionId,
+        studentId: sessionState.userId || ctx.studentId || 'guest',
+        personaName: ctx.personaName || ctx.interviewerName || 'AI Interviewer',
+        roleName: ctx.roleName || ctx.role || 'Software Engineer',
+        track: ctx.track || '',
+        skills: ctx.skills || [],
+        subject: ctx.subject || '',
+        hrRounds: ctx.hrRounds || [],
+        interviewType: ctx.interviewType || 'Technical',
+        difficulty: ctx.difficulty || 'Medium',
+        language: ctx.language || 'English',
+        duration: ctx.duration || 30,
+        questionSource: ctx.questionSource || 'question-bank',
+        adaptiveFollowUps: ctx.adaptiveFollowUps !== false,
+        resumeText: ctx.resumeText || '',
+      });
+
+      if (ctx.introDelivered) {
+        prompt += `\n\n[RECONNECTION STATE]: Your initial greeting has ALREADY been delivered. Do NOT introduce yourself again.`;
+      }
+      if (ctx.currentQuestion) {
+        prompt += `\n[CURRENT ACTIVE QUESTION]: "${String(ctx.currentQuestion).slice(0, 400)}"`;
+      }
+      if (Array.isArray(ctx.completedQuestions) && ctx.completedQuestions.length > 0) {
+        prompt += `\n[COMPLETED QUESTIONS (DO NOT REPEAT)]: ${ctx.completedQuestions.slice(-12).map((q, i) => `${i + 1}. ${String(q).slice(0, 120)}`).join(' | ')}`;
+      }
+      if (Array.isArray(sessionState.history) && sessionState.history.length > 0) {
+        const turns = sessionState.history
+          .slice(-8)
+          .map((m) => `${m.role === 'assistant' ? ctx.personaName || 'Interviewer' : 'Candidate'}: ${String(m.content || '').replace(/\s+/g, ' ').trim().slice(0, 220)}`);
+        if (turns.length > 0) {
+          prompt += `\n[SESSION CONVERSATION MEMORY]:\n${turns.join('\n')}`;
+        }
+      }
+      return prompt;
+    }
+
     let prompt = buildVoiceSystemPrompt(sessionState.voiceAgentId || 'aarav');
 
     if (sessionState.activeContext && typeof sessionState.activeContext === 'object') {
@@ -452,6 +521,7 @@ export class GeminiLiveSessionService {
         userMemories: this.pendingSessionMemories.get(sid) || [],
         history: [],
         activeContext: null,
+        interviewContext: null,
         currentLanguage: 'english',
         lastClientAudioAt: 0,
         isSilenceReminderTurn: false,
@@ -491,6 +561,32 @@ export class GeminiLiveSessionService {
             text,
             isFinal: true,
           });
+          // Shared platform tool execution for live voice commands
+          const detectedCmd = detectPlatformCommand(text, sessionState.activeContext || null);
+          if (detectedCmd) {
+            runPlatformTool({
+              toolName: detectedCmd.toolName,
+              args: detectedCmd.args,
+              identity: {
+                uid: sessionState.uid || 'guest_local',
+                role: sessionState.role || 'student',
+                isAuthenticated: Boolean(sessionState.uid),
+              },
+              activeContext: sessionState.activeContext || null,
+            })
+              .then((outcome) => {
+                if (outcome?.clientActions?.length || outcome?.pendingAction) {
+                  sendToClient({
+                    type: 'platform_action',
+                    actions: outcome.clientActions || [],
+                    pendingAction: outcome.pendingAction || null,
+                  });
+                }
+              })
+              .catch((err) => {
+                logger.warn({ err: err.message }, '[GeminiLive] Voice tool execution failed');
+              });
+          }
         }
       };
 
@@ -982,7 +1078,14 @@ export class GeminiLiveSessionService {
           const voiceChanged = nextVoiceId !== sessionState.voiceAgentId;
           sessionState.voiceAgentId = nextVoiceId;
           sessionState.history = Array.isArray(payload.history) ? payload.history.slice(-10) : [];
-          sessionState.currentLanguage = resolveVoiceHistoryLanguage(sessionState.history, sessionState.currentLanguage || 'english');
+          sessionState.interviewContext =
+            payload.interviewContext && typeof payload.interviewContext === 'object'
+              ? { ...(sessionState.interviewContext || {}), ...payload.interviewContext }
+              : sessionState.interviewContext;
+          const lockedLang = sessionState.interviewContext?.language
+            ? String(sessionState.interviewContext.language).toLowerCase()
+            : null;
+          sessionState.currentLanguage = lockedLang || resolveVoiceHistoryLanguage(sessionState.history, sessionState.currentLanguage || 'english');
           sessionState.activeContext = payload.activeContext || null;
 
           if (!sessionState.upstreamWs) {

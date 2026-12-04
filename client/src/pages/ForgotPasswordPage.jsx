@@ -45,7 +45,7 @@ export const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0E17] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 selection:bg-indigo-500/30 selection:text-white relative overflow-hidden">
+    <div className="min-h-screen bg-[#0E1422] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 selection:bg-indigo-500/30 selection:text-white relative overflow-hidden">
       {/* Background Subtle Grid & Ambient Blur */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#1f293d0f_1px,transparent_1px),linear-gradient(to_bottom,#1f293d0f_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-b from-indigo-600/10 via-emerald-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
@@ -58,13 +58,13 @@ export const ForgotPasswordPage = () => {
         <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
           Reset Your Password
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[#A8B5CA]">
           Enter your registered email address and we will dispatch a secure recovery link.
         </p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-[#0E131F]/95 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+        <div className="bg-[#161D2E]/95 border border-[#303C50] rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
           {/* Top Edge Gradient Accent */}
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-teal-400 to-emerald-400" />
 
@@ -74,7 +74,7 @@ export const ForgotPasswordPage = () => {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <h3 className="text-base font-bold text-white">Check Your Inbox</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-[#A8B5CA] leading-relaxed">
                 A password reset authorization link has been dispatched to{' '}
                 <span className="font-semibold text-slate-200">{email}</span>. Click the link to update your credentials.
               </p>
@@ -83,7 +83,7 @@ export const ForgotPasswordPage = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setIsSent(false)}
-                  className="w-full justify-center border-slate-800 hover:border-slate-700"
+                  className="w-full justify-center border-[#303C50] hover:border-slate-700"
                 >
                   Resend Instructions
                 </Button>
@@ -123,7 +123,7 @@ export const ForgotPasswordPage = () => {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-[#080B12] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                      className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                     />
                   </div>
                 </div>
@@ -142,7 +142,7 @@ export const ForgotPasswordPage = () => {
                 <div className="pt-2 text-center">
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors font-medium"
+                    className="inline-flex items-center justify-center gap-1.5 text-xs text-[#A8B5CA] hover:text-slate-200 transition-colors font-medium"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to Sign In</span>

@@ -7,6 +7,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { useResumeStore } from '../../../stores/useResumeStore';
 import { cn } from '../../../utils/cn';
 
 /**
@@ -28,6 +29,9 @@ export const SectionContainer = ({
   children,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const sectionOrder = useResumeStore((state) => state.resume?.sectionOrder || []);
+  const orderIdx = sectionOrder.indexOf(id);
+  const numberLabel = orderIdx >= 0 ? String(orderIdx + 1).padStart(2, '0') : null;
 
   useEffect(() => {
     const handleOpenEvent = (e) => {
@@ -62,12 +66,12 @@ export const SectionContainer = ({
     <section
       id={`section-${id}`}
       className={cn(
-        'rounded-xl border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-[#0D111C] shadow-xs hover:border-slate-400/90 dark:hover:border-white/[0.25] transition-all overflow-hidden group',
-        !isVisible && 'opacity-65',
-        isOpen && 'border-slate-400 dark:border-white/[0.22] shadow-sm'
+        'rounded-[14px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] hover:border-[#5064F5]/45 transition-all overflow-hidden group',
+        !isVisible && 'opacity-60',
+        isOpen && 'border-[#5064F5]/40 dark:border-[#3B4B6B] shadow-sm'
       )}
     >
-      {/* Card Header: Accessible Click/Key to Toggle */}
+      {/* Card Header */}
       <div
         role="button"
         tabIndex={0}
@@ -81,60 +85,68 @@ export const SectionContainer = ({
             handleCardClick();
           }
         }}
-        className={cn(
-          'px-4 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30',
-          isOpen
-            ? 'bg-slate-50/60 dark:bg-white/[0.02]'
-            : 'hover:bg-slate-50/70 dark:hover:bg-white/[0.03]'
-        )}
+        className="px-3.5 sm:px-4 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5064F5]/30"
       >
-        <div className="flex items-center gap-3.5 min-w-0">
-          {Icon && (
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {numberLabel ? (
             <div
               className={cn(
-                'w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors border shadow-2xs',
+                'w-8 h-7 rounded-[8px] flex items-center justify-center shrink-0 transition-colors border font-mono text-xs font-bold',
                 isOpen
-                  ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-200/80 dark:border-indigo-500/30'
-                  : 'bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/[0.1]'
+                  ? 'bg-[#5064F5] text-white border-[#5064F5]'
+                  : 'bg-[#5064F5]/12 text-[#5064F5] dark:text-[#7B8CFF] border-[#5064F5]/25'
               )}
             >
-              <Icon className="w-4 h-4" />
+              {numberLabel}
             </div>
+          ) : (
+            Icon && (
+              <div
+                className={cn(
+                  'w-8 h-7 rounded-[8px] flex items-center justify-center shrink-0 transition-colors border',
+                  isOpen
+                    ? 'bg-[#5064F5]/12 text-[#5064F5] dark:text-[#7B8CFF] border-[#5064F5]/30'
+                    : 'bg-white dark:bg-[#111A29] text-[#5064F5] dark:text-[#7B8CFF] border-[#DCE3EE] dark:border-[#303C50]'
+                )}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+            )
           )}
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              <h2 className="text-sm font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#5064F5] transition-colors">
                 {title}
               </h2>
-              {count !== undefined && count > 0 && (
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/[0.1]">
-                  {count} {count === 1 ? 'item' : 'items'}
-                </span>
-              )}
               {!isVisible && (
-                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 font-semibold rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 font-semibold rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                   <EyeOff className="w-3 h-3" />
                   <span>Hidden</span>
                 </span>
               )}
             </div>
             {subtitle && (
-              <p className="text-xs mt-0.5 truncate max-w-sm sm:max-w-md font-normal text-slate-500 dark:text-slate-400">
+              <p className="text-xs mt-0.5 truncate max-w-full sm:max-w-[270px] text-[#64748B] dark:text-[#A8B5CA]">
                 {subtitle}
               </p>
             )}
           </div>
         </div>
 
-        {/* Action Controls */}
+        {/* Right Action Controls: Count Pill + Reorder + Visibility + Collapse */}
         <div
-          className="flex items-center gap-1.5 flex-shrink-0"
+          className="flex items-center justify-end sm:justify-start gap-1.5 shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Reorder Buttons: Move Up / Down */}
+          {count !== undefined && count > 0 && (
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white dark:bg-[#111A29] text-[#64748B] dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50]">
+              {count} {count === 1 ? 'item' : 'items'}
+            </span>
+          )}
+
           {(onMoveUp || onMoveDown) && (
-            <div className="flex items-center p-0.5 mr-0.5 rounded-lg bg-slate-100/90 dark:bg-white/[0.05] border border-slate-200/90 dark:border-white/[0.1]">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={(e) => {
@@ -143,8 +155,8 @@ export const SectionContainer = ({
                 }}
                 disabled={!onMoveUp}
                 aria-label="Move section up"
-                title="Move section up in resume"
-                className="p-1 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-white dark:hover:bg-white/[0.1] disabled:opacity-25 disabled:cursor-not-allowed transition-all cursor-pointer"
+                title="Move section up"
+                className="w-7 h-7 rounded-[8px] border border-transparent hover:border-[#DCE3EE] dark:hover:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-white hover:bg-white dark:hover:bg-[#111A29] disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center transition-all cursor-pointer"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
               </button>
@@ -156,8 +168,8 @@ export const SectionContainer = ({
                 }}
                 disabled={!onMoveDown}
                 aria-label="Move section down"
-                title="Move section down in resume"
-                className="p-1 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-white dark:hover:bg-white/[0.1] disabled:opacity-25 disabled:cursor-not-allowed transition-all cursor-pointer"
+                title="Move section down"
+                className="w-7 h-7 rounded-[8px] border border-transparent hover:border-[#DCE3EE] dark:hover:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-white hover:bg-white dark:hover:bg-[#111A29] disabled:opacity-25 disabled:pointer-events-none flex items-center justify-center transition-all cursor-pointer"
               >
                 <ArrowDown className="w-3.5 h-3.5" />
               </button>
@@ -170,7 +182,7 @@ export const SectionContainer = ({
               onClick={onToggleVisibility}
               aria-label={isVisible ? 'Hide section from resume' : 'Show section on resume'}
               title={isVisible ? 'Hide section from resume' : 'Show section on resume'}
-              className="p-1.5 rounded-lg border border-slate-200/90 dark:border-white/[0.1] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-[8px] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#5064F5] hover:bg-white dark:hover:bg-[#111A29] flex items-center justify-center transition-colors cursor-pointer"
             >
               {isVisible ? (
                 <Eye className="w-3.5 h-3.5" />
@@ -186,24 +198,23 @@ export const SectionContainer = ({
               onClick={onDeleteCustom}
               aria-label="Delete section"
               title="Delete section"
-              className="p-1.5 rounded-lg border border-rose-200/80 dark:border-rose-500/20 text-rose-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-[8px] text-[#64748B] hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Expand/Collapse Chevron Indicator */}
           <button
             type="button"
             onClick={handleCardClick}
             aria-label={isOpen ? 'Collapse section' : 'Expand section'}
             title={isOpen ? 'Collapse section' : 'Expand section'}
-            className="p-1.5 rounded-lg border border-slate-200/90 dark:border-white/[0.1] text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50/60 dark:hover:bg-indigo-500/10 transition-all cursor-pointer"
+            className="w-7 h-7 rounded-[8px] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#5064F5] hover:bg-white dark:hover:bg-[#111A29] flex items-center justify-center transition-all cursor-pointer"
           >
             <ChevronDown
               className={cn(
                 'w-4 h-4 transition-transform duration-200',
-                isOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : 'text-slate-400'
+                isOpen && 'rotate-180 text-[#5064F5]'
               )}
             />
           </button>
@@ -214,7 +225,7 @@ export const SectionContainer = ({
       {isOpen && (
         <div
           id={`section-body-${id}`}
-          className="px-4 py-4 sm:px-5 sm:py-5 border-t border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#0D111C] animate-in fade-in duration-150"
+          className="px-4 py-4 border-t border-[#DCE3EE] dark:border-[#303C50] bg-white/80 dark:bg-[#161D2E] animate-in fade-in duration-150"
         >
           {children}
         </div>

@@ -58,7 +58,7 @@ export const ResumeBuilderPage = () => {
   }, [location.pathname, setViewMode, resume?.id, navigate]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-84px)] space-y-3.5 animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block">
+    <div className="flex flex-col min-h-[calc(100dvh-72px)] lg:h-[calc(100dvh-84px)] space-y-2.5 sm:space-y-3.5 animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block">
       {/* 1. Global Navigation Top Bar (Only visible in Editor or Analyzer mode) */}
       {(viewMode === 'editor' || viewMode === 'analyzer') && (
         <div className="no-print print:hidden">
@@ -96,12 +96,12 @@ export const ResumeBuilderPage = () => {
                 setViewMode('editor');
                 navigate('/app/career/resume-builder/edit');
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.08] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222E45] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Back to Editor</span>
             </button>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
               ATS Resume Readiness Audit
             </h2>
           </div>
@@ -121,11 +121,11 @@ export const ResumeBuilderPage = () => {
           />
         </div>
       ) : (
-        /* 3. Professional Resume Editor: Resizable Split Pane (Left Information & Right Preview) */
+        /* 3. Professional Resume Editor: Fixed 40% Editor + 60% Live Preview Layout */
         <ResizableSplitPane
           mobileView={mobileView}
           left={
-            <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
               {activeTab === 'design' ? (
                 <ResumeDesignWorkspace />
               ) : (

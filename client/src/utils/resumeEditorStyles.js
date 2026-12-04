@@ -6,25 +6,25 @@ import { cn } from './cn';
  */
 export const getEditorInputClasses = (_isRetro, extra = '') => {
   return cn(
-    'w-full bg-slate-50/70 dark:bg-white/[0.04] border border-slate-300 dark:border-white/[0.15] hover:border-slate-400 dark:hover:border-white/[0.25] focus:border-indigo-500 dark:focus:border-indigo-400 focus:bg-white dark:focus:bg-[#0B0F19] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg h-9 px-3 text-xs sm:text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400/80 transition-colors font-medium',
+    'w-full bg-white dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-[#475569] focus:border-[#5064F5] dark:focus:border-[#5064F5] focus:outline-none focus:ring-2 focus:ring-[#5064F5]/20 rounded-[10px] h-[42px] px-3.5 text-[13.5px] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B]/80 dark:placeholder:text-[#A8B5CA]/65 transition-colors font-medium',
     extra
   );
 };
 
 export const getEditorTextareaClasses = (_isRetro, extra = '') => {
   return cn(
-    'w-full bg-slate-50/70 dark:bg-white/[0.04] border border-slate-300 dark:border-white/[0.15] hover:border-slate-400 dark:hover:border-white/[0.25] focus:border-indigo-500 dark:focus:border-indigo-400 focus:bg-white dark:focus:bg-[#0B0F19] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg p-3 text-xs sm:text-[13px] text-slate-900 dark:text-white placeholder:text-slate-400/80 resize-y transition-colors font-medium custom-scrollbar',
+    'w-full bg-white dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-[#475569] focus:border-[#5064F5] dark:focus:border-[#5064F5] focus:outline-none focus:ring-2 focus:ring-[#5064F5]/20 rounded-[10px] p-3.5 text-[13.5px] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B]/80 dark:placeholder:text-[#A8B5CA]/65 resize-y transition-colors font-medium custom-scrollbar leading-relaxed',
     extra
   );
 };
 
 export const getEditorItemCardClasses = (_isRetro, extra = '') => {
   return cn(
-    'rounded-xl bg-slate-50/60 dark:bg-white/[0.03] border border-slate-300/80 dark:border-white/[0.12] hover:border-slate-400/90 dark:hover:border-white/[0.2] shadow-2xs overflow-hidden transition-all group/item',
+    'rounded-[14px] bg-[#F8FAFC] dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/45 shadow-2xs overflow-hidden transition-colors group/item',
     extra
   );
 };
 
 export const getEditorLabelClasses = (_isRetro, extra = '') => {
-  return cn('text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5', extra);
+  return cn('text-[13px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] block mb-1.5', extra);
 };

@@ -251,7 +251,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. Executive Career Plan Header */}
-      <div className="p-5 sm:p-7 rounded-3xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs relative overflow-hidden">
+      <div className="p-5 sm:p-7 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs relative overflow-hidden">
         {/* Ambient Glow */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-purple-500/10 via-emerald-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
@@ -261,7 +261,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-600 dark:hover:text-emerald-400 bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Prompt Studio</span>
@@ -272,33 +272,33 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                 Groq AI Verified Plan
               </span>
 
-              <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
+              <span className="text-xs font-mono text-slate-400 dark:text-[#77869D]">
                 Created {new Date(plan.createdAt || Date.now()).toLocaleDateString()}
               </span>
             </div>
 
             <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 {overview.careerTitle || plan.title || 'Personalized Career Plan'}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5CA] line-clamp-2 leading-relaxed">
                 {overview.careerDescription || plan.originalPrompt}
               </p>
             </div>
 
             {/* Quick Metrics Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA]">
                 <Clock className="w-3.5 h-3.5 text-blue-500" />
                 <span>Timeline: <strong>{overview.estimatedTimeline || plan.timeline || '6 months'}</strong></span>
               </div>
 
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA]">
                 <Target className="w-3.5 h-3.5 text-purple-500" />
                 <span>Target Level: <strong>{overview.targetExperienceLevel || plan.targetLevel || 'SDE-1'}</strong></span>
               </div>
 
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.06] text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA]">
                 <Briefcase className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Target: <strong>{plan.careerGoal || 'Product Placement'}</strong></span>
               </div>
@@ -306,10 +306,10 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
           </div>
 
           {/* Progress & Action Controls */}
-          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-[#1c2433] border border-slate-200/80 dark:border-white/[0.08] min-w-[260px]">
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-4 p-4 rounded-2xl bg-slate-50/80 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] min-w-[260px]">
             <div className="w-full space-y-1.5">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-500 dark:text-slate-400 font-semibold">Roadmap Progress</span>
+                <span className="text-slate-500 dark:text-[#B4BFD6] font-semibold">Roadmap Progress</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold">{progressPercent}%</span>
               </div>
               <div className="w-full h-2.5 bg-slate-200 dark:bg-white/[0.08] rounded-full overflow-hidden">
@@ -327,7 +327,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               <button
                 type="button"
                 onClick={handlePrint}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#151c28] text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export PDF</span>
@@ -336,7 +336,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               <button
                 type="button"
                 onClick={handleShare}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#151c28] text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-2xs"
                 title="Copy Plan Link"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
@@ -345,7 +345,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               <button
                 type="button"
                 onClick={() => setActiveTab('coach')}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>AI Coach</span>
@@ -356,7 +356,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
       </div>
 
       {/* 2. Seamless 8-Tab Navigation Bar */}
-      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 border-b border-slate-200 dark:border-white/[0.08]">
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 border-b border-[#DCE3EE] dark:border-[#303C50]">
         {PLAN_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activePlanTab === tab.id;
@@ -369,8 +369,8 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               className={cn(
                 'flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap flex-shrink-0',
                 isActive
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04]',
+                  ? 'bg-emerald-500 text-slate-950 font-bold'
+                  : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45]',
                 tab.highlight && !isActive && 'border border-purple-500/30 text-purple-600 dark:text-purple-400'
               )}
             >
@@ -382,7 +382,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     'px-1.5 py-0.2 rounded-full text-[10px] font-mono',
                     isActive
                       ? 'bg-slate-950/20 text-slate-950 font-bold'
-                      : 'bg-slate-200/80 dark:bg-white/[0.08] text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-200/80 dark:bg-white/[0.08] text-slate-600 dark:text-[#B4BFD6]'
                   )}
                 >
                   {tab.badge}
@@ -401,25 +401,25 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
             {/* Left 2 Cols: Suitability & Assessment */}
             <div className="lg:col-span-2 space-y-6">
               {/* Career Suitability Explanation */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-3">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                   <Compass className="w-4 h-4 text-emerald-500" />
                   Why This Career Direction Fits You
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
                   {overview.careerSuitabilityExplanation ||
                     'This career path is calibrated against your technical background, target companies, and daily learning availability.'}
                 </p>
               </div>
 
               {/* Technical Assessment Analysis */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                     <Brain className="w-4 h-4 text-purple-500" />
                     Profile & Competency Audit
                   </h3>
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-[#B4BFD6]">
                     Self-Reported vs Demonstrated
                   </span>
                 </div>
@@ -431,7 +431,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Demonstrated Strengths
                     </h4>
-                    <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <ul className="space-y-1.5 text-xs text-slate-700 dark:text-[#A8B5CA]">
                       {technicalStrengths.map((str, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <span className="text-emerald-500 mt-0.5">•</span>
@@ -447,7 +447,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                       <AlertTriangle className="w-3.5 h-3.5" />
                       Critical Knowledge Gaps
                     </h4>
-                    <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+                    <ul className="space-y-1.5 text-xs text-slate-700 dark:text-[#A8B5CA]">
                       {knowledgeGaps.map((gap, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <span className="text-rose-500 mt-0.5">•</span>
@@ -459,7 +459,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                 </div>
 
                 {areasForImprovement.length > 0 && (
-                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] text-xs text-slate-600 dark:text-slate-400">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs text-slate-600 dark:text-[#B4BFD6]">
                     <strong className="text-slate-800 dark:text-slate-200">Recommended Growth Area: </strong>
                     {areasForImprovement.join(' • ')}
                   </div>
@@ -469,8 +469,8 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
 
             {/* Right 1 Col: Key Milestones */}
             <div className="space-y-6">
-              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-4">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                   <BookmarkCheck className="w-4 h-4 text-blue-500" />
                   Key Career Milestones
                 </h3>
@@ -485,10 +485,10 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                   ]).map((m, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] space-y-1"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-1"
                     >
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           {m.title}
                         </span>
@@ -496,7 +496,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                           {m.targetWeeks || m.targetDate || `Phase ${idx + 1}`}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
                         {m.criteria || m.description || 'Target milestone for career readiness'}
                       </p>
                     </div>
@@ -510,19 +510,19 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {/* TAB 2: SKILL MATRIX */}
         {activePlanTab === 'skills' && (
           <div className="space-y-6 animate-in fade-in duration-150">
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                     <Award className="w-4 h-4 text-emerald-500" />
                     Required Competencies Matrix
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                     Prioritized breakdown of technical domains, expected proficiency, and learning activities
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06]">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]">
                     {['ALL', 'P0', 'P1', 'P2'].map((f) => (
                       <button
                         key={f}
@@ -532,7 +532,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                           'px-2.5 py-1 rounded-lg text-xs font-bold font-mono transition-all cursor-pointer',
                           skillFilter === f
                             ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                         )}
                       >
                         {f === 'ALL' ? 'All Skills' : `${f} Priority`}
@@ -569,7 +569,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                   return (
                     <div
                       key={categoryKey}
-                      className="p-4 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/50 dark:bg-[#1c2433] space-y-3"
+                      className="p-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/50 dark:bg-[#1B2436] space-y-3"
                     >
                       <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase font-mono tracking-wider flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -590,24 +590,24 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                           return (
                             <div
                               key={sIdx}
-                              className="p-3 rounded-lg bg-white dark:bg-[#151c28] border border-slate-200/80 dark:border-white/[0.06] space-y-1.5 shadow-2xs"
+                              className="p-3 rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1.5 shadow-2xs"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                                   {skill.name || skill.skillName || skill.title}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   <span className={cn('text-[10px] font-mono px-1.5 py-0.2 rounded border font-bold', priBadge)}>
                                     {priority}
                                   </span>
-                                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                  <span className="text-[10px] font-mono text-slate-500 dark:text-[#B4BFD6]">
                                     Target: {skill.targetProficiency || 'Advanced'}
                                   </span>
                                 </div>
                               </div>
 
                               {activity && (
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                                <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-snug">
                                   {activity}
                                 </p>
                               )}
@@ -627,16 +627,16 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {activePlanTab === 'roadmap' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             {/* Roadmap Toolbar: Expand/Collapse All & Progress */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-xs">
                   {phases.length}
                 </div>
                 <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     Sequential Engineering Milestones
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
                     {completedTasks} of {totalTasks} total tasks completed ({progressPercent}%)
                   </p>
                 </div>
@@ -650,14 +650,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     phases.forEach((_, idx) => (allOpen[idx] = true));
                     setExpandedPhases(allOpen);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
                 >
                   Expand All
                 </button>
                 <button
                   type="button"
                   onClick={() => setExpandedPhases({})}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/[0.08] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
                 >
                   Collapse All
                 </button>
@@ -673,7 +673,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               return (
                 <div
                   key={pIdx}
-                  className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#151c28] shadow-xs overflow-hidden transition-all"
+                  className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs overflow-hidden transition-all"
                 >
                   {/* Phase Header */}
                   <div
@@ -686,14 +686,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                             {phase.title}
                           </h4>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-purple-600 dark:text-purple-400 font-semibold border border-slate-200/80 dark:border-white/[0.06]">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1B2436] text-purple-600 dark:text-purple-400 font-semibold border border-[#DCE3EE] dark:border-[#303C50]">
                             {phase.duration || '4 Weeks'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                        <p className="text-xs text-slate-500 dark:text-[#B4BFD6] line-clamp-1 mt-0.5">
                           {phase.description}
                         </p>
                       </div>
@@ -713,18 +713,18 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
 
                   {/* Expanded Phase Content */}
                   {isExpanded && (
-                    <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 dark:border-white/[0.04] space-y-4">
+                    <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 dark:border-[#303C50] space-y-4">
                       {/* Objectives */}
                       {learningObjectives.length > 0 && (
                         <div className="space-y-1.5 pt-3">
-                          <h5 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                          <h5 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A8B5CA]">
                             Learning Objectives:
                           </h5>
                           <div className="flex flex-wrap gap-1.5">
                             {learningObjectives.map((obj, i) => (
                               <span
                                 key={i}
-                                className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] text-slate-700 dark:text-slate-300"
+                                className="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA]"
                               >
                                 {obj}
                               </span>
@@ -735,7 +735,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
 
                       {/* Interactive Task Checklist */}
                       <div className="space-y-2">
-                        <h5 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <h5 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A8B5CA]">
                           Action Items & Milestones ({phaseTasks.length}):
                         </h5>
 
@@ -752,7 +752,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                                   'flex items-start gap-2.5 p-2.5 rounded-xl border text-xs transition-all cursor-pointer select-none',
                                   isDone
                                     ? 'bg-emerald-500/5 border-emerald-500/30 text-emerald-800 dark:text-emerald-300 line-through'
-                                    : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06] text-slate-800 dark:text-slate-200 hover:border-emerald-500/40'
+                                    : 'bg-slate-50 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-slate-800 dark:text-slate-200 hover:border-emerald-500/40'
                                 )}
                               >
                                 {isDone ? (
@@ -786,7 +786,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {activePlanTab === 'mermaid' && (
           <div className="space-y-4 animate-in fade-in duration-150">
             {/* View Mode Switcher */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -794,7 +794,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                   Flowchart Architecture View:
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.06]">
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]">
                 <button
                   type="button"
                   onClick={() => setFlowchartViewMode('deep')}
@@ -802,7 +802,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
                     flowchartViewMode === 'deep'
                       ? 'bg-purple-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                   )}
                 >
                   Deep Multi-Phase Architecture
@@ -814,7 +814,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
                     flowchartViewMode === 'compact'
                       ? 'bg-purple-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                   )}
                 >
                   Streamlined Milestone Flow
@@ -844,7 +844,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               return (
                 <div
                   key={pIdx}
-                  className="p-5 rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#151c28] shadow-xs flex flex-col justify-between gap-4"
+                  className="p-5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -856,11 +856,11 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                       </span>
                     </div>
 
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    <h4 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       {proj.projectName || proj.name || 'Core Engineering Project'}
                     </h4>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">
+                    <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] line-clamp-3 leading-relaxed">
                       {proj.description}
                     </p>
 
@@ -868,7 +868,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     {toArray(proj.featuresToImplement).length > 0 && (
                       <div className="space-y-1 pt-1">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">Key Deliverables:</span>
-                        <ul className="space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                        <ul className="space-y-0.5 text-[11px] text-[#64748B] dark:text-[#A8B5CA]">
                           {toArray(proj.featuresToImplement).slice(0, 3).map((feat, fIdx) => (
                             <li key={fIdx} className="flex items-start gap-1.5">
                               <span className="text-emerald-500 font-bold">•</span>
@@ -885,7 +885,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                         {toArray(proj.technologies).map((tech, tIdx) => (
                           <span
                             key={tIdx}
-                            className="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.04] text-[10px] font-mono text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.06]"
+                            className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1B2436] text-[10px] font-mono text-[#64748B] dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50]"
                           >
                             {tech}
                           </span>
@@ -894,7 +894,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                     )}
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between text-xs font-mono">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between text-xs font-mono">
                     <span className="text-slate-400">Portfolio Value</span>
                     <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                       {proj.portfolioValue || 'High Impact'}
@@ -909,14 +909,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {/* TAB 6: DSA & CODING PREPARATION */}
         {activePlanTab === 'dsa' && (
           <div className="space-y-6 animate-in fade-in duration-150">
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                     <Terminal className="w-4 h-4 text-emerald-500" />
                     Data Structures & Problem-Solving Track
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
                     Targeted practice regimen calibrated for product engineering coding rounds
                   </p>
                 </div>
@@ -931,14 +931,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               {/* Recommended Topics Order */}
               {dsaImportantTopics.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase font-mono tracking-wider">
+                  <h4 className="text-xs font-bold text-slate-700 dark:text-[#A8B5CA] uppercase font-mono tracking-wider">
                     Recommended Sequence of Domains:
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                     {dsaImportantTopics.map((topic, idx) => (
                       <div
                         key={idx}
-                        className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] flex items-center gap-2.5 text-xs text-slate-800 dark:text-slate-200"
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] flex items-center gap-2.5 text-xs text-slate-800 dark:text-slate-200"
                       >
                         <span className="w-5 h-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono font-bold flex items-center justify-center text-[10px]">
                           {idx + 1}
@@ -952,9 +952,9 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
 
               {/* Technical Interview Prep Advice */}
               {dsaPrep.technicalInterviewPrep && (
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] space-y-1 text-xs">
-                  <strong className="text-slate-900 dark:text-white font-bold">Execution Strategy:</strong>
-                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-1 text-xs">
+                  <strong className="text-[#0F172A] dark:text-[#F8FAFC] font-bold">Execution Strategy:</strong>
+                  <p className="text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
                     {dsaPrep.technicalInterviewPrep}
                   </p>
                 </div>
@@ -967,14 +967,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {activePlanTab === 'interview' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in duration-150">
             {/* Technical Subjects */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-3">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-blue-500" />
                 Frequently Assessed Core Subjects
               </h3>
-              <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <ul className="space-y-2 text-xs text-slate-700 dark:text-[#A8B5CA]">
                 {interviewSubjects.map((subj, idx) => (
-                  <li key={idx} className="flex items-start gap-2 p-2 rounded-lg bg-slate-50 dark:bg-white/[0.02]">
+                  <li key={idx} className="flex items-start gap-2 p-2 rounded-lg bg-slate-50 dark:bg-[#1B2436]">
                     <span className="text-blue-500 font-bold">•</span>
                     <span>{subj}</span>
                   </li>
@@ -983,8 +983,8 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
             </div>
 
             {/* Behavioral & STAR Guide */}
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-3">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                 <Award className="w-4 h-4 text-purple-500" />
                 Behavioral & HR Interview Mastery
               </h3>
@@ -997,7 +997,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
 
               <div className="space-y-2 pt-1 text-xs">
                 {behavioralQuestions.map((q, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06]">
+                  <div key={idx} className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]">
                     <span className="text-slate-800 dark:text-slate-200 font-medium">"{q}"</span>
                   </div>
                 ))}
@@ -1009,9 +1009,9 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
         {/* TAB 8: WEEKLY SCHEDULE */}
         {activePlanTab === 'schedule' && (
           <div className="space-y-6 animate-in fade-in duration-150">
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#151c28] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-4">
+            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-emerald-500" />
                   Structured Daily & Weekly Routine
                 </h3>
@@ -1023,7 +1023,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] space-y-3">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-3">
                   <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase font-mono tracking-wider flex items-center gap-2">
                     <Clock className="w-3.5 h-3.5 text-blue-500" />
                     Daily Time Allocation
@@ -1033,26 +1033,26 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                       {schedule.dailySchedule.map((slot, sIdx) => (
                         <div
                           key={sIdx}
-                          className="p-3 rounded-lg bg-white dark:bg-[#151c28] border border-slate-200/80 dark:border-white/[0.06] space-y-1 shadow-2xs"
+                          className="p-3 rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1 shadow-2xs"
                         >
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-slate-900 dark:text-white">{slot.activity || slot.title}</span>
+                            <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{slot.activity || slot.title}</span>
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
                               {slot.timeSlot}
                             </span>
                           </div>
-                          {slot.focus && <p className="text-[11px] text-slate-500 dark:text-slate-400">Focus: {slot.focus}</p>}
+                          {slot.focus && <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">Focus: {slot.focus}</p>}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
                       {schedule.dailySchedule || 'Allocate 60% of daily time to hands-on coding and projects, 30% to DSA problem solving, and 10% to documentation and revision.'}
                     </p>
                   )}
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/[0.06] space-y-3">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] space-y-3">
                   <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase font-mono tracking-wider flex items-center gap-2">
                     <Target className="w-3.5 h-3.5 text-emerald-500" />
                     Weekly Benchmarks & Goals
@@ -1060,14 +1060,14 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
                   {Array.isArray(schedule.weeklyGoals) ? (
                     <ul className="space-y-2">
                       {schedule.weeklyGoals.map((g, gIdx) => (
-                        <li key={gIdx} className="flex items-start gap-2 p-2.5 rounded-lg bg-white dark:bg-[#151c28] border border-slate-200/80 dark:border-white/[0.06] text-xs text-slate-700 dark:text-slate-300">
+                        <li key={gIdx} className="flex items-start gap-2 p-2.5 rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-xs text-slate-700 dark:text-[#A8B5CA]">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 flex-shrink-0" />
                           <span>{g}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
                       {schedule.weeklyGoals || 'Complete 1 core feature in portfolio project, solve 14 curated LeetCode DSA questions, and attend 1 peer mock interview.'}
                     </p>
                   )}

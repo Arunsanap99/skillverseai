@@ -1,18 +1,80 @@
-import React, { useState, useMemo, useRef, useLayoutEffect } from 'react';
-import { Check, Eye, SlidersHorizontal, Trash2, LayoutTemplate, MoveRight } from 'lucide-react';
+import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from 'react';
+import { Check, Eye, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { ResumePreviewDocument } from '../ResumePreviewDocument';
 import { SAMPLE_PREVIEW_RESUME } from '../../../data/samplePreviewResume';
 import { getTemplateDefaultDesign } from '../../../services/resumeService';
 import { cn } from '../../../utils/cn';
 
-const PALETTE_COLORS = [
-  { id: 'emerald', hex: '#10B981', label: 'Emerald' },
-  { id: 'indigo', hex: '#4F46E5', label: 'Royal Indigo' },
-  { id: 'blue', hex: '#0284C7', label: 'Ocean Blue' },
-  { id: 'slate', hex: '#0F172A', label: 'Slate Noir' },
-  { id: 'rose', hex: '#E11D48', label: 'Crimson Rose' },
-  { id: 'amber', hex: '#D97706', label: 'Sunset Amber' },
+const TEMPLATE_COLOR_PALETTES = {
+  classic: ['#1F2937', '#B91C1C', '#2563EB', '#0F766E'],
+  traditional: ['#0F172A', '#D97706', '#4F46E5', '#059669'],
+  professional: ['#0D5C46', '#0284C7', '#7C3AED', '#334155'],
+  'prime-ats': ['#1D4ED8', '#E11D48', '#0D9488', '#B45309'],
+  'pure-ats': ['#111827', '#5064F5', '#059669', '#9333EA'],
+  'specialist-ats': ['#312E81', '#0EA5E9', '#10B981', '#BE123C'],
+};
+
+const PALETTE_PRESETS = [
+  ['#5064F5', '#10B981', '#F59E0B', '#E11D48'],
+  ['#0F766E', '#0284C7', '#7C3AED', '#B45309'],
+  ['#E11D48', '#1D4ED8', '#059669', '#334155'],
+  ['#7C3AED', '#EC4899', '#0EA5E9', '#1E293B'],
+  ['#B45309', '#0D9488', '#4338CA', '#1F2937'],
+  ['#0284C7', '#6366F1', '#16A34A', '#9F1239'],
+  ['#15803D', '#EA580C', '#2563EB', '#0F172A'],
+  ['#881337', '#0369A1', '#0D9488', '#4F46E5'],
+  ['#4338CA', '#D97706', '#059669', '#BE123C'],
+  ['#0369A1', '#9333EA', '#16A34A', '#DC2626'],
+  ['#059669', '#2563EB', '#DB2777', '#1E293B'],
+  ['#DC2626', '#4F46E5', '#0891B2', '#65A30D'],
 ];
+
+const hashTemplateId = (str = '') => {
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  }
+  return hash;
+};
+
+const getCardSwatches = (template) => {
+  if (Array.isArray(template?.palettes) && template.palettes.length >= 4) {
+    return template.palettes.slice(0, 4).map((c) => c.toUpperCase());
+  }
+  const tplId = template?.id || '';
+  if (TEMPLATE_COLOR_PALETTES[tplId]) {
+    return TEMPLATE_COLOR_PALETTES[tplId];
+  }
+  const presetIdx = hashTemplateId(tplId || template?.name || 'default') % PALETTE_PRESETS.length;
+  const preset = PALETTE_PRESETS[presetIdx];
+  const base = (template?.defaultAccentColor || preset[0]).toUpperCase();
+  const list = [base];
+  for (const hex of preset) {
+    if (list.length >= 4) break;
+    const upper = hex.toUpperCase();
+    if (!list.includes(upper)) list.push(upper);
+  }
+  for (const fallback of ['#5064F5', '#0D9488', '#E11D48', '#D97706']) {
+    if (list.length >= 4) break;
+    if (!list.includes(fallback)) list.push(fallback);
+  }
+  return list;
+};
+
+const deriveCardTags = (template) => {
+  const raw = Array.isArray(template?.tags)
+    ? template.tags.filter((t) => t && t.toLowerCase() !== 'all')
+    : [];
+  const merged = Array.from(
+    new Set([
+      ...raw,
+      template?.category,
+      ...(Array.isArray(template?.formats) ? template.formats : []),
+    ].filter(Boolean))
+  );
+  return merged.slice(0, 3);
+};
 
 export const ResumeTemplateCard = ({
   template,
@@ -21,129 +83,112 @@ export const ResumeTemplateCard = ({
   onPreview,
   onEdit,
   onDelete,
+  variant = 'gallery', // 'gallery' | 'showcase'
 }) => {
-  const [selectedColor, setSelectedColor] = useState(
-    template.defaultAccentColor || PALETTE_COLORS[0].hex
+  const swatches = useMemo(
+    () => getCardSwatches(template),
+    [template]
   );
+  const [selectedColor, setSelectedColor] = useState(swatches[0]);
+
+  useEffect(() => {
+    setSelectedColor(swatches[0]);
+  }, [template?.id, swatches]);
+
   const stageRef = useRef(null);
-  const [stageSize, setStageSize] = useState({ width: 260, height: 310 });
+  const [stageWidth, setStageWidth] = useState(260);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
-    if (!el) return;
+    if (!el) return undefined;
 
-    const updateSize = () => {
+    const updateWidth = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setStageSize({ width: rect.width, height: rect.height });
-      }
+      if (rect.width > 0) setStageWidth(rect.width);
     };
 
-    updateSize();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateSize);
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(updateWidth);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
-  // Build authentic preview resume for this specific template with real sample content
   const previewResume = useMemo(() => {
     const baseDesign = template.design || getTemplateDefaultDesign(template.id || 'modern');
     return {
       ...SAMPLE_PREVIEW_RESUME,
       design: {
         ...baseDesign,
+        bodyFontSize: baseDesign.bodyFontSize ? Math.max(Number(baseDesign.bodyFontSize), 12) : 12,
+        headingFontSize: baseDesign.headingFontSize ? Math.max(Number(baseDesign.headingFontSize), 14.5) : 14.5,
+        sectionTitleFontSize: baseDesign.sectionTitleFontSize
+          ? Math.max(Number(baseDesign.sectionTitleFontSize), 13.5)
+          : 13.5,
+        nameFontSize: baseDesign.nameFontSize ? Math.max(Number(baseDesign.nameFontSize), 28) : 28,
+        pageMargins: Math.min(Number(baseDesign.pageMargins) || 12, 12),
+        sectionSpacing: Math.min(Number(baseDesign.sectionSpacing) || 13, 13),
+        lineHeight: Number(baseDesign.lineHeight) || 1.38,
         ...(selectedColor ? { accentColor: selectedColor } : {}),
       },
     };
   }, [template, selectedColor]);
 
-  const previewMetrics = useMemo(() => {
+  const pageDimensions = useMemo(() => {
     const pageSize = previewResume?.design?.pageSize || 'a4';
-    const PAGE_DIMENSIONS = {
-      a4: { width: 794, height: 1123 },
-      letter: { width: 816, height: 1056 },
-      legal: { width: 816, height: 1344 },
-      executive: { width: 696, height: 1008 },
+    const isCompactMobile = stageWidth < 200;
+    const PAGE_MAP = {
+      a4: { width: 794, height: 1123, stageHeight: isCompactMobile ? 500 : 620 },
+      letter: { width: 816, height: 1056, stageHeight: isCompactMobile ? 500 : 620 },
+      legal: { width: 816, height: 1344, stageHeight: isCompactMobile ? 510 : 640 },
+      executive: { width: 696, height: 1008, stageHeight: isCompactMobile ? 460 : 560 },
     };
-    const dim = PAGE_DIMENSIONS[pageSize] || PAGE_DIMENSIONS.a4;
-    const availW = Math.max(120, stageSize.width - 24);
-    const availH = Math.max(160, stageSize.height - 20);
-    const scale = Math.min(availW / dim.width, availH / dim.height);
-    return {
-      pageWidth: dim.width,
-      pageHeight: dim.height,
-      scale,
-      boxWidth: Math.round(dim.width * scale),
-      boxHeight: Math.round(dim.height * scale),
-    };
-  }, [previewResume?.design?.pageSize, stageSize.width, stageSize.height]);
+    const dim = PAGE_MAP[pageSize] || PAGE_MAP.a4;
+    const scale = stageWidth / dim.width;
+    return { ...dim, scale };
+  }, [previewResume?.design?.pageSize, stageWidth]);
+
+  const cardBadges = useMemo(() => deriveCardTags(template), [template]);
 
   const handleUseTemplate = (e) => {
     if (e) e.stopPropagation();
-    if (onSelect) {
-      onSelect(template.id, selectedColor, template.design);
-    }
+    onSelect?.(template.id, selectedColor, template.design);
   };
 
   const handleOpenPreview = (e) => {
     if (e) e.stopPropagation();
-    if (onPreview) {
-      onPreview(template.id, selectedColor);
-    }
+    onPreview?.(template.id, selectedColor);
   };
 
-  return (
-    <div
-      onClick={handleUseTemplate}
-      className={cn(
-        'group relative rounded-2xl bg-white dark:bg-[#0A0D14] border transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer',
-        isSelected
-          ? 'border-emerald-500/50 dark:border-emerald-500/40 shadow-xs'
-          : 'border-slate-200/90 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 shadow-2xs hover:shadow-md'
-      )}
-    >
-      {/* Pristine Document Stage - Unobstructed Full View */}
+  const thumbnailStage = (
+    <div className={cn('relative', variant === 'showcase' ? 'px-2 pt-1 pb-0 sm:px-3.5 sm:pt-1' : 'p-2 pb-0 sm:p-3 sm:pb-0')}>
       <div
         ref={stageRef}
         onClick={handleOpenPreview}
-        className="relative h-[310px] sm:h-[325px] bg-slate-50/80 dark:bg-[#07090E] flex items-center justify-center overflow-hidden cursor-pointer"
+        style={{ aspectRatio: `${pageDimensions.width} / ${pageDimensions.stageHeight}` }}
+        className="w-full relative rounded-md sm:rounded-lg bg-white overflow-hidden ring-1 ring-black/[0.08] dark:ring-white/10 shadow-xs cursor-pointer select-none"
       >
-        {/* Authentic Scaled Document Sheet */}
         <div
           style={{
-            width: `${previewMetrics.boxWidth}px`,
-            height: `${previewMetrics.boxHeight}px`,
+            width: `${pageDimensions.width}px`,
+            height: `${pageDimensions.height}px`,
+            transform: `scale(${pageDimensions.scale})`,
+            transformOrigin: 'top left',
           }}
-          className="bg-white rounded-xs ring-1 ring-black/[0.06] dark:ring-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.06)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.5)] overflow-hidden relative select-none pointer-events-none group-hover:scale-[1.01] transition-transform duration-200 flex-shrink-0"
+          className="pointer-events-none"
         >
-          <div
-            style={{
-              width: `${previewMetrics.pageWidth}px`,
-              height: `${previewMetrics.pageHeight}px`,
-              transform: `scale(${previewMetrics.scale})`,
-              transformOrigin: 'top left',
-            }}
-          >
-            <ResumePreviewDocument resume={previewResume} isThumbnail />
+          <ResumePreviewDocument resume={previewResume} isThumbnail />
+        </div>
+
+        {isSelected && (
+          <div className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#5064F5] text-white text-[10px] font-semibold shadow-sm">
+            <Check className="w-3 h-3" />
+            <span>Selected</span>
           </div>
-        </div>
+        )}
 
-        {/* Clean Center Hover Preview Pill */}
-        <div className="absolute inset-0 bg-slate-950/20 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex items-center justify-center p-4 z-20">
-          <button
-            type="button"
-            onClick={handleOpenPreview}
-            className="px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs font-semibold shadow-lg border border-slate-200/80 dark:border-white/10 flex items-center justify-center gap-1.5 hover:scale-105 active:scale-95 transition-all cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Preview</span>
-          </button>
-        </div>
-
-        {/* Top Right: Custom Edit/Delete Buttons (if custom template) */}
         {template.isCustom && (
-          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 z-10">
+          <div className="absolute top-2 right-2 flex items-center gap-1 z-10">
             {onEdit && (
               <button
                 type="button"
@@ -151,8 +196,8 @@ export const ResumeTemplateCard = ({
                   e.stopPropagation();
                   onEdit(template);
                 }}
-                title="Modify Template"
-                className="px-2 py-0.5 rounded-md bg-white/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-[10px] font-medium border border-slate-200/80 dark:border-white/10 shadow-2xs cursor-pointer"
+                title="Edit custom template"
+                className="px-2 py-0.5 rounded-md bg-white/95 dark:bg-[#161D2E]/95 text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-white text-[10px] font-medium border border-[#DCE3EE] dark:border-[#303C50] shadow-xs cursor-pointer"
               >
                 <SlidersHorizontal className="w-3 h-3 inline mr-1" />
                 <span>Edit</span>
@@ -167,8 +212,8 @@ export const ResumeTemplateCard = ({
                     onDelete(template.id);
                   }
                 }}
-                title="Delete Template"
-                className="w-5 h-5 rounded-md bg-white/95 dark:bg-slate-900/95 text-slate-400 hover:text-rose-500 border border-slate-200/80 dark:border-white/10 flex items-center justify-center shadow-2xs cursor-pointer"
+                title="Delete custom template"
+                className="w-5 h-5 rounded-md bg-white/95 dark:bg-[#161D2E]/95 text-slate-500 hover:text-rose-500 border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center shadow-xs cursor-pointer"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -176,69 +221,111 @@ export const ResumeTemplateCard = ({
           </div>
         )}
       </div>
-
-      {/* Ultra-Clean Card Info & Action Bar */}
-      <div className="p-3.5 bg-white dark:bg-[#0A0D14] border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-3">
-        {/* Left: Template Name, Category, ATS Rating & Color Dots */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white tracking-tight truncate">
-              {template.name}
-            </h3>
-            {template.atsRating && (
-              <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-semibold shrink-0">
-                • {template.atsRating.replace(' Safe', '').replace(' Score', '')}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 mt-1.5">
-            <div className="flex items-center gap-1.5">
-              {PALETTE_COLORS.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedColor(c.hex);
-                  }}
-                  style={{ backgroundColor: c.hex }}
-                  className={cn(
-                    'w-3 h-3 rounded-full transition-transform cursor-pointer shadow-2xs',
-                    selectedColor === c.hex
-                      ? 'ring-1.5 ring-offset-1 ring-slate-900 dark:ring-white scale-110'
-                      : 'hover:scale-125 opacity-70 hover:opacity-100'
-                  )}
-                  title={c.label}
-                />
-              ))}
-            </div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal truncate">
-              {template.category}
-            </span>
-          </div>
-        </div>
-
-        {/* Right: Simple, Long Arrow Action Button (No background) */}
-        <button
-          type="button"
-          onClick={handleUseTemplate}
-          title={isSelected ? 'Active Template' : 'Use This Template'}
-          aria-label={isSelected ? 'Active Template' : 'Use This Template'}
-          className={cn(
-            'group/btn p-1.5 flex items-center justify-center transition-colors duration-150 cursor-pointer shrink-0 bg-transparent border-0 outline-none',
-            isSelected
-              ? 'text-emerald-500 hover:text-emerald-400'
-              : 'text-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-          )}
-        >
-          {isSelected ? (
-            <Check className="w-5 h-5 stroke-[2.5]" />
-          ) : (
-            <MoveRight className="w-5 h-5 stroke-[2] transition-transform duration-150 group-hover/btn:translate-x-1" />
-          )}
-        </button>
-      </div>
     </div>
   );
+
+  const metaRows = (
+    <>
+      {/* Title & Accent Swatches Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 min-h-[24px]">
+        <h3 className="text-xs sm:text-[15px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
+          {template.name}
+        </h3>
+
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0" role="group" aria-label={`${template.name} accent colors`}>
+          {swatches.map((hex) => {
+            const active = selectedColor.toUpperCase() === hex;
+            return (
+              <button
+                key={hex}
+                type="button"
+                aria-label={`Set ${template.name} color ${hex}`}
+                aria-pressed={active}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedColor(hex);
+                }}
+                style={{ backgroundColor: hex }}
+                className={cn(
+                  variant === 'showcase'
+                    ? 'w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border transition-transform cursor-pointer'
+                    : 'w-3 h-3 sm:w-4 sm:h-4 rounded-full sm:rounded-[4px] border transition-transform cursor-pointer',
+                  active
+                    ? 'border-white ring-2 ring-[#5064F5] scale-110'
+                    : 'border-slate-300/60 dark:border-white/15 opacity-85 hover:opacity-100 hover:scale-105'
+                )}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Category & Format Badges Row (Desktop/Tablet) */}
+      <div className="hidden sm:flex items-center gap-1.5 min-h-[24px] overflow-hidden">
+        {cardBadges.map((tag) => (
+          <span
+            key={tag}
+            className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-slate-100 dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50] whitespace-nowrap"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+
+  const actionRow = (
+    <div className="flex sm:grid sm:grid-cols-2 gap-1.5 sm:gap-2 pt-0.5">
+      <button
+        type="button"
+        onClick={handleOpenPreview}
+        aria-label="Preview template"
+        className="w-8 sm:w-auto h-8 sm:h-9 px-0 sm:px-3 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:border-[#5064F5]/60 text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+      >
+        <Eye className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" aria-hidden="true" />
+        <span className="hidden sm:inline">Preview</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={handleUseTemplate}
+        aria-label="Use template"
+        className="flex-1 sm:flex-none h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-[#5064F5] hover:bg-[#4356E0] text-white text-[11px] sm:text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer shadow-2xs active:scale-[0.98] whitespace-nowrap"
+      >
+        <span className="sm:hidden">Use</span>
+        <span className="hidden sm:inline">Use template</span>
+      </button>
+    </div>
+  );
+
+  return (
+    <motion.div
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.18 }}
+      className={cn(
+        'group relative rounded-xl sm:rounded-2xl bg-white dark:bg-[#161D2E] border transition-colors duration-200 flex flex-col justify-between overflow-hidden h-full',
+        isSelected
+          ? 'border-[#5064F5] ring-1 ring-[#5064F5]/40 shadow-[0_12px_30px_rgba(80,100,245,0.18)]'
+          : 'border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/55 shadow-xs hover:shadow-lg'
+      )}
+    >
+      {variant === 'showcase' ? (
+        <>
+          <div className="px-2.5 pt-2.5 pb-1 sm:px-3 sm:pt-3 sm:pb-1.5 space-y-1 sm:space-y-1.5">{metaRows}</div>
+          {thumbnailStage}
+          <div className="p-2 pt-1.5 sm:p-3 sm:pt-2">{actionRow}</div>
+        </>
+      ) : (
+        <>
+          {thumbnailStage}
+          <div className="p-2 pt-2 sm:p-3 sm:pt-2.5 flex flex-col gap-1.5 sm:gap-2 flex-1 justify-end">
+            {metaRows}
+            {actionRow}
+          </div>
+        </>
+      )}
+    </motion.div>
+  );
 };
+
+export default ResumeTemplateCard;

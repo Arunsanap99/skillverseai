@@ -149,7 +149,7 @@ export const ProjectWorkspacePage = () => {
       </PageHeader>
 
       {/* Project Selector Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-app-card rounded-2xl border border-app-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 bg-app-card rounded-2xl border border-app-border">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-app-muted mr-1">Active Project:</span>
           {projects.map((proj) => (
@@ -184,12 +184,13 @@ export const ProjectWorkspacePage = () => {
         </div>
       </div>
 
-      {/* Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 border-b border-app-border pb-3">
+      {/* Navigation Sub-Tabs (Horizontal Scroll on Mobile) */}
+      <div className="flex items-center gap-2 border-b border-app-border pb-3 overflow-x-auto no-scrollbar">
         <Button
           variant={activeTab === 'kanban' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('kanban')}
+          className="whitespace-nowrap shrink-0"
         >
           <Kanban className="w-4 h-4 mr-1.5" />
           Sprint Kanban Board
@@ -198,6 +199,7 @@ export const ProjectWorkspacePage = () => {
           variant={activeTab === 'ideas' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('ideas')}
+          className="whitespace-nowrap shrink-0"
         >
           <Sparkles className="w-4 h-4 mr-1.5" />
           AI Project Recommendations
@@ -206,6 +208,7 @@ export const ProjectWorkspacePage = () => {
           variant={activeTab === 'readme' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('readme')}
+          className="whitespace-nowrap shrink-0"
         >
           <FileText className="w-4 h-4 mr-1.5" />
           README Generator

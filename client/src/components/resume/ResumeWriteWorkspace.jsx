@@ -224,12 +224,74 @@ export const ResumeWriteWorkspace = () => {
   };
 
   return (
-    <div className="space-y-3.5 pb-16">
-      {/* 1. Sticky Quick-Jump Section Navigator (Sleek Horizontal Pills) */}
-      <div className="sticky top-0 z-10 py-1.5 -my-1.5 backdrop-blur-md border-b bg-white/95 dark:bg-[#0C101A]/95 border-slate-200/80 dark:border-white/[0.08] transition-colors">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5">
+    <div className="space-y-4 pb-12">
+      {/* 1. Reference Header: Edit Resume + Dedicated Resume Readiness Strip */}
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-[10px] bg-[#5064F5]/12 border border-[#5064F5]/25 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
+          <FileText className="w-4 h-4" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
+            Edit Resume
+          </h2>
+          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
+            Build and refine your professional resume with a live preview.
+          </p>
+        </div>
+      </div>
+
+      {/* Dedicated Resume Readiness Banner Box */}
+      <button
+        type="button"
+        onClick={() => {
+          if (scoreInfo.nextAction) {
+            handleScrollToSection(scoreInfo.nextAction.sectionKey);
+          }
+        }}
+        title={scoreInfo.nextAction ? `Next: ${scoreInfo.nextAction.label} (+${scoreInfo.nextAction.points}%)` : 'ATS Ready'}
+        className="w-full rounded-[12px] px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/45 transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
+      >
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+            <span>Resume Readiness</span>
+          </div>
+          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#1B2436] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#5064F5] to-[#6366F1] transition-all duration-300"
+              style={{ width: `${Math.max(8, scoreInfo.score)}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={cn(
+              'px-2 py-0.5 rounded-[7px] text-xs font-mono font-bold border',
+              scoreInfo.score >= 80
+                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-[#5064F5]/12 border-[#5064F5]/30 text-[#5064F5]'
+            )}
+          >
+            {scoreInfo.score}%
+          </span>
+          <span
+            className={cn(
+              'hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[7px] text-[11px] font-semibold border',
+              scoreInfo.score >= 80
+                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-amber-500/12 border-amber-500/30 text-amber-600 dark:text-amber-400'
+            )}
+          >
+            <CheckCircle2 className="w-3 h-3 shrink-0" />
+            <span>{scoreInfo.score >= 80 ? 'ATS Ready' : 'In Progress'}</span>
+          </span>
+        </div>
+      </button>
+
+      {/* 2. Quick-Jump Section Pill Tab Bar */}
+      <div className="sticky top-0 z-10 py-1 bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md">
+        <div className="flex items-center gap-1 p-1 rounded-[12px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] overflow-x-auto no-scrollbar">
           {sectionOrder.map((key) => {
-            const Icon = SECTION_ICONS[key] || FileText;
             const label =
               SECTION_LABELS[key] ||
               (key.startsWith('custom_')
@@ -243,21 +305,22 @@ export const ResumeWriteWorkspace = () => {
                 type="button"
                 onClick={() => handleScrollToSection(key)}
                 className={cn(
-                  'h-7 px-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 flex-shrink-0 rounded-md',
+                  'h-8 px-3 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center shrink-0 rounded-[9px]',
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-2xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 bg-slate-50 dark:bg-white/[0.03] hover:bg-indigo-50/80 dark:hover:bg-indigo-500/10 border border-slate-200/80 dark:border-white/[0.06]'
+                    ? 'bg-[#5064F5] text-white shadow-[0_2px_10px_rgba(80,100,245,0.28)]'
+                    : 'text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/70 dark:hover:bg-[#1B2436]'
                 )}
               >
-                <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-white' : 'text-slate-400')} />
                 <span>{label}</span>
               </button>
             );
           })}
+
           <button
             type="button"
             onClick={() => setIsAddSectionOpen(true)}
-            className="h-7 px-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 flex-shrink-0 rounded-md text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 border border-dashed border-indigo-300/80 dark:border-indigo-500/30"
+            title="Add or enable section"
+            className="h-8 px-2.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 rounded-[9px] text-[#5064F5] hover:bg-[#5064F5]/10"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add</span>
@@ -267,91 +330,30 @@ export const ResumeWriteWorkspace = () => {
             type="button"
             onClick={handleToggleExpandAll}
             title={areAllExpanded ? 'Collapse all sections' : 'Expand all sections'}
-            className="h-7 px-2.5 text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 flex-shrink-0 rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.07] border border-slate-200/80 dark:border-white/[0.08]"
+            className="h-8 px-2.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 rounded-[9px] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/70 dark:hover:bg-[#1B2436]"
           >
-            <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400" />
-            <span>{areAllExpanded ? 'Collapse All' : 'Expand All'}</span>
+            <ChevronsUpDown className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* 2. Compact Resume Readiness Banner */}
-      <div className="px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap rounded-xl border border-slate-300 dark:border-white/[0.16] bg-white dark:bg-[#0C101A] shadow-2xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                'px-2 py-0.5 font-semibold text-xs border rounded-md shadow-2xs',
-                scoreInfo.score >= 80
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                  : scoreInfo.score >= 50
-                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30'
-              )}
-            >
-              {scoreInfo.score}%
-            </span>
-            <span className="text-xs font-semibold tracking-tight text-slate-800 dark:text-slate-200 hidden sm:inline">
-              Resume Readiness
-            </span>
-          </div>
-
-          {/* Micro Progress Bar */}
-          <div className="w-20 sm:w-28 overflow-hidden flex-shrink-0 h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.06]">
-            <div
-              className={cn(
-                'h-full transition-all duration-300 rounded-full',
-                scoreInfo.score >= 80
-                  ? 'bg-emerald-500'
-                  : scoreInfo.score >= 50
-                  ? 'bg-amber-500'
-                  : 'bg-rose-500'
-              )}
-              style={{ width: `${Math.max(8, scoreInfo.score)}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Right Side: Next Action / Completion Status */}
-        <div className="flex items-center gap-2.5">
-          {scoreInfo.nextAction ? (
-            <button
-              type="button"
-              onClick={() => handleScrollToSection(scoreInfo.nextAction.sectionKey)}
-              className="text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-all shadow-2xs truncate rounded-md text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 bg-indigo-50/80 dark:bg-indigo-500/10 px-2.5 py-1 border border-indigo-200/70 dark:border-indigo-500/25"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
-              <span className="truncate">{scoreInfo.nextAction.label}</span>
-              <span className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400 flex-shrink-0">
-                +{scoreInfo.nextAction.points}%
-              </span>
-            </button>
-          ) : (
-            <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              <span className="hidden sm:inline">All core sections complete</span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* 3. Dynamic Ordered Sections List */}
-      <div className="space-y-4">
+      {/* 3. Dynamic Ordered Section Accordion Cards */}
+      <div className="space-y-3">
         {sectionOrder.map((secKey, idx) => (
-          <div key={secKey} id={`sec-${secKey}`} className="scroll-mt-16">
+          <div key={secKey} id={`sec-${secKey}`} className="scroll-mt-14">
             {renderSection(secKey, idx)}
           </div>
         ))}
       </div>
 
       {/* 4. Add Section Action Button */}
-      <div className="pt-2">
+      <div className="pt-1">
         <button
           type="button"
           onClick={() => setIsAddSectionOpen(true)}
-          className="w-full h-9 rounded-lg border border-dashed border-slate-300 dark:border-white/15 hover:border-indigo-500/50 hover:bg-indigo-50/20 dark:hover:bg-indigo-500/10 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          className="w-full h-11 rounded-[14px] border border-dashed border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5] bg-[#F8FAFC]/80 dark:bg-[#1B2436]/55 hover:bg-[#5064F5]/[0.05] text-xs font-semibold text-[#64748B] dark:text-[#A8B5CA] hover:text-[#5064F5] flex items-center justify-center gap-2 cursor-pointer transition-colors"
         >
-          <Plus className="w-3.5 h-3.5 text-indigo-500" />
+          <Plus className="w-4 h-4 text-[#5064F5]" />
           <span>Add or Enable Section</span>
         </button>
       </div>

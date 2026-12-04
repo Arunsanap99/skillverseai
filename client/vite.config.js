@@ -30,6 +30,8 @@ export default defineConfig({
         target: 'http://127.0.0.1:5000',
         changeOrigin: true,
         ws: true,
+        timeout: 180000,
+        proxyTimeout: 180000,
         configure: (proxy) => {
           proxy.on('error', (_err, _req, res) => {
             if (res && !res.headersSent && typeof res.writeHead === 'function') {

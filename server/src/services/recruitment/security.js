@@ -1,0 +1,113 @@
+import crypto from 'crypto';
+import net from 'net';
+
+const PRIVATE_HOST_PATTERNS = [
+  /^localhost$/i,
+  /^127\./,
+  /^10\./,
+  /^192\.168\./,
+  /^172\.(1[6-9]|2\d|3[0-1])\./,
+  /^169\.254\./,
+  /^0\.0\.0\.0$/,
+  /^::1$/,
+  /^fc00:/i,
+  /^fe80:/i,
+  /\.local$/i,
+  /\.internal$/i,
+];
+
+/**
+ * Validate external HTTP/HTTPS URLs and block SSRF targets (localhost, link-local, RFC1918, metadata IPs).
+ */
+export const isSafeExternalUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (!host) return false;
+    if (PRIVATE_HOST_PATTERNS.some((rx) => rx.test(host))) return false;
+    if (net.isIP(host)) {
+      if (host.startsWith('127.') || host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('169.254.')) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const normalizeDomain = (raw = '') => {
+  const s = String(raw || '').trim().toLowerCase();
+  try {
+    if (s.startsWith('http://') || s.startsWith('https://')) {
+      return new URL(s).hostname.replace(/^www\./, '');
+    }
+  } catch {
+    // ignore
+  }
+  return s.replace(/^www\./, '').split('/')[0].replace(/[^a-z0-9.-]/g, '');
+};
+
+export const computeAlphabet = (name = '') => {
+  const ch = String(name || '').trim().charAt(0).toUpperCase();
+  return /^[A-Z]$/.test(ch) ? ch : '#';
+};
+
+export const makeCompanyId = (domainOrName = '') => {
+  const clean = normalizeDomain(domainOrName) || String(domainOrName || 'company').trim().toLowerCase();
+  return clean.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'company';
+};
+
+export const canonicalizeUrl = (rawUrl = '') => {
+  if (!rawUrl) return '';
+  try {
+    const u = new URL(String(rawUrl).trim());
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'source'].forEach((p) =>
+      u.searchParams.delete(p)
+    );
+    return `${u.origin}${u.pathname.replace(/\/+$/, '')}${u.search}`.toLowerCase();
+  } catch {
+    return String(rawUrl).trim().toLowerCase();
+  }
+};
+
+export const makeJobId = (companyId, sourceJobIdOrUrl) => {
+  const key = `${String(companyId || '').toLowerCase()}::${String(sourceJobIdOrUrl || '').trim().toLowerCase()}`;
+  const hash = crypto.createHash('sha256').update(key).digest('hex').slice(0, 20);
+  return `${makeCompanyId(companyId)}_${hash}`;
+};
+
+export const makeJobFingerprint = ({ companyId = '', title = '', location = '', sourceJobId = '', applyUrl = '' }) => {
+  const norm = [
+    String(companyId).trim().toLowerCase(),
+    String(title).trim().toLowerCase().replace(/\s+/g, ' '),
+    String(location).trim().toLowerCase().replace(/\s+/g, ' '),
+    String(sourceJobId).trim().toLowerCase(),
+    canonicalizeUrl(applyUrl),
+  ].join('|');
+  return crypto.createHash('sha256').update(norm).digest('hex').slice(0, 32);
+};
+
+/**
+ * Strip HTML tags/scripts cleanly into readable plain text for job descriptions.
+ */
+export const sanitizeJobHtml = (rawHtml = '') => {
+  if (!rawHtml || typeof rawHtml !== 'string') return '';
+  return rawHtml
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/?(p|div|br|li|h[1-6]|tr)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+};

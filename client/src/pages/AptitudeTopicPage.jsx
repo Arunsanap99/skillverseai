@@ -68,7 +68,7 @@ export const AptitudeTopicPage = () => {
   if (!topic) {
     return (
       <div className="p-8 text-center space-y-4">
-        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Topic not found.</p>
+        <p className="text-sm font-semibold text-slate-700 dark:text-[#A8B5CA]">Topic not found.</p>
         <Link
           to={`/app/placement/aptitude/${categoryId}`}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
@@ -83,43 +83,43 @@ export const AptitudeTopicPage = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200 max-w-7xl mx-auto">
       {/* 1. Header with Breadcrumbs */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-6 sm:p-7 shadow-xs space-y-4">
+      <div className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 sm:p-7 shadow-xs space-y-4">
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs flex-wrap">
           <Link
             to="/app/placement/aptitude"
-            className="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"
+            className="text-slate-500 dark:text-[#B4BFD6] hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"
           >
             Aptitude Hub
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           <Link
             to={`/app/placement/aptitude/${categoryId}`}
-            className="text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors capitalize"
+            className="text-slate-500 dark:text-[#B4BFD6] hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors capitalize"
           >
             {topic.categoryName || categoryId}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-slate-900 dark:text-white font-semibold">{topic.title}</span>
+          <span className="text-[#0F172A] dark:text-[#F8FAFC] font-semibold">{topic.title}</span>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
               {topic.title}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6]">
               Select your assessment tier below. Each test includes 15 fixed multiple-choice questions, total marks 15,
               with a 30-minute countdown timer, no negative marking, and step-by-step explanations revealed after submission.
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs font-mono font-semibold text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
               <Clock className="w-3.5 h-3.5 text-indigo-500" />
               <span>30 Mins / Test</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-xs font-mono font-semibold text-slate-700 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               <span>15 Total Marks</span>
             </span>
@@ -136,7 +136,7 @@ export const AptitudeTopicPage = () => {
           return (
             <div
               key={test.id}
-              className={`rounded-2xl border bg-white dark:bg-[#0C101A] p-6 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${cfg.border}`}
+              className={`rounded-2xl border bg-white dark:bg-[#161D2E] p-6 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${cfg.border}`}
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -147,16 +147,16 @@ export const AptitudeTopicPage = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white capitalize">
+                  <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] capitalize">
                     {topic.title} — {diff} Test
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-1 leading-relaxed">
                     {cfg.description}
                   </p>
                 </div>
 
                 {/* Test Parameters Pill Checklist */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/[0.05] text-xs text-slate-600 dark:text-slate-300">
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#303C50] text-xs text-[#64748B] dark:text-[#A8B5CA]">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Duration:</span>
                     <strong className="font-mono">20 Minutes</strong>
@@ -181,7 +181,7 @@ export const AptitudeTopicPage = () => {
               </div>
 
               {/* Action Button */}
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-white/[0.06]">
+              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-[#303C50]">
                 <button
                   type="button"
                   onClick={() => navigate(`/app/placement/aptitude/test/${test.id}`)}

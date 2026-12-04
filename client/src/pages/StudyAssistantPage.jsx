@@ -472,56 +472,65 @@ export const StudyAssistantPage = () => {
         </div>
       </div>
 
-      {/* 2. QUICK STATISTICS */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 2. QUICK STATISTICS (Compact 3-Col Strip on Android Mobile, Desktop Unchanged) */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         {/* Total Documents */}
-        <div className="bg-app-card border border-app-border rounded-xl p-4 md:p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium text-app-muted uppercase tracking-wider">Total Documents</p>
-            <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-bold font-mono text-app-text tracking-tight">{stats.totalDocs}</p>
-              <span className="text-[11px] font-medium text-emerald-500">Indexed</span>
+        <div className="bg-app-card border border-app-border rounded-xl p-3 sm:p-4 md:p-5 flex items-center justify-between gap-2">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-medium text-app-muted uppercase tracking-wider truncate">
+              <span className="sm:hidden">Docs</span>
+              <span className="hidden sm:inline">Total Documents</span>
+            </p>
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <p className="text-lg sm:text-2xl font-bold font-mono text-app-text tracking-tight">{stats.totalDocs}</p>
+              <span className="text-[10px] sm:text-[11px] font-medium text-emerald-500 hidden sm:inline">Indexed</span>
             </div>
-            <p className="text-xs text-app-muted">
+            <p className="text-xs text-app-muted hidden sm:block">
               {stats.totalDocs === 0 ? 'No documents uploaded yet' : `${stats.totalDocs} study materials in your library`}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5" />
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
+            <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
 
         {/* Questions Asked */}
-        <div className="bg-app-card border border-app-border rounded-xl p-4 md:p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium text-app-muted uppercase tracking-wider">Questions Asked</p>
-            <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-bold font-mono text-app-text tracking-tight">{stats.questionsCount}</p>
-              <span className="text-[11px] font-medium text-indigo-400">Grounded</span>
+        <div className="bg-app-card border border-app-border rounded-xl p-3 sm:p-4 md:p-5 flex items-center justify-between gap-2">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-medium text-app-muted uppercase tracking-wider truncate">
+              <span className="sm:hidden">Asked</span>
+              <span className="hidden sm:inline">Questions Asked</span>
+            </p>
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <p className="text-lg sm:text-2xl font-bold font-mono text-app-text tracking-tight">{stats.questionsCount}</p>
+              <span className="text-[10px] sm:text-[11px] font-medium text-indigo-400 hidden sm:inline">Grounded</span>
             </div>
-            <p className="text-xs text-app-muted">
+            <p className="text-xs text-app-muted hidden sm:block">
               {stats.questionsCount === 0 ? 'Ask questions in document chat' : 'Inquiries solved with source citations'}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
-            <MessageSquare className="w-5 h-5" />
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
 
         {/* Notes Created */}
-        <div className="bg-app-card border border-app-border rounded-xl p-4 md:p-5 flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[11px] font-medium text-app-muted uppercase tracking-wider">Notes Created</p>
-            <div className="flex items-baseline gap-2">
-              <p className="text-2xl font-bold font-mono text-app-text tracking-tight">{stats.notesCount}</p>
-              <span className="text-[11px] font-medium text-purple-400">Synthesized</span>
+        <div className="bg-app-card border border-app-border rounded-xl p-3 sm:p-4 md:p-5 flex items-center justify-between gap-2">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <p className="text-[10px] sm:text-[11px] font-medium text-app-muted uppercase tracking-wider truncate">
+              <span className="sm:hidden">Notes</span>
+              <span className="hidden sm:inline">Notes Created</span>
+            </p>
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <p className="text-lg sm:text-2xl font-bold font-mono text-app-text tracking-tight">{stats.notesCount}</p>
+              <span className="text-[10px] sm:text-[11px] font-medium text-purple-400 hidden sm:inline">Synthesized</span>
             </div>
-            <p className="text-xs text-app-muted">
+            <p className="text-xs text-app-muted hidden sm:block">
               {stats.notesCount === 0 ? 'Generate summary notes with 1 click' : 'Structured study summaries created'}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </div>
       </div>

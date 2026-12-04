@@ -1,218 +1,83 @@
 /**
  * SkillVerse AI — Real-time Dashboard Service
  *
- * Provides real-time synchronization with Firebase (Firestore / Realtime Database)
- * and persistent local caching for instant response.
+ * Aggregates real user progress across Firebase (coding_progress, aptitudeAttempts,
+ * dashboards), saved recruitment opportunities, and user-created tasks/events.
+ * Never seeds fabricated metrics, fake tasks, or dummy events.
  */
 
 import { db, rtdb, auth } from './firebase';
-import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
-import { ref, onValue, set as setRtdb, get as getRtdb } from 'firebase/database';
+import { doc, onSnapshot, setDoc, getDoc, collection, getDocs } from 'firebase/firestore';
+import { ref, set as setRtdb } from 'firebase/database';
+import { recruitmentService } from './recruitmentService';
 
-const LOCAL_STORAGE_KEY = 'skillverse_realtime_dashboard_v1';
+const getStorageKey = (userId) => {
+  const uid = userId || auth.currentUser?.uid || sessionStorage.getItem('skillverse_demo_role') || 'guest_student';
+  return `skillverse_realtime_dashboard_v2_${uid}`;
+};
 
-/**
- * Initial clean student data structure
- */
-export const getInitialDashboardData = (userName = 'Alex') => ({
-  version: 1,
+const EMPTY_WEEKLY_ANALYTICS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => ({
+  day,
+  studyHours: 0,
+  dsaProblems: 0,
+  assessmentScore: 0,
+}));
+
+export const getInitialDashboardData = () => ({
+  version: 2,
   lastUpdated: new Date().toISOString(),
   streak: {
-    current: 7,
+    current: 0,
     lastActiveDate: new Date().toISOString().split('T')[0],
   },
   metrics: {
-    dsaSolved: 142,
-    easySolved: 65,
-    mediumSolved: 62,
-    hardSolved: 15,
-    assessmentAvgScore: 88,
-    benchmarksPassed: 14,
-    activeApplications: 12,
-    shortlistedApplications: 3,
+    dsaSolved: 0,
+    easySolved: 0,
+    mediumSolved: 0,
+    hardSolved: 0,
+    assessmentAvgScore: 0,
+    benchmarksPassed: 0,
+    activeApplications: 0,
+    shortlistedApplications: 0,
   },
-  tasks: [
-    {
-      id: 'tsk-1',
-      title: 'Solve Course Schedule (Graph Cycle Detection & Kahn’s Algorithm)',
-      category: 'DSA Practice',
-      duration: '45 mins',
-      deadline: 'Today, 2:00 PM',
-      completed: true,
-      priority: 'high',
-    },
-    {
-      id: 'tsk-2',
-      title: 'Review System Design: Cache Invalidation Strategies (LRU vs LFU)',
-      category: 'System Design',
-      duration: '30 mins',
-      deadline: 'Today, 5:30 PM',
-      completed: false,
-      priority: 'high',
-    },
-    {
-      id: 'tsk-3',
-      title: 'Practice 15-Minute AI Behavioral Interview Round',
-      category: 'Interview Prep',
-      duration: '20 mins',
-      deadline: 'Today, 8:00 PM',
-      completed: false,
-      priority: 'medium',
-    },
-    {
-      id: 'tsk-4',
-      title: 'Revise Database Sharding & B+ Tree Indexing Notes',
-      category: 'Core CS',
-      duration: '35 mins',
-      deadline: 'Tonight, 10:00 PM',
-      completed: false,
-      priority: 'medium',
-    },
-  ],
+  tasks: [],
   milestones: [
     {
       id: 'milestone-dsa',
       title: 'DSA Mastery',
-      status: 'completed',
-      progress: 100,
-      topicsCovered: '32/32 Topics',
+      status: 'upcoming',
+      progress: 0,
+      topicsCovered: '0 Problems Solved',
       icon: 'Binary',
     },
     {
-      id: 'milestone-webdev',
-      title: 'Web Development',
-      status: 'completed',
-      progress: 100,
-      topicsCovered: '24/24 Topics',
+      id: 'milestone-aptitude',
+      title: 'Aptitude & Reasoning',
+      status: 'upcoming',
+      progress: 0,
+      topicsCovered: '0 Tests Completed',
       icon: 'Globe',
     },
     {
-      id: 'milestone-projects',
-      title: 'Production Projects',
-      status: 'in-progress',
-      progress: 75,
-      topicsCovered: '3/4 Projects Built',
-      icon: 'Layers',
-    },
-    {
-      id: 'milestone-sysdesign',
-      title: 'System Design',
-      status: 'in-progress',
-      progress: 40,
-      topicsCovered: '6/15 Case Studies',
-      icon: 'Cpu',
-    },
-    {
-      id: 'milestone-placement',
-      title: 'Placement Preparation',
+      id: 'milestone-recruitment',
+      title: 'Career & Applications',
       status: 'upcoming',
-      progress: 15,
-      topicsCovered: '2/10 Rounds Ready',
+      progress: 0,
+      topicsCovered: '0 Saved Roles',
       icon: 'Building2',
     },
   ],
-  skillGap: {
-    targetRole: 'Software Development Engineer (SDE-1)',
-    overallCoverage: 78,
-    missingSkills: [
-      { name: 'Apache Kafka', priority: 'High' },
-      { name: 'Kubernetes Orchestration', priority: 'Medium' },
-      { name: 'GraphQL Schema Design', priority: 'Medium' },
-    ],
-    skillsToImprove: [
-      { name: 'Dynamic Programming' },
-      { name: 'High-Level System Design (HLD)' },
-      { name: 'SQL Query Optimization' },
-    ],
-  },
-  analytics: [
-    { day: 'Mon', studyHours: 3.5, dsaProblems: 4, assessmentScore: 82 },
-    { day: 'Tue', studyHours: 4.8, dsaProblems: 6, assessmentScore: 85 },
-    { day: 'Wed', studyHours: 2.2, dsaProblems: 2, assessmentScore: 78 },
-    { day: 'Thu', studyHours: 5.5, dsaProblems: 7, assessmentScore: 91 },
-    { day: 'Fri', studyHours: 4.0, dsaProblems: 5, assessmentScore: 88 },
-    { day: 'Sat', studyHours: 6.2, dsaProblems: 9, assessmentScore: 94 },
-    { day: 'Sun', studyHours: 3.8, dsaProblems: 4, assessmentScore: 86 },
-  ],
-  activities: [
-    {
-      id: 'act-1',
-      category: 'coding',
-      title: 'Accepted Solution: Course Schedule (Graph Cycle Detection)',
-      timestamp: '42 mins ago',
-      status: 'Accepted',
-      statusVariant: 'success',
-    },
-    {
-      id: 'act-2',
-      category: 'learning',
-      title: 'Completed Lesson: Redis In-Memory Eviction Strategies',
-      timestamp: '2 hours ago',
-      status: 'Completed',
-      statusVariant: 'brand',
-    },
-    {
-      id: 'act-3',
-      category: 'assessment',
-      title: 'Attempted Benchmark: Operating Systems & Concurrency',
-      timestamp: 'Yesterday',
-      status: '92% Score',
-      statusVariant: 'success',
-    },
-    {
-      id: 'act-4',
-      category: 'project',
-      title: 'Pushed Commit to DistriCache: Raft Consensus Tests',
-      timestamp: '2 days ago',
-      status: 'Verified',
-      statusVariant: 'secondary',
-    },
-  ],
-  events: [
-    {
-      id: 'ev-1',
-      type: 'interview',
-      typeLabel: 'Mock Interview',
-      title: 'AI Technical Mock: Concurrency & OS Kernels',
-      organizer: 'SkillVerse AI Evaluator',
-      date: 'Nov 06',
-      time: '4:00 PM',
-      badgeVariant: 'brand',
-      reminded: false,
-    },
-    {
-      id: 'ev-2',
-      type: 'drive',
-      typeLabel: 'Placement Drive',
-      title: 'Google Cloud India — On-Campus SDE-1 Drive',
-      organizer: 'NIT Placement Cell',
-      date: 'Nov 14',
-      time: '10:00 AM',
-      badgeVariant: 'success',
-      reminded: true,
-    },
-    {
-      id: 'ev-3',
-      type: 'assessment',
-      typeLabel: 'Skill Benchmark',
-      title: 'National Collegiate Coding Benchmark (Round 2)',
-      organizer: 'AICTE Coding League',
-      date: 'Nov 18',
-      time: '2:00 PM',
-      badgeVariant: 'warning',
-      reminded: false,
-    },
-  ],
+  analytics: EMPTY_WEEKLY_ANALYTICS,
+  activities: [],
+  events: [],
 });
 
-/**
- * Load cached data from LocalStorage
- */
-export const loadCachedDashboardData = () => {
+export const loadCachedDashboardData = (userId = null) => {
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const raw = localStorage.getItem(getStorageKey(userId));
     if (raw) {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version === 2) return parsed;
     }
   } catch (err) {
     console.warn('Failed to parse local dashboard cache:', err);
@@ -220,54 +85,152 @@ export const loadCachedDashboardData = () => {
   return null;
 };
 
-/**
- * Save data to LocalStorage cache
- */
-export const saveCachedDashboardData = (data) => {
+export const saveCachedDashboardData = (data, userId = null) => {
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(data));
   } catch (err) {
     console.warn('Failed to save to local dashboard cache:', err);
   }
 };
 
 /**
- * Subscribe to real-time updates from Firebase
+ * Compute real metrics from Firestore coding_progress, aptitudeAttempts, and saved recruitment jobs.
  */
+export const hydrateRealDashboardData = async (userId, currentData) => {
+  const uid = userId || auth.currentUser?.uid;
+  const base = currentData || loadCachedDashboardData(uid) || getInitialDashboardData();
+
+  let dsaSolved = base.metrics?.dsaSolved || 0;
+  let easySolved = base.metrics?.easySolved || 0;
+  let mediumSolved = base.metrics?.mediumSolved || 0;
+  let hardSolved = base.metrics?.hardSolved || 0;
+  let assessmentAvgScore = base.metrics?.assessmentAvgScore || 0;
+  let benchmarksPassed = base.metrics?.benchmarksPassed || 0;
+  let activeApplications = base.metrics?.activeApplications || 0;
+  const recentActivities = [...(base.activities || [])];
+
+  try {
+    const saved = await recruitmentService.getSavedJobs();
+    if (Array.isArray(saved)) {
+      activeApplications = saved.length;
+    }
+  } catch {
+    // keep existing
+  }
+
+  if (uid && !String(uid).startsWith('usr_') && !String(uid).startsWith('guest')) {
+    try {
+      const codingSnap = await getDoc(doc(db, 'coding_progress', uid));
+      if (codingSnap.exists()) {
+        const cData = codingSnap.data() || {};
+        const solvedList = Array.isArray(cData.solvedIds) ? cData.solvedIds : Array.isArray(cData.solved) ? cData.solved : [];
+        dsaSolved = Number(cData.totalSolved ?? solvedList.length ?? dsaSolved);
+        easySolved = Number(cData.easySolved ?? easySolved);
+        mediumSolved = Number(cData.mediumSolved ?? mediumSolved);
+        hardSolved = Number(cData.hardSolved ?? hardSolved);
+      }
+    } catch {
+      // Firestore unavailable or rules restricted
+    }
+
+    try {
+      const attSnap = await getDocs(collection(db, 'users', uid, 'aptitudeAttempts'));
+      if (!attSnap.empty) {
+        const scores = [];
+        attSnap.forEach((d) => {
+          const v = d.data();
+          const pct = Number(v?.percentage ?? v?.scorePercent ?? v?.score);
+          if (!Number.isNaN(pct)) scores.push(pct);
+        });
+        if (scores.length > 0) {
+          benchmarksPassed = scores.length;
+          assessmentAvgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+        }
+      }
+    } catch {
+      // Firestore unavailable
+    }
+  }
+
+  const dsaPct = Math.min(100, Math.round((dsaSolved / 150) * 100));
+  const aptPct = Math.min(100, Math.round((benchmarksPassed / 10) * 100));
+  const recPct = Math.min(100, Math.round((activeApplications / 10) * 100));
+
+  const next = {
+    ...base,
+    version: 2,
+    lastUpdated: new Date().toISOString(),
+    metrics: {
+      ...base.metrics,
+      dsaSolved,
+      easySolved,
+      mediumSolved,
+      hardSolved,
+      assessmentAvgScore,
+      benchmarksPassed,
+      activeApplications,
+    },
+    milestones: [
+      {
+        id: 'milestone-dsa',
+        title: 'DSA Mastery',
+        status: dsaPct >= 100 ? 'completed' : dsaSolved > 0 ? 'in-progress' : 'upcoming',
+        progress: dsaPct,
+        topicsCovered: `${dsaSolved} Problems Solved`,
+        icon: 'Binary',
+      },
+      {
+        id: 'milestone-aptitude',
+        title: 'Aptitude & Reasoning',
+        status: aptPct >= 100 ? 'completed' : benchmarksPassed > 0 ? 'in-progress' : 'upcoming',
+        progress: aptPct,
+        topicsCovered: `${benchmarksPassed} Tests Completed`,
+        icon: 'Globe',
+      },
+      {
+        id: 'milestone-recruitment',
+        title: 'Career & Applications',
+        status: recPct >= 100 ? 'completed' : activeApplications > 0 ? 'in-progress' : 'upcoming',
+        progress: recPct,
+        topicsCovered: `${activeApplications} Saved Roles`,
+        icon: 'Building2',
+      },
+    ],
+    activities: recentActivities,
+  };
+
+  saveCachedDashboardData(next, uid);
+  return next;
+};
+
 export const subscribeToRealtimeDashboard = (userId, onUpdate) => {
-  if (!userId) {
-    userId = auth.currentUser?.uid || 'guest_student';
-  }
+  const uid = userId || auth.currentUser?.uid || 'guest_student';
 
-  // 1. First trigger with cached data if available
-  const cached = loadCachedDashboardData();
-  if (cached) {
-    onUpdate(cached);
-  } else {
-    const initial = getInitialDashboardData();
-    saveCachedDashboardData(initial);
-    onUpdate(initial);
-  }
+  const cached = loadCachedDashboardData(uid);
+  const initial = cached || getInitialDashboardData();
+  if (!cached) saveCachedDashboardData(initial, uid);
+  onUpdate(initial);
 
-  // 2. Try Firestore real-time listener
+  hydrateRealDashboardData(uid, initial).then((hydrated) => {
+    onUpdate(hydrated);
+  });
+
   let unsubscribeFirestore = null;
   try {
-    const docRef = doc(db, 'dashboards', userId);
+    const docRef = doc(db, 'dashboards', uid);
     unsubscribeFirestore = onSnapshot(
       docRef,
       (snapshot) => {
         if (snapshot.exists()) {
-          const cloudData = snapshot.data();
-          saveCachedDashboardData(cloudData);
+          const cloudData = { ...getInitialDashboardData(), ...snapshot.data(), version: 2 };
+          saveCachedDashboardData(cloudData, uid);
           onUpdate(cloudData);
         }
       },
-      (error) => {
-        // Fallback gracefully without throwing
-      }
+      () => {}
     );
-  } catch (err) {
-    // Silent fallback to local store
+  } catch {
+    // Silent fallback
   }
 
   return () => {
@@ -277,36 +240,27 @@ export const subscribeToRealtimeDashboard = (userId, onUpdate) => {
   };
 };
 
-/**
- * Push real-time update to cloud & local storage
- */
 export const syncDashboardData = async (userId, updatedData) => {
-  if (!userId) {
-    userId = auth.currentUser?.uid || 'guest_student';
-  }
-
+  const uid = userId || auth.currentUser?.uid || 'guest_student';
   const payload = {
     ...updatedData,
+    version: 2,
     lastUpdated: new Date().toISOString(),
   };
 
-  // Immediate local update
-  saveCachedDashboardData(payload);
+  saveCachedDashboardData(payload, uid);
 
-  // Background Cloud update
   try {
-    const docRef = doc(db, 'dashboards', userId);
+    const docRef = doc(db, 'dashboards', uid);
     await setDoc(docRef, payload, { merge: true });
-  } catch (err) {
-    // In case Firestore permissions aren't open yet, try Realtime Database
+  } catch {
     try {
-      const rtdbRef = ref(rtdb, `dashboards/${userId}`);
+      const rtdbRef = ref(rtdb, `dashboards/${uid}`);
       await setRtdb(rtdbRef, payload);
-    } catch (e) {
-      // Data remains securely persisted in local cache
+    } catch {
+      // Persisted in UID-scoped local cache
     }
   }
 
   return payload;
 };
-

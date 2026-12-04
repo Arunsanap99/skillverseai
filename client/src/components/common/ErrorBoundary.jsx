@@ -76,16 +76,16 @@ export class ErrorBoundary extends Component {
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-6 bg-transparent">
-          <div className="max-w-md w-full rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-6 shadow-sm text-center space-y-4">
+          <div className="max-w-md w-full rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 shadow-sm text-center space-y-4">
             <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/20 flex items-center justify-center mx-auto shadow-2xs">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                 {this.props.title || 'Something went wrong in this view'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
                 {this.props.description ||
                   'An unexpected rendering issue occurred. Your saved data is safe. You can refresh the view or return to the dashboard.'}
               </p>
@@ -104,7 +104,7 @@ export class ErrorBoundary extends Component {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/[0.04] text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-[#222E45] text-slate-700 dark:text-[#A8B5CA] text-xs font-medium transition-colors cursor-pointer"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
@@ -113,7 +113,7 @@ export class ErrorBoundary extends Component {
 
             {/* Expandable Technical Details (for development & reporting) */}
             {this.state.error && (
-              <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] text-left">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#303C50] text-left">
                 <button
                   type="button"
                   onClick={this.toggleDetails}
@@ -124,10 +124,10 @@ export class ErrorBoundary extends Component {
                 </button>
 
                 {this.state.showDetails && (
-                  <div className="mt-2 p-3 rounded-lg bg-slate-50 dark:bg-black/30 border border-slate-200/70 dark:border-white/[0.06] overflow-x-auto text-[11px] font-mono text-rose-600 dark:text-rose-400 space-y-1">
+                  <div className="mt-2 p-3 rounded-lg bg-slate-50 dark:bg-[#1B2436]/80 border border-slate-200/70 dark:border-[#303C50] overflow-x-auto text-[11px] font-mono text-rose-600 dark:text-rose-400 space-y-1">
                     <p className="font-bold">{this.state.error?.toString()}</p>
                     {isDev && this.state.errorInfo?.componentStack && (
-                      <pre className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-pre-wrap">
+                      <pre className="text-[10px] text-slate-500 dark:text-[#B4BFD6] whitespace-pre-wrap">
                         {this.state.errorInfo.componentStack}
                       </pre>
                     )}

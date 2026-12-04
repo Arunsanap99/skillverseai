@@ -1,39 +1,89 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Mic,
   MicOff,
   Video,
   VideoOff,
+  Volume2,
+  VolumeX,
   PhoneOff,
   Clock,
   ArrowRight,
   Code2,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+  Settings2,
+  Send,
+  Trash2,
   AlertTriangle,
+  Wifi,
+  WifiOff,
+  Sparkles,
+  Loader2,
+  X,
+  SkipForward,
   Lightbulb,
-  User,
-  Volume2,
-  VolumeX,
+  GraduationCap,
+  CheckCircle2,
 } from 'lucide-react';
+import { Room } from 'livekit-client';
 import { useInterviewStore } from '../../stores/useInterviewStore';
+import { interviewService } from '../../services/interviewService';
+import { api } from '../../services/api';
+import { auth } from '../../services/firebase';
+import { getInterviewerPersona, buildStandardizedIntro, buildQuestionTransition } from '../../data/interviewerPersonas';
+import { useCandidateMonitoring } from '../../hooks/useCandidateMonitoring';
+import { AIAvatar } from './AIAvatar';
 import { InterviewCodingPanel } from './InterviewCodingPanel';
 import { DatasetEmptyState } from './DatasetEmptyState';
+import {
+  buildAudioAlignedTimeline,
+  buildTextTimedTimeline,
+  findCharCueTime,
+} from '../../utils/wordLipSync';
 
-/**
- * SkillVerse AI — Live Interview Room
- *
- * - Left column: Candidate camera/mic preview & session overview
- * - Right column: Live question workspace, speech narration, voice dictation,
- *   candidate answers, and embedded Monaco coding workspace
- * - Displays DatasetEmptyState if no database/API questions are available (zero dummy questions)
- */
+const EXPRESSIONS = ['Neutral', 'Friendly', 'Curious', 'Encouraging', 'Serious', 'Empathetic'];
+
+const pickBrowserVoiceForPersona = (persona, langCode = 'en-IN') => {
+  if (typeof window === 'undefined' || !window.speechSynthesis?.getVoices) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const langPrefix = String(langCode || 'en').slice(0, 2).toLowerCase();
+  const isFemale = String(persona?.gender || '').toLowerCase() === 'female';
+  const femaleHints = /(female|woman|neerja|swara|heera|kalpana|zira|aria|jenny|samantha|victoria|karen|veena|lekha|priya|aditi|raveena)/i;
+  const maleHints = /(\bmale\b|\bman\b|prabhat|ravi|hemant|madhur|david|mark|daniel|alex|guy|ryan|rishabh|arjun)/i;
+
+  const langPool = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(langPrefix));
+  const pool = langPool.length > 0 ? langPool : voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
+  const targetPool = pool.length > 0 ? pool : voices;
+
+  return (
+    targetPool.find((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name))) ||
+    voices.find((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name))) ||
+    targetPool[0]
+  );
+};
+
+const formatClock = (secs) => {
+  const s = Math.max(0, Math.floor(secs));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+};
+
 export const RealTimeInterviewRoom = () => {
   const {
-    config,
+    config = {},
     activeSession,
     currentQuestionIndex,
+    candidateTranscripts = [],
     advanceQuestion,
     recordAnswerTurn,
+    recordCodeSubmission,
     finishInterview,
+    markIntroDelivered,
     setStage,
     isEvaluating,
     isCodingWorkspaceOpen,
@@ -41,111 +91,974 @@ export const RealTimeInterviewRoom = () => {
   } = useInterviewStore();
 
   const questions = useMemo(() => {
-    if (activeSession?.questions && activeSession.questions.length > 0) {
+    if (Array.isArray(activeSession?.questions) && activeSession.questions.length > 0) {
       return activeSession.questions;
     }
     return [];
   }, [activeSession?.questions]);
 
-  const currentQuestion = questions[currentQuestionIndex] || questions[0] || null;
+  const currentQuestion = questions[currentQuestionIndex] || null;
   const hasQuestions = questions.length > 0;
+  const interviewId = activeSession?.interviewId || 'active_session';
 
-  // Media & transcript state
-  const [isMicMuted, setIsMicMuted] = useState(false);
+  // Coding challenges strictly excluded for Core, Resume, and HR
+  const isCodingAllowed =
+    Boolean(config.codingRound) &&
+    config.track !== 'core' &&
+    config.track !== 'resume' &&
+    config.interviewType !== 'HR';
+
+  // Media & UI states
+  const [isMicMuted, setIsMicMuted] = useState(config.audioEnabled === false);
   const [isVideoMuted, setIsVideoMuted] = useState(config.videoEnabled === false);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
+  const [isDictationActive, setIsDictationActive] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isStageFullscreen, setIsStageFullscreen] = useState(false);
+  const [showDeviceSettings, setShowDeviceSettings] = useState(false);
+  const [isConfirmingEnd, setIsConfirmingEnd] = useState(false);
+  const [needsAudioResume, setNeedsAudioResume] = useState(false);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [proctoringAlert, setProctoringAlert] = useState(null);
+  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  // Avatar & AI turn states: 'idle' | 'greeting' | 'speaking' | 'listening' | 'thinking' | 'closing' | 'reconnecting'
+  const [avatarState, setAvatarState] = useState('idle');
+  const [avatarExpression, setAvatarExpression] = useState('Friendly');
+  const [avatarVideoUrl, setAvatarVideoUrl] = useState(null);
+  const [avatarMode, setAvatarMode] = useState('voice-only');
+  const [followUpPrompt, setFollowUpPrompt] = useState('');
+  const [coachingFeedback, setCoachingFeedback] = useState(null);
+  const [trainingMode, setTrainingMode] = useState(config.trainingMode !== false);
+  const [isSubmittingTurn, setIsSubmittingTurn] = useState(false);
+
+  // Answer & live transcription state
   const [candidateAnswer, setCandidateAnswer] = useState('');
   const [interimTranscript, setInterimTranscript] = useState('');
-  const [isDictationActive, setIsDictationActive] = useState(false);
-  const [isSpeechSupported, setIsSpeechSupported] = useState(false);
-  const [isConfirmingEnd, setIsConfirmingEnd] = useState(false);
-  const [isSpeakingQuestion, setIsSpeakingQuestion] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [videoDevices, setVideoDevices] = useState([]);
+  const [audioDevices, setAudioDevices] = useState([]);
+  const [selectedVideoId, setSelectedVideoId] = useState(config.videoDeviceId || '');
+  const [selectedAudioId, setSelectedAudioId] = useState(config.audioDeviceId || '');
+  const [localStream, setLocalStream] = useState(null);
+  const [mediaNonce, setMediaNonce] = useState(0);
+  const [resumePlayNonce, setResumePlayNonce] = useState(0);
+  const [sttFallbackActive, setSttFallbackActive] = useState(false);
 
   // Timers
-  const initialDurationSeconds = (config.duration || 30) * 60;
-  const [timeLeft, setTimeLeft] = useState(initialDurationSeconds);
+  const totalDurationSecs = Math.max(20, Number(config.duration) || 30) * 60;
+  const [sessionTimeLeft, setSessionTimeLeft] = useState(totalDurationSecs);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const questionStandardSeconds = currentQuestion?.isCoding || config.codingRound ? 360 : 240;
-  const [questionTimeLeft, setQuestionTimeLeft] = useState(questionStandardSeconds);
+  const perQuestionSecs = currentQuestion?.isCoding && isCodingAllowed ? 420 : 240;
+  const [questionTimeLeft, setQuestionTimeLeft] = useState(perQuestionSecs);
 
+  // Refs for cleanup & atomic guards
+  const roomContainerRef = useRef(null);
   const videoRef = useRef(null);
-  const mediaStreamRef = useRef(null);
+  const fullscreenVideoRef = useRef(null);
+  const streamRef = useRef(null);
   const recognitionRef = useRef(null);
-  const latestFinishRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const rafRef = useRef(null);
+  const audioElRef = useRef(null);
+  const pendingAudioRef = useRef(null);
+  const lastSpokenTextRef = useRef('');
+  const introDeliveredRef = useRef(Boolean(activeSession?.introDelivered));
+  const silencePromptedForQRef = useRef(-1);
+  const textareaRef = useRef(null);
+  const isFinalizingRef = useRef(false);
+  const isAdvancingRef = useRef(false);
+  const isSpeakingRef = useRef(false);
+  const narrationNonceRef = useRef(0);
+  const lastSpokenQuestionRef = useRef('');
+  const speechAudioCtxRef = useRef(null);
+  const speechRafRef = useRef(null);
+  const speechDecayTimerRef = useRef(null);
+  const lipTimelineRef = useRef(null);
+  const lipSyncRef = useRef({
+    audioEl: null,
+    timeline: null,
+    textTimeline: null,
+    ttsStartedAtMs: 0,
+    boundaryOffsetSec: 0,
+  });
+  const visemeBoundaryTimersRef = useRef([]);
+  const lastVisemeRef = useRef('REST');
+  const lastAudioLevelRef = useRef(0);
+  const latestInterimRef = useRef('');
+  const speechWatchdogRef = useRef(null);
+  const lastCandidateActivityAtRef = useRef(Date.now());
+  const hintLoopCountForQRef = useRef(0);
+  const hintLoopQIdxRef = useRef(-1);
+  const autoHintInFlightRef = useRef(false);
+  const lastStrictWarnIdRef = useRef('');
+  const lastStrictSpeechAtRef = useRef(0);
+  const handleRequestCoachHintRef = useRef(null);
+  const handleSubmitAndAdvanceRef = useRef(null);
+  const handleVoiceCueRef = useRef(null);
 
-  // Detect SpeechRecognition support once
+  const activePersona = useMemo(
+    () =>
+      getInterviewerPersona(
+        config.interviewerId ||
+        config.interviewerPersona ||
+        activeSession?.interviewerPersona?.id ||
+        'ananya-deshmukh'
+      ),
+    [config.interviewerId, config.interviewerPersona, activeSession?.interviewerPersona?.id]
+  );
+
+  const monitoring = useCandidateMonitoring({
+    videoRef,
+    isVideoMuted,
+    enabled: !isVideoMuted && hasQuestions,
+  });
+
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      setIsSpeechSupported(Boolean(SR));
+    monitoring.resetQuestionReminder();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestionIndex]);
+
+  // Keep speaking ref synced so SpeechRecognition never transcribes AI voice
+  useEffect(() => {
+    isSpeakingRef.current =
+      avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing';
+  }, [avatarState]);
+
+  // Hide overlapping floating assistant FAB on mobile inside live interview & sync native Fullscreen Esc key
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    document.body.dataset.interviewRoomActive = 'true';
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      delete document.body.dataset.interviewRoomActive;
+      document.removeEventListener('fullscreenchange', onFsChange);
+    };
+  }, []);
+
+  // Re-attach local camera stream cleanly when entering/exiting Stage Fullscreen modal
+  useEffect(() => {
+    if (!streamRef.current || isVideoMuted) return;
+    if (isStageFullscreen && fullscreenVideoRef.current) {
+      fullscreenVideoRef.current.srcObject = streamRef.current;
+      fullscreenVideoRef.current.play?.().catch(() => {});
+    } else if (!isStageFullscreen && videoRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play?.().catch(() => {});
+    }
+  }, [isStageFullscreen, isVideoMuted, localStream]);
+
+  // Network connectivity listener
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => {
+      setIsOnline(false);
+      setAvatarState('reconnecting');
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Restore unsent draft answer on mount/question change (strictly isolated per user & session)
+  const ownerScope = auth?.currentUser?.uid || config.studentId || 'guest';
+  const draftStorageKey = `skillverse_draft_${ownerScope}_${interviewId}_${currentQuestionIndex}`;
+  useEffect(() => {
+    try {
+      const savedDraft = localStorage.getItem(draftStorageKey);
+      if (savedDraft) setCandidateAnswer(savedDraft);
+      else setCandidateAnswer('');
+    } catch {
+      setCandidateAnswer('');
+    }
+    setInterimTranscript('');
+    setFollowUpPrompt('');
+    setCoachingFeedback(null);
+    setQuestionTimeLeft(perQuestionSecs);
+    isAdvancingRef.current = false;
+  }, [draftStorageKey, perQuestionSecs]);
+
+  // Persist draft locally to protect against connection drops
+  useEffect(() => {
+    try {
+      if (candidateAnswer) {
+        localStorage.setItem(draftStorageKey, candidateAnswer);
+      } else {
+        localStorage.removeItem(draftStorageKey);
+      }
+    } catch (_) { }
+  }, [candidateAnswer, draftStorageKey]);
+
+  // Auto-expand textarea height cleanly
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(220, Math.max(108, el.scrollHeight))}px`;
+  }, [candidateAnswer]);
+
+  const livekitRoomRef = useRef(null);
+  const prefetchCacheRef = useRef(new Map());
+  const pendingAfterGreetingRef = useRef(null);
+
+  const revokeBlobUrlSafe = (url) => {
+    if (typeof url === 'string' && url.startsWith('blob:')) {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const clearBoundaryTimers = useCallback(() => {
+    if (visemeBoundaryTimersRef.current.length > 0) {
+      visemeBoundaryTimersRef.current.forEach((id) => clearTimeout(id));
+      visemeBoundaryTimersRef.current = [];
     }
   }, []);
 
-  // Candidate camera initialization
-  useEffect(() => {
-    let localStream = null;
+  const stopSpeechMeter = useCallback(() => {
+    if (speechRafRef.current) {
+      cancelAnimationFrame(speechRafRef.current);
+      speechRafRef.current = null;
+    }
+    if (speechDecayTimerRef.current) {
+      clearTimeout(speechDecayTimerRef.current);
+      speechDecayTimerRef.current = null;
+    }
+    if (speechWatchdogRef.current) {
+      clearTimeout(speechWatchdogRef.current);
+      speechWatchdogRef.current = null;
+    }
+    clearBoundaryTimers();
+    lipTimelineRef.current = null;
+    lipSyncRef.current = {
+      audioEl: null,
+      timeline: null,
+      textTimeline: null,
+      ttsStartedAtMs: 0,
+      boundaryOffsetSec: 0,
+    };
+    lastVisemeRef.current = 'REST';
+  }, [clearBoundaryTimers]);
 
-    const startCamera = async () => {
+  // Zero-lag audio lip tracker: AIAvatar's internal rAF reads lipSyncRef directly (never re-renders parent 60fps)
+  const startSpeechMeterForAudio = useCallback((audio, text = '') => {
+    if (speechRafRef.current) {
+      cancelAnimationFrame(speechRafRef.current);
+      speechRafRef.current = null;
+    }
+    if (!audio) return;
+    lipSyncRef.current = {
+      audioEl: audio,
+      timeline: lipTimelineRef.current || null,
+      textTimeline: lipTimelineRef.current ? null : buildTextTimedTimeline(text, 0.98),
+      ttsStartedAtMs: 0,
+      boundaryOffsetSec: 0,
+    };
+  }, []);
+
+  const stopAllMedia = useCallback(() => {
+    narrationNonceRef.current += 1;
+    pendingAfterGreetingRef.current = null;
+    pendingAudioRef.current = null;
+    prefetchCacheRef.current.clear();
+    stopSpeechMeter();
+    if (speechAudioCtxRef.current && speechAudioCtxRef.current.state !== 'closed') {
+      speechAudioCtxRef.current.close().catch(() => {});
+      speechAudioCtxRef.current = null;
+    }
+    if (livekitRoomRef.current) {
+      try { livekitRoomRef.current.disconnect(); } catch (_) { }
+      livekitRoomRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setLocalStream(null);
+    if (rafRef.current) {
+      clearInterval(rafRef.current);
+      rafRef.current = null;
+    }
+    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+      audioCtxRef.current.close().catch(() => { });
+      audioCtxRef.current = null;
+    }
+    if (recognitionRef.current) {
       try {
-        if (config.videoEnabled !== false && navigator?.mediaDevices?.getUserMedia) {
-          localStream = await navigator.mediaDevices.getUserMedia({
-            video: { width: 640, height: 480 },
-            audio: false,
-          });
-          mediaStreamRef.current = localStream;
-          if (videoRef.current) {
-            videoRef.current.srcObject = localStream;
+        recognitionRef.current.stop();
+      } catch (_) { }
+      recognitionRef.current = null;
+    }
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current = null;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  // Initialize candidate camera + mic stream & Web Audio waveform (StrictMode-safe + independent fallback)
+  useEffect(() => {
+    let mounted = true;
+
+    const acquireMedia = async () => {
+      const videoCfg = selectedVideoId ? { deviceId: { ideal: selectedVideoId } } : { width: 640, height: 480 };
+      const audioCfg = selectedAudioId ? { deviceId: { ideal: selectedAudioId } } : true;
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: audioCfg });
+      } catch (_) {
+        const merged = new MediaStream();
+        try {
+          const vs = await navigator.mediaDevices.getUserMedia({ video: videoCfg, audio: false });
+          vs.getVideoTracks().forEach((t) => merged.addTrack(t));
+        } catch (_) { }
+        try {
+          const as = await navigator.mediaDevices.getUserMedia({ video: false, audio: audioCfg });
+          as.getAudioTracks().forEach((t) => merged.addTrack(t));
+        } catch (_) { }
+        if (merged.getTracks().length === 0) throw new Error('No camera or microphone stream available');
+        return merged;
+      }
+    };
+
+    const initMedia = async () => {
+      if (!navigator?.mediaDevices?.getUserMedia) return;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+
+      try {
+        const mediaStream = await acquireMedia();
+        if (!mounted) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = mediaStream;
+        mediaStream.getVideoTracks().forEach((t) => { t.enabled = !isVideoMuted; });
+        mediaStream.getAudioTracks().forEach((t) => { t.enabled = !isMicMuted; });
+        setLocalStream(mediaStream);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+          videoRef.current.play?.().catch(() => { });
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && mediaStream.getAudioTracks().length > 0) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => { });
+          }
+          audioCtxRef.current = ctx;
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 128;
+          analyserRef.current = analyser;
+          ctx.createMediaStreamSource(mediaStream).connect(analyser);
+
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          rafRef.current = setInterval(() => {
+            let nextLevel = 0;
+            if (analyserRef.current && !isMicMuted && !isSpeakingRef.current) {
+              analyserRef.current.getByteFrequencyData(buf);
+              let sum = 0;
+              for (let i = 0; i < buf.length; i++) sum += buf[i];
+              nextLevel = Math.min(100, Math.round((sum / buf.length / 128) * 100));
+            }
+            if (
+              nextLevel !== lastAudioLevelRef.current &&
+              (nextLevel === 0 || lastAudioLevelRef.current === 0 || Math.abs(nextLevel - lastAudioLevelRef.current) >= 4)
+            ) {
+              lastAudioLevelRef.current = nextLevel;
+              setAudioLevel(nextLevel);
+            }
+          }, 160);
+        }
+
+      } catch (_) {
+        setIsVideoMuted(true);
+      } finally {
+        try {
+          const devs = await navigator.mediaDevices.enumerateDevices();
+          if (mounted) {
+            setVideoDevices(devs.filter((d) => d.kind === 'videoinput'));
+            setAudioDevices(devs.filter((d) => d.kind === 'audioinput'));
+          }
+        } catch (_) { }
+      }
+    };
+
+    const initTimer = setTimeout(() => {
+      if (mounted) initMedia();
+    }, 250);
+    return () => {
+      mounted = false;
+      clearTimeout(initTimer);
+      stopAllMedia();
+    };
+  }, [selectedVideoId, selectedAudioId, mediaNonce, stopAllMedia]);
+
+  // Keep candidate PiP <video> bound whenever it mounts or layout changes
+  useEffect(() => {
+    if (videoRef.current && localStream && !isVideoMuted) {
+      if (videoRef.current.srcObject !== localStream) {
+        videoRef.current.srcObject = localStream;
+      }
+      videoRef.current.play?.().catch(() => { });
+    }
+  }, [localStream, isVideoMuted, hasQuestions, isFullscreen, isCodingWorkspaceOpen]);
+
+  // Connect WebRTC LiveKit room using cloned tracks (prevents StrictMode cleanup from stopping localStream camera/mic)
+  useEffect(() => {
+    if (!hasQuestions || !interviewId || !localStream) return undefined;
+    let cancelled = false;
+    let room = null;
+    const clonedTracks = [];
+
+    const connectWebRTC = async () => {
+      try {
+        const lk = await interviewService.getLiveKitToken({
+          roomName: interviewId,
+          participantName: config.candidateName || 'Candidate',
+          participantId: ownerScope,
+        });
+        if (cancelled || !lk?.token || !lk?.url) return;
+        room = new Room({ adaptiveStream: true, dynacast: true });
+        livekitRoomRef.current = room;
+        await room.connect(lk.url, lk.token);
+        if (cancelled) {
+          room.disconnect();
+          return;
+        }
+        const sourceTracks = [...localStream.getAudioTracks(), ...localStream.getVideoTracks()];
+        for (const track of sourceTracks) {
+          if (track.readyState === 'live') {
+            const cloned = track.clone();
+            clonedTracks.push(cloned);
+            await room.localParticipant.publishTrack(cloned, { stopOnUnpublish: true }).catch(() => { });
           }
         }
-      } catch (err) {
-        console.warn('[InterviewRoom] Camera preview notice:', err.message);
-        setIsVideoMuted(true);
-      }
+      } catch (_) { }
     };
 
-    startCamera();
+    const connectTimer = setTimeout(() => {
+      if (!cancelled) connectWebRTC();
+    }, 200);
 
     return () => {
-      if (mediaStreamRef.current) {
-        mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-        mediaStreamRef.current = null;
-      }
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
+      cancelled = true;
+      clearTimeout(connectTimer);
+      clonedTracks.forEach((t) => {
+        try { t.stop(); } catch (_) { }
+      });
+      if (room) {
+        try { room.disconnect(); } catch (_) { }
+        if (livekitRoomRef.current === room) livekitRoomRef.current = null;
       }
     };
-  }, [config.videoEnabled]);
+  }, [hasQuestions, interviewId, localStream, config.candidateName, ownerScope]);
 
   useEffect(() => {
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getVideoTracks().forEach((track) => {
-        track.enabled = !isVideoMuted;
-      });
+    if (streamRef.current) {
+      streamRef.current.getVideoTracks().forEach((t) => { t.enabled = !isVideoMuted; });
+      streamRef.current.getAudioTracks().forEach((t) => { t.enabled = !isMicMuted; });
     }
-  }, [isVideoMuted]);
+  }, [isVideoMuted, isMicMuted]);
 
-  // Manage live Web Speech dictation when user activates voice dictation & mic is unmuted
+  const stopInterviewerSpeech = useCallback(() => {
+    narrationNonceRef.current += 1;
+    pendingAfterGreetingRef.current = null;
+    stopSpeechMeter();
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current = null;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setAvatarVideoUrl((prev) => {
+      revokeBlobUrlSafe(prev);
+      return null;
+    });
+    setIsAudioPlaying(false);
+    setAvatarState('listening');
+  }, [stopSpeechMeter]);
+
+  const fetchAvatarTurnCached = useCallback(
+    (text) => {
+      const clean = String(text || '').trim();
+      const avatarId = activePersona.museTalkAvatarId || activePersona.id;
+      const cacheKey = `${avatarId}:${clean}`;
+      const existing = prefetchCacheRef.current.get(cacheKey);
+      if (existing) {
+        prefetchCacheRef.current.delete(cacheKey);
+        return existing;
+      }
+      return interviewService.renderAvatarTurn({
+        avatarId,
+        text: clean,
+        voice: activePersona.ttsVoice || activePersona.voice,
+        geminiVoice: activePersona.geminiVoice,
+      });
+    },
+    [activePersona]
+  );
+
+  const prefetchQuestionTurn = useCallback(
+    (text) => {
+      const clean = String(text || '').trim();
+      if (!clean || isSpeakerMuted) return;
+      const avatarId = activePersona.museTalkAvatarId || activePersona.id;
+      const cacheKey = `${avatarId}:${clean}`;
+      if (prefetchCacheRef.current.has(cacheKey)) return;
+      const promise = interviewService
+        .renderAvatarTurn({
+          avatarId,
+          text: clean,
+          voice: activePersona.ttsVoice || activePersona.voice,
+          geminiVoice: activePersona.geminiVoice,
+        })
+        .catch(() => null);
+      prefetchCacheRef.current.set(cacheKey, promise);
+    },
+    [activePersona, isSpeakerMuted]
+  );
+
+  // Narrate immediately (< 1.5s latency) via fast Gemini Voice + real-time lip motion, or cached MuseTalk clip if ready
+  const narrateText = useCallback(async (text, nextState = 'speaking') => {
+    if (!text || isSpeakerMuted) {
+      setIsAudioPlaying(false);
+      setAvatarState('listening');
+      return;
+    }
+
+    const nonce = narrationNonceRef.current + 1;
+    narrationNonceRef.current = nonce;
+    lastSpokenTextRef.current = text;
+    pendingAudioRef.current = null;
+    setNeedsAudioResume(false);
+    setIsAudioPlaying(false);
+    stopSpeechMeter();
+
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current = null;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    setAvatarState(nextState);
+    setAvatarExpression(currentQuestionIndex === 0 ? 'Friendly' : 'Curious');
+
+    try {
+      // 1. Check if a prefetched MuseTalk video finished rendering (wait at most 350ms so live turn is never blocked!)
+      const clean = String(text || '').trim();
+      const avatarId = activePersona.museTalkAvatarId || activePersona.id;
+      const cacheKey = `${avatarId}:${clean}`;
+      const prefetchedPromise = prefetchCacheRef.current.get(cacheKey);
+      let renderRes = null;
+      if (prefetchedPromise) {
+        renderRes = await Promise.race([
+          prefetchedPromise,
+          new Promise((resolve) => setTimeout(() => resolve(null), 350)),
+        ]);
+        if (renderRes) prefetchCacheRef.current.delete(cacheKey);
+      }
+
+      if (narrationNonceRef.current !== nonce) {
+        if (renderRes?.videoUrl) revokeBlobUrlSafe(renderRes.videoUrl);
+        if (renderRes?.audioUrl) revokeBlobUrlSafe(renderRes.audioUrl);
+        return;
+      }
+
+      if (renderRes?.mode === 'musetalk' && renderRes?.videoUrl) {
+        if (renderRes.audioUrl) revokeBlobUrlSafe(renderRes.audioUrl);
+        setAvatarMode('musetalk');
+        setAvatarVideoUrl((prev) => {
+          revokeBlobUrlSafe(prev);
+          return renderRes.videoUrl;
+        });
+        return;
+      }
+
+      // 2. Otherwise immediately fetch fast Gemini Voice TTS (~1s) paired with real-time MuseTalk lip loop!
+      setAvatarMode('voice-only');
+      let resolvedAudioUrl = renderRes?.audioUrl || null;
+      if (!resolvedAudioUrl) {
+        try {
+          resolvedAudioUrl = await interviewService.getSpeechAudio(
+            text,
+            activePersona.ttsVoice || activePersona.voice,
+            activePersona.geminiVoice
+          );
+        } catch (_) {}
+      }
+
+      if (narrationNonceRef.current !== nonce) {
+        if (resolvedAudioUrl) revokeBlobUrlSafe(resolvedAudioUrl);
+        return;
+      }
+
+      if (resolvedAudioUrl) {
+        // Start audio playback immediately with deterministic text timeline, upgrading to PCM-aligned timeline in parallel
+        lipTimelineRef.current = null;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            let ctx = speechAudioCtxRef.current;
+            if (!ctx || ctx.state === 'closed') {
+              ctx = new AudioCtx();
+              speechAudioCtxRef.current = ctx;
+            }
+            fetch(resolvedAudioUrl)
+              .then((r) => r.arrayBuffer())
+              .then((arrBuf) => ctx.decodeAudioData(arrBuf))
+              .then((audioBuf) => {
+                if (narrationNonceRef.current === nonce) {
+                  const aligned = buildAudioAlignedTimeline(text, audioBuf);
+                  lipTimelineRef.current = aligned;
+                  if (lipSyncRef.current?.audioEl) {
+                    lipSyncRef.current.timeline = aligned;
+                  }
+                }
+              })
+              .catch(() => {});
+          }
+        } catch (_) {}
+
+        if (narrationNonceRef.current !== nonce) {
+          revokeBlobUrlSafe(resolvedAudioUrl);
+          return;
+        }
+
+        const audio = new Audio(resolvedAudioUrl);
+        audio.volume = 1.0;
+        // Route server TTS through WebAudio GainNode + soft DynamicsCompressor only when AudioContext is running
+        try {
+          const ctx = speechAudioCtxRef.current;
+          if (ctx && ctx.state === 'running') {
+            const src = ctx.createMediaElementSource(audio);
+            const gainNode = ctx.createGain();
+            gainNode.gain.value = 1.35;
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -12;
+            comp.knee.value = 12;
+            comp.ratio.value = 4;
+            comp.attack.value = 0.005;
+            comp.release.value = 0.12;
+            src.connect(gainNode);
+            gainNode.connect(comp);
+            comp.connect(ctx.destination);
+          }
+        } catch (_) {}
+        audioElRef.current = audio;
+        pendingAudioRef.current = null;
+        setNeedsAudioResume(false);
+        audio.onplaying = () => {
+          if (narrationNonceRef.current === nonce) {
+            setIsAudioPlaying(true);
+            startSpeechMeterForAudio(audio, text);
+          }
+        };
+        audio.onended = () => {
+          revokeBlobUrlSafe(resolvedAudioUrl);
+          if (pendingAudioRef.current?.audio === audio) pendingAudioRef.current = null;
+          if (narrationNonceRef.current === nonce) {
+            stopSpeechMeter();
+            setIsAudioPlaying(false);
+            setAvatarState('listening');
+          }
+        };
+        audio.onerror = () => {
+          revokeBlobUrlSafe(resolvedAudioUrl);
+          if (pendingAudioRef.current?.audio === audio) pendingAudioRef.current = null;
+          if (narrationNonceRef.current === nonce) {
+            stopSpeechMeter();
+            setIsAudioPlaying(false);
+            setAvatarState('listening');
+          }
+        };
+        try {
+          await audio.play();
+        } catch (_playErr) {
+          if (_playErr?.name === 'AbortError' || narrationNonceRef.current !== nonce) {
+            revokeBlobUrlSafe(resolvedAudioUrl);
+            return;
+          }
+          pendingAudioRef.current = { audio, url: resolvedAudioUrl, nonce };
+          if (narrationNonceRef.current === nonce) {
+            setIsAudioPlaying(false);
+            setNeedsAudioResume(true);
+          }
+        }
+        return;
+      }
+    } catch (_) { }
+
+    if (narrationNonceRef.current !== nonce) return;
+
+    // Guaranteed spoken fallback via Web Speech API if server audio endpoints are offline
+    if (typeof window !== 'undefined' && window.speechSynthesis && text.trim()) {
+      try {
+        const cleanText = text.trim();
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        const textTimeline = buildTextTimedTimeline(cleanText, 0.98);
+        const langLower = String(config.language || 'English').trim().toLowerCase();
+        utter.lang = langLower === 'hindi' ? 'hi-IN' : langLower === 'marathi' ? 'mr-IN' : 'en-IN';
+        const matchedVoice = pickBrowserVoiceForPersona(activePersona, utter.lang);
+        if (matchedVoice) utter.voice = matchedVoice;
+        utter.pitch = String(activePersona?.gender || '').toLowerCase() === 'female' ? 1.05 : 0.94;
+        utter.rate = 0.98;
+        utter.volume = 1.0;
+        let started = false;
+        let realOnStartFired = false;
+        const finishTts = () => {
+          if (narrationNonceRef.current === nonce) {
+            stopSpeechMeter();
+            setIsAudioPlaying(false);
+            setAvatarState('listening');
+          }
+        };
+        const activateTts = (isRealStart = false) => {
+          if (narrationNonceRef.current !== nonce) return;
+          if (isRealStart) {
+            realOnStartFired = true;
+            // Re-anchor lip-sync clock to the exact millisecond real speech audio begins
+            lipSyncRef.current = {
+              audioEl: null,
+              timeline: null,
+              textTimeline,
+              ttsStartedAtMs: performance.now(),
+              boundaryOffsetSec: 0,
+              rateScale: 1,
+            };
+            if (!started) {
+              started = true;
+              setIsAudioPlaying(true);
+            }
+            return;
+          }
+          if (started) return;
+          started = true;
+          lipSyncRef.current = {
+            audioEl: null,
+            timeline: null,
+            textTimeline,
+            ttsStartedAtMs: performance.now(),
+            boundaryOffsetSec: 0,
+            rateScale: 1,
+          };
+          setIsAudioPlaying(true);
+        };
+        utter.onstart = () => activateTts(true);
+        utter.onboundary = (evt) => {
+          if (narrationNonceRef.current !== nonce) return;
+          if (!started) activateTts(true);
+          if (!lipSyncRef.current?.ttsStartedAtMs) return;
+          const cueTime = findCharCueTime(textTimeline, evt?.charIndex || 0);
+          if (typeof cueTime === 'number') {
+            const elapsedSec = Math.max(0.05, (performance.now() - lipSyncRef.current.ttsStartedAtMs) / 1000);
+            if (cueTime > 0.35 && elapsedSec > 0.35) {
+              const observedRate = Math.max(0.7, Math.min(1.4, cueTime / elapsedSec));
+              lipSyncRef.current.rateScale = observedRate;
+              lipSyncRef.current.boundaryOffsetSec = cueTime - elapsedSec * observedRate;
+            } else {
+              lipSyncRef.current.boundaryOffsetSec = cueTime - elapsedSec;
+            }
+          }
+        };
+        utter.onend = finishTts;
+        utter.onerror = finishTts;
+        setAvatarMode('voice-only');
+        const synth = window.speechSynthesis;
+        const triggerSpeak = () => {
+          if (narrationNonceRef.current !== nonce) return;
+          try {
+            synth.speak(utter);
+          } catch (_) {}
+        };
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          setTimeout(triggerSpeak, 50);
+        } else {
+          triggerSpeak();
+        }
+        // Fallback activation only if browser fails to fire onstart within 700ms
+        setTimeout(() => {
+          if (narrationNonceRef.current === nonce && !started && !realOnStartFired) {
+            activateTts(false);
+          }
+        }, 700);
+        // Watchdog guarantees Chromium SpeechSynthesis hang never leaves avatarState stuck in greeting/speaking blocking mic
+        if (speechWatchdogRef.current) clearTimeout(speechWatchdogRef.current);
+        const maxWaitMs = Math.min(45000, Math.max(4000, Math.round((textTimeline.duration + 3.5) * 1000)));
+        speechWatchdogRef.current = setTimeout(() => {
+          if (narrationNonceRef.current === nonce) {
+            try { window.speechSynthesis?.cancel(); } catch (_) {}
+            finishTts();
+          }
+        }, maxWaitMs);
+        return;
+      } catch (_) {}
+    }
+
+    setAvatarMode('voice-only');
+    stopSpeechMeter();
+    setIsAudioPlaying(false);
+    setAvatarState('listening');
+  }, [isSpeakerMuted, currentQuestionIndex, activePersona, config.language, startSpeechMeterForAudio, stopSpeechMeter]);
+
+  // Speak personalized intro (interviewer name + chosen topic + chosen skills) + Q1, then Q2..QN with natural transitions
+  useEffect(() => {
+    if (!hasQuestions || !currentQuestion?.question) return undefined;
+    const key = `${currentQuestionIndex}:${currentQuestion.question}`;
+    if (lastSpokenQuestionRef.current === key) return undefined;
+
+    let cancelled = false;
+    const speakTimer = setTimeout(() => {
+      if (cancelled || lastSpokenQuestionRef.current === key) return;
+      lastSpokenQuestionRef.current = key;
+      const lang = config.language || 'English';
+
+      if (currentQuestionIndex === 0 && !activeSession?.introDelivered && !introDeliveredRef.current) {
+        introDeliveredRef.current = true;
+        markIntroDelivered?.();
+        const topicLabel =
+          config.roleTitle ||
+          activeSession?.role ||
+          (config.track === 'core'
+            ? 'Core Subject'
+            : config.track === 'skill'
+              ? 'Skill-Based'
+              : config.track === 'resume'
+                ? 'Resume-Based'
+                : config.interviewType === 'HR'
+                  ? 'HR & Behavioral'
+                  : 'Technical');
+        const skillsList =
+          Array.isArray(config.selectedTechnologies) && config.selectedTechnologies.length > 0
+            ? config.selectedTechnologies
+            : Array.isArray(config.selectedCoreSubjects) && config.selectedCoreSubjects.length > 0
+              ? config.selectedCoreSubjects
+              : Array.isArray(config.hrRounds) && config.hrRounds.length > 0
+                ? config.hrRounds
+                : [];
+        const intro = buildStandardizedIntro(activePersona.name, lang, {
+          roleTitle: topicLabel,
+          track: config.track,
+          skills: skillsList,
+          technology: activeSession?.technology,
+        });
+        narrateText(`${intro} ${currentQuestion.question}`, 'greeting');
+      } else {
+        const spokenQuestion = buildQuestionTransition(
+          currentQuestionIndex,
+          questions.length,
+          currentQuestion.question,
+          lang
+        );
+        narrateText(spokenQuestion || currentQuestion.question, 'speaking');
+      }
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(speakTimer);
+    };
+  }, [
+    hasQuestions,
+    currentQuestionIndex,
+    currentQuestion?.question,
+    questions.length,
+    narrateText,
+    activePersona.name,
+    config.language,
+    config.roleTitle,
+    config.track,
+    config.interviewType,
+    config.selectedTechnologies,
+    config.selectedCoreSubjects,
+    config.hrRounds,
+    activeSession?.introDelivered,
+    activeSession?.role,
+    activeSession?.technology,
+    markIntroDelivered,
+  ]);
+
+  // Pre-render the next question cleanly with real MuseTalk v1.5 neural lip-sync once candidate is listening
+  useEffect(() => {
+    if (avatarState !== 'listening' || !hasQuestions || isSpeakerMuted) return undefined;
+    const nextQText = questions[currentQuestionIndex + 1]?.question;
+    if (!nextQText) return undefined;
+    const spokenNext = buildQuestionTransition(
+      currentQuestionIndex + 1,
+      questions.length,
+      nextQText,
+      config.language || 'English'
+    );
+    const delayTimer = setTimeout(() => {
+      prefetchQuestionTurn(spokenNext || nextQText);
+    }, 1500);
+    return () => clearTimeout(delayTimer);
+  }, [avatarState, hasQuestions, isSpeakerMuted, questions, currentQuestionIndex, config.language, prefetchQuestionTurn]);
+
+  // Live SpeechRecognition (pauses while interviewer is speaking; auto-flushes interim text so voice is never lost)
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || !isDictationActive || isMicMuted) {
+    const flushInterimToAnswer = () => {
+      const pending = latestInterimRef.current?.trim();
+      latestInterimRef.current = '';
+      setInterimTranscript('');
+      if (pending && !handleVoiceCueRef.current?.(pending)) {
+        setCandidateAnswer((prev) => {
+          const base = prev.trimEnd();
+          if (base.endsWith(pending)) return prev;
+          return base ? `${base} ${pending}` : pending;
+        });
+      }
+    };
+
+    if (
+      !SR ||
+      sttFallbackActive ||
+      !isDictationActive ||
+      isMicMuted ||
+      avatarState === 'speaking' ||
+      avatarState === 'greeting' ||
+      avatarState === 'closing' ||
+      !hasQuestions
+    ) {
       if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch (_) {}
+        try { recognitionRef.current.stop(); } catch (_) { }
         recognitionRef.current = null;
       }
-      setInterimTranscript('');
+      flushInterimToAnswer();
       return undefined;
     }
 
+    let restartTimer = null;
+    let disposed = false;
+    let errorStreak = 0;
     const recognition = new SR();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang =
-      config.language === 'Hindi' || config.language === 'Hinglish' ? 'en-IN' : 'en-US';
+    recognition.lang = config.language === 'Hindi' ? 'hi-IN' : config.language === 'Marathi' ? 'mr-IN' : 'en-IN';
 
     recognition.onresult = (event) => {
+      if (isSpeakingRef.current) return; // Never transcribe AI's own voice
+      errorStreak = 0;
+      setSttFallbackActive(false);
       let interim = '';
       let finalChunk = '';
 
@@ -153,598 +1066,1361 @@ export const RealTimeInterviewRoom = () => {
         const res = event.results[i];
         const transcript = res[0]?.transcript || '';
         if (res.isFinal) {
-          finalChunk += `${transcript} `;
+          finalChunk += `${transcript.trim()} `;
         } else {
           interim += transcript;
         }
       }
 
+      const trimmedInterim = interim.trim();
+      latestInterimRef.current = trimmedInterim;
+      setInterimTranscript(trimmedInterim);
+
       if (finalChunk.trim()) {
+        latestInterimRef.current = '';
+        setInterimTranscript('');
+        const addition = finalChunk.trim();
+        if (handleVoiceCueRef.current?.(addition)) return;
         setCandidateAnswer((prev) => {
-          const base = prev.trim();
-          return base ? `${base} ${finalChunk.trim()}` : finalChunk.trim();
+          const base = prev.trimEnd();
+          if (base.endsWith(addition)) return prev; // Prevent duplicate transcription
+          return base ? `${base} ${addition}` : addition;
         });
       }
-      setInterimTranscript(interim.trim());
     };
 
-    recognition.onerror = (event) => {
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        setIsDictationActive(false);
+    recognition.onerror = (evt) => {
+      const code = evt?.error || '';
+      errorStreak += 1;
+      if (
+        code === 'service-not-allowed' ||
+        code === 'audio-capture' ||
+        code === 'not-allowed' ||
+        (code === 'network' && errorStreak >= 2)
+      ) {
+        setSttFallbackActive(true);
       }
     };
-
     recognition.onend = () => {
-      // Auto-restart while user expects active dictation
-      if (isDictationActive && !isMicMuted && recognitionRef.current === recognition) {
-        try {
-          recognition.start();
-        } catch (_) {}
+      if (disposed) return;
+      flushInterimToAnswer();
+      if (isDictationActive && !isMicMuted && !isSpeakingRef.current && !sttFallbackActive) {
+        restartTimer = setTimeout(() => {
+          if (disposed) return;
+          try { recognition.start(); } catch (_) { }
+        }, 280);
       }
     };
 
-    recognitionRef.current = recognition;
     try {
       recognition.start();
-    } catch (_) {}
+      recognitionRef.current = recognition;
+    } catch (_) {
+      restartTimer = setTimeout(() => {
+        if (disposed) return;
+        try {
+          recognition.start();
+          recognitionRef.current = recognition;
+        } catch (_e) {
+          setSttFallbackActive(true);
+        }
+      }, 280);
+    }
 
     return () => {
+      disposed = true;
+      if (restartTimer) clearTimeout(restartTimer);
+      try { recognition.stop(); } catch (_) { }
       recognitionRef.current = null;
+    };
+  }, [isDictationActive, isMicMuted, avatarState, config.language, hasQuestions, sttFallbackActive]);
+
+  // Chunked Whisper transcription fallback when browser SpeechRecognition is unavailable or offline
+  useEffect(() => {
+    const hasNativeSR = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+    const shouldUseWhisper =
+      hasQuestions &&
+      isDictationActive &&
+      !isMicMuted &&
+      localStream &&
+      localStream.getAudioTracks().some((t) => t.readyState === 'live') &&
+      avatarState !== 'speaking' &&
+      avatarState !== 'greeting' &&
+      avatarState !== 'closing' &&
+      (!hasNativeSR || sttFallbackActive);
+
+    if (!shouldUseWhisper || typeof MediaRecorder === 'undefined') return undefined;
+
+    let stopped = false;
+    const audioOnlyStream = new MediaStream(localStream.getAudioTracks());
+    const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
+    let recorder = null;
+    let loopTimer = null;
+
+    const recordSegment = () => {
+      if (stopped || isSpeakingRef.current) return;
       try {
-        recognition.stop();
-      } catch (_) {}
-      setInterimTranscript('');
+        const chunks = [];
+        recorder = mimeType
+          ? new MediaRecorder(audioOnlyStream, { mimeType })
+          : new MediaRecorder(audioOnlyStream);
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        recorder.onstop = async () => {
+          if (stopped || chunks.length === 0) return;
+          const blob = new Blob(chunks, { type: mimeType || recorder.mimeType || 'audio/webm' });
+          if (blob.size < 1600) return;
+          try {
+            const buf = new Uint8Array(await blob.arrayBuffer());
+            let bin = '';
+            for (let i = 0; i < buf.length; i += 1) bin += String.fromCharCode(buf[i]);
+            const audioBase64 = btoa(bin);
+            const langNorm = String(config.language || 'English').trim().toLowerCase();
+            const isoLang = langNorm === 'hindi' ? 'hi' : langNorm === 'marathi' ? 'mr' : 'en';
+            const res = await api.post(
+              '/ai-assistant/voice/transcribe',
+              { audioBase64, mimeType: (mimeType || 'audio/webm').split(';')[0], language: isoLang },
+              { timeout: 12000 }
+            );
+            const txt = res?.data?.text?.trim();
+            if (txt && !stopped && !isSpeakingRef.current) {
+              if (handleVoiceCueRef.current?.(txt)) return;
+              setCandidateAnswer((prev) => {
+                const base = prev.trimEnd();
+                if (base.endsWith(txt)) return prev;
+                return base ? `${base} ${txt}` : txt;
+              });
+            }
+          } catch (_) { }
+        };
+        recorder.start();
+        loopTimer = setTimeout(() => {
+          try { if (recorder?.state === 'recording') recorder.stop(); } catch (_) { }
+          if (!stopped) recordSegment();
+        }, 4200);
+      } catch (_) { }
     };
-  }, [isDictationActive, isMicMuted, config.language]);
 
-  // Close end-confirmation modal on Escape key
-  useEffect(() => {
-    if (!isConfirmingEnd) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setIsConfirmingEnd(false);
-      }
+    recordSegment();
+    return () => {
+      stopped = true;
+      if (loopTimer) clearTimeout(loopTimer);
+      try { if (recorder?.state === 'recording') recorder.stop(); } catch (_) { }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isConfirmingEnd]);
+  }, [hasQuestions, isDictationActive, isMicMuted, localStream, avatarState, sttFallbackActive, config.language]);
 
-  // TTS question narration
-  const speakQuestion = (text) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
-    try {
-      window.speechSynthesis.cancel();
-      const clean = text.replace(/[*#`_~[\]()]/g, ' ').replace(/\s+/g, ' ').trim();
-      const utterance = new SpeechSynthesisUtterance(clean);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-
-      const voices = window.speechSynthesis.getVoices();
-      const targetVoice =
-        voices.find((v) => v.lang && v.lang.startsWith('en') && /natural|google|samantha|daniel/i.test(v.name)) ||
-        voices.find((v) => v.lang && v.lang.startsWith('en')) ||
-        voices[0];
-
-      if (targetVoice) {
-        utterance.voice = targetVoice;
-      }
-
-      utterance.onstart = () => {
-        setIsSpeakingQuestion(true);
-      };
-      utterance.onend = () => {
-        setIsSpeakingQuestion(false);
-      };
-      utterance.onerror = () => {
-        setIsSpeakingQuestion(false);
-      };
-
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      window.speechSynthesis.speak(utterance);
-    } catch (err) {
-      console.warn('[InterviewRoom] Speech synthesis notice:', err.message);
-      setIsSpeakingQuestion(false);
-    }
-  };
-
-  const toggleSpeakQuestion = () => {
-    if (isSpeakingQuestion) {
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
-      setIsSpeakingQuestion(false);
-    } else if (currentQuestion) {
-      speakQuestion(currentQuestion.question || currentQuestion.title);
-    }
-  };
-
-  const handleNextQuestion = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-    setIsSpeakingQuestion(false);
-
-    if (currentQuestion) {
-      recordAnswerTurn({
-        questionId: currentQuestion.id,
-        questionText: currentQuestion.question || currentQuestion.title,
-        candidateAnswer: candidateAnswer.trim(),
-        durationSeconds: questionStandardSeconds - questionTimeLeft,
-      });
-    }
-
-    if (currentQuestionIndex < questions.length - 1) {
-      advanceQuestion();
+  // Atomic finalization handler (delivers localized closing statement on natural completion)
+  const handleFinalizeSession = useCallback(async (withClosing = false) => {
+    if (isFinalizingRef.current) return;
+    isFinalizingRef.current = true;
+    const withClosingAudio = withClosing === true;
+    if (withClosingAudio && !isSpeakerMuted) {
+      const lang = String(config.language || 'English').trim().toLowerCase();
+      const closingLine =
+        lang === 'hindi'
+          ? `समय देने के लिए धन्यवाद। मैं ${activePersona.name} हूँ, आपका मूल्यांकन रिपोर्ट अब तैयार हो रहा है।`
+          : lang === 'marathi'
+            ? `वेळ दिल्याबद्दल धन्यवाद. मी ${activePersona.name}, तुमचा मूल्यमापन अहवाल आता तयार केला जात आहे.`
+            : `Thank you for your time today. I am ${activePersona.name}, and your evaluation scorecard is being prepared now.`;
+      narrateText(closingLine, 'closing');
     } else {
-      setIsConfirmingEnd(true);
+      stopAllMedia();
     }
-  };
-
-  const handleFinishSession = async () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
+    try {
+      await finishInterview(elapsedSeconds);
+    } catch {
+      isFinalizingRef.current = false;
+    } finally {
+      stopAllMedia();
     }
-    setIsDictationActive(false);
+  }, [finishInterview, elapsedSeconds, stopAllMedia, isSpeakerMuted, config.language, activePersona.name, narrateText]);
 
-    if (currentQuestion && candidateAnswer.trim()) {
-      recordAnswerTurn({
-        questionId: currentQuestion.id,
-        questionText: currentQuestion.question || currentQuestion.title,
-        candidateAnswer: candidateAnswer.trim(),
-        durationSeconds: questionStandardSeconds - questionTimeLeft,
-      });
-    }
-    setIsConfirmingEnd(false);
-    await finishInterview(elapsedSeconds);
-  };
-
-  latestFinishRef.current = handleFinishSession;
-
-  // Countdown interval
+  // Track candidate answer activity & reset 5-second auto-hint loop cleanly per question
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
+    if (hintLoopQIdxRef.current !== currentQuestionIndex) {
+      hintLoopQIdxRef.current = currentQuestionIndex;
+      hintLoopCountForQRef.current = 0;
+    }
+    lastCandidateActivityAtRef.current = Date.now();
+  }, [currentQuestionIndex, candidateAnswer, interimTranscript, avatarState]);
+
+  // Strict real-time proctoring: verbal interviewer restriction + warning banner when looking outside camera, leaving frame, or multiple faces
+  useEffect(() => {
+    const v = monitoring.strictViolation;
+    if (!v || !v.id || lastStrictWarnIdRef.current === v.id) return;
+    lastStrictWarnIdRef.current = v.id;
+    const langNorm = String(config.language || 'English').trim().toLowerCase();
+    const localizedMessage =
+      langNorm === 'hindi'
+        ? v.type === 'multiple-faces'
+          ? 'सख्त नियम: कैमरे के सामने एक से अधिक व्यक्ति दिखाई दे रहे हैं। कृपया अकेले ही साक्षात्कार दें।'
+          : v.type === 'no-face'
+            ? 'सख्त नियम: कृपया तुरंत कैमरे के ठीक सामने बैठें। कैमरे से बाहर जाना वर्जित है।'
+            : 'सख्त नियम: कृपया स्क्रीन और कैमरे पर सीधी नज़र रखें। बाहर देखना सख्त मना है।'
+        : langNorm === 'marathi'
+          ? v.type === 'multiple-faces'
+            ? 'कठोर सूचना: कॅमेऱ्यात एकापेक्षा जास्त व्यक्ती दिसत आहेत. कृपया एकट्यानेच मुलाखत द्या.'
+            : v.type === 'no-face'
+              ? 'कठोर सूचना: कृपया लगेच कॅमेऱ्यासमोर बसा. कॅमेऱ्याबाहेर जाणे सक्त मनाई आहे.'
+              : 'कठोर सूचना: कृपया कॅमेरा आणि स्क्रीनकडेच लक्ष द्या. बाहेर पाहणे सक्त मनाई आहे.'
+          : v.message;
+    setProctoringAlert({ ...v, message: localizedMessage });
+
+    const now = Date.now();
+    if (
+      !isSpeakerMuted &&
+      !isSubmittingTurn &&
+      !isEvaluating &&
+      avatarState === 'listening' &&
+      now - lastStrictSpeechAtRef.current > 11000
+    ) {
+      lastStrictSpeechAtRef.current = now;
+      setAvatarExpression('Serious');
+      narrateText(localizedMessage, 'speaking');
+    }
+  }, [monitoring.strictViolation, config.language, isSpeakerMuted, isSubmittingTurn, isEvaluating, avatarState, narrateText]);
+
+  // Strict proctoring: detect tab switching / leaving interview window
+  useEffect(() => {
+    if (!hasQuestions) return undefined;
+    const handleVisibility = () => {
+      if (document.hidden) {
+        const now = Date.now();
+        const langNorm = String(config.language || 'English').trim().toLowerCase();
+        const tabMsg =
+          langNorm === 'hindi'
+            ? 'सख्त ध्यान प्रतिबंध: लाइव साक्षात्कार के दौरान टैब या विंडो न बदलें।'
+            : langNorm === 'marathi'
+              ? 'कठोर सूचना: थेट मुलाखतीदरम्यान टॅब किंवा विंडो बदलू नका.'
+              : 'Strict Focus Restriction: Do not switch tabs or windows during the live interview.';
+        const alertObj = {
+          id: `tab_${now}`,
+          type: 'tab-switch',
+          message: tabMsg,
+          count: (monitoring.violationCount || 0) + 1,
+        };
+        setProctoringAlert(alertObj);
+        if (!isSpeakerMuted && !isEvaluating && now - lastStrictSpeechAtRef.current > 11000) {
+          lastStrictSpeechAtRef.current = now;
+          setAvatarExpression('Serious');
+          narrateText(tabMsg, 'speaking');
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [hasQuestions, config.language, monitoring.violationCount, isSpeakerMuted, isEvaluating, narrateText]);
+
+  // 5-second auto-hint & encouragement coaching loop when candidate is stuck or forgets the answer
+  useEffect(() => {
+    if (
+      !hasQuestions ||
+      !currentQuestion?.question ||
+      avatarState !== 'listening' ||
+      isSubmittingTurn ||
+      isEvaluating
+    ) {
+      return undefined;
+    }
+
+    const loopTimer = setInterval(async () => {
+      if (
+        isSpeakingRef.current ||
+        autoHintInFlightRef.current ||
+        hintLoopCountForQRef.current >= 3 ||
+        proctoringAlert
+      ) {
+        return;
+      }
+      const typedLen = candidateAnswer.trim().length + interimTranscript.trim().length;
+      if (typedLen >= 25) return;
+
+      const idleMs = Date.now() - lastCandidateActivityAtRef.current;
+      if (idleMs < 5000) return;
+
+      const nextLoopNum = hintLoopCountForQRef.current + 1;
+      hintLoopCountForQRef.current = nextLoopNum;
+      lastCandidateActivityAtRef.current = Date.now();
+      autoHintInFlightRef.current = true;
+
+      try {
+        if (nextLoopNum === 1 || nextLoopNum === 2) {
+          const hintRes = await interviewService.processTurn({
+            interviewId,
+            userId: ownerScope,
+            questionIndex: currentQuestionIndex,
+            question: currentQuestion.question,
+            candidateAnswer:
+              candidateAnswer.trim() ||
+              `[Candidate is silent / unable to recall yet — coaching loop ${nextLoopNum} at 5s. Give brief warm encouragement and 1 practical hint without giving away the complete final answer.]`,
+            conversationHistory: (candidateTranscripts || []).slice(-4).map((t) => ({
+              role: 'user',
+              content: `${t.question}: ${t.candidateAnswer}`,
+            })),
+            role: config.role,
+            language: config.language,
+            personaId: activePersona.id,
+            remainingSeconds: sessionTimeLeft,
+            trainingMode: true,
+            intent: 'hint',
+            config,
+          });
+
+          if (hintRes?.coachingFeedback) {
+            setCoachingFeedback(hintRes.coachingFeedback);
+          }
+          setAvatarExpression('Encouraging');
+          const spoken =
+            hintRes?.interviewerSpokenText ||
+            'Take your time — if it does not come to mind immediately, start with the core problem this concept solves and we can build from there.';
+          if (!isSpeakerMuted) {
+            narrateText(spoken, 'speaking');
+          }
+        } else {
+          const lang = String(config.language || 'English').trim().toLowerCase();
+          const finalEncouragement =
+            lang === 'hindi'
+              ? 'कोई बात नहीं — अपने शब्दों में जो भी मुख्य विचार याद हो वह बताएं, या आप अगले प्रश्न पर भी जा सकते हैं।'
+              : lang === 'marathi'
+                ? 'हरकत नाही — तुमच्या शब्दांत आठवणारी मुख्य कल्पना सांगा, किंवा तुम्ही पुढच्या प्रश्नावर जाऊ शकता.'
+                : 'No worries at all — share whatever intuition you recall in your own words, or feel free to move to the next question whenever you are ready.';
+          setAvatarExpression('Encouraging');
+          if (!isSpeakerMuted) {
+            narrateText(finalEncouragement, 'speaking');
+          }
+        }
+      } catch (_) {
+      } finally {
+        lastCandidateActivityAtRef.current = Date.now();
+        autoHintInFlightRef.current = false;
+      }
+    }, 1000);
+
+    return () => clearInterval(loopTimer);
+  }, [
+    hasQuestions,
+    currentQuestion,
+    currentQuestionIndex,
+    avatarState,
+    isSubmittingTurn,
+    isEvaluating,
+    candidateAnswer,
+    interimTranscript,
+    proctoringAlert,
+    interviewId,
+    ownerScope,
+    candidateTranscripts,
+    config,
+    activePersona.id,
+    sessionTimeLeft,
+    isSpeakerMuted,
+    narrateText,
+  ]);
+
+  // Session & per-question countdown timers
+  useEffect(() => {
+    if (!hasQuestions) return undefined;
+    const interval = setInterval(() => {
+      setElapsedSeconds((e) => e + 1);
+      setSessionTimeLeft((prev) => {
         if (prev <= 1) {
-          clearInterval(timer);
-          latestFinishRef.current?.();
+          clearInterval(interval);
+          handleFinalizeSession(true);
           return 0;
         }
         return prev - 1;
       });
-      setElapsedSeconds((prev) => prev + 1);
-      setQuestionTimeLeft((qPrev) => (qPrev <= 1 ? 0 : qPrev - 1));
+      setQuestionTimeLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
+    return () => clearInterval(interval);
+  }, [hasQuestions, handleFinalizeSession]);
 
-    return () => clearInterval(timer);
-  }, []);
+  // Save current turn & advance cleanly (supports Gemini training coaching, encouragement, instructions & follow-ups)
+  const handleSubmitAndAdvance = async (requestFollowUp = false) => {
+    if (!currentQuestion || isSubmittingTurn || isAdvancingRef.current) return;
+    isAdvancingRef.current = true;
+    setIsSubmittingTurn(true);
+    setAvatarState('thinking');
+    setAvatarExpression('Serious');
 
-  // Reset per-question timer & narrate on question change
-  useEffect(() => {
-    const qSec = currentQuestion?.isCoding || config.codingRound ? 360 : 240;
-    setQuestionTimeLeft(qSec);
+    const finalText = [candidateAnswer.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
+    const isStuckForHint =
+      trainingMode &&
+      finalText.length > 0 &&
+      finalText.length < 110 &&
+      /\b(?:don'?t remember|forgot|can'?t recall|no idea|not sure|blank|hint|help me|clue)\b/i.test(
+        finalText.toLowerCase()
+      );
+    const isConversationalRequest =
+      finalText.length > 0 &&
+      finalText.length < 110 &&
+      /\b(?:clarify|rephrase|repeat|say that again|simpler|explain the question|what do you mean|wait|hold on|let me think)\b/i.test(
+        finalText.toLowerCase()
+      );
+
+    // Call Gemini coach/evaluator whenever Send Answer is clicked or follow-up/conversational/stuck turn requested
+    const followUpsOn = config.adaptiveFollowUps !== false;
+    const shouldCallTurnApi =
+      isStuckForHint ||
+      isConversationalRequest ||
+      (requestFollowUp && (trainingMode || followUpsOn) && finalText.length > 3 && sessionTimeLeft > 60);
+
+    if (shouldCallTurnApi) {
+      try {
+        const turnRes = await interviewService.processTurn({
+          interviewId,
+          userId: ownerScope,
+          questionIndex: currentQuestionIndex,
+          question: currentQuestion.question,
+          candidateAnswer: finalText,
+          conversationHistory: (candidateTranscripts || []).slice(-4).map((t) => ({
+            role: 'user',
+            content: `${t.question}: ${t.candidateAnswer}`,
+          })),
+          role: config.role,
+          language: config.language,
+          personaId: activePersona.id,
+          remainingSeconds: sessionTimeLeft,
+          trainingMode,
+          intent: isStuckForHint ? 'hint' : 'answer',
+          config,
+        });
+
+        if (turnRes?.coachingFeedback) {
+          setCoachingFeedback(turnRes.coachingFeedback);
+        }
+
+        const shouldStayForCoaching =
+          Boolean(turnRes?.interviewerSpokenText) &&
+          (!turnRes.shouldAdvanceToNextQuestion || (trainingMode && Boolean(turnRes?.coachingFeedback)));
+
+        if (shouldStayForCoaching) {
+          if (!isConversationalRequest && !isStuckForHint) {
+            recordAnswerTurn({
+              questionId: currentQuestion.questionId || currentQuestion.id || `q_${currentQuestionIndex}`,
+              question: followUpPrompt || currentQuestion.question,
+              candidateAnswer: finalText,
+              timestamp: new Date().toISOString(),
+            });
+            if (turnRes.followUp) {
+              setFollowUpPrompt(turnRes.followUp);
+            }
+          }
+          setCandidateAnswer('');
+          setInterimTranscript('');
+          setAvatarExpression('Encouraging');
+          setIsSubmittingTurn(false);
+          isAdvancingRef.current = false;
+          narrateText(turnRes.interviewerSpokenText);
+          return;
+        }
+      } catch (_) { }
+    }
+
+    recordAnswerTurn({
+      questionId: currentQuestion.questionId || currentQuestion.id || `q_${currentQuestionIndex}`,
+      question: followUpPrompt || currentQuestion.question,
+      candidateAnswer: finalText,
+      timestamp: new Date().toISOString(),
+    });
+
+    try {
+      localStorage.removeItem(draftStorageKey);
+    } catch (_) { }
+
     setCandidateAnswer('');
     setInterimTranscript('');
+    setFollowUpPrompt('');
+    setCoachingFeedback(null);
+    setIsSubmittingTurn(false);
 
-    if (currentQuestion) {
-      const qText = currentQuestion.question || currentQuestion.title;
-      speakQuestion(qText);
+    if (currentQuestionIndex + 1 >= questions.length) {
+      await handleFinalizeSession(true);
+    } else {
+      advanceQuestion();
     }
-  }, [currentQuestionIndex]);
-
-  const formatTimer = (totalSeconds) => {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const progressPercentage = hasQuestions
-    ? Math.round(((currentQuestionIndex + 1) / questions.length) * 100)
-    : 0;
+  // Real-time Gemini Interviewer Hint / Instruction (spoken + coaching card without ending question)
+  const handleRequestCoachHint = async () => {
+    if (!currentQuestion || isSubmittingTurn || isAdvancingRef.current) return;
+    setIsSubmittingTurn(true);
+    setAvatarState('thinking');
+    setAvatarExpression('Friendly');
+
+    const partialText = [candidateAnswer.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
+    try {
+      const hintRes = await interviewService.processTurn({
+        interviewId,
+        userId: ownerScope,
+        questionIndex: currentQuestionIndex,
+        question: currentQuestion.question,
+        candidateAnswer: partialText,
+        conversationHistory: (candidateTranscripts || []).slice(-4).map((t) => ({
+          role: 'user',
+          content: `${t.question}: ${t.candidateAnswer}`,
+        })),
+        role: config.role,
+        language: config.language,
+        personaId: activePersona.id,
+        remainingSeconds: sessionTimeLeft,
+        trainingMode: true,
+        intent: 'hint',
+        config,
+      });
+
+      if (hintRes?.coachingFeedback) {
+        setCoachingFeedback(hintRes.coachingFeedback);
+      }
+      setAvatarExpression('Encouraging');
+      setIsSubmittingTurn(false);
+      if (hintRes?.interviewerSpokenText) {
+        narrateText(hintRes.interviewerSpokenText);
+      } else {
+        setAvatarState('listening');
+      }
+    } catch (_) {
+      setIsSubmittingTurn(false);
+      setAvatarState('listening');
+    }
+  };
+
+  handleRequestCoachHintRef.current = handleRequestCoachHint;
+  handleSubmitAndAdvanceRef.current = handleSubmitAndAdvance;
+  handleVoiceCueRef.current = (spokenChunk) => {
+    const clean = String(spokenChunk || '').trim().toLowerCase();
+    if (!clean || clean.length > 90 || isSubmittingTurn || isAdvancingRef.current) return false;
+    if (/^(?:give me a hint|hint please|i don'?t remember|don'?t remember|help me|i forgot)\b/i.test(clean)) {
+      handleRequestCoachHintRef.current?.();
+      return true;
+    }
+    if (/^(?:repeat the question|repeat question|say that again|pardon)\b/i.test(clean)) {
+      narrateText(followUpPrompt || currentQuestion?.question || '', 'speaking');
+      return true;
+    }
+    if (/^(?:submit my answer|submit answer|finish answer|that'?s my answer)\b/i.test(clean)) {
+      handleSubmitAndAdvanceRef.current?.(true);
+      return true;
+    }
+    return false;
+  };
+
+  const handleSkipQuestion = async () => {
+    if (!currentQuestion || isSubmittingTurn || isAdvancingRef.current) return;
+    stopInterviewerSpeech();
+    isAdvancingRef.current = true;
+    setIsSubmittingTurn(true);
+
+    recordAnswerTurn({
+      questionId: currentQuestion.questionId || currentQuestion.id || `q_${currentQuestionIndex}`,
+      question: followUpPrompt || currentQuestion.question,
+      candidateAnswer: '',
+      status: 'Skipped',
+      timestamp: new Date().toISOString(),
+    });
+
+    try {
+      localStorage.removeItem(draftStorageKey);
+    } catch (_) { }
+
+    setCandidateAnswer('');
+    setInterimTranscript('');
+    setFollowUpPrompt('');
+    setIsSubmittingTurn(false);
+
+    if (currentQuestionIndex + 1 >= questions.length) {
+      await handleFinalizeSession();
+    } else {
+      advanceQuestion();
+    }
+  };
+
+  const handleToggleFullscreen = () => {
+    if (!roomContainerRef.current) return;
+    if (typeof document !== 'undefined' && !document.fullscreenElement && !isFullscreen) {
+      if (roomContainerRef.current.requestFullscreen) {
+        roomContainerRef.current
+          .requestFullscreen()
+          .then(() => setIsFullscreen(true))
+          .catch(() => setIsFullscreen(true));
+      } else {
+        setIsFullscreen(true);
+      }
+    } else if (typeof document !== 'undefined' && document.fullscreenElement) {
+      document
+        .exitFullscreen?.()
+        .then(() => setIsFullscreen(false))
+        .catch(() => setIsFullscreen(false));
+    } else {
+      setIsFullscreen(false);
+    }
+  };
+
+  const wordCount = useMemo(() => {
+    const t = candidateAnswer.trim();
+    return t ? t.split(/\s+/).length : 0;
+  }, [candidateAnswer]);
+
+  const handleResumeAudio = useCallback(async () => {
+    const pending = pendingAudioRef.current;
+    setNeedsAudioResume(false);
+    if (avatarMode === 'musetalk' && avatarVideoUrl) {
+      setAvatarState((prev) => (prev === 'greeting' ? 'greeting' : 'speaking'));
+      setResumePlayNonce((n) => n + 1);
+      return;
+    }
+    if (pending?.audio) {
+      pendingAudioRef.current = null;
+      try {
+        setAvatarState('speaking');
+        await pending.audio.play();
+        return;
+      } catch (_) {
+        setNeedsAudioResume(true);
+        return;
+      }
+    }
+    if (lastSpokenTextRef.current) {
+      narrateText(lastSpokenTextRef.current);
+    }
+  }, [avatarMode, avatarVideoUrl, narrateText]);
+
+  // Automatically unlock blocked audio/video on first user gesture anywhere in the room
+  useEffect(() => {
+    if (!needsAudioResume || isSpeakerMuted) return undefined;
+    const onUserGesture = () => {
+      handleResumeAudio();
+    };
+    window.addEventListener('pointerdown', onUserGesture, { once: true });
+    window.addEventListener('keydown', onUserGesture, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', onUserGesture);
+      window.removeEventListener('keydown', onUserGesture);
+    };
+  }, [needsAudioResume, isSpeakerMuted, handleResumeAudio]);
+
+  const handleAvatarVideoEnded = useCallback(() => {
+    const queuedQuestion = pendingAfterGreetingRef.current;
+    if (queuedQuestion) {
+      pendingAfterGreetingRef.current = null;
+      narrateText(queuedQuestion, 'speaking');
+      return;
+    }
+    setAvatarState((prev) => (prev === 'listening' ? prev : 'listening'));
+  }, [narrateText]);
+
+  const handleAvatarVideoError = useCallback((err) => {
+    if (err?.name === 'NotAllowedError') {
+      setNeedsAudioResume(true);
+      return;
+    }
+    const queuedQuestion = pendingAfterGreetingRef.current;
+    if (queuedQuestion) {
+      pendingAfterGreetingRef.current = null;
+      narrateText(queuedQuestion, 'speaking');
+      return;
+    }
+    setAvatarMode('voice-only');
+    setAvatarState((prev) => (prev === 'listening' ? prev : 'listening'));
+  }, [narrateText]);
+
+  const modeLabel =
+    config.interviewType === 'HR' ? 'HR & Behavioral' :
+      config.track === 'core' ? 'Core Subject' :
+        config.track === 'skill' ? 'Skill-Based' :
+          config.track === 'resume' ? 'Resume-Based' : 'Role-Based';
+
+  if (!hasQuestions) {
+    return (
+      <div className="w-full min-h-[calc(100vh-5rem)] py-10 px-4 bg-slate-100/90 dark:bg-[#0E1422]">
+        <DatasetEmptyState
+          onConfigure={() => setStage('configure')}
+          roleTitle={config.roleTitle || modeLabel}
+          difficulty={config.difficulty}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="w-full min-h-[calc(100vh-5rem)] flex flex-col justify-between font-sans text-slate-900 dark:text-[#EDEDED]">
-      {/* Session Header Bar */}
-      <header className="bg-white/90 dark:bg-[#0B0F17]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] px-4 sm:px-6 py-3 shrink-0 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Live</span>
-          </span>
-          <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
-            {config.roleTitle || 'Software Developer'}
-          </span>
-          <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 font-medium hidden sm:inline">
-            {config.difficulty || 'Medium'}
-          </span>
-        </div>
+    <div
+      ref={roomContainerRef}
+      className={
+        isFullscreen && (typeof document === 'undefined' || !document.fullscreenElement)
+          ? 'fixed inset-0 z-[1080] overflow-y-auto bg-slate-100 dark:bg-[#0E1422] py-4 sm:py-6 px-3 sm:px-6 lg:px-8 transition-colors'
+          : 'w-full min-h-[calc(100vh-5rem)] bg-slate-100/90 dark:bg-[#0E1422] py-3 sm:py-6 px-3 sm:px-6 lg:px-8 transition-colors'
+      }
+    >
+      <div className="max-w-[1320px] mx-auto space-y-5">
 
-        {/* Live Session Clock & Step Counter */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.08] font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
-            <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-            <span>{formatTimer(timeLeft)}</span>
+        {/* ── REFERENCE-MATCHED TOP HEADER BAR ── */}
+        <header className="rounded-[16px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="text-sm font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] shrink-0">
+              SkillVerse AI
+            </span>
+            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 ${isOnline
+              ? 'bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/40'
+              : 'bg-amber-50 dark:bg-amber-950/35 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/40'
+              }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+              <span>{isOnline ? 'Live Interview' : 'Reconnecting'}</span>
+            </span>
+            <span className="hidden sm:inline-block h-4 w-px bg-slate-200 dark:bg-white/[0.1]" aria-hidden="true" />
+            <span className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] truncate">
+              {config.track === 'core' ? 'Subject:' : 'Role:'}{' '}
+              <strong className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                {config.roleTitle || modeLabel}
+              </strong>
+            </span>
           </div>
 
-          {hasQuestions && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 font-medium tabular-nums">
-              <span>Question</span>
-              <span className="font-semibold text-slate-900 dark:text-white">
-                {currentQuestionIndex + 1} / {questions.length}
-              </span>
-            </div>
-          )}
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setTrainingMode((prev) => !prev)}
+              title={trainingMode ? 'Switch to strict Real Interview mode' : 'Switch to Training Coach mode with live hints & encouragement'}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                trainingMode
+                  ? 'bg-indigo-50 dark:bg-[#202D4B] border-indigo-300/80 dark:border-[#809AFF]/50 text-indigo-700 dark:text-[#809AFF]'
+                  : 'bg-slate-100/90 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{trainingMode ? 'Training Coach' : 'Real Interview'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setIsConfirmingEnd(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 font-semibold text-xs transition-colors duration-150 cursor-pointer"
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+              <span>{formatClock(sessionTimeLeft)}</span>
+            </div>
+
+            <span className="text-xs sm:text-sm font-medium text-[#64748B] dark:text-[#A8B5CA] tabular-nums">
+              Question <strong className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{currentQuestionIndex + 1}</strong> of {questions.length}
+            </span>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+              aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] text-slate-500 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            >
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </header>
+
+        {(proctoringAlert || monitoring.gentleReminder) && (
+          <div
+            role="alert"
+            className="rounded-[12px] border border-rose-300/90 dark:border-rose-500/50 bg-rose-50/95 dark:bg-rose-950/45 px-4 py-2.5 flex items-center justify-between gap-3 text-xs font-medium text-rose-800 dark:text-rose-200 shadow-xs"
           >
-            <PhoneOff className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">End Interview</span>
-          </button>
-        </div>
-      </header>
+            <span className="inline-flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true" />
+              <span>
+                {proctoringAlert?.message || monitoring.gentleReminder}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setProctoringAlert(null);
+                monitoring.clearReminder();
+              }}
+              aria-label="Dismiss focus restriction notice"
+              className="text-rose-600 dark:text-rose-300 hover:opacity-80 cursor-pointer shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
-      {/* Main Content */}
-      {!hasQuestions ? (
-        <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-          <DatasetEmptyState
-            roleTitle={config.roleTitle}
-            difficulty={config.difficulty}
-            onConfigure={() => setStage('configure')}
-          />
-        </main>
-      ) : (
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Candidate Video & Session Controls (4 cols) */}
-        <div className="lg:col-span-4 space-y-4">
-          {/* Candidate Video Preview */}
-          <div className="relative rounded-2xl bg-slate-950 border border-slate-200 dark:border-white/[0.08] overflow-hidden aspect-video shadow-2xs flex items-center justify-center">
-            {config.videoEnabled !== false && !isVideoMuted ? (
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className="w-full h-full object-cover transform -scale-x-100"
-              />
-            ) : (
-              <div className="text-center space-y-2 p-4 text-slate-400">
-                <div className="w-10 h-10 mx-auto rounded-full bg-white/10 flex items-center justify-center text-slate-300">
-                  <User className="w-5 h-5" aria-hidden="true" />
+        {/* ── MAIN WORKSPACE: VIDEO STAGE (LEFT) + QUESTION/ANSWER/CODE (RIGHT) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          {/* LEFT 7 COLUMNS: LARGE 16:9 AI INTERVIEWER + CANDIDATE PIP + BOTTOM CONTROL BAR */}
+          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+            {/* Large AI Interviewer Video Card (unmounts duplicate video layers while Stage Fullscreen is open) */}
+            {!isStageFullscreen && (
+              <div className="relative rounded-[18px] overflow-hidden border border-[#DCE3EE] dark:border-[#303C50] bg-slate-950 shadow-sm">
+                <AIAvatar
+                  state={avatarState}
+                  personaId={activePersona.id}
+                  interviewerName={activePersona.name}
+                  videoUrl={avatarVideoUrl}
+                  avatarMode={avatarMode}
+                  isSpeakerMuted={isSpeakerMuted}
+                  isAudioPlaying={isAudioPlaying}
+                  lipSyncRef={lipSyncRef}
+                  isStageFullscreen={isStageFullscreen}
+                  onToggleStageFullscreen={() => setIsStageFullscreen((s) => !s)}
+                  needsAudioResume={needsAudioResume}
+                  onResumeAudio={handleResumeAudio}
+                  resumePlayNonce={resumePlayNonce}
+                  onVideoEnded={handleAvatarVideoEnded}
+                  onVideoError={handleAvatarVideoError}
+                />
+                {/* Top-left Expression & Interrupt Control */}
+                <div className="absolute top-12 left-3.5 z-10 flex items-center gap-2">
+                  {(avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing') && (
+                    <button
+                      type="button"
+                      onClick={stopInterviewerSpeech}
+                      className="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-[11px] font-semibold text-white shadow-sm cursor-pointer transition-colors"
+                    >
+                      Interrupt &amp; Speak
+                    </button>
+                  )}
                 </div>
-                <p className="text-xs font-medium text-slate-300">Candidate Camera Off</p>
+
+                {/* Enlarged Candidate Camera PiP */}
+                <div className="absolute bottom-2.5 right-2.5 z-10 w-36 sm:w-48 md:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/30 bg-slate-900 shadow-lg">
+                  {!isVideoMuted ? (
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-full object-cover -scale-x-100"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs font-medium">
+                      Camera Off
+                    </div>
+                  )}
+                  {/* Presence/Gaze Pill */}
+                  <div className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-black/75 text-[10px] font-medium text-white">
+                    {isVideoMuted
+                      ? 'Cam Off'
+                      : monitoring.multipleFaces
+                        ? 'Multiple Faces'
+                        : !monitoring.facePresent
+                          ? 'No Face'
+                          : monitoring.gazeState === 'away'
+                            ? 'Look Screen'
+                            : 'Focused'}
+                  </div>
+                </div>
               </div>
             )}
 
-            <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsMicMuted(!isMicMuted)}
-                aria-label={isMicMuted ? 'Unmute microphone' : 'Mute microphone'}
-                className={`p-2.5 rounded-full backdrop-blur-md transition-colors duration-150 cursor-pointer shadow-md ${
-                  isMicMuted ? 'bg-rose-600 text-white' : 'bg-slate-900/75 hover:bg-slate-800 text-white border border-white/15'
-                }`}
-              >
-                {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              </button>
+            {/* Bottom Media & Session Controls Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMuted = !isMicMuted;
+                    setIsMicMuted(nextMuted);
+                    if (!nextMuted && (!localStream || !localStream.getAudioTracks().some((t) => t.readyState === 'live'))) {
+                      setMediaNonce((n) => n + 1);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${isMicMuted
+                    ? 'bg-rose-600 border-rose-600 text-white'
+                    : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                    }`}
+                >
+                  {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
+                  <span>{isMicMuted ? 'Mic Muted' : 'Microphone'}</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setIsVideoMuted(!isVideoMuted)}
-                aria-label={isVideoMuted ? 'Turn camera on' : 'Turn camera off'}
-                className={`p-2.5 rounded-full backdrop-blur-md transition-colors duration-150 cursor-pointer shadow-md ${
-                  isVideoMuted ? 'bg-rose-600 text-white' : 'bg-slate-900/75 hover:bg-slate-800 text-white border border-white/15'
-                }`}
-              >
-                {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
+                < button
+                  type="button"
+                  onClick={() => {
+                    const nextMuted = !isVideoMuted;
+                    setIsVideoMuted(nextMuted);
+                    if (!nextMuted && (!localStream || !localStream.getVideoTracks().some((t) => t.readyState === 'live'))) {
+                      setMediaNonce((n) => n + 1);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 h-10 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${isVideoMuted
+                    ? 'bg-rose-600 border-rose-600 text-white'
+                    : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                    }`}
+                >
+                  {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4 text-slate-700 dark:text-slate-200" />}
+                  <span>{isVideoMuted ? 'Cam Off' : 'Camera'}</span>
+                </button>
 
-          {/* Session Details Card */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] space-y-3 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] pb-2.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Session Context
-              </span>
-              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                {config.language || 'English'}
-              </span>
-            </div>
+                < button
+                  type="button"
+                  onClick={() => setIsSpeakerMuted((s) => !s)}
+                  title={isSpeakerMuted ? 'Unmute Speaker' : 'Mute Speaker'}
+                  aria-label={isSpeakerMuted ? 'Unmute Speaker' : 'Mute Speaker'}
+                  className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border cursor-pointer transition-colors ${isSpeakerMuted
+                    ? 'bg-amber-600 border-amber-600 text-white'
+                    : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                    }`}
+                >
+                  {isSpeakerMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
 
-            <dl className="space-y-2 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Target Role</dt>
-                <dd className="font-semibold text-slate-900 dark:text-white truncate text-right">
-                  {config.roleTitle || 'Software Developer'}
-                </dd>
+                <button
+                  type="button"
+                  onClick={() => setShowDeviceSettings((p) => !p)}
+                  title="Device Settings"
+                  aria-label="Device Settings"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-[#64748B] dark:text-[#A8B5CA] hover:border-indigo-400 cursor-pointer"
+                >
+                  <Settings2 className="w-4 h-4" />
+                </button>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Difficulty</dt>
-                <dd className="font-semibold text-slate-900 dark:text-white">
-                  {config.difficulty || 'Medium'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-500 dark:text-slate-400">Question Time</dt>
-                <dd className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
-                  {formatTimer(questionTimeLeft)}
-                </dd>
-              </div>
-            </dl>
 
-            {Array.isArray(config.selectedTechnologies) && config.selectedTechnologies.length > 0 && (
-              <div className="pt-2 border-t border-slate-100 dark:border-white/[0.06] flex flex-wrap gap-1.5">
-                {config.selectedTechnologies.slice(0, 6).map((tech) => (
-                  <span
-                    key={tech}
-                    className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.05] text-[11px] font-medium text-slate-700 dark:text-slate-300"
+              <div className="flex items-center gap-2.5">
+                {needsAudioResume && (
+                  <button
+                    type="button"
+                    onClick={handleResumeAudio}
+                    className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors"
                   >
-                    {tech}
-                  </span>
-                ))}
+                    <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Resume Voice</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => narrateText(followUpPrompt || currentQuestion?.question)}
+                  className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222E45] cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Repeat Question</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsConfirmingEnd(true)}
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors"
+                >
+                  <PhoneOff className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>End Interview</span>
+                </button>
+              </div>
+            </div>
+
+            {showDeviceSettings && (
+              <div className="rounded-[14px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <select
+                  value={selectedVideoId}
+                  onChange={(e) => setSelectedVideoId(e.target.value)}
+                  aria-label="Select camera"
+                  className="h-9 px-2.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC]"
+                >
+                  {videoDevices.map((d, i) => (
+                    <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>
+                  ))}
+                </select>
+                <select
+                  value={selectedAudioId}
+                  onChange={(e) => setSelectedAudioId(e.target.value)}
+                  aria-label="Select microphone"
+                  className="h-9 px-2.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC]"
+                >
+                  {audioDevices.map((d, i) => (
+                    <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Mic ${i + 1}`}</option>
+                  ))}
+                </select>
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right Column: Question Workspace & Code Sandbox (8 cols) */}
-        <div className="lg:col-span-8 space-y-5">
-          {currentQuestion && (
-            <div className="space-y-5">
-              {/* Question Workspace Card */}
-              <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] shadow-2xs space-y-4">
-                {/* Progress Strip */}
-                <div className="space-y-3 border-b border-slate-100 dark:border-white/[0.06] pb-3.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/40 px-2.5 py-1 rounded-md tabular-nums">
-                        Question {currentQuestionIndex + 1} of {questions.length}
+          {/* RIGHT 5 COLUMNS: UNIFIED QUESTION + LIVE TRANSCRIPTION + ACTIONS CARD */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="flex-1 rounded-[20px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40">
+                      {followUpPrompt ? 'Follow-up Question' : 'Current Question'}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400 dark:text-[#77869D] tabular-nums">
+                      {formatClock(questionTimeLeft)}
+                    </span>
+                  </div>
+
+                  {isCodingAllowed && (
+                    <button
+                      type="button"
+                      onClick={() => setCodingWorkspaceOpen(!isCodingWorkspaceOpen)}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-xs font-semibold text-cyan-700 dark:text-cyan-300 cursor-pointer"
+                    >
+                      <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{isCodingWorkspaceOpen ? 'Hide Editor' : 'Code Editor'}</span>
+                    </button>
+                  )}
+                </div>
+
+                <h2 className="text-lg sm:text-[21px] font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
+                  {followUpPrompt || currentQuestion?.question}
+                </h2>
+
+                {coachingFeedback && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-indigo-200/90 dark:border-[#344A7A] bg-indigo-50/80 dark:bg-[#1B2436] p-3.5 space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-[#809AFF]">
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Gemini AI Coach Feedback</span>
                       </span>
-                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-md">
-                        {currentQuestion.topic || config.roleTitle}
-                      </span>
-                      {currentQuestion.isCoding && (
-                        <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/40 px-2 py-0.5 rounded-md">
-                          Coding Task
+                      {typeof coachingFeedback.confidenceScore === 'number' && (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 tabular-nums">
+                          {coachingFeedback.confidenceScore}% clarity
                         </span>
                       )}
                     </div>
+                    {coachingFeedback.encouragement && (
+                      <p className="text-slate-700 dark:text-[#F8FAFC] leading-snug">
+                        {coachingFeedback.encouragement}
+                      </p>
+                    )}
+                    {coachingFeedback.instructionalTip && (
+                      <p className="text-slate-600 dark:text-[#A8B5CA] leading-snug">
+                        <strong className="text-[#0F172A] dark:text-[#F8FAFC]">Tip:</strong> {coachingFeedback.instructionalTip}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
 
-                    <div className="flex items-center gap-2.5">
+              <div className="space-y-2.5 flex-1 flex flex-col">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="candidate-answer-input" className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Your Answer
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setIsDictationActive((d) => !d)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] cursor-pointer"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${isDictationActive && !isMicMuted ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                        }`}
+                    />
+                    <span>{isDictationActive && !isMicMuted ? 'Live Transcription' : 'Transcription Paused'}</span>
+                  </button>
+                </div>
+
+                <textarea
+                  ref={textareaRef}
+                  id="candidate-answer-input"
+                  value={candidateAnswer}
+                  onChange={(e) => setCandidateAnswer(e.target.value)}
+                  placeholder="Speak naturally or type your answer here..."
+                  writingsuggestions="false"
+                  data-ms-editor="false"
+                  data-gramm="false"
+                  data-enable-grammarly="false"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full flex-1 min-h-[190px] max-h-72 overflow-y-auto p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#0E1422] text-sm text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none"
+                />
+
+                {interimTranscript && (
+                  <p className="text-xs italic text-indigo-600 dark:text-indigo-400 px-1">
+                    Hearing: &ldquo;{interimTranscript}&rdquo;
+                  </p>
+                )}
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                      {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </div>
+                    <div className="flex items-center gap-1 h-5" aria-hidden="true">
+                      {[0.35, 0.7, 1, 0.6, 0.85, 0.45, 0.8, 0.4].map((scale, idx) => (
+                        <span
+                          key={idx}
+                          className="w-1 rounded-full bg-indigo-500 transition-[height] duration-75"
+                          style={{ height: `${Math.max(4, Math.round((audioLevel / 100) * 18 * scale))}px` }}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs text-slate-500 dark:text-[#B4BFD6] truncate">
+                      {isMicMuted
+                        ? 'Muted'
+                        : avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing'
+                          ? 'Speaking'
+                          : avatarState === 'thinking'
+                            ? 'Thinking...'
+                            : 'Listening'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {trainingMode && (
                       <button
                         type="button"
-                        onClick={toggleSpeakQuestion}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer border ${
-                          isSpeakingQuestion
-                            ? 'bg-indigo-600 text-white border-indigo-600'
-                            : 'bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
-                        }`}
+                        disabled={isSubmittingTurn || isEvaluating}
+                        onClick={handleRequestCoachHint}
+                        className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/25 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/40 disabled:opacity-50 cursor-pointer transition-colors"
                       >
-                        {isSpeakingQuestion ? (
-                          <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
-                        ) : (
-                          <Volume2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                        )}
-                        <span>{isSpeakingQuestion ? 'Stop Voice' : 'Read Aloud'}</span>
+                        <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Coach Hint</span>
                       </button>
+                    )}
 
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                        {formatTimer(questionTimeLeft)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Subtle Question Progress Bar */}
-                  <div
-                    role="progressbar"
-                    aria-label="Interview question progress"
-                    aria-valuenow={progressPercentage}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="w-full h-1 rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden"
-                  >
-                    <div
-                      className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300 ease-out rounded-full"
-                      style={{ width: `${progressPercentage}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Question Prompt & Hint */}
-                <div className="space-y-3">
-                  <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
-                    {currentQuestion.question || currentQuestion.title}
-                  </h1>
-                  {currentQuestion.hint && (
-                    <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200/80 dark:border-white/[0.06] flex items-start gap-2 leading-relaxed">
-                      <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{currentQuestion.hint}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Code Editor Toggle Bar */}
-                <div
-                  className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                    currentQuestion.isCoding
-                      ? 'bg-indigo-50/50 dark:bg-indigo-950/20 border-indigo-200/80 dark:border-indigo-800/40'
-                      : 'bg-slate-50 dark:bg-white/[0.02] border-slate-200/80 dark:border-white/[0.06]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
-                    <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                    <span>
-                      {currentQuestion.isCoding
-                        ? 'Coding Workspace Recommended'
-                        : 'Technical Code Sandbox'}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setCodingWorkspaceOpen(!isCodingWorkspaceOpen)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 cursor-pointer inline-flex items-center gap-1.5 ${
-                      isCodingWorkspaceOpen
-                        ? 'bg-slate-200 dark:bg-white/[0.1] text-slate-900 dark:text-white'
-                        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
-                    }`}
-                  >
-                    <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{isCodingWorkspaceOpen ? 'Hide Code Editor' : 'Open Code Editor'}</span>
-                  </button>
-                </div>
-
-                {/* Candidate Answer Input & Real Voice Dictation */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <label
-                      htmlFor="candidate-answer-input"
-                      className="text-xs font-semibold text-slate-900 dark:text-white"
+                    <button
+                      type="button"
+                      disabled={isSubmittingTurn || isEvaluating}
+                      onClick={() => handleSubmitAndAdvance(true)}
+                      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs disabled:opacity-50 cursor-pointer shrink-0 transition-colors"
                     >
-                      Your Answer
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      {isSpeechSupported && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isMicMuted) setIsMicMuted(false);
-                            setIsDictationActive((prev) => !prev);
-                          }}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors duration-150 cursor-pointer ${
-                            isDictationActive && !isMicMuted
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
-                              : 'bg-white dark:bg-white/[0.03] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/[0.08] hover:bg-slate-50 dark:hover:bg-white/[0.06]'
-                          }`}
-                        >
-                          <Mic className={`w-3 h-3 ${isDictationActive && !isMicMuted ? 'animate-pulse text-emerald-500' : ''}`} aria-hidden="true" />
-                          <span>
-                            {isDictationActive && !isMicMuted ? 'Listening to Voice...' : 'Start Voice Dictation'}
-                          </span>
-                        </button>
-                      )}
-                    </div>
+                      {isSubmittingTurn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      <span>Send Answer</span>
+                    </button>
                   </div>
-
-                  <textarea
-                    id="candidate-answer-input"
-                    rows={4}
-                    value={candidateAnswer}
-                    onChange={(e) => setCandidateAnswer(e.target.value)}
-                    placeholder="Type your response here or enable Voice Dictation to transcribe as you speak..."
-                    className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-slate-50/50 dark:bg-black/30 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-y leading-relaxed"
-                  />
-
-                  {interimTranscript && (
-                    <p className="text-xs italic text-indigo-600 dark:text-indigo-400 px-1">
-                      Transcribing: &ldquo;{interimTranscript}&rdquo;
-                    </p>
-                  )}
-                </div>
-
-                {/* Actions Footer */}
-                <div className="pt-2 flex items-center justify-between flex-wrap gap-3">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Leave blank to skip, or click Next Question when ready.
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={handleNextQuestion}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-xs transition-colors duration-150 cursor-pointer"
-                  >
-                    <span>
-                      {currentQuestionIndex < questions.length - 1 ? 'Next Question' : 'Complete Interview'}
-                    </span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
                 </div>
               </div>
 
-              {/* Embedded Monaco Coding Panel */}
-              {isCodingWorkspaceOpen && (
-                <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-white/[0.08] shadow-xs space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-white/[0.06]">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                      <Code2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-                      <span>Monaco Code Sandbox</span>
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setCodingWorkspaceOpen(false)}
-                      className="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
-                    >
-                      Close Editor
-                    </button>
-                  </div>
+              <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleSkipQuestion}
+                  disabled={isSubmittingTurn || isEvaluating}
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#222E45] disabled:opacity-50 cursor-pointer transition-colors"
+                >
+                  <span>Skip</span>
+                </button>
 
-                  <InterviewCodingPanel
-                    problem={currentQuestion}
-                    onCodeSubmitted={(submission) => {
-                      recordAnswerTurn({
-                        questionId: currentQuestion.id,
-                        questionText: currentQuestion.question || currentQuestion.title,
-                        candidateAnswer: candidateAnswer.trim(),
-                        codeAnswer: submission.code,
-                        durationSeconds: questionStandardSeconds - questionTimeLeft,
-                      });
-                    }}
-                  />
-                </div>
-              )}
+                <button
+                  type="button"
+                  disabled={isSubmittingTurn || isEvaluating}
+                  onClick={() => handleSubmitAndAdvance(false)}
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs disabled:opacity-50 cursor-pointer transition-colors"
+                >
+                  <span>{currentQuestionIndex + 1 >= questions.length ? 'Finish Interview' : 'Next Question'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          )}
+
+            {/* Coding Workspace (only when enabled & allowed) */}
+            {isCodingAllowed && isCodingWorkspaceOpen && (
+              <div className="rounded-[18px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] overflow-hidden shadow-xs">
+                <InterviewCodingPanel
+                  problem={currentQuestion}
+                  onCodeSubmitted={(payload) => {
+                    recordCodeSubmission({
+                      questionId: currentQuestion?.questionId || currentQuestion?.id,
+                      ...payload,
+                    });
+                  }}
+                />
+              </div>
+            )}
+          </div>
         </div>
-      </main>
-      )}
+      </div>
 
-      {/* Accessible Confirmation Modal to End Interview */}
+      {/* End Interview Confirmation Modal */}
       {isConfirmingEnd && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="end-interview-title"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-        >
-          <div className="w-full max-w-md bg-white dark:bg-[#0B0F17] rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 shadow-2xl space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-[20px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">End Interview Early?</h2>
+                <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
+                  Your saved answers will be evaluated to generate your Scorecard.
+                </p>
+              </div>
             </div>
-
-            <div className="space-y-1.5">
-              <h2 id="end-interview-title" className="text-base font-bold text-slate-900 dark:text-white">
-                Finish Mock Interview?
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                Ending the interview will save all your recorded answers and generate your clean Q&A report with detailed explanations from the question database.
-              </p>
-            </div>
-
-            <div className="pt-2 flex items-center justify-end gap-2.5">
+            <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setIsConfirmingEnd(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/[0.1] text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
-                Continue Session
+                Resume Interview
               </button>
               <button
                 type="button"
-                onClick={handleFinishSession}
                 disabled={isEvaluating}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                onClick={handleFinalizeSession}
+                className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
-                {isEvaluating ? 'Saving Report...' : 'Yes, Finish Interview'}
+                {isEvaluating ? 'Generating Scorecard...' : 'End & View Scorecard'}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Video Stage Fullscreen Mode (Portal over viewport, Android & Desktop safe) */}
+      {isStageFullscreen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Fullscreen Interview Video Stage"
+            className="fixed inset-0 h-dvh overflow-hidden z-[1200] bg-slate-950 flex flex-col justify-between p-2.5 sm:p-4 gap-2 sm:gap-3 animate-in fade-in duration-150 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+          >
+            {/* Fullscreen Top Bar */}
+            <div className="flex items-center justify-between gap-2 px-1 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Q{currentQuestionIndex + 1}/{questions.length}</span>
+                </span>
+                <span className="text-xs font-semibold text-slate-200 truncate">
+                  {config.roleTitle || modeLabel}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 border border-white/15 text-xs font-mono font-bold text-white tabular-nums">
+                  <Clock className="w-3 h-3 text-indigo-400" />
+                  {formatClock(sessionTimeLeft)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsStageFullscreen(false)}
+                  aria-label="Exit Fullscreen Stage"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Minimize2 className="w-3.5 h-3.5" />
+                  <span>Exit</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Full-Viewport Interviewer Stage + PiP */}
+            <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-white/15 bg-black">
+              <AIAvatar
+                state={avatarState}
+                personaId={activePersona.id}
+                interviewerName={activePersona.name}
+                videoUrl={avatarVideoUrl}
+                avatarMode={avatarMode}
+                isSpeakerMuted={isSpeakerMuted}
+                isAudioPlaying={isAudioPlaying}
+                lipSyncRef={lipSyncRef}
+                isStageFullscreen={true}
+                onToggleStageFullscreen={() => setIsStageFullscreen(false)}
+                containerClassName="w-full h-full rounded-2xl"
+                needsAudioResume={needsAudioResume}
+                onResumeAudio={handleResumeAudio}
+                resumePlayNonce={resumePlayNonce}
+                onVideoEnded={handleAvatarVideoEnded}
+                onVideoError={handleAvatarVideoError}
+              />
+
+              {/* Live Question Subtitles + Voice Dictation Feedback Strip inside Fullscreen (clear above PiP & Name) */}
+              <div className="absolute bottom-24 sm:bottom-20 left-3 right-3 sm:left-5 sm:right-72 z-10 pointer-events-none flex flex-col gap-1.5 items-start">
+                {(interimTranscript || (!isMicMuted && isDictationActive && !isAudioPlaying)) && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-400/40 text-[11px] text-indigo-100 font-medium shadow-md max-w-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                    <span className="truncate">
+                      {interimTranscript ? `You: ${interimTranscript}` : 'Mic listening — speak your answer...'}
+                    </span>
+                  </div>
+                )}
+                <div className="inline-block max-w-2xl px-3.5 py-2 rounded-xl bg-black/80 border border-white/10 text-xs sm:text-sm text-white/95 font-medium leading-snug shadow-lg">
+                  {followUpPrompt || currentQuestion?.question}
+                </div>
+              </div>
+
+              {/* Enlarged Candidate Camera PiP inside Fullscreen */}
+              <div className="absolute bottom-3 right-3 z-10 w-36 sm:w-52 md:w-64 aspect-video rounded-xl overflow-hidden border-2 border-white/30 bg-slate-900 shadow-lg">
+                {!isVideoMuted ? (
+                  <video
+                    ref={fullscreenVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover -scale-x-100"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px] font-medium">
+                    Camera Off
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Controls Bar inside Fullscreen */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextMuted = !isMicMuted;
+                    setIsMicMuted(nextMuted);
+                    if (!nextMuted && (!localStream || !localStream.getAudioTracks().some((t) => t.readyState === 'live'))) {
+                      setMediaNonce((n) => n + 1);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
+                    isMicMuted ? 'bg-rose-600 border-rose-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  }`}
+                >
+                  {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-indigo-400" />}
+                  <span>{isMicMuted ? 'Muted' : 'Mic'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsVideoMuted((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
+                    isVideoMuted ? 'bg-rose-600 border-rose-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  }`}
+                >
+                  {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4 text-slate-200" />}
+                  <span className="hidden sm:inline">{isVideoMuted ? 'Cam Off' : 'Camera'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsSpeakerMuted((s) => !s)}
+                  aria-label={isSpeakerMuted ? 'Unmute Speaker' : 'Mute Speaker'}
+                  className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border cursor-pointer ${
+                    isSpeakerMuted ? 'bg-amber-600 border-amber-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  }`}
+                >
+                  {isSpeakerMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {(avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing') && (
+                  <button
+                    type="button"
+                    onClick={stopInterviewerSpeech}
+                    className="h-10 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Interrupt
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => narrateText(followUpPrompt || currentQuestion?.question)}
+                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-slate-900 border border-white/15 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Repeat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsStageFullscreen(false);
+                    setIsConfirmingEnd(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <PhoneOff className="w-3.5 h-3.5" />
+                  <span>End</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

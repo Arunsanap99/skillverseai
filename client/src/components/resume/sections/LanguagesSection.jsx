@@ -57,7 +57,7 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
               'p-6 text-center space-y-4 transition-all',
               isRetro
                 ? 'border-2 border-dashed border-slate-900 dark:border-white bg-amber-50/20'
-                : 'rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.12] bg-slate-50/50 dark:bg-white/[0.02]'
+                : 'rounded-2xl border border-dashed border-slate-300 dark:border-[#303C50] bg-slate-50/50 dark:bg-[#1B2436]'
             )}
           >
             <div
@@ -72,17 +72,17 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
             </div>
 
             <div className="max-w-md mx-auto space-y-1">
-              <h3 className={cn('text-sm font-bold', isRetro ? 'font-mono uppercase text-slate-900 dark:text-white' : 'text-slate-900 dark:text-white')}>
+              <h3 className={cn('text-sm font-bold', isRetro ? 'font-mono uppercase text-[#0F172A] dark:text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]')}>
                 Add Languages You Speak
               </h3>
-              <p className={cn('text-xs leading-relaxed font-normal', isRetro ? 'font-mono text-slate-600 dark:text-slate-300' : 'text-slate-500 dark:text-slate-400')}>
+              <p className={cn('text-xs leading-relaxed font-normal', isRetro ? 'font-mono text-[#64748B] dark:text-[#A8B5CA]' : 'text-slate-500 dark:text-[#B4BFD6]')}>
                 Multilingual proficiency is highly valued in global, remote, and distributed teams.
               </p>
             </div>
 
             {/* Quick Add Presets */}
             <div className="space-y-2 pt-1">
-              <span className={cn('text-[11px] font-semibold uppercase tracking-wider block', isRetro ? 'font-mono text-slate-900 dark:text-white' : 'text-slate-400')}>
+              <span className={cn('text-[11px] font-semibold uppercase tracking-wider block', isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC]' : 'text-slate-400')}>
                 Quick Add:
               </span>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -94,8 +94,8 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
                     className={cn(
                       'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer group transition-all',
                       isRetro
-                        ? 'border-2 border-slate-900 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-mono shadow-[2px_2px_0px_0px_#0f172a] hover:bg-amber-100 active:translate-x-[1px] active:translate-y-[1px]'
-                        : 'rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-teal-50 dark:hover:bg-teal-500/10 hover:border-teal-300 text-slate-700 dark:text-slate-300 hover:text-teal-600 shadow-2xs'
+                        ? 'border-2 border-slate-900 bg-white dark:bg-slate-800 text-[#0F172A] dark:text-[#F8FAFC] font-mono shadow-[2px_2px_0px_0px_#0f172a] hover:bg-amber-100 active:translate-x-[1px] active:translate-y-[1px]'
+                        : 'rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:bg-teal-50 dark:hover:bg-teal-500/10 hover:border-teal-300 text-slate-700 dark:text-[#A8B5CA] hover:text-teal-600 shadow-2xs'
                     )}
                   >
                     <Plus className="w-3 h-3 text-teal-500" />
@@ -135,7 +135,7 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
                     >
                       #{index + 1}
                     </span>
-                    <span className={cn('text-xs sm:text-sm font-bold truncate', isRetro ? 'font-mono text-slate-900 dark:text-white uppercase' : 'text-slate-900 dark:text-white')}>
+                    <span className={cn('text-xs sm:text-sm font-bold truncate', isRetro ? 'font-mono text-[#0F172A] dark:text-[#F8FAFC] uppercase' : 'text-[#0F172A] dark:text-[#F8FAFC]')}>
                       {lang.name || 'New Language'}
                     </span>
                     {lang.proficiency && (
@@ -182,8 +182,8 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
                       className={cn(
                         'w-full cursor-pointer font-medium',
                         isRetro
-                          ? 'bg-white dark:bg-slate-900 border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] rounded-none h-9 px-3 text-xs sm:text-[13px] font-mono text-slate-900 dark:text-white'
-                          : 'bg-slate-50/70 dark:bg-[#0B0F19] border border-slate-200/90 dark:border-white/[0.09] hover:border-slate-300 dark:hover:border-white/[0.18] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg h-9 px-3 text-xs sm:text-[13px] text-slate-900 dark:text-white'
+                          ? 'bg-white dark:bg-[#161D2E] border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] rounded-none h-9 px-3 text-xs sm:text-[13px] font-mono text-[#0F172A] dark:text-[#F8FAFC]'
+                          : 'bg-slate-50/70 dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-white/[0.18] focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-lg h-9 px-3 text-xs sm:text-[13px] text-[#0F172A] dark:text-[#F8FAFC]'
                       )}
                     >
                       {PROFICIENCY_LEVELS.map((level) => (

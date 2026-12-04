@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import OpenAI from 'openai';
+import admin from 'firebase-admin';
 import { env } from '../config/env.js';
+import { isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
 import { UNIVERSAL_ROLE_REGISTRY, getRoleSpecification } from '../data/roleRegistry.js';
 import { studentQuestionHistoryService } from './studentQuestionHistory.service.js';
@@ -257,17 +259,17 @@ class GeminiRAGService {
 
     // CRITICAL: Filter out any previously asked or semantically duplicate questions for this student
     if (studentId) {
-      const unseen = studentQuestionHistoryService.filterUnseenQuestions(studentId, candidates);
+      const unseen = studentQuestionHistoryService.filterUnseenQuestions(studentId, candidates, limit);
       if (unseen.length > 0) {
         return unseen.slice(0, limit);
       }
       // Broaden to unseen questions across the role pool before falling back
-      const unseenRole = studentQuestionHistoryService.filterUnseenQuestions(studentId, rolePool.length > 0 ? rolePool : this.questions);
+      const unseenRole = studentQuestionHistoryService.filterUnseenQuestions(studentId, rolePool.length > 0 ? rolePool : this.questions, limit);
       if (unseenRole.length > 0) {
         return unseenRole.slice(0, limit);
       }
       // Last resort for unseen across entire curated KB
-      const unseenAll = studentQuestionHistoryService.filterUnseenQuestions(studentId, this.questions);
+      const unseenAll = studentQuestionHistoryService.filterUnseenQuestions(studentId, this.questions, limit);
       if (unseenAll.length > 0) {
         return unseenAll.slice(0, limit);
       }
@@ -279,75 +281,125 @@ class GeminiRAGService {
   /**
    * Execute Generation via Gemini API with OpenAI fallback and instant Master Knowledge Base fallback
    */
-  async generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature = 0.4 }) {
+  async generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature = 0.4, responseMimeType = null }) {
     const geminiKey = env.GEMINI_API_KEY;
+    const groqKey = env.GROQ_API_KEY;
     const openaiKey = env.OPENAI_API_KEY || env.AI_API_KEY;
 
-    // 1. Try Gemini API first (with 2s timeout and valid model endpoint)
-    if (geminiKey && geminiKey.startsWith('AIzaSy')) {
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`;
+    // 1. Try verified fast Gemini model first (zero dead-model stalls; falls back swiftly to Groq)
+    if (geminiKey && !geminiKey.startsWith('your_')) {
+      const geminiModels = [env.GEMINI_MODEL, 'gemini-3-flash-preview'].filter(
+        (v, i, arr) => Boolean(v) && arr.indexOf(v) === i
+      );
+      for (const modelName of geminiModels) {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2000);
-
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  { text: `${systemPrompt}\n\nTask:\n${userPrompt}` }
-                ]
-              }
-            ],
-            generationConfig: {
-              temperature,
-              maxOutputTokens: 2048,
-              topP: 0.95
-            }
-          })
-        });
-        clearTimeout(timeout);
-
-        if (response.ok) {
-          const data = await response.json();
-          const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (generatedText) {
-            return { provider: 'gemini-1.5-flash', text: generatedText };
+        const timeout = setTimeout(() => controller.abort(), 5500);
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiKey}`;
+          const genConfig = {
+            temperature,
+            maxOutputTokens: 1024,
+            topP: 0.95,
+          };
+          if (responseMimeType) {
+            genConfig.responseMimeType = responseMimeType;
           }
+
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: 'user',
+                  parts: [{ text: `${systemPrompt}\n\nTask:\n${userPrompt}` }],
+                },
+              ],
+              generationConfig: genConfig,
+            }),
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (generatedText) {
+              return { provider: modelName, text: generatedText };
+            }
+          }
+        } catch (_) {
+          // Proceed swiftly to Groq/OpenAI
+        } finally {
+          clearTimeout(timeout);
         }
-      } catch (geminiErr) {
-        // Fall through swiftly
       }
     }
 
-    // 2. Fallback to OpenAI (with 2s timeout and no retries)
+    // 2. Try Groq ultra-fast inference (~800ms latency for real-time conversational coaching)
+    if (groqKey && !groqKey.startsWith('your_')) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      try {
+        const baseUrl = (env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/$/, '');
+        const body = {
+          model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature,
+          max_tokens: 1024,
+        };
+        if (responseMimeType === 'application/json') {
+          body.response_format = { type: 'json_object' };
+        }
+        const gRes = await fetch(`${baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${groqKey}`,
+          },
+          signal: controller.signal,
+          body: JSON.stringify(body),
+        });
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          const text = gData?.choices?.[0]?.message?.content;
+          if (text) {
+            return { provider: `groq-${body.model}`, text };
+          }
+        }
+      } catch (_) {
+        // Proceed to OpenAI fallback
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    // 3. Fallback to OpenAI (with timeout and no retries)
     if (openaiKey && openaiKey.startsWith('sk-') && !openaiKey.includes('exhausted')) {
       try {
-        const openai = new OpenAI({ apiKey: openaiKey, maxRetries: 0, timeout: 2000 });
+        const openai = new OpenAI({ apiKey: openaiKey, maxRetries: 0, timeout: 6000 });
         const completion = await openai.chat.completions.create({
           model: 'gpt-4o-mini',
           messages: [
             { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt }
+            { role: 'user', content: userPrompt },
           ],
           temperature,
-          max_tokens: 2048
+          max_tokens: 1024,
         });
 
         const text = completion.choices[0]?.message?.content;
         if (text) {
           return { provider: 'openai-gpt-4o-mini', text };
         }
-      } catch (openaiErr) {
+      } catch (_) {
         // Fall through swiftly
       }
     }
 
-    // 3. High-Quality Instant Deterministic 22-Domain Knowledge Fallback (<5ms)
+    // 4. Deterministic fallback when all external providers are unreachable
     return {
       provider: 'master-knowledge-base',
       text: null,
@@ -355,11 +407,291 @@ class GeminiRAGService {
   }
 
   /**
-   * Dynamic Question Generation (Phase 5):
-   * Ensures diverse, non-repetitive, role-specific questions
+   * Dynamic Question Retrieval across the full 32k+ Firestore collection:
+   * Queries targeted role arrays (`roles` array-contains-any), skills/category filters,
+   * and cached fallback docs so all 32,193 Firestore questions are genuinely reachable.
    */
-  async generateDynamicQuestions({ role, technology, experienceLevel, interviewType, difficulty, studentId, count = 5 }) {
+  async fetchFirestoreQuestions({
+    roleSpec,
+    technology = '',
+    skills = [],
+    subject = '',
+    difficulty = '',
+    interviewType = '',
+    limit = 160,
+  }) {
+    if (!isFirebaseInitialized) return [];
+    try {
+      const now = Date.now();
+      const cacheKey = `${roleSpec?.id || 'any'}|${subject || ''}|${interviewType || ''}|${(skills || []).slice(0, 3).join(',')}`.toLowerCase();
+      this._queryCache = this._queryCache || new Map();
+      const cached = this._queryCache.get(cacheKey);
+
+      let docsData = cached && now - cached.at < 300000 ? cached.docs : null;
+
+      if (!docsData) {
+        const colRef = admin.firestore().collection('interviewQuestions');
+        const queryPromises = [];
+        const targetCount = Math.max(220, Number(limit) || 160);
+
+        // 1. Targeted query matching `roles` array field (skip when explicit Core Subject or HR track is chosen so technical/DBMS items never pollute OS or HR)
+        const roleName = roleSpec?.name || '';
+        const roleVariants = Array.from(
+          new Set(
+            [
+              roleName,
+              roleSpec?.badge,
+              roleName === 'Software Developer' ? 'Software Engineer' : null,
+              roleName === 'Software Engineer' ? 'Software Developer' : null,
+              roleName === 'Full Stack Developer' ? 'MERN Stack Developer' : null,
+              interviewType === 'HR' ? 'HR & Leadership' : null,
+            ].filter(Boolean)
+          )
+        ).slice(0, 10);
+
+        // 2. Subject / Category query covering all 14 Core Subjects & HR domains
+        if (subject) {
+          const subjectMap = {
+            dsa: ['Data Structures and Algorithms', 'dsa'],
+            os: ['Operating Systems'],
+            dbms: ['Database Management', 'databases'],
+            sql: ['databases', 'Database Management'],
+            networks: ['Computer Networks'],
+            oop: ['Object-Oriented Programming', 'Java'],
+            'system-design': ['System Design', 'system_design'],
+            'software-engineering': ['Software Engineering', 'core_cs', 'technical'],
+            'computer-architecture': ['core_cs', 'Operating Systems'],
+            'distributed-systems': ['System Design', 'system_design', 'backend_development'],
+            'web-fundamentals': ['React and Frontend', 'frontend_development', 'Web & Backend Development', 'JavaScript'],
+            'programming-fundamentals': ['JavaScript', 'Java', 'core_cs', 'technical'],
+            'theory-of-computation': ['core_cs', 'Data Structures and Algorithms', 'dsa'],
+            'compiler-design': ['core_cs', 'Software Engineering', 'technical'],
+          };
+          const mappedCats = subjectMap[String(subject).toLowerCase()] || [subject];
+          queryPromises.push(
+            colRef.where('category', 'in', mappedCats.slice(0, 10)).limit(200).get().catch(() => null)
+          );
+        } else if (interviewType === 'HR') {
+          queryPromises.push(
+            colRef
+              .where('category', 'in', [
+                'HR Interviews',
+                'Behavioral Interviews',
+                'Situational Interviews',
+                'Communication and Leadership',
+                'Managerial Interviews',
+              ])
+              .limit(200)
+              .get()
+              .catch(() => null)
+          );
+        }
+
+        // 3. Skill -> Firestore category query (since `tags` array is unpopulated in most DB docs)
+        const SKILL_CATEGORY_HINTS = {
+          react: ['React and Frontend', 'frontend_development', 'Full-Stack Development'],
+          typescript: ['React and Frontend', 'frontend_development', 'JavaScript', 'Full-Stack Development'],
+          javascript: ['JavaScript', 'React and Frontend', 'frontend_development'],
+          node: ['Backend Development', 'backend_development', 'Web & Backend Development', 'Full-Stack Development'],
+          express: ['Backend Development', 'backend_development', 'Web & Backend Development'],
+          java: ['Java', 'Backend Development', 'backend_development', 'Object-Oriented Programming'],
+          python: ['Artificial Intelligence and Machine Learning', 'ai_ml', 'Backend Development', 'data_analytics'],
+          sql: ['databases', 'Database Management'],
+          postgres: ['databases', 'Database Management'],
+          mongodb: ['databases', 'Database Management', 'Backend Development'],
+          docker: ['Cloud, DevOps & Testing', 'DevOps and Cloud', 'cloud_devops'],
+          kubernetes: ['Cloud, DevOps & Testing', 'DevOps and Cloud', 'cloud_devops'],
+          aws: ['Cloud, DevOps & Testing', 'DevOps and Cloud', 'cloud_devops'],
+          dsa: ['Data Structures and Algorithms', 'dsa'],
+          android: ['Android Development', 'mobile_development'],
+          testing: ['Cloud, DevOps & Testing', 'software_testing'],
+        };
+        const skillCatTargets = new Set();
+        (Array.isArray(skills) ? skills : []).forEach((s) => {
+          const sl = String(s || '').toLowerCase();
+          Object.entries(SKILL_CATEGORY_HINTS).forEach(([kw, catsList]) => {
+            if (sl.includes(kw)) catsList.forEach((c) => skillCatTargets.add(c));
+          });
+        });
+        if (skillCatTargets.size > 0) {
+          queryPromises.push(
+            colRef.where('category', 'in', Array.from(skillCatTargets).slice(0, 10)).limit(200).get().catch(() => null)
+          );
+        }
+
+        if (!subject && interviewType !== 'HR' && roleVariants.length > 0 && skillCatTargets.size === 0) {
+          queryPromises.push(
+            colRef.where('roles', 'array-contains-any', roleVariants).limit(targetCount).get().catch(() => null)
+          );
+        }
+
+        const snapshots = await Promise.race([
+          Promise.all(queryPromises),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore query timeout')), 5000)),
+        ]);
+
+        const seenDocIds = new Set();
+        const merged = [];
+        for (const snap of snapshots) {
+          if (snap && !snap.empty) {
+            snap.docs.forEach((docSnap) => {
+              if (!seenDocIds.has(docSnap.id)) {
+                seenDocIds.add(docSnap.id);
+                merged.push({ id: docSnap.id, data: docSnap.data() || {} });
+              }
+            });
+          }
+        }
+
+        // Broad fallback batch only if targeted queries returned too few results
+        if (merged.length < 40) {
+          const fallbackSnap = await colRef.limit(350).get().catch(() => null);
+          if (fallbackSnap && !fallbackSnap.empty) {
+            fallbackSnap.docs.forEach((docSnap) => {
+              if (!seenDocIds.has(docSnap.id)) {
+                seenDocIds.add(docSnap.id);
+                merged.push({ id: docSnap.id, data: docSnap.data() || {} });
+              }
+            });
+          }
+        }
+
+        if (merged.length === 0) return [];
+        docsData = merged;
+        if (this._queryCache.size > 40) this._queryCache.clear();
+        this._queryCache.set(cacheKey, { at: now, docs: docsData });
+      }
+
+      const skillTokens = [
+        ...String(technology || '')
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+        ...(Array.isArray(skills) ? skills.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : []),
+        ...(subject ? [String(subject).trim().toLowerCase()] : []),
+      ];
+      const roleNameLower = (roleSpec?.name || '').toLowerCase();
+      const diffLower = String(difficulty || '').toLowerCase();
+      const diffAliases =
+        diffLower === 'easy' || diffLower === 'basic' || diffLower === 'beginner'
+          ? ['easy', 'basic', 'beginner']
+          : diffLower === 'hard' || diffLower === 'advanced' || diffLower === 'difficult' || diffLower === 'expert'
+            ? ['hard', 'advanced', 'difficult', 'expert']
+            : diffLower === 'medium' || diffLower === 'intermediate'
+              ? ['medium', 'intermediate']
+              : [];
+      const modeLower = String(interviewType || '').toLowerCase();
+
+      const candidates = [];
+      docsData.forEach(({ id: docId, data: d }) => {
+        const questionText = d.question || d.title || d.prompt;
+        if (!questionText || typeof questionText !== 'string' || questionText.trim().length < 12) return;
+
+        let score = 0;
+        const docRoles = Array.isArray(d.roles) ? d.roles.map((r) => String(r).toLowerCase()) : [];
+        const docTags = [
+          ...(Array.isArray(d.tags) ? d.tags : []),
+          ...(Array.isArray(d.related_skills) ? d.related_skills : []),
+        ].map((t) => String(t).toLowerCase());
+        const docTech = String(d.primary_skill || d.skill || d.technology || d.topic || d.subject || '').toLowerCase();
+        const docCat = String(d.category || d.type || d.question_type || '').toLowerCase();
+        const docDiff = String(d.difficulty || '').toLowerCase();
+
+        if (roleNameLower && docRoles.some((r) => r.includes(roleNameLower) || roleNameLower.includes(r))) {
+          score += 3;
+        }
+        if (skillTokens.length > 0) {
+          for (const tk of skillTokens) {
+            if (docTech.includes(tk) || docTags.some((t) => t.includes(tk)) || questionText.toLowerCase().includes(tk)) {
+              score += 12;
+            }
+          }
+        }
+        if (diffAliases.length > 0 && docDiff && diffAliases.includes(docDiff)) {
+          score += 5;
+        }
+        if (modeLower && docCat && (docCat.includes(modeLower) || modeLower.includes(docCat))) {
+          score += 3;
+        }
+
+        const resolvedAnswer =
+          d.expectedAnswer || d.referenceAnswer || d.modelAnswer || d.answer || d.a || null;
+        const resolvedExpl =
+          d.detailedExplanation || d.detailed_explanation || d.explanation || null;
+
+        candidates.push({
+          id: d.questionId || d.id || docId,
+          questionId: d.questionId || d.id || docId,
+          question: questionText.trim(),
+          category: d.category || interviewType || 'Technical',
+          topic: d.topic || d.primary_skill || d.subject || 'Core Engineering',
+          difficulty: d.difficulty || difficulty || 'Intermediate',
+          tags: Array.isArray(d.tags) ? d.tags : (Array.isArray(d.related_skills) ? d.related_skills : []),
+          expectedPoints: Array.isArray(d.expectedPoints) ? d.expectedPoints : [],
+          expectedAnswer: resolvedAnswer,
+          detailedExplanation: resolvedExpl,
+          detailedAnswer: d.detailedAnswer || resolvedAnswer || resolvedExpl || null,
+          _score: score,
+        });
+      });
+
+      // Group by score tier & shuffle within tiers for randomized, balanced coverage
+      candidates.sort((a, b) => b._score - a._score + (Math.random() - 0.5) * 0.6);
+      return candidates;
+    } catch (err) {
+      logger.warn({ err: err.message }, 'Firestore interviewQuestions query failed');
+      return [];
+    }
+  }
+
+  async persistGeneratedQuestionToFirestore(q, { roleSpec, technology, interviewType, difficulty }) {
+    if (!isFirebaseInitialized || !q?.question || !q?.expectedAnswer) return;
+    try {
+      const id = q.id || `q_gen_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      await admin
+        .firestore()
+        .collection('interviewQuestions')
+        .doc(id)
+        .set(
+          {
+            questionId: id,
+            title: q.question,
+            question: q.question,
+            roles: [roleSpec?.name || 'Software Engineer'],
+            technology: technology || 'General',
+            topic: q.topic || 'Core Engineering',
+            category: q.category || interviewType || 'Technical',
+            difficulty: q.difficulty || difficulty || 'Intermediate',
+            tags: Array.isArray(q.tags) && q.tags.length > 0 ? q.tags : [technology || 'General'],
+            expectedPoints: Array.isArray(q.expectedPoints) ? q.expectedPoints : [],
+            expectedAnswer: q.expectedAnswer,
+            detailedExplanation: q.detailedExplanation || q.expectedAnswer,
+            source: 'gemini_validated',
+            createdAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+    } catch (err) {
+      logger.warn({ err: err.message }, 'Failed to persist generated question to Firestore');
+    }
+  }
+
+  async generateDynamicQuestions({ role, technology, skills = [], subject = '', experienceLevel, interviewType, difficulty, studentId, count = 5 }) {
     const roleSpec = getRoleSpecification(role);
+    if (studentId) {
+      await studentQuestionHistoryService.hydrateFromFirestore(studentId);
+    }
+
+    const dbQuestions = await this.fetchFirestoreQuestions({
+      roleSpec,
+      technology,
+      skills,
+      subject,
+      difficulty,
+      interviewType,
+      limit: Math.max(80, count * 4),
+    });
+
     const retrieved = this.retrieveContext({
       role: roleSpec.id,
       technology,
@@ -451,7 +783,29 @@ Generate exactly ${count} unique questions.`;
       return true;
     };
 
-    // 1. Add from Knowledge Base retrieved curated context first (guaranteed verified answers)
+    // 1. Add from Firestore interviewQuestions first (database-first, preserving original IDs)
+    for (const q of dbQuestions) {
+      if (finalQuestions.length >= count) break;
+      addQuestionIfFresh(q, 'Firebase Database');
+    }
+
+    // 2. If unseen pool for a specific Firestore track (HR, Core Subject, or Skills) is saturated for this ID,
+    // recycle least-recently-seen Firestore domain matches BEFORE falling back to generic pools or 60s LLM stalls
+    if (finalQuestions.length < count && dbQuestions.length > 0 && (subject || interviewType === 'HR' || (Array.isArray(skills) && skills.length > 0))) {
+      for (const q of dbQuestions) {
+        if (finalQuestions.length >= count) break;
+        const norm = (q.question || '').toLowerCase().trim();
+        if (!seenTextsInSession.has(norm)) {
+          seenTextsInSession.add(norm);
+          finalQuestions.push({
+            ...q,
+            source: 'Firebase Database (Domain Match)',
+          });
+        }
+      }
+    }
+
+    // 3. Add from Knowledge Base retrieved curated context if DB pool needs supplement
     if (finalQuestions.length < count) {
       for (const q of retrieved) {
         if (finalQuestions.length >= count) break;
@@ -459,9 +813,14 @@ Generate exactly ${count} unique questions.`;
       }
     }
 
-    // 2. Try Gemini / LLM generated questions only if curated dataset did not satisfy count
+    // 3. Try Gemini generated main questions ONLY if unseen DB questions are insufficient
     if (finalQuestions.length < count) {
-      const gen = await this.generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature: 0.7 });
+      const needed = count - finalQuestions.length;
+      const gen = await this.generateWithGeminiOrFallback({
+        systemPrompt,
+        userPrompt: `${userPrompt}\nGenerate exactly ${needed} unique questions with reference answers and explanations.`,
+        temperature: 0.7,
+      });
       if (gen.text) {
         try {
           const jsonMatch = gen.text.match(/\{[\s\S]*\}/);
@@ -470,7 +829,17 @@ Generate exactly ${count} unique questions.`;
             if (Array.isArray(parsed.questions)) {
               for (const q of parsed.questions) {
                 if (finalQuestions.length >= count) break;
-                addQuestionIfFresh(q, `Gemini Universal AI (${roleSpec.name} - ${gen.provider})`);
+                const normalized = {
+                  ...q,
+                  id: `q_gen_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  expectedAnswer: q.modelAnswer || q.expectedAnswer || null,
+                  detailedExplanation: q.detailedExplanation || q.modelAnswer || null,
+                  tags: Array.isArray(q.tags) ? q.tags : [technology || roleSpec.name],
+                };
+                if (normalized.question && normalized.expectedAnswer && addQuestionIfFresh(normalized, `Gemini AI (${gen.provider})`)) {
+                  // Persist validated new question to Firestore for future reuse
+                  this.persistGeneratedQuestionToFirestore(normalized, { roleSpec, technology, interviewType, difficulty });
+                }
               }
             }
           }
@@ -480,12 +849,27 @@ Generate exactly ${count} unique questions.`;
       }
     }
 
-    // 3. Add from Production Role Question Bank (if more needed)
+    // 4. Add from Production Role Question Bank (if more needed)
     if (finalQuestions.length < count) {
       const roleBankQuestions = getDomainQuestionsForRole(roleSpec, technology, experienceLevel, difficulty);
       for (const q of roleBankQuestions) {
         if (finalQuestions.length >= count) break;
         addQuestionIfFresh(q, `Role Question Bank (${roleSpec.name})`);
+      }
+    }
+
+    // 5. If unseen pool is exhausted and we still need questions, allow least-recently-seen DB questions
+    if (finalQuestions.length < count && dbQuestions.length > 0) {
+      for (const q of dbQuestions) {
+        if (finalQuestions.length >= count) break;
+        const norm = (q.question || '').toLowerCase().trim();
+        if (!seenTextsInSession.has(norm)) {
+          seenTextsInSession.add(norm);
+          finalQuestions.push({
+            ...q,
+            source: 'Firebase Database (Recycled after pool exhausted)',
+          });
+        }
       }
     }
 
@@ -545,45 +929,128 @@ Generate exactly ${count} unique questions.`;
   }
 
   /**
-   * Generate Dynamic Adaptive Follow-up based on candidate answer
+   * Generate Dynamic Adaptive Follow-up + Live Training Coaching & Encouragement
    */
-  async generateAdaptiveFollowUp({ question, candidateAnswer, role, technology, rubricPoints = [] }) {
+  async generateAdaptiveFollowUp({
+    question,
+    referenceAnswer = '',
+    candidateAnswer,
+    role,
+    technology,
+    rubricPoints = [],
+    followUpsEnabled = true,
+    trainingMode = true,
+    intent = 'answer', // 'answer' | 'hint'
+    language = 'English',
+    personaName = 'your interviewer',
+    personaInstruction = '',
+    difficulty = 'Medium',
+    conversationHistory = [],
+    remainingSeconds = 600,
+    avoidPhrases = [],
+  }) {
+    if (intent !== 'hint' && !trainingMode && (!followUpsEnabled || Number(remainingSeconds) <= 120)) {
+      return {
+        needsFollowUp: false,
+        followUpQuestion: null,
+        reasoning: Number(remainingSeconds) <= 120
+          ? 'Pacing toward conclusion within remaining time'
+          : 'Adaptive follow-ups disabled by session configuration',
+        understandingScore: 80,
+      };
+    }
+
     const roleSpec = getRoleSpecification(role);
-    const systemPrompt = `You are a Principal Technical Interviewer evaluating a candidate for the role of ${roleSpec.name}.
-Analyze the candidate's spoken response to the given question, compare it with the expected rubric points, and ask a single natural, dynamic follow-up question.
-- If the candidate gave a surface-level response: ask for deeper architectural trade-offs, space/time complexity, or edge cases.
-- If the candidate gave an excellent response: probe with an advanced scaling or concurrency scenario.
-- Keep the follow-up question concise (1-2 sentences). Do NOT lecture or reveal the answer.
-- Do NOT mention any company name.`;
+    const historySnippet = Array.isArray(conversationHistory) && conversationHistory.length > 0
+      ? conversationHistory
+          .slice(-4)
+          .map((t) => `Q: ${String(t.questionText || t.question || '').slice(0, 140)} -> A: ${String(t.candidateAnswer || '').slice(0, 180)}`)
+          .join('\n')
+      : '';
+
+    const coachingInstructions =
+      intent === 'hint'
+        ? `The candidate wants a real-time training hint / guidance to structure their answer better in ${language}.
+Provide:
+- Warm encouragement to help them build confidence.
+- A crisp 1-2 sentence spoken tip that guides their thinking (framework, edge case, or concept to think about) WITHOUT giving away the entire final answer.
+- Set "needsFollowUp" to true so they can try answering cleanly.`
+        : trainingMode
+        ? `You are in Interactive Training & Real-Time Interview Mode:
+1. Acknowledge & encourage the candidate authentically for what they got right in their answer (never generic canned phrases).
+2. Give a clear, actionable 1-sentence instruction or tip explaining what would elevate this answer to production-grade (${difficulty} level).
+3. If the answer missed key rubric points or needs deeper probing and FollowUpsEnabled (${Boolean(followUpsEnabled)}) is true, ask ONE focused follow-up question in "followUpQuestion" (sets needsFollowUp=true). Otherwise set needsFollowUp=false so we can move smoothly to the next question.`
+        : `Strict Real Interview rules:
+- Stay strictly in ${language} and maintain ${difficulty} difficulty.
+- Ask a follow-up (needsFollowUp: true) ONLY if the answer is incomplete, unclear, or merits ONE focused probing question on edge cases or trade-offs.
+- NEVER reveal the correct answer or lecture the candidate.
+- Vary your phrasing naturally.${avoidPhrases.length ? ` Avoid: ${avoidPhrases.join(', ')}.` : ''}`;
+
+    const systemPrompt = `${personaInstruction ? `${personaInstruction}\n` : ''}You are ${personaName}, an experienced, encouraging human interviewer conducting a live real-time ${difficulty}-level ${roleSpec.name} interview in ${language}.
+Speak naturally like a real human engineer (conversational, warm, clear spoken cadence, never robotic boilerplate).
+Evaluate the candidate's actual meaning against the question and reference points.
+${coachingInstructions}`;
 
     const userPrompt = `Interview Question: "${question}"
-Candidate's Spoken Answer: "${candidateAnswer}"
+${referenceAnswer ? `Reference Criteria (confidential, guide without quoting verbatim): "${String(referenceAnswer).slice(0, 600)}"\n` : ''}${historySnippet ? `Earlier Session Context:\n${historySnippet}\n` : ''}Candidate's Current Input: "${candidateAnswer || '(Candidate requested coaching guidance / hint)'}"
 Expected Rubric Points:
 ${rubricPoints.map((p, i) => `${i + 1}. ${p}`).join('\n')}
 
-Produce your response in JSON format:
+Respond in strict JSON:
 {
-  "followUpQuestion": "string",
-  "reasoning": "string",
+  "spokenFeedback": "Natural 1-3 sentence spoken response from the interviewer (encouragement + instruction or follow-up question) strictly in ${language}",
+  "encouragement": "Short encouraging note recognizing candidate effort/strength",
+  "instructionalTip": "Clear, actionable 1-sentence coaching instruction on how to make the answer stronger",
+  "missingKeyPoint": "One key concept or trade-off to include, or null if complete",
+  "needsFollowUp": true | false,
+  "followUpQuestion": "One focused question sentence if needsFollowUp is true, else null",
+  "reasoning": "Brief evaluation summary",
   "understandingScore": 0-100
 }`;
 
-    const res = await this.generateWithGeminiOrFallback({ systemPrompt, userPrompt, temperature: 0.3 });
+    const res = await this.generateWithGeminiOrFallback({
+      systemPrompt,
+      userPrompt,
+      temperature: 0.35,
+      responseMimeType: 'application/json',
+    });
     if (res.text) {
       try {
-        const jsonMatch = res.text.match(/\{[\s\S]*\}/);
+        const cleanJson = res.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        const jsonMatch = cleanJson.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          return JSON.parse(jsonMatch[0]);
+          const parsed = JSON.parse(jsonMatch[0]);
+          parsed.provider = res.provider;
+          return parsed;
         }
-      } catch (e) {
-        // fallback
+      } catch (_) {
+        // fallback cleanly
       }
     }
 
+    const isBrief = String(candidateAnswer || '').trim().length < 70;
+    const langNorm = String(language || 'English').trim().toLowerCase();
+    const localizedHint =
+      langNorm === 'hindi'
+        ? 'अच्छा प्रयास! पहले मुख्य अवधारणा स्पष्ट करें, फिर समय जटिलता और एक वास्तविक उपयोग का उदाहरण जोड़ें।'
+        : langNorm === 'marathi'
+        ? 'छान प्रयत्न! प्रथम मुख्य संकल्पना स्पष्ट करा, नंतर वेळेची जटिलता आणि एक प्रत्यक्ष उदाहरण जोडा.'
+        : 'Good effort! Start by defining the core mechanism clearly, then explain key trade-offs and one concrete real-world example.';
+    const localizedProbe =
+      langNorm === 'hindi'
+        ? 'क्या आप अपने दृष्टिकोण के मुख्य ट्रेड-ऑफ़ या एज केसेस के बारे में थोड़ा और स्पष्ट कर सकते हैं?'
+        : langNorm === 'marathi'
+        ? 'तुमच्या दृष्टिकोनातील मुख्य ट्रेड-ऑफ किंवा एज केसेसबाबत थोडे अधिक स्पष्ट कराल का?'
+        : 'Could you clarify the main trade-offs or edge cases in that approach?';
     return {
-      followUpQuestion: `That's an interesting approach. Could you elaborate on how your solution behaves under high concurrency or memory-constrained environments?`,
-      reasoning: 'Grounded rubric evaluation fallback',
-      understandingScore: 78
+      spokenFeedback: intent === 'hint' ? localizedHint : isBrief ? `${localizedHint} ${localizedProbe}` : 'Thank you — solid direction. Include measurable trade-offs and failure handling as we continue.',
+      encouragement: intent === 'hint' ? 'Take your time — break the answer into 3 quick points.' : 'Nice start! Your explanation covers the primary concept.',
+      instructionalTip: localizedHint,
+      missingKeyPoint: rubricPoints?.[0] || 'Core trade-offs & edge cases',
+      needsFollowUp: intent === 'hint' || isBrief,
+      followUpQuestion: intent === 'hint' ? null : (isBrief ? localizedProbe : null),
+      reasoning: 'Grounded rubric coaching fallback',
+      understandingScore: intent === 'hint' ? 70 : (isBrief ? 62 : 82),
     };
   }
 

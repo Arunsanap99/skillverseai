@@ -22,7 +22,12 @@ import {
   getIngestedDataset,
 } from '../services/repoIngestion.service.js';
 import { UNIVERSAL_ROLE_REGISTRY } from '../data/roleRegistry.js';
+import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas.js';
+import { geminiRAGService } from '../services/geminiRAG.service.js';
 import { studentQuestionHistoryService } from '../services/studentQuestionHistory.service.js';
+import { getMuseTalkHealth, renderMuseTalkAvatarTurn } from '../services/museTalk.service.js';
+import admin from 'firebase-admin';
+import { isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
 
 // In-memory store for completed reports across users
@@ -201,9 +206,69 @@ export const getQuestionsBank = async (req, res) => {
   }
 };
 
+let cachedStatsSnapshot = null;
+let cachedStatsAt = 0;
+
 /**
- * Get ingested datasets overview across all 26 repositories
+ * Get ingested datasets overview & live Firestore counts (with 5-min warm cache)
  */
+export const getInterviewCatalogStats = async (req, res) => {
+  try {
+    const ragCount = geminiRAGService.questions?.length || 0;
+    const ragTechCount = geminiRAGService.technologyIndex?.size || 0;
+    const now = Date.now();
+    let firestoreRolesCount = cachedStatsSnapshot?.roles || null;
+    let firestoreQuestionsCount = cachedStatsSnapshot?.questions || null;
+    let firestoreSkillsCount = cachedStatsSnapshot?.skills || null;
+
+    if (isFirebaseInitialized && (!cachedStatsSnapshot || now - cachedStatsAt > 300000)) {
+      try {
+        const firestore = admin.firestore();
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Firestore count timeout')), 6500)
+        );
+        const [rSnap, qSnap, sSnap] = await Promise.race([
+          Promise.all([
+            firestore.collection('interviewRoles').count().get(),
+            firestore.collection('interviewQuestions').count().get(),
+            firestore.collection('interview_skills').count().get(),
+          ]),
+          timeoutPromise,
+        ]);
+        firestoreRolesCount = rSnap.data()?.count || firestoreRolesCount;
+        firestoreQuestionsCount = qSnap.data()?.count || firestoreQuestionsCount;
+        firestoreSkillsCount = sSnap.data()?.count || firestoreSkillsCount;
+        if (firestoreQuestionsCount) {
+          cachedStatsSnapshot = {
+            roles: firestoreRolesCount,
+            questions: firestoreQuestionsCount,
+            skills: firestoreSkillsCount,
+          };
+          cachedStatsAt = now;
+        }
+      } catch {
+        // Retain cached Firestore snapshot or indexed RAG counts below
+      }
+    }
+
+    const totalQuestions = Math.max(ragCount, firestoreQuestionsCount || 0);
+    return res.status(200).json({
+      success: true,
+      data: {
+        roles: firestoreRolesCount > 0 ? firestoreRolesCount : Object.keys(UNIVERSAL_ROLE_REGISTRY).length,
+        subjects: 14,
+        skills: firestoreSkillsCount > 0 ? firestoreSkillsCount : (ragTechCount > 0 ? ragTechCount : 107),
+        questions: totalQuestions,
+        interviewers: INTERVIEWER_PERSONAS.length,
+        syncedAt: cachedStatsAt ? new Date(cachedStatsAt).toISOString() : new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    logger.error({ err: error }, 'Error in getInterviewCatalogStats:');
+    return res.status(500).json({ success: false, message: 'Failed to retrieve interview catalog stats.' });
+  }
+};
+
 export const getDatasetsSummary = async (req, res) => {
   try {
     let dataset = getIngestedDataset();
@@ -295,7 +360,11 @@ export const getLiveKitToken = async (req, res) => {
 export const createInterviewSession = async (req, res) => {
   try {
     const config = req.body || {};
-    const plan = await generateInterviewPlan(config, req.user);
+    const authUid = req.user?.uid || req.user?.id || null;
+    const plan = await generateInterviewPlan(
+      authUid ? { ...config, studentId: authUid } : config,
+      req.user
+    );
 
     return res.status(201).json({
       success: true,
@@ -318,22 +387,38 @@ export const handleInterviewTurn = async (req, res) => {
     const {
       interviewId,
       questionIndex,
+      question,
       candidateAnswer,
       conversationHistory,
       role,
       language,
       personaId,
+      remainingSeconds,
+      trainingMode = true,
+      intent = 'answer',
     } = req.body;
 
     const result = await processInterviewTurn({
       interviewId,
       questionIndex,
+      question,
       candidateAnswer,
       conversationHistory,
       role,
       language,
       personaId,
+      remainingSeconds,
+      trainingMode,
+      intent,
+      userId: req.user?.uid || req.user?.id || req.body?.userId || null,
     });
+
+    if (result?.isolated) {
+      return res.status(403).json({
+        success: false,
+        error: { message: 'Session access denied' },
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -353,7 +438,7 @@ export const handleInterviewTurn = async (req, res) => {
  */
 export const streamTTS = async (req, res) => {
   try {
-    const { text, voice = 'alloy' } = req.body;
+    const { text, voice = 'alloy', geminiVoice = null } = req.body;
 
     if (!text || text.trim().length === 0) {
       return res.status(400).json({
@@ -362,10 +447,11 @@ export const streamTTS = async (req, res) => {
       });
     }
 
-    const audioBuffer = await generateSpeechAudioStream({ text, voice });
+    const audioBuffer = await generateSpeechAudioStream({ text, voice, geminiVoice });
+    const isWav = audioBuffer.slice(0, 4).toString('ascii') === 'RIFF';
 
     res.set({
-      'Content-Type': 'audio/mpeg',
+      'Content-Type': isWav ? 'audio/wav' : 'audio/mpeg',
       'Content-Length': audioBuffer.length,
       'Cache-Control': 'no-cache',
     });
@@ -379,6 +465,89 @@ export const streamTTS = async (req, res) => {
       error: {
         code: isQuotaOrProvider ? 'TTS_PROVIDER_UNAVAILABLE' : 'TTS_UNAVAILABLE',
         message: error.message || 'Voice synthesis service is temporarily unavailable.',
+      },
+    });
+  }
+};
+
+/**
+ * Fetch interviewer personas & cached 1080p preview metadata from Firestore
+ */
+export const getInterviewersCatalog = async (req, res) => {
+  try {
+    if (isFirebaseInitialized) {
+      const snap = await admin.firestore().collection('interviewers').get();
+      if (!snap.empty) {
+        const items = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        return res.status(200).json({ success: true, source: 'firestore', data: items });
+      }
+    }
+    return res.status(200).json({ success: true, source: 'local', data: [] });
+  } catch (error) {
+    logger.warn({ err: error.message }, 'Failed to read interviewers from Firestore');
+    return res.status(200).json({ success: true, source: 'local', data: [] });
+  }
+};
+
+/**
+ * Get MuseTalk GPU avatar service readiness & telemetry
+ */
+export const getAvatarStatus = async (req, res) => {
+  try {
+    const status = await getMuseTalkHealth();
+    return res.status(200).json({ success: true, data: status });
+  } catch (error) {
+    return res.status(200).json({
+      success: true,
+      data: { available: false, status: 'offline', reason: error.message },
+    });
+  }
+};
+
+/**
+ * Render audio-synchronized MuseTalk lip-sync video for an interviewer turn
+ * Falls back cleanly to voice-only when MuseTalk or TTS is unavailable.
+ */
+export const renderAvatarTurn = async (req, res) => {
+  try {
+    const {
+      avatarId = 'ananya-deshmukh',
+      text,
+      voice,
+      geminiVoice,
+      audioBase64,
+      audioFormat = 'mp3',
+      fps = 25,
+    } = req.body || {};
+
+    if (!text && !audioBase64) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'Either text or audioBase64 is required for avatar rendering.' },
+      });
+    }
+
+    const result = await renderMuseTalkAvatarTurn({
+      avatarId,
+      text,
+      voice,
+      geminiVoice,
+      audioBase64,
+      audioFormat,
+      fps,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    logger.warn({ err: error.message }, 'Avatar render endpoint failed');
+    return res.status(200).json({
+      success: true,
+      data: {
+        mode: 'voice-only',
+        reason: error.message || 'Avatar rendering unavailable; using voice-only mode.',
       },
     });
   }
@@ -442,7 +611,7 @@ export const finalizeInterview = async (req, res) => {
     });
 
     // Save report to user history
-    const userId = user.uid;
+    const userId = user.uid || user.id || 'guest';
     const existing = userInterviewHistory.get(userId) || [];
     existing.unshift(report);
     userInterviewHistory.set(userId, existing);
@@ -466,7 +635,8 @@ export const finalizeInterview = async (req, res) => {
 export const getSessionById = async (req, res) => {
   try {
     const { id } = req.params;
-    const session = getInterviewSession(id);
+    const userId = req.user?.uid || req.user?.id || req.query?.userId || null;
+    const session = await getInterviewSession(id, userId);
 
     if (!session) {
       return res.status(404).json({

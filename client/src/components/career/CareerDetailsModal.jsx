@@ -51,15 +51,15 @@ export const CareerDetailsModal = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] rounded-3xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-start justify-between p-5 sm:p-6 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-[#151A24]">
+        <div className="flex items-start justify-between p-5 sm:p-6 border-b border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1C2639]">
           <div className="space-y-1.5 min-w-0 pr-4">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="brand" size="sm">
                 {matchedRole.sector}
               </Badge>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-slate-800">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-[#DCE3EE] dark:border-[#303C50]">
                 {matchedRole.badge}
               </span>
               {matchedRole.isTargetRole && (
@@ -69,7 +69,7 @@ export const CareerDetailsModal = () => {
               )}
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
               {matchedRole.title} Blueprint
             </h2>
 
@@ -82,8 +82,8 @@ export const CareerDetailsModal = () => {
 
           <div className="flex items-center gap-3 flex-shrink-0">
             {/* Match score gauge */}
-            <div className="px-3.5 py-1.5 rounded-2xl bg-emerald-500/10 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-center font-mono">
-              <div className="text-xl font-black text-slate-900 dark:text-white">{matchedRole.matchPercentage}%</div>
+            <div className="px-3.5 py-1.5 rounded-2xl bg-emerald-500/10 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] text-center font-mono">
+              <div className="text-xl font-black text-[#0F172A] dark:text-[#F8FAFC]">{matchedRole.matchPercentage}%</div>
               <div className="text-[9px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold">Match</div>
             </div>
 
@@ -100,17 +100,17 @@ export const CareerDetailsModal = () => {
         <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-7 custom-scrollbar text-xs">
           {/* 1. Overview & Why Recommended */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Role Overview & Fit Rationale</span>
             </h3>
-            <p className="text-xs sm:text-sm text-slate-700 dark:text-white/90 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-[#F8FAFC]/90 leading-relaxed">
               {matchedRole.description}
             </p>
 
-            <div className="p-3.5 rounded-2xl bg-emerald-500/5 dark:bg-emerald-500/50/10 border border-slate-200 dark:border-slate-800 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-emerald-500/5 dark:bg-emerald-500/50/10 border border-[#DCE3EE] dark:border-[#303C50] space-y-1">
               <span className="font-bold text-emerald-600 dark:text-emerald-400 block text-xs">Why SkillVerse AI Recommends This:</span>
-              <p className="text-xs text-slate-700 dark:text-slate-300/90 leading-relaxed">
+              <p className="text-xs text-slate-700 dark:text-[#A8B5CA]/90 leading-relaxed">
                 {matchedRole.whyRecommended}
               </p>
             </div>
@@ -118,7 +118,7 @@ export const CareerDetailsModal = () => {
 
           {/* 2. Core Responsibilities */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Daily Engineering Responsibilities</span>
             </h3>
@@ -126,12 +126,12 @@ export const CareerDetailsModal = () => {
               {(matchedRole.dailyResponsibilities || []).map((resp, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800/80 flex items-start gap-2.5"
+                  className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50]/80 flex items-start gap-2.5"
                 >
                   <span className="w-5 h-5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
-                  <span className="text-xs text-slate-700 dark:text-slate-400 leading-relaxed">{resp}</span>
+                  <span className="text-xs text-slate-700 dark:text-[#B4BFD6] leading-relaxed">{resp}</span>
                 </div>
               ))}
             </div>
@@ -140,7 +140,7 @@ export const CareerDetailsModal = () => {
           {/* 3. Required Technical Skills (Skill Gap Matrix) */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                 <Code2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Required Technical Skills & Competency Matrix</span>
               </h3>
@@ -160,7 +160,7 @@ export const CareerDetailsModal = () => {
                       'p-3.5 rounded-2xl border flex items-center justify-between gap-3 shadow-xs',
                       isAcquired
                         ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-500/35'
-                        : 'bg-slate-50 dark:bg-[#151A24] border-slate-200 dark:border-slate-800'
+                        : 'bg-slate-50 dark:bg-[#1C2639] border-[#DCE3EE] dark:border-[#303C50]'
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -169,7 +169,7 @@ export const CareerDetailsModal = () => {
                       ) : (
                         <AlertCircle className="w-4 h-4 text-amber-500 dark:text-amber-400 flex-shrink-0" />
                       )}
-                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">{skillName}</span>
+                      <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">{skillName}</span>
                     </div>
 
                     <span
@@ -190,13 +190,13 @@ export const CareerDetailsModal = () => {
 
           {/* 4. Tools Stack & Soft Skills */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <span className="font-bold text-slate-900 dark:text-white block text-xs">Primary Tools & Technologies Stack:</span>
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] space-y-2.5">
+              <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block text-xs">Primary Tools & Technologies Stack:</span>
               <div className="flex flex-wrap gap-1.5">
                 {(matchedRole.primaryTools || []).map((tool, idx) => (
                   <span
                     key={idx}
-                    className="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800"
+                    className="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50]"
                   >
                     {tool}
                   </span>
@@ -204,8 +204,8 @@ export const CareerDetailsModal = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-2.5">
-              <span className="font-bold text-slate-900 dark:text-white block text-xs">Recommended Soft Skills:</span>
+            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] space-y-2.5">
+              <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block text-xs">Recommended Soft Skills:</span>
               <div className="flex flex-wrap gap-1.5">
                 {(matchedRole.recommendedSoftSkills || []).map((soft, idx) => (
                   <span
@@ -221,7 +221,7 @@ export const CareerDetailsModal = () => {
 
           {/* 5. Beginner Learning Milestones Roadmap */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Recommended Learning Milestones</span>
             </h3>
@@ -230,13 +230,13 @@ export const CareerDetailsModal = () => {
               {(matchedRole.learningMilestones || []).map((m) => (
                 <div
                   key={m.step}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 flex items-start gap-3.5"
+                  className="p-4 rounded-2xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] flex items-start gap-3.5"
                 >
                   <div className="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-bold font-mono text-xs font-bold flex items-center justify-center flex-shrink-0 shadow-xs">
                     {m.step}
                   </div>
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{m.title}</h4>
+                    <h4 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{m.title}</h4>
                     <p className="text-xs text-slate-600 dark:text-zinc-300 mt-0.5 leading-relaxed">{m.desc}</p>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ export const CareerDetailsModal = () => {
 
           {/* 6. Suggested Portfolio Projects */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <FolderGit2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Recommended Portfolio Projects to Build</span>
             </h3>
@@ -255,9 +255,9 @@ export const CareerDetailsModal = () => {
               {(matchedRole.suggestedProjects || []).map((proj, idx) => (
                 <div
                   key={idx}
-                  className="p-5 rounded-2xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-2 shadow-xs"
+                  className="p-5 rounded-2xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] space-y-2 shadow-xs"
                 >
-                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">{proj.title}</h4>
+                  <h4 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">{proj.title}</h4>
                   <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">{proj.desc}</p>
                 </div>
               ))}
@@ -267,13 +267,13 @@ export const CareerDetailsModal = () => {
           {/* 7. Technical Interview Preparation Topics */}
           {matchedRole.interviewTopics && (
             <div className="space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Technical Interview Focus Areas</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800/80 space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50]/80 space-y-1.5">
                   <span className="font-bold text-emerald-600 dark:text-emerald-400 block text-[11px] uppercase tracking-wider">
                     DSA Focus
                   </span>
@@ -287,7 +287,7 @@ export const CareerDetailsModal = () => {
                   </ul>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800/80 space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50]/80 space-y-1.5">
                   <span className="font-bold text-blue-700 dark:text-blue-300 block text-[11px] uppercase tracking-wider">
                     System Design
                   </span>
@@ -301,7 +301,7 @@ export const CareerDetailsModal = () => {
                   </ul>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800/80 space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50]/80 space-y-1.5">
                   <span className="font-bold text-emerald-700 dark:text-emerald-300 block text-[11px] uppercase tracking-wider">
                     Core CS & Paradigms
                   </span>
@@ -319,8 +319,8 @@ export const CareerDetailsModal = () => {
           )}
 
           {/* 8. SkillVerse Module Quick Jumps */}
-          <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 space-y-3">
-            <span className="font-bold text-slate-900 dark:text-white block text-xs">
+          <div className="p-4 rounded-2xl bg-emerald-500/5 dark:bg-[#1C2639] border border-[#DCE3EE] dark:border-[#303C50] space-y-3">
+            <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block text-xs">
               Prepare for This Role across SkillVerse Platforms:
             </span>
             <div className="flex flex-wrap gap-2.5">
@@ -332,7 +332,7 @@ export const CareerDetailsModal = () => {
                   navigate('/app/learning/dsa');
                 }}
                 leftIcon={<Cpu className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />}
-                className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 bg-white dark:bg-transparent shadow-xs"
+                className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] bg-white dark:bg-transparent shadow-xs"
               >
                 Monaco DSA Practice
               </Button>
@@ -345,7 +345,7 @@ export const CareerDetailsModal = () => {
                   navigate('/app/career/mock-interviews');
                 }}
                 leftIcon={<Sparkles className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />}
-                className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 bg-white dark:bg-transparent shadow-xs"
+                className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] bg-white dark:bg-transparent shadow-xs"
               >
                 AI Mock Interview
               </Button>
@@ -358,7 +358,7 @@ export const CareerDetailsModal = () => {
                   navigate('/app/career/resume-builder');
                 }}
                 leftIcon={<FileText className="w-3.5 h-3.5 text-emerald-400" />}
-                className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 bg-white dark:bg-transparent shadow-xs"
+                className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] bg-white dark:bg-transparent shadow-xs"
               >
                 Tailor Resume in Resume Builder
               </Button>
@@ -367,7 +367,7 @@ export const CareerDetailsModal = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-[#151A24]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#DCE3EE] dark:border-[#303C50] bg-slate-50 dark:bg-[#1C2639]">
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -377,7 +377,7 @@ export const CareerDetailsModal = () => {
                 openExplainableModal(matchedRole.id);
               }}
               leftIcon={<HelpCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-              className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs bg-white dark:bg-transparent shadow-xs"
+              className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 text-xs bg-white dark:bg-transparent shadow-xs"
             >
               Explain Match Score
             </Button>
@@ -390,7 +390,7 @@ export const CareerDetailsModal = () => {
                 setActiveTab('action-plan');
               }}
               leftIcon={<ListTodo className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-              className="border-slate-300 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 text-xs bg-white dark:bg-transparent shadow-xs"
+              className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 text-xs bg-white dark:bg-transparent shadow-xs"
             >
               View Action Plan
             </Button>

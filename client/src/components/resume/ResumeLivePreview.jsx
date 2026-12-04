@@ -8,6 +8,7 @@ import {
   Trash2,
   ChevronDown,
   X,
+  Eye,
 } from 'lucide-react';
 import { ResumePreviewDocument } from './ResumePreviewDocument';
 import { useResumeStore } from '../../stores/useResumeStore';
@@ -53,27 +54,24 @@ export const ResumeLivePreview = () => {
     triggerPdfExport(resume);
   };
 
-  const handleFitToWidth = () => {
+  const handleFitToPage = () => {
     if (!canvasRef.current) return;
     const containerWidth = canvasRef.current.clientWidth;
+    const containerHeight = canvasRef.current.clientHeight;
     const isMobile = containerWidth < 640;
-    // Adapt padding buffer for mobile screens so preview does not overflow horizontally
-    const padding = isMobile ? 24 : 64;
-    const available = containerWidth - padding;
-    const fitted = Math.min(1.15, Math.max(0.25, Math.round((available / baseWidth) * 100) / 100));
+    const padX = isMobile ? 24 : 48;
+    const padY = isMobile ? 24 : 40;
+    const availableW = Math.max(220, containerWidth - padX);
+    const availableH = Math.max(260, containerHeight - padY);
+    const ratioW = availableW / baseWidth;
+    const ratioH = availableH / baseHeight;
+    const fitted = Math.min(1.05, Math.max(0.28, Math.floor(Math.min(ratioW, ratioH) * 100) / 100));
     setZoomLevel(fitted);
   };
 
   const totalDocPages = resume.design?.pageMode === 'multi'
     ? Math.max(1, resume.design?.manualPageCount || Math.round(docHeight / baseHeight))
     : 1;
-
-  const handleCyclePageSize = () => {
-    const order = ['a4', 'letter', 'legal', 'executive'];
-    const currentIndex = order.indexOf(pageSize);
-    const nextSize = order[(currentIndex + 1) % order.length];
-    updateDesignSettings({ pageSize: nextSize });
-  };
 
   const handleAddPage = () => {
     const currentPages = resume.design?.manualPageCount || (pageMode === 'multi' ? Math.max(1, Math.round(docHeight / baseHeight)) : 1);
@@ -99,146 +97,106 @@ export const ResumeLivePreview = () => {
     }
   };
 
-  // Auto-fit on initial render and window resize, and scroll to top
+  // Default to 100% zoom on desktop (>= 1024px) and clean width-fit zoom on mobile/tablet
   useEffect(() => {
-    if (canvasRef.current) {
-      handleFitToWidth();
-      canvasRef.current.scrollTop = 0;
-    }
-    const handleResize = () => {
+    const syncZoomForViewport = () => {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        const containerWidth = canvasRef.current?.clientWidth || window.innerWidth;
+        const availableW = Math.max(260, containerWidth - 24);
+        const fittedW = Math.min(0.95, Math.max(0.34, Math.floor((availableW / baseWidth) * 100) / 100));
+        setZoomLevel(fittedW);
+      } else {
+        setZoomLevel(1.0);
+      }
       if (canvasRef.current) {
-        handleFitToWidth();
+        canvasRef.current.scrollTop = 0;
       }
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [baseWidth, resume.design?.template]);
+
+    const rafId = requestAnimationFrame(syncZoomForViewport);
+    return () => cancelAnimationFrame(rafId);
+  }, [resume?.id, mobileView, baseWidth, setZoomLevel]);
 
   return (
-    <div className="flex flex-col h-full bg-[#F8FAFC] dark:bg-[#070A11] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
-      {/* Top Preview Control Strip (Clean Studio Header) */}
-      <div className="px-4 py-2.5 bg-white/95 dark:bg-[#0C101A]/95 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-3 no-print print:hidden z-10 backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-tight">
-            Live Preview
-          </span>
-          <button
-            type="button"
-            onClick={handleCyclePageSize}
-            title={`Current: ${currentDim.label} (${totalDocPages > 1 ? `${totalDocPages} Pages` : '1-Page'}). Click to cycle paper size.`}
-            className="hidden sm:inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-mono font-bold bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 px-2.5 py-0.5 rounded-full border border-emerald-200/70 dark:border-emerald-500/30 transition-all cursor-pointer hover:scale-105 active:scale-95 shadow-2xs select-none"
-          >
-            {currentDim.label} • {totalDocPages > 1 ? `${totalDocPages} Pages` : '1-Page'}
-          </button>
+    <div className="flex flex-col h-full bg-[#F1F5F9] dark:bg-[#111A29] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
+      {/* Top Preview Control Strip Matching Reference (Single Compact Row on Desktop, Clean Wrap on Mobile) */}
+      <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-[#161D2E] border-b border-[#DCE3EE] dark:border-[#303C50] flex flex-wrap items-center justify-between gap-2 no-print print:hidden z-10 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-[9px] bg-[#5064F5]/12 border border-[#5064F5]/25 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
+            <Eye className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight block leading-tight">
+              Live Preview
+            </span>
+            <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA] font-medium truncate hidden xl:block">
+              Real-time preview of your resume as you edit.
+            </p>
+          </div>
         </div>
 
-        {/* Studio Zoom & Canvas Controls */}
-        <div className="flex items-center gap-2">
-          {/* Quick Page Standard & Add Page Option */}
-          <div className="hidden md:flex items-center gap-2">
-            {/* Page Size Selector */}
-            <div className="relative flex items-center">
-              <select
-                value={pageSize}
-                onChange={(e) => updateDesignSettings({ pageSize: e.target.value })}
-                title="Select Page Size"
-                className="px-2.5 py-1 pr-6 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] hover:bg-slate-200/60 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold transition-all cursor-pointer focus:outline-none appearance-none"
-              >
-                <option value="a4" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 py-1.5">Size: A4</option>
-                <option value="letter" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 py-1.5">Size: US Letter</option>
-                <option value="legal" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 py-1.5">Size: US Legal</option>
-                <option value="executive" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 py-1.5">Size: Executive</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 pointer-events-none" />
-            </div>
+        {/* Studio Controls: Page 1 of 1, A4, + Add Page, Fit Page, Print */}
+        <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+          <span className="h-8 px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] text-[11px] font-medium text-[#64748B] dark:text-[#A8B5CA] hidden sm:inline-flex items-center whitespace-nowrap">
+            Page 1 of {totalDocPages}
+          </span>
 
-            {/* Add Page Option */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleAddPage}
-                title="Add Page to resume"
-                className="px-2.5 py-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] hover:bg-indigo-50 dark:hover:bg-indigo-500/10 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-300 dark:hover:border-indigo-500/30 text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
-              >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Add Page</span>
-              </button>
-
-              {totalDocPages > 1 && (
-                <button
-                  type="button"
-                  onClick={handleRemovePage}
-                  title="Remove extra page"
-                  className="p-1 rounded-xl bg-slate-100/90 dark:bg-white/[0.06] hover:bg-rose-50 dark:hover:bg-rose-500/10 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200/80 dark:border-white/[0.08] text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-white/[0.05] p-1 rounded-xl border border-slate-200/80 dark:border-white/[0.08] text-xs shadow-2xs">
-            <button
-              type="button"
-              onClick={zoomOut}
-              title="Zoom Out"
-              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-
+          <div className="relative flex items-center">
             <select
-              value={Math.round(zoomLevel * 100)}
-              onChange={(e) => {
-                const val = parseInt(e.target.value);
-                if (val) setZoomLevel(val / 100);
-              }}
-              title="Select View Zoom Size"
-              className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 bg-transparent cursor-pointer focus:outline-none px-1 appearance-none [&::-ms-expand]:hidden text-center w-11"
+              aria-label="Select paper size"
+              value={pageSize}
+              onChange={(e) => updateDesignSettings({ pageSize: e.target.value })}
+              className="h-8 pl-2 sm:pl-2.5 pr-6 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:border-[#5064F5] appearance-none"
             >
-              <option value={50} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">50%</option>
-              <option value={60} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">60%</option>
-              <option value={70} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">70%</option>
-              <option value={80} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">80%</option>
-              <option value={90} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">90%</option>
-              <option value={100} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">100%</option>
-              <option value={110} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">110%</option>
-              <option value={125} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">125%</option>
-              <option value={150} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">150%</option>
+              <option value="a4">A4</option>
+              <option value="letter">US Letter</option>
+              <option value="legal">US Legal</option>
+              <option value="executive">Executive</option>
             </select>
-
-            <button
-              type="button"
-              onClick={zoomIn}
-              title="Zoom In"
-              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-
-            <div className="w-[1px] h-3.5 bg-slate-300 dark:bg-white/20 mx-0.5" />
-
-            <button
-              type="button"
-              onClick={handleFitToWidth}
-              title="Fit to Width"
-              className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              Fit
-            </button>
-
-            <div className="w-[1px] h-3.5 bg-slate-300 dark:bg-white/20 mx-0.5" />
-
-            <button
-              type="button"
-              onClick={handlePrint}
-              title="Print or Export Vector PDF (Ctrl+P)"
-              className="w-6 h-6 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-            </button>
+            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute right-2 pointer-events-none" />
           </div>
+
+          <button
+            type="button"
+            onClick={handleAddPage}
+            title="Add extra page"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Add Page</span>
+          </button>
+
+          {totalDocPages > 1 && (
+            <button
+              type="button"
+              onClick={handleRemovePage}
+              title="Remove extra page"
+              aria-label="Remove extra page"
+              className="w-8 h-8 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-rose-500/10 hover:border-rose-500/40 text-[#64748B] hover:text-rose-500 border border-[#DCE3EE] dark:border-[#303C50] transition-all cursor-pointer flex items-center justify-center"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleFitToPage}
+            title="Fit complete A4 page inside viewport"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
+            <span className="hidden sm:inline">Fit Page</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            title="Print or Export Vector PDF (Ctrl+P)"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
+            <span className="hidden sm:inline">Print</span>
+          </button>
 
           {/* Close preview on mobile to return to editor */}
           {mobileView === 'preview' && (
@@ -246,7 +204,7 @@ export const ResumeLivePreview = () => {
               type="button"
               onClick={() => setMobileView('editor')}
               title="Close Preview (Back to Editor)"
-              className="lg:hidden p-1.5 rounded-lg border border-slate-200/80 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              className="lg:hidden w-8 h-8 rounded-[9px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] text-[#64748B] hover:text-[#0F172A] dark:hover:text-white flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -254,29 +212,29 @@ export const ResumeLivePreview = () => {
         </div>
       </div>
 
-      {/* 1. Scaled Live Preview Canvas with Studio Dot Grid */}
+      {/* Centered A4 Document Canvas (Navy Backdrop Matching Dark #111A29 / Light #F1F5F9) */}
       <div
         ref={canvasRef}
-        className="flex-1 overflow-auto flex justify-center items-start p-2 sm:p-6 lg:p-8 relative custom-scrollbar select-none bg-[#F8FAFC] dark:bg-[#070A11] bg-[radial-gradient(#E2E8F0_1px,transparent_1px)] dark:bg-[radial-gradient(#1E293B_1px,transparent_1px)] [background-size:16px_16px] resume-canvas-scroll print:p-0 print:m-0 print:overflow-visible print:bg-white print:block"
+        className={cn(
+          'flex-1 overflow-auto flex justify-center relative custom-scrollbar select-none bg-[#F1F5F9] dark:bg-[#111A29] resume-canvas-scroll print:p-0 print:m-0 print:overflow-visible print:bg-white print:block',
+          zoomLevel < 0.72 && pageMode === 'single' ? 'items-center p-4 sm:p-5' : 'items-start p-4 sm:p-6'
+        )}
       >
         <div
-          className="flex flex-col items-center my-2 pb-12 resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block"
+          className="flex flex-col items-center resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block shrink-0"
           style={{
             width: `${Math.round(baseWidth * zoomLevel)}px`,
-            minWidth: `${Math.round(baseWidth * zoomLevel)}px`,
+            height: `${Math.round(docHeight * zoomLevel)}px`,
           }}
         >
-
-          {/* Scaled Document Container with Realistic Drop Shadow */}
           <div
             style={{
               transform: `scale(${zoomLevel})`,
               transformOrigin: 'top center',
               width: `${baseWidth}px`,
               minHeight: `${baseHeight}px`,
-              marginBottom: `${Math.round(docHeight * (zoomLevel - 1))}px`,
             }}
-            className="shadow-[0_20px_60px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_25px_80px_rgba(0,0,0,0.85)] ring-1 ring-slate-900/8 dark:ring-white/10 rounded-sm transition-transform duration-150 ease-out resume-zoom-container print:shadow-none print:ring-0 print:m-0 print:w-full"
+            className="shadow-[0_18px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75)] ring-1 ring-black/10 dark:ring-white/15 rounded-xs transition-transform duration-150 ease-out resume-zoom-container print:shadow-none print:ring-0 print:m-0 print:w-full"
           >
             <ResumePreviewDocument />
           </div>
@@ -302,9 +260,9 @@ export const ResumeLivePreview = () => {
             padding: 0 !important;
             width: 100% !important;
             ${pageMode === 'single'
-              ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important;`
-              : `height: auto !important; max-height: none !important; overflow: visible !important;`
-            }
+          ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important;`
+          : `height: auto !important; max-height: none !important; overflow: visible !important;`
+        }
           }
           /* Strictly hide all application chrome - NEVER hide resume content */
           nav,
@@ -335,9 +293,9 @@ export const ResumeLivePreview = () => {
             padding: 0 !important;
             width: 100% !important;
             ${pageMode === 'single'
-              ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
-              : `height: auto !important; max-height: none !important; overflow: visible !important;`
-            }
+          ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
+          : `height: auto !important; max-height: none !important; overflow: visible !important;`
+        }
             background: #ffffff !important;
             border: none !important;
             box-shadow: none !important;
@@ -348,9 +306,9 @@ export const ResumeLivePreview = () => {
             padding: 0 !important;
             width: 100% !important;
             ${pageMode === 'single'
-              ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
-              : `height: auto !important; max-height: none !important; overflow: visible !important;`
-            }
+          ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
+          : `height: auto !important; max-height: none !important; overflow: visible !important;`
+        }
             min-width: 0 !important;
             display: block !important;
           }
@@ -359,9 +317,9 @@ export const ResumeLivePreview = () => {
             margin: 0 auto !important;
             width: 100% !important;
             ${pageMode === 'single'
-              ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
-              : `height: auto !important; max-height: none !important; overflow: visible !important;`
-            }
+          ? `height: 100% !important; max-height: 100% !important; overflow: hidden !important;`
+          : `height: auto !important; max-height: none !important; overflow: visible !important;`
+        }
             box-shadow: none !important;
             border: none !important;
           }
@@ -371,9 +329,9 @@ export const ResumeLivePreview = () => {
             margin: 0 auto !important;
             width: ${currentDim.printSize.split(' ')[0]} !important;
             ${pageMode === 'single'
-              ? `height: ${isLetter ? '10.98in' : '296.5mm'} !important; max-height: ${isLetter ? '10.98in' : '296.5mm'} !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important;`
-              : `min-height: ${isLetter ? '11in' : '297mm'} !important; height: auto !important; max-height: none !important; overflow: visible !important;`
-            }
+          ? `height: ${isLetter ? '10.98in' : '296.5mm'} !important; max-height: ${isLetter ? '10.98in' : '296.5mm'} !important; overflow: hidden !important; page-break-after: avoid !important; break-after: avoid !important;`
+          : `min-height: ${isLetter ? '11in' : '297mm'} !important; height: auto !important; max-height: none !important; overflow: visible !important;`
+        }
           }
           #resume-preview-content {
             transform: scale(var(--resume-scale, 1)) !important;

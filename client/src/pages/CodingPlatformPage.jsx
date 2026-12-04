@@ -5,11 +5,14 @@ import {
   Briefcase,
   Flame,
   CheckCircle2,
+  Layers,
 } from 'lucide-react';
 import { useCodingPlatformStore } from '../stores/useCodingPlatformStore';
 import { CodingDashboardTab } from '../components/coding/CodingDashboardTab';
 import { TopicWisePracticeTab } from '../components/coding/TopicWisePracticeTab';
 import { CompanyWiseQuestionsTab } from '../components/coding/CompanyWiseQuestionsTab';
+import { QuestionsWorkspaceView } from '../components/coding/QuestionsWorkspaceView';
+import { NEETCODE_150_PROBLEMS, NEETCODE_PATTERNS } from '../data/neetcodeCatalog';
 import { cn } from '../utils/cn';
 import { formatLocalDate } from '../utils/dateUtils';
 
@@ -83,21 +86,21 @@ export const CodingPlatformPage = () => {
   return (
     <div className="pb-16 animate-in fade-in duration-150 max-w-[1920px] mx-auto">
       {/* Sleek, Modern Executive DSA Navbar — Tabs on Left, Telemetry Badges on Right with Individual Borders */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pt-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5 pt-1">
         {/* Left: Section Navigation Options (Each with its Own Border) */}
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
           {/* Option 1: Dashboard (Individual Border) */}
           <button
             type="button"
             onClick={() => handleTabSwitch('dashboard')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border',
+              'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'dashboard'
-                ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-                : 'bg-white dark:bg-[#0C101A] border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
             )}
           >
-            <Terminal className="w-3.5 h-3.5" />
+            <Terminal className="w-3.5 h-3.5 shrink-0" />
             <span>Dashboard</span>
           </button>
 
@@ -106,13 +109,13 @@ export const CodingPlatformPage = () => {
             type="button"
             onClick={() => handleTabSwitch('companies')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border',
+              'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'companies'
-                ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-                : 'bg-white dark:bg-[#0C101A] border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
             )}
           >
-            <Briefcase className="w-3.5 h-3.5" />
+            <Briefcase className="w-3.5 h-3.5 shrink-0" />
             <span>Companies</span>
           </button>
 
@@ -121,31 +124,46 @@ export const CodingPlatformPage = () => {
             type="button"
             onClick={() => handleTabSwitch('topics')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border',
+              'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'topics'
-                ? 'bg-indigo-600 border-indigo-500 text-white shadow-xs'
-                : 'bg-white dark:bg-[#0C101A] border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
             )}
           >
-            <Code2 className="w-3.5 h-3.5" />
+            <Code2 className="w-3.5 h-3.5 shrink-0" />
             <span>Topics</span>
+          </button>
+
+          {/* Option 4: NeetCode 150 (Official Curated 150 Sheet) */}
+          <button
+            type="button"
+            onClick={() => handleTabSwitch('neetcode150')}
+            className={cn(
+              'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
+              activeTab === 'neetcode150'
+                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
+            )}
+          >
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>NeetCode 150</span>
           </button>
         </div>
 
-        {/* Right: Three Telemetry Badges (Each with its Own Border) */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 text-xs font-mono font-medium shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+        {/* Right: Three Telemetry Badges (Single Clean Row on Mobile & Desktop) */}
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span>{(problems.length || 3392).toLocaleString()} Problems</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] text-amber-600 dark:text-amber-400 text-xs font-mono font-medium shadow-2xs">
-            <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/25" />
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-amber-600 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+            <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/25 shrink-0" />
             <span>{streakCount} {streakCount === 1 ? 'day' : 'days'}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0C101A] border border-slate-200/90 dark:border-white/[0.08] text-emerald-600 dark:text-emerald-400 text-xs font-mono font-medium shadow-2xs">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{solvedCount} solved</span>
           </div>
         </div>
@@ -156,6 +174,17 @@ export const CodingPlatformPage = () => {
         {activeTab === 'dashboard' && <CodingDashboardTab />}
         {activeTab === 'companies' && <CompanyWiseQuestionsTab />}
         {activeTab === 'topics' && <TopicWisePracticeTab />}
+        {activeTab === 'neetcode150' && (
+          <QuestionsWorkspaceView
+            title="NeetCode 150 Roadmap"
+            subtitle="Official 150 high-yield interview questions across 18 core patterns"
+            type="neetcode"
+            backLabel="Dashboard"
+            onBack={() => handleTabSwitch('dashboard')}
+            allQuestions={NEETCODE_150_PROBLEMS}
+            patterns={NEETCODE_PATTERNS}
+          />
+        )}
       </main>
     </div>
   );

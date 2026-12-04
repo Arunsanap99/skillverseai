@@ -685,7 +685,7 @@ export const MinimizedVoiceOrb = ({ onRestore }) => {
       onClick={onRestore}
       aria-label="Restore voice agent"
       title="Tap to restore voice mode"
-      className="pointer-events-auto relative w-12 h-12 rounded-full flex items-center justify-center bg-white/85 dark:bg-[#0D1119]/85 backdrop-blur-md border border-slate-200/85 dark:border-white/[0.12] shadow-[0_8px_24px_-4px_rgba(15,23,42,0.22)] dark:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.72)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
+      className="pointer-events-auto relative w-12 h-12 rounded-full flex items-center justify-center bg-white/85 dark:bg-[#161D2E]/85 backdrop-blur-md border border-[#DCE3EE] dark:border-[#303C50] shadow-[0_8px_24px_-4px_rgba(15,23,42,0.22)] dark:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.72)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
     >
       <canvas
         ref={miniCanvasRef}
@@ -813,7 +813,7 @@ export const SkillioVoiceMode = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="w-full h-full flex flex-col items-center justify-between bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 px-4 py-5 sm:px-6 sm:py-6 select-none overflow-hidden">
+      <div className="w-full h-full flex flex-col items-center justify-between bg-white dark:bg-[#161D2E] text-slate-900 dark:text-[#F4F6FC] px-4 py-5 sm:px-6 sm:py-6 select-none overflow-hidden">
         {/* Top Bar: Minimize Control, Minimal System Status (when needed) & Custom Animated Voice Dropdown */}
         <div className="w-full flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -823,7 +823,7 @@ export const SkillioVoiceMode = ({
                 onClick={onMinimizeVoiceMode}
                 aria-label="Minimize voice agent"
                 title="Minimize to chat"
-                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-white/[0.06] hover:bg-slate-200/80 dark:hover:bg-white/[0.11] border border-slate-200/70 dark:border-white/[0.08] transition-colors active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] bg-slate-100/80 dark:bg-[#1B2436] hover:bg-slate-200/80 dark:hover:bg-[#222E45] border border-slate-200/70 dark:border-[#303C50] transition-colors active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
               >
                 <Minimize2 className="w-3.5 h-3.5" />
                 <span>Minimize</span>
@@ -832,7 +832,7 @@ export const SkillioVoiceMode = ({
 
             {statusLabel && (
               <div
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] text-xs font-medium text-slate-700 dark:text-slate-200"
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-medium text-slate-700 dark:text-slate-200"
                 role="status"
                 aria-live="polite"
               >
@@ -849,7 +849,7 @@ export const SkillioVoiceMode = ({
               aria-label="Select voice"
               aria-haspopup="listbox"
               aria-expanded={showVoiceMenu}
-              className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer py-1.5 px-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
+              className="flex items-center gap-1.5 text-xs font-medium text-[#64748B] dark:text-[#A8B5CA] cursor-pointer py-1.5 px-2.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#222E45] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
             >
               <span>{currentAgent.label}</span>
               <span className="text-[10px] opacity-60 font-normal">({currentAgent.gender})</span>
@@ -863,7 +863,7 @@ export const SkillioVoiceMode = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.96 }}
                   transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute right-0 top-full mt-1.5 z-30 w-52 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/95 dark:bg-[#121824]/95 backdrop-blur-xl shadow-lg p-1.5 space-y-0.5"
+                  className="absolute right-0 top-full mt-1.5 z-30 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-lg p-1.5 space-y-0.5"
                   role="listbox"
                   aria-label="Voice selection"
                 >
@@ -883,7 +883,7 @@ export const SkillioVoiceMode = ({
                         className={`w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium'
-                            : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                            : 'text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45]'
                         }`}
                       >
                         <div className="min-w-0">
@@ -944,7 +944,7 @@ export const SkillioVoiceMode = ({
                       onSwitchModelPreference('auto');
                       startLiveSession('auto');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/[0.1] text-xs font-medium hover:bg-slate-200/70 dark:hover:bg-white/[0.14] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-800 dark:text-[#F4F6FC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-medium hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
                   >
                     <span>Use Auto Router</span>
                   </button>
@@ -962,7 +962,7 @@ export const SkillioVoiceMode = ({
             className={`h-12 px-5 rounded-full border text-xs font-medium flex items-center gap-2 transition-[background-color,border-color,transform] duration-150 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
               isMicMuted
                 ? 'bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400'
-                : 'bg-slate-100 dark:bg-white/[0.07] hover:bg-slate-200/80 dark:hover:bg-white/[0.12] border-slate-200/80 dark:border-white/[0.1] text-slate-800 dark:text-slate-100'
+                : 'bg-slate-100 dark:bg-white/[0.07] hover:bg-slate-200/80 dark:hover:bg-[#222E45] border-[#DCE3EE] dark:border-[#303C50] text-slate-800 dark:text-[#F4F6FC]'
             }`}
             aria-label={isMicMuted ? 'Unmute microphone' : 'Mute microphone'}
             aria-pressed={isMicMuted}

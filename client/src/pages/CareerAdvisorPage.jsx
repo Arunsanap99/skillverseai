@@ -53,26 +53,26 @@ export const CareerAdvisorPage = () => {
   const primaryRole = careerPreferences?.targetRoles?.[0] || 'Software Development Engineer (SDE-1)';
 
   return (
-    <div className="flex flex-col min-h-0 space-y-6 animate-in fade-in duration-200">
+    <div className="flex flex-col min-h-0 space-y-4 sm:space-y-6 animate-in fade-in duration-200">
       {/* 1. Header Hero Bar */}
-      <header className="z-10 bg-white dark:bg-[#111622] border border-slate-200 dark:border-[#1C2436] rounded-xl p-5 sm:p-6 shadow-xs space-y-4 transition-colors">
+      <header className="z-10 bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl sm:rounded-xl p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4 transition-colors">
         {/* Top Tier: Branding & Quick Context */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           {/* Module Title */}
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center flex-shrink-0">
-              <Compass className="w-5 h-5 text-emerald-500" />
+          <div className="flex items-start sm:items-center gap-3 sm:gap-3.5">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center flex-shrink-0">
+              <Compass className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-500" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                   Career Advisor
                 </h1>
-                <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                <span className="text-[10.5px] sm:text-xs font-mono font-medium px-2 sm:px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                   Adaptive Trajectories
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] pt-0.5">
                 Deterministic skill-gap diagnostics and role readiness benchmarks
               </p>
             </div>
@@ -80,8 +80,8 @@ export const CareerAdvisorPage = () => {
 
           {/* Right Controls: Target Role Pill & Edit Button */}
           <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0A0D14] border border-slate-200 dark:border-[#1C2436] text-xs font-medium">
-              <span className="text-slate-500 dark:text-slate-400">Target Role:</span>
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-medium">
+              <span className="text-slate-500 dark:text-[#B4BFD6]">Target Role:</span>
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">{primaryRole}</span>
             </div>
 
@@ -97,11 +97,11 @@ export const CareerAdvisorPage = () => {
           </div>
         </div>
 
-        {/* Bottom Tier: Full-Width Navigation Strip */}
-        <div className="pt-3 border-t border-slate-200 dark:border-[#1C2436]">
+        {/* Bottom Tier: Full-Width Navigation Strip (Horizontal Swipe on Mobile) */}
+        <div className="pt-2.5 sm:pt-3 border-t border-[#DCE3EE] dark:border-[#303C50]">
           <nav
             aria-label="Career Advisor Sections"
-            className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#0A0D14] rounded-lg border border-slate-200 dark:border-[#1C2436] flex-wrap sm:flex-nowrap"
+            className="flex items-center gap-1 p-1 sm:p-0.5 bg-slate-100 dark:bg-[#0E1422] rounded-xl sm:rounded-lg border border-[#DCE3EE] dark:border-[#303C50] overflow-x-auto no-scrollbar"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -113,10 +113,10 @@ export const CareerAdvisorPage = () => {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'flex-1 min-w-[120px] flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
+                    'shrink-0 sm:flex-1 sm:min-w-[120px] flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 rounded-lg sm:rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
                     isActive
                       ? 'bg-emerald-500 text-slate-950 font-semibold shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
                   )}
                 >
                   <Icon className="w-3.5 h-3.5 flex-shrink-0" />

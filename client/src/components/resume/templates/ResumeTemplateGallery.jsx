@@ -3,29 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import {
   FileText,
   Search,
-  Filter,
-  Check,
-  ArrowLeft,
-  SlidersHorizontal,
+  Home,
+  ChevronRight,
   Compass,
-  Briefcase,
-  Code2,
-  GraduationCap,
-  CheckCircle2,
-  Cpu,
-  Layers,
-  Type,
-  BookOpen,
   UploadCloud,
   LayoutTemplate,
   Plus,
+  X,
+  Check,
 } from 'lucide-react';
 import { ResumeTemplateCard } from './ResumeTemplateCard';
 import { TemplatePreviewModal } from './TemplatePreviewModal';
 import { CustomTemplateModal } from './CustomTemplateModal';
-import { RESUME_EXAMPLES_DATA } from '../../../data/resumeExamplesData';
+import { RoleStartersSection } from '../RoleStartersSection';
 import { useResumeStore } from '../../../stores/useResumeStore';
-import { getTemplateDefaultDesign } from '../../../services/resumeService';
+import { hasResumeUserContent } from '../../../services/resumeService';
+import { triggerPdfExport } from '../../../utils/pdfExport';
 import { cn } from '../../../utils/cn';
 
 export const TEMPLATE_CATALOG = [
@@ -989,142 +982,147 @@ export const TEMPLATE_CATALOG = [
 ];
 
 const CATEGORIES = [
-  "All",
-  "With photo",
-  "Two column",
-  "ATS",
-  "DOCX",
-  "Experts",
-  "Custom / Uploaded"
+  'All',
+  'With photo',
+  'Two column',
+  'ATS',
+  'DOCX',
+  'Experts',
+  'Uploaded',
 ];
 
-// Clean text badge for verified skills (simple, minimal, no AI-generated fake logos)
-const renderTechSkillBadge = (skillName) => (
-  <span
-    key={skillName}
-    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/90 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]"
-  >
-    {skillName}
-  </span>
-);
+const GALLERY_STEPS = [
+  { num: 1, label: 'Template', mode: 'templates' },
+  { num: 2, label: 'Details', mode: 'form' },
+  { num: 3, label: 'Customize', mode: 'editor' },
+  { num: 4, label: 'Download', mode: 'editor' },
+];
 
 export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
   const navigate = useNavigate();
-  const currentTemplate = useResumeStore((state) => state.resume?.design?.template || 'modern');
+  const resume = useResumeStore((state) => state.resume);
+  const resumeId = resume?.id;
+  const currentTemplate = resume?.design?.template || 'modern';
   const applyTemplate = useResumeStore((state) => state.applyTemplate);
   const setViewMode = useResumeStore((state) => state.setViewMode);
+  const setActiveTab = useResumeStore((state) => state.setActiveTab);
   const importParsedResume = useResumeStore((state) => state.importParsedResume);
-  const updateDesignSettings = useResumeStore((state) => state.updateDesignSettings);
   const customTemplates = useResumeStore((state) => state.customTemplates || []);
   const addCustomTemplate = useResumeStore((state) => state.addCustomTemplate);
   const updateCustomTemplate = useResumeStore((state) => state.updateCustomTemplate);
   const deleteCustomTemplate = useResumeStore((state) => state.deleteCustomTemplate);
 
+  const isTemplateStepComplete = Boolean(
+    resume?.templateSelected ||
+      resume?.isSavedByUser ||
+      resume?.isRoleStarter ||
+      hasResumeUserContent(resume)
+  );
+  const isDetailsStepComplete = Boolean(
+    resume?.personal?.fullName?.trim() && resume?.personal?.email?.trim()
+  );
+
+  const canAccessStep = (stepNum) => {
+    if (stepNum === 1) return true;
+    if (stepNum === 2) return isTemplateStepComplete;
+    if (stepNum === 3 || stepNum === 4) return isTemplateStepComplete && isDetailsStepComplete;
+    return false;
+  };
+
+  const isStepDone = (stepNum) => {
+    if (stepNum === 1) return isTemplateStepComplete;
+    if (stepNum === 2) return isDetailsStepComplete;
+    return false;
+  };
+
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('popular'); // 'popular' | 'alphabetical'
+  const [sortBy, setSortBy] = useState('popular'); // 'popular' | 'alphabetical' | 'ats'
 
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [previewTemplateId, setPreviewTemplateId] = useState(null);
   const [previewAccentColor, setPreviewAccentColor] = useState(null);
-  const [loadingExampleId, setLoadingExampleId] = useState(null);
 
   const handleOpenPreview = (templateId, accentColor) => {
     setPreviewTemplateId(templateId);
     setPreviewAccentColor(accentColor);
   };
 
-  const handleLoadExample = (example) => {
-    setLoadingExampleId(example.id);
-    const starterPayload = {
-      ...example,
-      isRoleStarter: true,
-    };
-    importParsedResume(starterPayload, `${example.title} (Professional Template)`);
-    if (example.templateId) {
-      applyTemplate(example.templateId, example.accentColor || '#4F46E5');
-    }
-    if (example.fontFamily) {
-      updateDesignSettings({ fontFamily: example.fontFamily });
-    }
-    setTimeout(() => {
-      setLoadingExampleId(null);
-      if (onBackToEditor) {
-        onBackToEditor();
-      } else {
-        setViewMode('editor');
-        navigate('/app/career/resume-builder/edit');
-      }
-    }, 200);
-  };
-
   // Filter templates across categories (including custom uploaded templates)
   const filteredTemplates = useMemo(() => {
     const combined = [...customTemplates, ...TEMPLATE_CATALOG];
+    const queryLower = searchQuery.trim().toLowerCase();
 
-    return combined.filter((tpl) => {
-      let matchesCategory = false;
-      const cat = selectedCategory.toLowerCase().trim();
-      if (cat === 'all') {
-        matchesCategory = true;
-      } else if (cat.includes('custom') || cat.includes('uploaded')) {
-        matchesCategory = Boolean(tpl.isCustom);
-      } else if (cat === 'with photo') {
-        matchesCategory = Boolean(
-          tpl.hasPhoto ||
-          (tpl.category && tpl.category.toLowerCase() === 'with photo') ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'with photo'))
-        );
-      } else if (cat === 'two column') {
-        matchesCategory = Boolean(
-          (tpl.category && tpl.category.toLowerCase().includes('two column')) ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase().includes('two column'))) ||
-          tpl.isSidebar ||
-          (tpl.layoutStyle && (
-            tpl.layoutStyle.toLowerCase().includes('two-column') ||
-            tpl.layoutStyle.toLowerCase().includes('two column') ||
-            tpl.layoutStyle.toLowerCase().includes('dual') ||
-            tpl.layoutStyle.toLowerCase().includes('sidebar') ||
-            tpl.layoutStyle.toLowerCase().includes('rail')
-          ))
-        );
-      } else if (cat === 'ats') {
-        matchesCategory = Boolean(
-          (tpl.category && tpl.category.toLowerCase() === 'ats') ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'ats')) ||
-          (tpl.name && tpl.name.toLowerCase().includes('ats'))
-        );
-      } else if (cat === 'docx') {
-        matchesCategory = Boolean(
-          (tpl.formats && tpl.formats.includes('DOCX')) ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'docx'))
-        );
-      } else if (cat === 'experts') {
-        matchesCategory = Boolean(
-          (tpl.category && tpl.category.toLowerCase() === 'experts') ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'experts'))
-        );
-      } else {
-        matchesCategory = Boolean(
-          (tpl.category && tpl.category.toLowerCase() === cat) ||
-          (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === cat))
-        );
-      }
+    return combined
+      .filter((tpl) => {
+        let matchesCategory = false;
+        const cat = selectedCategory.toLowerCase().trim();
+        if (cat === 'all') {
+          matchesCategory = true;
+        } else if (cat.includes('custom') || cat.includes('uploaded')) {
+          matchesCategory = Boolean(tpl.isCustom);
+        } else if (cat === 'with photo') {
+          matchesCategory = Boolean(
+            tpl.hasPhoto ||
+              (tpl.category && tpl.category.toLowerCase() === 'with photo') ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'with photo'))
+          );
+        } else if (cat === 'two column') {
+          matchesCategory = Boolean(
+            (tpl.category && tpl.category.toLowerCase().includes('two column')) ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase().includes('two column'))) ||
+              tpl.isSidebar ||
+              (tpl.layoutStyle &&
+                (tpl.layoutStyle.toLowerCase().includes('two-column') ||
+                  tpl.layoutStyle.toLowerCase().includes('two column') ||
+                  tpl.layoutStyle.toLowerCase().includes('dual') ||
+                  tpl.layoutStyle.toLowerCase().includes('sidebar') ||
+                  tpl.layoutStyle.toLowerCase().includes('rail')))
+          );
+        } else if (cat === 'ats') {
+          matchesCategory = Boolean(
+            (tpl.category && tpl.category.toLowerCase() === 'ats') ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'ats')) ||
+              (tpl.name && tpl.name.toLowerCase().includes('ats'))
+          );
+        } else if (cat === 'docx') {
+          matchesCategory = Boolean(
+            (tpl.formats && tpl.formats.includes('DOCX')) ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'docx'))
+          );
+        } else if (cat === 'experts') {
+          matchesCategory = Boolean(
+            (tpl.category && tpl.category.toLowerCase() === 'experts') ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === 'experts'))
+          );
+        } else {
+          matchesCategory = Boolean(
+            (tpl.category && tpl.category.toLowerCase() === cat) ||
+              (tpl.tags && tpl.tags.some((t) => t.toLowerCase() === cat))
+          );
+        }
 
-      const matchesSearch =
-        searchQuery === '' ||
-        (tpl.name && tpl.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (tpl.description && tpl.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (tpl.tags && tpl.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
+        const matchesSearch =
+          !queryLower ||
+          (tpl.name && tpl.name.toLowerCase().includes(queryLower)) ||
+          (tpl.layoutStyle && tpl.layoutStyle.toLowerCase().includes(queryLower)) ||
+          (tpl.description && tpl.description.toLowerCase().includes(queryLower)) ||
+          (tpl.tags && tpl.tags.some((t) => t.toLowerCase().includes(queryLower)));
 
-      return matchesCategory && matchesSearch;
-    }).sort((a, b) => {
-      if (a.isCustom && !b.isCustom) return -1;
-      if (!a.isCustom && b.isCustom) return 1;
-      if (sortBy === 'popular') return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
-      return a.name.localeCompare(b.name);
-    });
+        return matchesCategory && matchesSearch;
+      })
+      .sort((a, b) => {
+        if (a.isCustom && !b.isCustom) return -1;
+        if (!a.isCustom && b.isCustom) return 1;
+        if (sortBy === 'alphabetical') return a.name.localeCompare(b.name);
+        if (sortBy === 'ats') {
+          const scoreA = parseInt(a.atsRating || '95', 10) || 95;
+          const scoreB = parseInt(b.atsRating || '95', 10) || 95;
+          return scoreB - scoreA || a.name.localeCompare(b.name);
+        }
+        return (b.isPopular ? 1 : 0) - (a.isPopular ? 1 : 0);
+      });
   }, [selectedCategory, searchQuery, sortBy, customTemplates]);
 
   const handleSelectTemplate = (templateId, accentColor, customDesign = null) => {
@@ -1133,311 +1131,335 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
     navigate('/app/career/resume-builder/create');
   };
 
+  const handleStepNavigate = (step) => {
+    // Silently enforce sequential step completion without intrusive warnings
+    if (!canAccessStep(step.num) || step.num === 1) return;
+
+    if (step.num === 2) {
+      setViewMode('form');
+      navigate('/app/career/resume-builder/create');
+      return;
+    }
+
+    if (step.num === 3 && resumeId) {
+      setActiveTab('design');
+      setViewMode('editor');
+      navigate('/app/career/resume-builder/edit');
+      return;
+    }
+
+    if (step.num === 4 && resumeId) {
+      setViewMode('editor');
+      navigate('/app/career/resume-builder/edit');
+      setTimeout(() => triggerPdfExport(resume), 250);
+    }
+  };
+
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-      {/* Gallery Header Bar */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
+    <div className="w-full min-h-full bg-[#F5F7FB] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 pb-14">
+        {/* ── 1. TOP BREADCRUMB + CENTERED 4-STEP STEPPER ── */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]">
+          {/* Breadcrumb Trail */}
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#A8B5CA]">
+            <button
+              type="button"
+              onClick={() => navigate('/app/dashboard')}
+              aria-label="Go to Dashboard"
+              className="hover:text-[#0F172A] dark:hover:text-[#F8FAFC] transition-colors cursor-pointer"
+            >
+              <Home className="w-3.5 h-3.5" />
+            </button>
+            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
             <button
               type="button"
               onClick={() => {
-                if (onBackToOverview) {
-                  onBackToOverview();
-                } else if (onBackToEditor) {
-                  onBackToEditor();
-                } else {
+                if (onBackToOverview) onBackToOverview();
+                else {
                   setViewMode('landing');
                   navigate('/app/career/resume-builder');
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-white/[0.1] bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-300 text-xs font-medium shadow-2xs hover:scale-[1.01] active:scale-95 transition-all cursor-pointer group"
+              className="hover:text-[#0F172A] dark:hover:text-[#F8FAFC] font-medium transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-slate-500 group-hover:-translate-x-0.5 transition-transform" />
-              <span>Back to Overview</span>
+              Resume Builder
             </button>
-            <span className="text-slate-300 dark:text-white/[0.1]">•</span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-white/[0.06] px-2.5 py-1 rounded-lg border border-slate-200/80 dark:border-white/[0.08]">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
-              Step 1 of 4: Choose Template
+            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+            <span className="font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              Choose Template
             </span>
+          </nav>
+
+          {/* Centered 4-Step Progress Indicator (Fits 375px+ Mobile & Desktop without Clipping) */}
+          <div className="flex items-center justify-between sm:justify-center gap-1 sm:gap-3.5 w-full sm:w-auto">
+            {GALLERY_STEPS.map((st, idx) => {
+              const active = st.num === 1;
+              const completed = isStepDone(st.num);
+              const accessible = canAccessStep(st.num);
+              const lineActive = isStepDone(st.num);
+
+              return (
+                <React.Fragment key={st.num}>
+                  <button
+                    type="button"
+                    disabled={!accessible}
+                    onClick={() => handleStepNavigate(st)}
+                    className={cn(
+                      'flex items-center gap-1 sm:gap-2 text-[10px] sm:text-xs font-semibold shrink-0 group transition-opacity',
+                      accessible ? 'cursor-pointer' : 'cursor-not-allowed opacity-55'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'w-4 h-4 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[9px] sm:text-[11px] font-bold border transition-colors shrink-0',
+                        active
+                          ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-[0_4px_12px_rgba(80,100,245,0.35)]'
+                          : completed
+                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400'
+                            : accessible
+                              ? 'bg-white dark:bg-[#161D2E] border-[#5064F5]/60 text-[#5064F5] group-hover:bg-[#5064F5]/10'
+                              : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+                      )}
+                    >
+                      {!active && completed ? <Check className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" /> : st.num}
+                    </span>
+                    <span
+                      className={cn(
+                        'whitespace-nowrap',
+                        active
+                          ? 'text-[#0F172A] dark:text-[#F8FAFC]'
+                          : accessible
+                            ? 'text-[#0F172A] dark:text-[#E2E8F0] group-hover:text-[#5064F5]'
+                            : 'text-[#64748B] dark:text-[#A8B5CA]'
+                      )}
+                    >
+                      {st.label}
+                    </span>
+                  </button>
+                  {idx < GALLERY_STEPS.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'w-2 sm:w-10 h-px shrink-0 transition-colors',
+                        lineActive ? 'bg-[#5064F5]' : 'bg-[#DCE3EE] dark:bg-[#303C50]'
+                      )}
+                    />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Choose Your Resume Template
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-            Select a verified recruiter-tested layout to start. All templates are ATS-optimized.
-          </p>
+
+          {/* Balanced Right Spacer on Desktop */}
+          <div className="hidden lg:block w-44" aria-hidden="true" />
         </div>
 
-        {/* Search, Sort & Upload Controls */}
-        <div className="flex items-center gap-2.5 self-stretch sm:self-auto flex-wrap">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingTemplate(null);
-              setIsCustomModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200/90 dark:border-white/10 bg-white dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-xs font-medium shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <UploadCloud className="w-3.5 h-3.5 text-slate-500" />
-            <span>Upload Template</span>
-          </button>
-
-          <div className="relative flex-1 sm:w-52">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search templates..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 dark:focus:ring-white/30"
-            />
-          </div>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-50 dark:bg-white/[0.04] border border-slate-200/90 dark:border-white/[0.08] text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
-          >
-            <option value="popular">Most Popular</option>
-            <option value="alphabetical">Alphabetical</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Category Filter Pills (Clean Minimal Monochrome) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar custom-scrollbar">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setSelectedCategory(cat)}
-            className={cn(
-              'px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer border whitespace-nowrap',
-              selectedCategory === cat
-                ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white border-slate-900 dark:border-slate-700 font-semibold shadow-2xs'
-                : 'bg-white dark:bg-[#0A0D14] border-slate-200/90 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 font-medium hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/20'
-            )}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Templates Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-        {/* Upload Custom Template Card (Featured when Custom / Uploaded tab is active) */}
-        {selectedCategory === 'Custom / Uploaded' && (
-          <div
-            onClick={() => {
-              setEditingTemplate(null);
-              setIsCustomModalOpen(true);
-            }}
-            className="group relative rounded-2xl border border-dashed border-slate-300 dark:border-white/15 hover:border-slate-400 dark:hover:border-white/30 bg-slate-50/50 dark:bg-white/[0.02] hover:bg-slate-50 dark:hover:bg-white/[0.04] p-5 flex flex-col justify-between items-center text-center transition-all duration-200 cursor-pointer shadow-2xs min-h-[325px]"
-          >
-            <div className="flex-1 flex flex-col items-center justify-center space-y-2.5 py-6">
-              <div className="w-12 h-12 rounded-xl bg-white dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                <UploadCloud className="w-6 h-6 text-slate-600 dark:text-slate-400" />
-              </div>
-              <div className="space-y-1 max-w-[210px]">
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-white/10">
-                  <LayoutTemplate className="w-2.5 h-2.5" />
-                  Custom Layout
-                </span>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white pt-0.5">
-                  Upload & Modify
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Have a preferred layout? Upload your PDF, DOCX, or JSON template and customize the styling.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-xs font-medium transition-colors shadow-2xs cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Custom Template</span>
-            </button>
-          </div>
-        )}
-
-        {filteredTemplates.map((template) => (
-          <ResumeTemplateCard
-            key={template.id}
-            template={template}
-            isSelected={currentTemplate === template.id}
-            onSelect={handleSelectTemplate}
-            onPreview={handleOpenPreview}
-            onEdit={(tpl) => {
-              setEditingTemplate(tpl);
-              setIsCustomModalOpen(true);
-            }}
-            onDelete={(id) => deleteCustomTemplate(id)}
-          />
-        ))}
-      </div>
-
-      {/* Empty Filter State (Upgraded Quick Search & Suggestions) */}
-      {filteredTemplates.length === 0 && (
-        <div className="p-10 sm:p-12 text-center rounded-2xl border border-dashed border-slate-300 dark:border-white/[0.1] bg-white dark:bg-[#0A0D14] space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/[0.04] flex items-center justify-center mx-auto text-slate-400">
-            <Compass className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              No templates found matching "{searchQuery}"
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Try searching popular layouts or reset your filters.
+        {/* ── 2. GALLERY HEADER + UTILITY BAR (UPLOAD, SEARCH, SORT) ── */}
+        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+              Choose your resume template
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5CA]">
+              Pick a professional template that fits your style and industry. You can customize it in the next step.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-1.5 flex-wrap pt-1">
-            <span className="text-[11px] text-slate-400 mr-1">Quick search:</span>
-            {['ATS', 'Minimal', 'Modern', 'Developer', 'Executive'].map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setSearchQuery(tag)}
-                className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/80 dark:border-white/10 transition-colors cursor-pointer"
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-          <div className="pt-2">
+
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('All Templates');
+                setEditingTemplate(null);
+                setIsCustomModalOpen(true);
               }}
-              className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-xs font-medium transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#5064F5]/45 bg-[#5064F5]/10 hover:bg-[#5064F5]/15 text-[#5064F5] dark:text-[#849BFF] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              Reset Filters
+              <UploadCloud className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Upload Template</span>
             </button>
-          </div>
-        </div>
-      )}
 
-      {/* Upgraded Role-Specific Resume Starters */}
-      <div className="pt-10 border-t border-slate-200/90 dark:border-white/[0.08] space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.1] text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
-              <span>Role-Specific Starters</span>
+            <span className="hidden sm:block w-px h-6 bg-[#DCE3EE] dark:bg-[#303C50]" aria-hidden="true" />
+
+            {/* Search Templates Input */}
+            <div className="relative flex-1 min-w-[160px] sm:flex-none sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                aria-label="Search templates"
+                placeholder="Search templates..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-9 pl-8 pr-8 text-xs rounded-lg bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#A8B5CA] focus:outline-none focus:border-[#5064F5]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear template search"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Role-Specific Resume Starters
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Pre-filled engineering formats with verified tech stacks, role-tailored typography, and real-world metrics.
-            </p>
+
+            {/* Sort By Control */}
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="template-sort-select"
+                className="text-xs text-[#64748B] dark:text-[#A8B5CA] whitespace-nowrap"
+              >
+                Sort by:
+              </label>
+              <select
+                id="template-sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="h-9 px-3 rounded-lg text-xs font-medium bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-[#5064F5] cursor-pointer"
+              >
+                <option value="popular">Popular</option>
+                <option value="alphabetical">Alphabetical</option>
+                <option value="ats">ATS Rating</option>
+              </select>
+            </div>
           </div>
-          <span className="text-xs font-mono font-medium text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-white/[0.04] px-2.5 py-1 rounded-lg border border-slate-200/80 dark:border-white/[0.08] self-start sm:self-auto">
-            3 Verified Profiles
-          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
-          {RESUME_EXAMPLES_DATA.map((example) => {
-            const isFullStack = example.id === 'ex_fullstack';
-            const isAI = example.id === 'ex_ai_ml';
-            const isFresher = example.id === 'ex_fresher';
-            const Icon = isAI ? Cpu : isFullStack ? Layers : GraduationCap;
-            const allSkills = example.skills?.flatMap((s) => s.skills).slice(0, 5) || [];
-
-            const accentBg = isAI
-              ? 'bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-500/25'
-              : isFullStack
-              ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-500/25'
-              : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-500/25';
-
+        {/* ── 3. CATEGORY FILTER PILLS ── */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat;
             return (
-              <div
-                key={example.id}
-                className="group relative rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0C101A] p-5 sm:p-6 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-white/[0.18] transition-all duration-200 flex flex-col justify-between overflow-hidden"
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={cn(
+                  'h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border whitespace-nowrap',
+                  active
+                    ? 'bg-[#5064F5] text-white border-[#5064F5] shadow-[0_6px_16px_rgba(80,100,245,0.28)]'
+                    : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:border-[#5064F5]/50 hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                )}
               >
-                <div className="space-y-4">
-                  {/* Top Bar: Role Icon + Experience Level */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center border shadow-2xs shrink-0', accentBg)}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/[0.08]">
-                      {example.level}
-                    </span>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors tracking-tight">
-                      {example.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1 leading-relaxed font-normal">
-                      {example.roleHeadline}
-                    </p>
-                  </div>
-
-                  {/* Verified Impact Metric */}
-                  {example.metricsHighlight && (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50/90 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-400 self-start">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      <span>{example.metricsHighlight}</span>
-                    </div>
-                  )}
-
-                  {/* Clean Skill Pills */}
-                  <div className="pt-1">
-                    <div className="flex flex-wrap gap-1.5">
-                      {allSkills.map((sk) => (
-                        <span
-                          key={sk}
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-slate-100/80 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-white/[0.07]"
-                        >
-                          {sk}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bottom Action Button */}
-                <div className="pt-4 mt-5 border-t border-slate-100 dark:border-white/[0.06]">
-                  <button
-                    type="button"
-                    onClick={() => handleLoadExample(example)}
-                    disabled={loadingExampleId === example.id}
-                    className="w-full h-10 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer bg-slate-900 hover:bg-indigo-600 text-white dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 shadow-2xs active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {loadingExampleId === example.id ? (
-                      <span className="flex items-center gap-2">
-                        <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-400 dark:border-slate-600 border-t-transparent animate-spin inline-block" />
-                        <span>Loading Template...</span>
-                      </span>
-                    ) : (
-                      <>
-                        <FileText className="w-3.5 h-3.5" />
-                        <span>Use This Role Template</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
+                {cat}
+              </button>
             );
           })}
         </div>
+
+        {/* ── 4. COMPACT 2-COL MOBILE / 4-COL DESKTOP TEMPLATE CARDS GRID ── */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          {selectedCategory === 'Uploaded' && (
+            <div
+              onClick={() => {
+                setEditingTemplate(null);
+                setIsCustomModalOpen(true);
+              }}
+              className="group relative rounded-xl sm:rounded-2xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5] bg-white dark:bg-[#161D2E] p-3.5 sm:p-5 flex flex-col justify-between items-center text-center transition-colors cursor-pointer min-h-[260px] sm:min-h-[380px]"
+            >
+              <div className="flex-1 flex flex-col items-center justify-center space-y-3 py-6">
+                <div className="w-12 h-12 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/25 text-[#5064F5] flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <UploadCloud className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5 max-w-[220px]">
+                  <span className="inline-flex items-center gap-1 text-[10.5px] font-medium px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] border border-[#DCE3EE] dark:border-[#303C50]">
+                    <LayoutTemplate className="w-3 h-3" />
+                    <span>Custom Layout</span>
+                  </span>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] pt-1">
+                    Upload &amp; Modify
+                  </h3>
+                  <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
+                    Upload your PDF, DOCX, or JSON template and tailor styles cleanly.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="w-full h-9 px-3 rounded-lg bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Custom Template</span>
+              </button>
+            </div>
+          )}
+
+          {filteredTemplates.map((template) => (
+            <ResumeTemplateCard
+              key={template.id}
+              template={template}
+              isSelected={currentTemplate === template.id}
+              onSelect={handleSelectTemplate}
+              onPreview={handleOpenPreview}
+              onEdit={(tpl) => {
+                setEditingTemplate(tpl);
+                setIsCustomModalOpen(true);
+              }}
+              onDelete={(id) => deleteCustomTemplate(id)}
+            />
+          ))}
+        </div>
+
+        {/* Empty Filter State */}
+        {filteredTemplates.length === 0 && (
+          <div className="p-10 sm:p-12 text-center rounded-2xl border border-dashed border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] space-y-3">
+            <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-[#1B2436] flex items-center justify-center mx-auto text-[#64748B] dark:text-[#A8B5CA]">
+              <Compass className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                {searchQuery
+                  ? `No templates found matching "${searchQuery}"`
+                  : 'No uploaded custom templates yet'}
+              </h3>
+              <p className="text-xs text-[#64748B] dark:text-[#A8B5CA] mt-1">
+                {searchQuery
+                  ? 'Try searching popular layouts or reset your active filters.'
+                  : 'Click Upload Template above to add your own custom layout.'}
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-1.5 flex-wrap pt-1">
+              {['ATS', 'Minimal', 'Modern', 'Two column', 'Classic'].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory('All');
+                    setSearchQuery(tag);
+                  }}
+                  className="text-[11px] px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-white border border-[#DCE3EE] dark:border-[#303C50] transition-colors cursor-pointer"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                }}
+                className="h-9 px-4 rounded-lg bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── 5. ROLE-SPECIFIC RESUME STARTERS ── */}
+        <RoleStartersSection
+          variant="gallery"
+          onStarterLoaded={onBackToEditor ? () => onBackToEditor() : undefined}
+        />
       </div>
 
-      {/* Full Functionality Interactive Preview Modal */}
+      {/* Template Preview Modal */}
       <TemplatePreviewModal
         isOpen={!!previewTemplateId}
-        onClose={() => {
-          setPreviewTemplateId(null);
-        }}
+        onClose={() => setPreviewTemplateId(null)}
         templateId={previewTemplateId}
         accentColor={previewAccentColor}
         template={filteredTemplates.find((t) => t.id === previewTemplateId)}
@@ -1469,4 +1491,5 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
     </div>
   );
 };
+
 

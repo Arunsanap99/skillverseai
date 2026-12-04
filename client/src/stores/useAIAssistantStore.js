@@ -177,6 +177,8 @@ export const useAIAssistantStore = create((set, get) => ({
         role: 'assistant',
         content: result.content || 'I could not generate a response. Please try again.',
         model: result.model || 'SkillVerse AI',
+        clientActions: Array.isArray(result.clientActions) ? result.clientActions : [],
+        pendingAction: result.pendingAction || null,
         timestamp: new Date().toISOString(),
       };
 

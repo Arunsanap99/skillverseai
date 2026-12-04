@@ -11,6 +11,35 @@ const isSyntheticHistoryItem = (item) => {
   return id.startsWith('intv_bench_') || id.startsWith('intv_demo_');
 };
 
+const getSessionCheckpointKey = (uid) =>
+  `skillverse_active_interview_${uid || auth?.currentUser?.uid || 'guest'}`;
+
+const saveSessionCheckpoint = (state) => {
+  try {
+    const uid = auth?.currentUser?.uid || state?.config?.studentId || 'guest';
+    if (!state?.activeSession?.interviewId) return;
+    localStorage.setItem(
+      getSessionCheckpointKey(uid),
+      JSON.stringify({
+        ownerId: uid,
+        interviewId: state.activeSession.interviewId,
+        config: state.config,
+        activeSession: state.activeSession,
+        currentQuestionIndex: state.currentQuestionIndex || 0,
+        candidateTranscripts: state.candidateTranscripts || [],
+        codeSubmissions: state.codeSubmissions || [],
+        savedAt: Date.now(),
+      })
+    );
+  } catch (_) {}
+};
+
+const clearSessionCheckpoint = (uid = null) => {
+  try {
+    localStorage.removeItem(getSessionCheckpointKey(uid));
+  } catch (_) {}
+};
+
 const DEFAULT_CONFIG = {
   track: 'role', // 'role' | 'skill' | 'core' | 'resume'
   role: 'software-developer',
@@ -20,12 +49,16 @@ const DEFAULT_CONFIG = {
   experienceLevel: 'Fresher', // 'Fresher' | '0–2 Years' | '2–5 Years' | '5+ Years'
   interviewModes: ['Technical'], // ['Technical', 'Logical', 'HR']
   interviewType: 'Technical',
-  difficulty: 'Medium', // 'Easy' | 'Medium' | 'Advanced'
+  questionSource: 'question-bank', // 'question-bank' | 'ai-generated'
+  difficulty: 'Medium', // 'Easy' | 'Medium' | 'Difficult'
   conversationLanguage: 'English', // 'English' | 'Hindi' | 'Hinglish'
   language: 'English',
   duration: 30, // in minutes (15, 30, 45, 60; for resume: 30, 45, 60)
   questionCount: 10,
   codingRound: false,
+  interviewerId: 'ananya-deshmukh',
+  interviewerName: 'Ananya Deshmukh',
+  interviewerPersona: 'ananya-deshmukh',
   videoEnabled: true,
   visualCoachingEnabled: true,
   jobDescription: '',
@@ -71,8 +104,7 @@ export const useInterviewStore = create((set, get) => ({
   },
 
   // Actions
-  setStage: (stage) =>
-    set({ stage: stage === 'interviewer-select' ? 'device-check' : stage }),
+  setStage: (stage) => set({ stage }),
   setDashboardTab: (dashboardTab) => set({ dashboardTab }),
   setCodingWorkspaceOpen: (isCodingWorkspaceOpen) => set({ isCodingWorkspaceOpen }),
 
@@ -81,7 +113,9 @@ export const useInterviewStore = create((set, get) => ({
       config: {
         ...state.config,
         track,
-        duration: track === 'resume' ? Math.max(30, state.config.duration || 30) : state.config.duration || 30,
+        interviewType: track === 'hr' ? 'HR' : 'Technical',
+        interviewModes: track === 'hr' ? ['HR'] : ['Technical'],
+        duration: track === 'resume' ? Math.max(30, state.config.duration || 30) : state.config.duration || 40,
       },
       stage: 'configure',
     }));
@@ -111,7 +145,11 @@ export const useInterviewStore = create((set, get) => ({
 
   selectTrackAndConfigure: (track) => {
     set((state) => ({
-      config: { ...state.config, track },
+      config: {
+        ...state.config,
+        track,
+        interviewType: track === 'hr' ? 'HR' : 'Technical',
+      },
       stage: 'configure',
     }));
   },
@@ -157,7 +195,28 @@ export const useInterviewStore = create((set, get) => ({
           safePatch[key] = value;
         }
       }
-      return { config: { ...state.config, ...safePatch } };
+
+      // Skip update if no values actually changed to prevent state churn and re-render loops
+      let changed = false;
+      const currentConfig = state.config || {};
+      for (const [key, val] of Object.entries(safePatch)) {
+        if (Array.isArray(val)) {
+          const prev = currentConfig[key];
+          if (!Array.isArray(prev) || prev.length !== val.length || prev.some((v, i) => v !== val[i])) {
+            changed = true;
+            break;
+          }
+        } else if (currentConfig[key] !== val) {
+          changed = true;
+          break;
+        }
+      }
+
+      if (!changed) {
+        return state;
+      }
+
+      return { config: { ...currentConfig, ...safePatch } };
     }),
 
   resetConfig: () => set({ config: { ...DEFAULT_CONFIG } }),
@@ -239,20 +298,57 @@ export const useInterviewStore = create((set, get) => ({
         studentId: auth?.currentUser?.uid || config.studentId || 'guest',
       });
 
-      set({
-        activeSession: sessionPlan,
+      const nextState = {
+        activeSession: { ...sessionPlan, introDelivered: false },
         currentQuestionIndex: 0,
         candidateTranscripts: [],
         codeSubmissions: [],
         isCodingWorkspaceOpen: false,
         stage: 'room',
         isLoading: false,
-      });
+      };
+      set(nextState);
+      saveSessionCheckpoint({ ...get(), ...nextState });
 
-      return sessionPlan;
+      return nextState.activeSession;
     } catch (error) {
       set({ error: error.message || 'Failed to start interview', isLoading: false });
       throw error;
+    }
+  },
+
+  markIntroDelivered: () => {
+    set((state) => {
+      if (!state.activeSession || state.activeSession.introDelivered) return state;
+      const updated = {
+        activeSession: { ...state.activeSession, introDelivered: true },
+      };
+      saveSessionCheckpoint({ ...state, ...updated });
+      return updated;
+    });
+  },
+
+  restoreActiveSession: async () => {
+    try {
+      const uid = auth?.currentUser?.uid || 'guest';
+      const raw = localStorage.getItem(getSessionCheckpointKey(uid));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      // Enforce strict per-user isolation and 3-hour freshness window
+      if (!parsed?.interviewId || parsed.ownerId !== uid || Date.now() - (parsed.savedAt || 0) > 3 * 3600 * 1000) {
+        clearSessionCheckpoint(uid);
+        return null;
+      }
+      set({
+        config: { ...get().config, ...(parsed.config || {}) },
+        activeSession: parsed.activeSession,
+        currentQuestionIndex: parsed.currentQuestionIndex || 0,
+        candidateTranscripts: Array.isArray(parsed.candidateTranscripts) ? parsed.candidateTranscripts : [],
+        codeSubmissions: Array.isArray(parsed.codeSubmissions) ? parsed.codeSubmissions : [],
+      });
+      return parsed;
+    } catch (_) {
+      return null;
     }
   },
 
@@ -264,9 +360,11 @@ export const useInterviewStore = create((set, get) => ({
         : -1;
 
       if (existingIndex === -1) {
-        return {
+        const updated = {
           candidateTranscripts: [...state.candidateTranscripts, turnData],
         };
+        saveSessionCheckpoint({ ...state, ...updated });
+        return updated;
       }
 
       const existing = state.candidateTranscripts[existingIndex];
@@ -276,9 +374,11 @@ export const useInterviewStore = create((set, get) => ({
         candidateAnswer: turnData.candidateAnswer || existing.candidateAnswer || '',
         codeAnswer: turnData.codeAnswer || existing.codeAnswer || undefined,
       };
-      const updated = [...state.candidateTranscripts];
-      updated[existingIndex] = merged;
-      return { candidateTranscripts: updated };
+      const updatedList = [...state.candidateTranscripts];
+      updatedList[existingIndex] = merged;
+      const updated = { candidateTranscripts: updatedList };
+      saveSessionCheckpoint({ ...state, ...updated });
+      return updated;
     });
   },
 
@@ -286,7 +386,9 @@ export const useInterviewStore = create((set, get) => ({
   advanceQuestion: () => {
     set((state) => {
       const nextIdx = state.currentQuestionIndex + 1;
-      return { currentQuestionIndex: nextIdx };
+      const updated = { currentQuestionIndex: nextIdx };
+      saveSessionCheckpoint({ ...state, ...updated });
+      return updated;
     });
   },
 
@@ -313,6 +415,8 @@ export const useInterviewStore = create((set, get) => ({
         candidateName: auth?.currentUser?.displayName || 'Candidate',
         studentId: auth?.currentUser?.uid || 'guest',
       });
+
+      clearSessionCheckpoint(auth?.currentUser?.uid || config?.studentId || 'guest');
 
       set((state) => ({
         activeReport: report,

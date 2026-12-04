@@ -41,10 +41,10 @@ export const CareerComparisonTab = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
       {/* 1. Header & Role Selector Bar */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-sm dark:shadow-md">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-4 shadow-sm dark:shadow-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] flex items-center gap-2">
               <Columns className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <span>Multi-Career Role Comparison Matrix</span>
             </h2>
@@ -52,7 +52,7 @@ export const CareerComparisonTab = () => {
               Select up to three engineering disciplines to evaluate technical prerequisites, salary bands, and learning effort.
             </p>
           </div>
-          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/15 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 flex-shrink-0 shadow-xs">
+          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/15 px-3.5 py-1.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] flex-shrink-0 shadow-xs">
             {comparisonRoleIds.length}/3 Roles Selected
           </span>
         </div>
@@ -70,7 +70,7 @@ export const CareerComparisonTab = () => {
                   'px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shadow-xs',
                   isSelected
                     ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
-                    : 'bg-slate-100 dark:bg-[#151A24] text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                    : 'bg-slate-100 dark:bg-[#161D2E] text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-[#DCE3EE] dark:border-[#303C50]'
                 )}
               >
                 <span>{isSelected ? '✓' : '+'}</span>
@@ -90,12 +90,12 @@ export const CareerComparisonTab = () => {
             return (
               <div
                 key={role.id}
-                className="rounded-3xl bg-white dark:bg-[#12161F] border border-slate-200/90 dark:border-slate-800 flex flex-col justify-between overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/40"
+                className="rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] flex flex-col justify-between overflow-hidden shadow-sm dark:shadow-xl dark:shadow-black/40"
               >
                 {/* Role Header */}
-                <div className="p-6 border-b border-slate-200/80 dark:border-slate-800 space-y-3 bg-gradient-to-b from-slate-50 to-white dark:from-[#151A24] dark:to-transparent">
+                <div className="p-6 border-b border-[#DCE3EE] dark:border-[#303C50] space-y-3 bg-gradient-to-b from-slate-50 to-white dark:from-[#151A24] dark:to-transparent">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/15 border border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400">
                       {role.sector}
                     </span>
                     <div className="text-right font-mono">
@@ -107,7 +107,7 @@ export const CareerComparisonTab = () => {
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                    <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
                       {role.title}
                     </h3>
                     <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -121,7 +121,7 @@ export const CareerComparisonTab = () => {
                 </div>
 
                 {/* Attributes Comparison Body */}
-                <div className="p-6 space-y-4 text-xs divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="p-6 space-y-4 text-xs divide-y divide-slate-100 dark:divide-[#303C50]">
                   {/* Compensation & Market Demand */}
                   <div className="space-y-1.5 pt-0">
                     <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider block">
@@ -133,7 +133,7 @@ export const CareerComparisonTab = () => {
                     </div>
                     <div className="flex justify-between items-baseline">
                       <span className="text-slate-500 dark:text-zinc-400 font-medium">Industry Hiring Demand:</span>
-                      <span className="font-bold text-slate-900 dark:text-white">{role.demandLevel}</span>
+                      <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">{role.demandLevel}</span>
                     </div>
                   </div>
 
@@ -142,7 +142,7 @@ export const CareerComparisonTab = () => {
                     <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 tracking-wider block">
                       Estimated Preparation Effort
                     </span>
-                    <span className="font-bold text-slate-900 dark:text-white block">
+                    <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC] block">
                       {role.estimatedEffort}
                     </span>
                   </div>
@@ -166,7 +166,7 @@ export const CareerComparisonTab = () => {
                       {role.requiredTechnicalSkills.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400"
+                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400"
                         >
                           {skill}
                         </span>
@@ -183,7 +183,7 @@ export const CareerComparisonTab = () => {
                       {role.primaryTools.map((tool, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 dark:bg-[#151A24] border border-slate-200 dark:border-slate-800 text-emerald-700 dark:text-slate-300"
+                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-semibold bg-emerald-500/10 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-700 dark:text-[#A8B5CA]"
                         >
                           {tool}
                         </span>
@@ -227,7 +227,7 @@ export const CareerComparisonTab = () => {
                 </div>
 
                 {/* Footer Action */}
-                <div className="p-5 bg-slate-50 dark:bg-[#151A24] border-t border-slate-200/80 dark:border-slate-800">
+                <div className="p-5 bg-slate-50 dark:bg-[#161D2E] border-t border-[#DCE3EE] dark:border-[#303C50]">
                   <Button
                     variant="primary"
                     size="sm"
