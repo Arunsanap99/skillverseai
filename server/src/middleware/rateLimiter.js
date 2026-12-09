@@ -2,7 +2,8 @@ import rateLimit from 'express-rate-limit';
 
 export const globalRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // Limit each IP to 300 requests per window
+  max: 600, // Limit each IP to 600 requests per window
+  skip: (req) => req.method === 'GET' && req.path.startsWith('/v1/recruitment/admin/scans/'),
   standardHeaders: true,
   legacyHeaders: false,
   message: {

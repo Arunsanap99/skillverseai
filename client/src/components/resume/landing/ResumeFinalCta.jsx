@@ -9,8 +9,8 @@ export const ResumeFinalCta = () => {
 
   const handleStartBuilding = () => {
     createNewResume('My Resume');
-    setViewMode('form');
-    navigate('/app/career/resume-builder/create');
+    setViewMode('templates');
+    navigate('/app/career/resume-builder/templates');
   };
 
   const handleExploreTemplates = () => {

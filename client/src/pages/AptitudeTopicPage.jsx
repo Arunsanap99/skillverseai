@@ -83,7 +83,7 @@ export const AptitudeTopicPage = () => {
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200 max-w-7xl mx-auto">
       {/* 1. Header with Breadcrumbs */}
-      <div className="rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-6 sm:p-7 shadow-xs space-y-4">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-6 sm:p-7 shadow-xs space-y-4">
         {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 text-xs flex-wrap">
           <Link
@@ -100,12 +100,12 @@ export const AptitudeTopicPage = () => {
             {topic.categoryName || categoryId}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-[#0F172A] dark:text-[#F8FAFC] font-semibold">{topic.title}</span>
+          <span className="text-slate-900 dark:text-[#F4F6FC] font-semibold">{topic.title}</span>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-[#F4F6FC]">
               {topic.title}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6]">
@@ -115,11 +115,11 @@ export const AptitudeTopicPage = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
               <Clock className="w-3.5 h-3.5 text-indigo-500" />
               <span>30 Mins / Test</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-xs font-mono font-semibold text-slate-700 dark:text-[#A8B5CA]">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               <span>15 Total Marks</span>
             </span>
@@ -136,7 +136,7 @@ export const AptitudeTopicPage = () => {
           return (
             <div
               key={test.id}
-              className={`rounded-2xl border bg-white dark:bg-[#161D2E] p-6 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${cfg.border}`}
+              className={`rounded-2xl border bg-white dark:bg-[#11182B] p-6 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${cfg.border}`}
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -147,7 +147,7 @@ export const AptitudeTopicPage = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] capitalize">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-[#F4F6FC] capitalize">
                     {topic.title} — {diff} Test
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-1 leading-relaxed">
@@ -156,7 +156,7 @@ export const AptitudeTopicPage = () => {
                 </div>
 
                 {/* Test Parameters Pill Checklist */}
-                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#303C50] text-xs text-[#64748B] dark:text-[#A8B5CA]">
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#24324E] text-xs text-[#64748B] dark:text-[#A8B5CA]">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Duration:</span>
                     <strong className="font-mono">20 Minutes</strong>
@@ -181,7 +181,7 @@ export const AptitudeTopicPage = () => {
               </div>
 
               {/* Action Button */}
-              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-[#303C50]">
+              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-[#24324E]">
                 <button
                   type="button"
                   onClick={() => navigate(`/app/placement/aptitude/test/${test.id}`)}

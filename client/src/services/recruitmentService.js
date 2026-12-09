@@ -27,7 +27,7 @@ const writeLocalSaved = (items) => {
 export const recruitmentService = {
   async getOverview() {
     try {
-      const res = await api.get('/recruitment/overview', { timeout: 6000 });
+      const res = await api.get('/recruitment/overview', { timeout: 15000 });
       return { ...(res?.data || {}), offline: false };
     } catch {
       return {
@@ -45,7 +45,7 @@ export const recruitmentService = {
       const cleanParams = Object.fromEntries(
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
       );
-      const res = await api.get('/recruitment/jobs', { params: cleanParams, timeout: 8000 });
+      const res = await api.get('/recruitment/jobs', { params: cleanParams, timeout: 15000 });
       const data = res?.data || {};
       return {
         items: Array.isArray(data.items) ? data.items : [],
@@ -62,7 +62,7 @@ export const recruitmentService = {
 
   async getJobById(jobId) {
     try {
-      const res = await api.get(`/recruitment/jobs/${encodeURIComponent(jobId)}`, { timeout: 6000 });
+      const res = await api.get(`/recruitment/jobs/${encodeURIComponent(jobId)}`, { timeout: 15000 });
       return { job: res?.data?.job || null, company: res?.data?.company || null, match: res?.data?.match || null, offline: false };
     } catch {
       return { job: null, company: null, match: null, offline: true };
@@ -74,7 +74,7 @@ export const recruitmentService = {
       const cleanParams = Object.fromEntries(
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
       );
-      const res = await api.get('/recruitment/companies', { params: cleanParams, timeout: 8000 });
+      const res = await api.get('/recruitment/companies', { params: cleanParams, timeout: 15000 });
       const data = res?.data || {};
       return {
         items: Array.isArray(data.items) ? data.items : [],
@@ -91,7 +91,7 @@ export const recruitmentService = {
 
   async getCompanyById(companyId) {
     try {
-      const res = await api.get(`/recruitment/companies/${encodeURIComponent(companyId)}`, { timeout: 6000 });
+      const res = await api.get(`/recruitment/companies/${encodeURIComponent(companyId)}`, { timeout: 15000 });
       return {
         company: res?.data?.company || null,
         jobs: Array.isArray(res?.data?.jobs) ? res.data.jobs : [],
@@ -329,7 +329,7 @@ export const recruitmentService = {
   },
 
   async updateAdminSettings(payload) {
-    const res = await api.patch('/recruitment/admin/settings', payload, { timeout: 6000 });
+    const res = await api.patch('/recruitment/admin/settings', payload, { timeout: 15000 });
     return res?.data;
   },
 };

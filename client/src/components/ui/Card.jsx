@@ -19,31 +19,31 @@ export const Card = ({
   const variantClasses = {
     // Standard Enterprise Clean Card
     default:
-      'border border-slate-200/90 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-2xs',
+      'border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-2xs',
 
     // Interactive Card with subtle hover lift and border transition
     interactive:
-      'border border-slate-200/90 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-2xs hover:border-indigo-500/40 dark:hover:border-[#748BFF] dark:hover:bg-[#23314D]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
+      'border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-2xs hover:border-indigo-500/40 dark:hover:border-[#748BFF]/70 dark:hover:bg-[#151E35] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
 
     // Glassmorphism with subtle backdrop blur
     glass:
-      'border border-slate-200/70 dark:border-[#34435E] bg-white/70 dark:bg-[#161E32]/85 backdrop-blur-md text-slate-900 dark:text-[#F4F6FC] shadow-sm',
+      'border border-slate-200/70 dark:border-[#24324E] bg-white/70 dark:bg-[#11182B]/85 backdrop-blur-md text-slate-900 dark:text-[#F4F6FC] shadow-sm',
 
     // Elevated Card with prominent soft shadow
     elevated:
-      'border border-slate-200/80 dark:border-[#34435E] bg-white dark:bg-[#1B243C] text-slate-900 dark:text-[#F4F6FC] shadow-sm hover:shadow-md transition-shadow',
+      'border border-slate-200/80 dark:border-[#24324E] bg-white dark:bg-[#151E35] text-slate-900 dark:text-[#F4F6FC] shadow-sm hover:shadow-md transition-shadow',
 
     // Subtle Active Ring
     glow:
-      'border border-indigo-500/40 dark:border-[#748BFF] ring-1 ring-indigo-500/20 dark:ring-[#748BFF]/25 bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-sm',
+      'border border-indigo-500/40 dark:border-[#748BFF] ring-1 ring-indigo-500/20 dark:ring-[#748BFF]/25 bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-sm',
 
     // Retro Arcade 8-Bit Card
     retro:
-      'border-2 border-slate-900 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#F4F6FC] shadow-[4px_4px_0px_0px_#0f172a] dark:shadow-[4px_4px_0px_0px_#748BFF] rounded-none',
+      'border-2 border-slate-900 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-[4px_4px_0px_0px_#0f172a] dark:shadow-[4px_4px_0px_0px_#748BFF] rounded-none',
 
     // Minimal Flat Card
     flat:
-      'border border-slate-200/80 dark:border-[#34435E] bg-slate-50/60 dark:bg-[#1B243C] text-slate-900 dark:text-[#F4F6FC]',
+      'border border-slate-200/80 dark:border-[#24324E] bg-slate-50/60 dark:bg-[#151E35] text-slate-900 dark:text-[#F4F6FC]',
   };
 
   const isRetro = variant === 'retro';

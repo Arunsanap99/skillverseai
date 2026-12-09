@@ -48,9 +48,9 @@ export const TodayLearningPlan = ({
   };
 
   return (
-    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs dashboard-card-hover">
+    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs dashboard-card-hover">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#303C50]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#24324E]">
         <div className="space-y-0.5">
           <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">Daily Tasks</h3>
           <p className="text-xs text-slate-500 dark:text-[#8B949E]">Curriculum exercises and problem sets</p>
@@ -61,7 +61,7 @@ export const TodayLearningPlan = ({
             variant="outline"
             size="sm"
             onClick={() => setIsAddModalOpen(true)}
-            className="border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-[#2D3748] bg-[#F5F7FB] dark:bg-[#0E1422] text-xs py-1 h-8 sm:h-7 text-slate-600 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white"
+            className="border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-[#2D3748] bg-slate-50/80 dark:bg-[#151E35] text-xs py-1 h-8 sm:h-7 text-slate-600 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white"
           >
             <Plus className="w-3 h-3 mr-1" />
             Add Task
@@ -73,7 +73,7 @@ export const TodayLearningPlan = ({
       </div>
 
       {/* Clean Progress Line */}
-      <div className="w-full bg-slate-100 dark:bg-[#0E1422] rounded-full h-1.5 overflow-hidden">
+      <div className="w-full bg-slate-100 dark:bg-[#151E35] rounded-full h-1.5 overflow-hidden">
         <div
           className="bg-emerald-500 h-full rounded-full transition-all duration-300"
           style={{ width: `${progressPercent}%` }}
@@ -95,7 +95,7 @@ export const TodayLearningPlan = ({
               'px-2.5 py-1 rounded text-xs font-medium transition-all cursor-pointer',
               filter === tab.id
                 ? 'bg-slate-200 dark:bg-[#1C2436] text-[#0F172A] dark:text-[#F8FAFC] font-semibold'
-                : 'text-slate-500 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#222E45]'
+                : 'text-slate-500 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#1A2540]'
             )}
           >
             {tab.label}
@@ -116,8 +116,8 @@ export const TodayLearningPlan = ({
               className={cn(
                 'group p-3 rounded-lg border flex items-center justify-between gap-3 transition-all',
                 task.completed
-                  ? 'bg-slate-50/50 dark:bg-[#0E1422]/50 border-slate-200/60 dark:border-[#303C50]/60 opacity-60'
-                  : 'bg-white dark:bg-[#0E1422] border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-[#2D3748] text-[#0F172A] dark:text-[#F8FAFC] shadow-2xs'
+                  ? 'bg-slate-50/50 dark:bg-[#151E35]/50 border-slate-200/60 dark:border-[#24324E]/60 opacity-60'
+                  : 'bg-white dark:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-[#2D3748] text-[#0F172A] dark:text-[#F8FAFC] shadow-2xs'
               )}
             >
               <div
@@ -129,7 +129,7 @@ export const TodayLearningPlan = ({
                     'w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors',
                     task.completed
                       ? 'bg-emerald-600 border-emerald-600 text-white'
-                      : 'border-slate-300 dark:border-[#2D3748] bg-slate-50 dark:bg-[#161D2E] text-transparent group-hover:border-indigo-500'
+                      : 'border-slate-300 dark:border-[#2D3748] bg-slate-50 dark:bg-[#11182B] text-transparent group-hover:border-indigo-500'
                   )}
                 >
                   <CheckCircle2 className="w-3 h-3" />
@@ -145,7 +145,7 @@ export const TodayLearningPlan = ({
                     {task.title}
                   </p>
                   <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-500 dark:text-[#8B949E]">
-                    <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-[#1B2436] text-slate-600 dark:text-[#8B949E]">
+                    <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-[#8B949E]">
                       {task.category}
                     </span>
                     <span className="flex items-center gap-1">
@@ -172,8 +172,8 @@ export const TodayLearningPlan = ({
       {/* Add Task Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#303C50]">
+          <div className="w-full max-w-md rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#24324E]">
               <h4 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">New Task</h4>
               <button
                 type="button"
@@ -193,7 +193,7 @@ export const TodayLearningPlan = ({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   required
-                  className="w-full bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] rounded-lg px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#8B949E]/50 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] rounded-lg px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-[#8B949E]/50 focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -203,7 +203,7 @@ export const TodayLearningPlan = ({
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] rounded-lg px-2.5 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] rounded-lg px-2.5 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-indigo-500"
                   >
                     <option value="DSA Practice">DSA Practice</option>
                     <option value="Mock Interview">Mock Interview</option>
@@ -219,12 +219,12 @@ export const TodayLearningPlan = ({
                     placeholder="e.g. 30 mins"
                     value={newDuration}
                     onChange={(e) => setNewDuration(e.target.value)}
-                    className="w-full bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] rounded-lg px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-indigo-500"
+                    className="w-full bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] rounded-lg px-3 py-2 text-xs text-[#0F172A] dark:text-[#F8FAFC] focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#303C50]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#24324E]">
                 <Button
                   variant="ghost"
                   size="sm"

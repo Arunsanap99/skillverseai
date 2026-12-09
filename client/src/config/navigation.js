@@ -136,13 +136,6 @@ export const NAVIGATION_GROUPS = [
         description: 'Quantitative Aptitude, Logical Reasoning, and Verbal Ability tests with timed benchmarks.',
       },
       {
-        id: 'placement-dashboard',
-        name: 'College Placement Dashboard',
-        path: '/app/placement/dashboard',
-        icon: School,
-        description: 'Campus placement drives, company criteria evaluation, interview schedules, and college analytics.',
-      },
-      {
         id: 'recruitment',
         name: 'Recruitment',
         path: '/app/recruitment',

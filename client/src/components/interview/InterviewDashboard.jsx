@@ -389,12 +389,9 @@ export const InterviewDashboard = () => {
     let cancelled = false;
     const loadCounts = async () => {
       try {
-        const [statsRes, qFallbackRes, rolesSnap, qSnap, sSnap] = await Promise.allSettled([
+        const [statsRes, qFallbackRes] = await Promise.allSettled([
           api.get('/interviews/stats', { timeout: 8000 }),
           api.get('/interviews/questions', { params: { limit: 1 }, timeout: 6000 }),
-          db ? getCountFromServer(collection(db, 'interviewRoles')) : Promise.resolve(null),
-          db ? getCountFromServer(collection(db, 'interviewQuestions')) : Promise.resolve(null),
-          db ? getCountFromServer(collection(db, 'interview_skills')) : Promise.resolve(null),
         ]);
         if (cancelled) return;
 
@@ -406,9 +403,9 @@ export const InterviewDashboard = () => {
               qFallbackRes.value?.data?.totalQuestions ||
               0
             : 0;
-        const fsRoles = rolesSnap.status === 'fulfilled' ? rolesSnap.value?.data?.()?.count : null;
-        const fsQuestions = qSnap.status === 'fulfilled' ? qSnap.value?.data?.()?.count : null;
-        const fsSkills = sSnap.status === 'fulfilled' ? sSnap.value?.data?.()?.count : null;
+        const fsRoles = null;
+        const fsQuestions = null;
+        const fsSkills = null;
 
         setLiveCounts((prev) => ({
           roles: Math.max(prev.roles, fsRoles || 0, apiStats?.roles || 0),

@@ -18,7 +18,7 @@ export const recordProviderHealth = (provider, ok, latencyMs = 0, error = null) 
 
 export const getProviderHealthStats = () => Array.from(providerHealth.values());
 
-export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', timeoutMs = 15000, maxRetries = 2, minIntervalMs = 200 } = {}) => {
+export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', timeoutMs = 10000, maxRetries = 1, minIntervalMs = 40 } = {}) => {
   if (!isSafeExternalUrl(url)) {
     throw new Error(`Blocked unsafe external URL: ${url}`);
   }
@@ -45,7 +45,9 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
       });
       clearTimeout(timer);
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status} from ${provider}`);
+        const err = new Error(`HTTP ${res.status} from ${provider}`);
+        err.status = res.status;
+        throw err;
       }
       const json = await res.json();
       recordProviderHealth(provider, true, Date.now() - t0);
@@ -54,8 +56,11 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
       clearTimeout(timer);
       lastErr = err;
       recordProviderHealth(provider, false, Date.now() - t0, err.message);
+      if (err.status && [400, 401, 403, 404, 410].includes(err.status)) {
+        throw err;
+      }
       if (attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
       }
     }
   }
@@ -93,8 +98,12 @@ const KNOWN_SKILLS = [
 ];
 
 export const extractDeterministicSkills = (text = '') => {
-  const lower = String(text).toLowerCase();
+  const raw = String(text);
+  const lower = raw.toLowerCase();
   return KNOWN_SKILLS.filter((skill) => {
+    if (skill === 'Go') {
+      return /\bgolang\b/i.test(raw) || /\bGo\b(?=\s*[,/)&|]|\s+(?:programming|developer|engineer|backend|services|SDK|API))/.test(raw);
+    }
     const esc = skill.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`, 'i').test(lower);
   });

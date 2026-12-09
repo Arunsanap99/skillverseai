@@ -14,7 +14,7 @@ export const JobFiltersBar = ({
   const update = (key, value) => onChange({ ...filters, [key]: value, page: 1 });
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-[#34435E] bg-white dark:bg-[#161E32] p-4 space-y-3 mb-6">
+    <div className="rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 space-y-3 mb-5 shadow-2xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -60,7 +60,7 @@ export const JobFiltersBar = ({
             aria-label="Experience level"
             value={filters.experienceLevel || 'all'}
             onChange={(e) => update('experienceLevel', e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
           >
             <option value="all">All Experience</option>
             <option value="fresher">Fresher (0–1 yr)</option>
@@ -76,7 +76,7 @@ export const JobFiltersBar = ({
             aria-label="Work mode"
             value={filters.workMode || 'all'}
             onChange={(e) => update('workMode', e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
           >
             <option value="all">All Work Modes</option>
             <option value="remote">Remote</option>
@@ -90,7 +90,7 @@ export const JobFiltersBar = ({
             aria-label="Employment type"
             value={filters.employmentType || 'all'}
             onChange={(e) => update('employmentType', e.target.value)}
-            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+            className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
           >
             <option value="all">All Types</option>
             <option value="full-time">Full-Time</option>
@@ -104,7 +104,7 @@ export const JobFiltersBar = ({
           aria-label="Posted within"
           value={filters.postedWithin || 'all'}
           onChange={(e) => update('postedWithin', e.target.value)}
-          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
         >
           <option value="all">Any Time</option>
           <option value="today">Today</option>
@@ -117,7 +117,7 @@ export const JobFiltersBar = ({
           aria-label="Graduation batch"
           value={filters.graduationBatch || 'all'}
           onChange={(e) => update('graduationBatch', e.target.value)}
-          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
         >
           <option value="all">All Batches</option>
           <option value="2024">2024 Batch</option>
@@ -130,7 +130,7 @@ export const JobFiltersBar = ({
           aria-label="Sort jobs"
           value={filters.sort || 'newest'}
           onChange={(e) => update('sort', e.target.value)}
-          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+          className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
         >
           <option value="newest">Sort: Most Recent</option>
           <option value="salary_desc">Sort: Highest Salary</option>

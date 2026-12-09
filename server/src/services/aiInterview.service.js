@@ -1024,7 +1024,7 @@ const setCachedTts = (key, buf) => {
   return buf;
 };
 
-const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey) =>
+const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = null) =>
   new Promise((resolve, reject) => {
     const modelName = env.GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-latest';
     const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${geminiKey}`;
@@ -1059,8 +1059,8 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey) =>
     bumpTimer(7500, false);
     totalTimer = setTimeout(() => {
       if (pcmChunks.length > 0) finishSuccess();
-      else done(new Error('Gemini Live TTS exceeded 14s ceiling'));
-    }, 14000);
+      else done(new Error('Gemini Live TTS exceeded 30s ceiling'));
+    }, 30000);
 
     ws.on('open', () => {
       ws.send(
@@ -1111,8 +1111,14 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey) =>
         const parts = msg?.serverContent?.modelTurn?.parts || [];
         for (const p of parts) {
           if (p.inlineData?.data) {
-            pcmChunks.push(Buffer.from(p.inlineData.data, 'base64'));
-            bumpTimer(650, true);
+            const chunkBuf = Buffer.from(p.inlineData.data, 'base64');
+            pcmChunks.push(chunkBuf);
+            if (typeof onPcmChunk === 'function') {
+              try {
+                onPcmChunk(chunkBuf, 24000);
+              } catch (_) {}
+            }
+            bumpTimer(2500, true);
           }
         }
         if (msg?.serverContent?.turnComplete || msg?.serverContent?.generationComplete) {
@@ -1128,6 +1134,14 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey) =>
       if (!settled) done(new Error('Gemini Live socket closed before turnComplete'));
     });
   });
+
+export const streamGeminiLiveSpeech = async ({ text, geminiVoice, onPcmChunk }) => {
+  const geminiKey = env.GEMINI_API_KEY || env.AI_API_KEY;
+  if (!geminiKey || !geminiVoice) {
+    throw new Error('Gemini Live key or voice missing');
+  }
+  return synthesizeGeminiLiveSpeech(String(text || '').trim(), geminiVoice, geminiKey, onPcmChunk);
+};
 
 export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiVoice = null }) => {
   const cleanText = String(text || '').trim();

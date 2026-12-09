@@ -203,8 +203,8 @@ export const ResumeLandingHero = () => {
       headerAlignment: alignment,
       fontSize: fontSizePx <= 14 ? 'small' : fontSizePx >= 18 ? 'large' : 'medium',
     });
-    setViewMode('form');
-    navigate('/app/career/resume-builder/create');
+    setViewMode('templates');
+    navigate('/app/career/resume-builder/templates');
   };
 
   const handleExploreTemplates = () => {

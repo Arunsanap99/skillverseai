@@ -294,19 +294,25 @@ export const updateAdminUser = async (req, res) => {
 };
 
 export const autoFindAdminLogos = async (req, res) => {
-  const { alphabet = 'All', batchSize = 50, onlyMissing = true, cascadeToJobs = true } = req.body || {};
+  const { alphabet = 'All', batchSize = 50, onlyMissing = true, preferWebp = true, cascadeToJobs = true } = req.body || {};
   const expected = alphabet === '0-9' ? '#' : String(alphabet || 'All').toUpperCase();
   const companies = expected === 'ALL' ? await listAllCompaniesRaw() : await listCompaniesByAlphabet(expected, 500);
-  const targets = companies
-    .filter((c) => {
-      if (expected !== 'ALL') {
-        const alpha = String(c.alphabet || (c.name ? (/^[a-z]/i.test(c.name.trim()) ? c.name.trim()[0].toUpperCase() : '#') : '')).toUpperCase();
-        if (alpha !== expected) return false;
-      }
-      if (onlyMissing && c.logoUrl && String(c.logoUrl).trim() !== '') return false;
-      return true;
-    })
-    .slice(0, Math.min(100, Math.max(1, Number(batchSize) || 50)));
+  const matchingAlpha = companies.filter((c) => {
+    if (expected === 'ALL') return true;
+    const alpha = String(c.alphabet || (c.name ? (/^[a-z]/i.test(c.name.trim()) ? c.name.trim()[0].toUpperCase() : '#') : '')).toUpperCase();
+    return alpha === expected;
+  });
+
+  const maxItems = Math.min(100, Math.max(1, Number(batchSize) || 50));
+  let targets = matchingAlpha
+    .filter((c) => !onlyMissing || !c.logoUrl || String(c.logoUrl).trim() === '')
+    .slice(0, maxItems);
+
+  if (targets.length === 0 && onlyMissing && preferWebp && matchingAlpha.length > 0) {
+    targets = matchingAlpha
+      .filter((c) => !String(c.logoUrl || '').toLowerCase().includes('.webp'))
+      .slice(0, maxItems);
+  }
 
   const scanId = `logos_${Date.now()}`;
   const scanState = registerExternalScan({
@@ -320,9 +326,9 @@ export const autoFindAdminLogos = async (req, res) => {
     duplicates: 0,
     failed: 0,
     logs: [
-      `[${new Date().toTimeString().slice(0, 8)}] > Starting Auto-Find Logos (${alphabet}, batch ${targets.length})`,
+      `[${new Date().toTimeString().slice(0, 8)}] > Starting Auto-Find Logos (${alphabet}, matched ${matchingAlpha.length} companies, processing ${targets.length})`,
       ...(targets.length === 0
-        ? [`[${new Date().toTimeString().slice(0, 8)}] > No companies matched filter (${alphabet}${onlyMissing ? ', only missing logos' : ''}). Try unchecking "Only search companies missing a logo" or selecting "All".`]
+        ? [`[${new Date().toTimeString().slice(0, 8)}] > No companies found for "${alphabet}". Run Global Company Discovery or select "All".`]
         : []),
     ],
   });

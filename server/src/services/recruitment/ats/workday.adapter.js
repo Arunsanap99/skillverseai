@@ -28,7 +28,7 @@ export const fetchWorkdayJobs = async (company, options = {}) => {
   let offset = 0;
   const limit = 20;
 
-  for (let page = 0; page < 5; page += 1) {
+  for (let page = 0; page < 200; page += 1) {
     const data = await fetchJsonWithRetry(
       endpoint,
       {

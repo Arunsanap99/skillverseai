@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
 export const syncSessionSchema = z.object({
-  displayName: z.string().min(2).max(100).optional(),
+  displayName: z.string().min(1).max(100).nullish(),
   role: z
     .enum(['student', 'faculty', 'recruiter', 'placement_officer', 'admin'])
     .default('student'),
-  photoURL: z.string().url().optional(),
+  photoURL: z.string().url().nullish(),
   preferredLanguage: z.enum(['en', 'hi', 'mr']).default('en'),
 });
 

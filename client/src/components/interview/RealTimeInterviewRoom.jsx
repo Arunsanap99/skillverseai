@@ -127,6 +127,9 @@ export const RealTimeInterviewRoom = () => {
   const [avatarExpression, setAvatarExpression] = useState('Friendly');
   const [avatarVideoUrl, setAvatarVideoUrl] = useState(null);
   const [avatarMode, setAvatarMode] = useState('voice-only');
+  const [webrtcStream, setWebrtcStream] = useState(null);
+  const liveTalkingSessionRef = useRef(null);
+  const liveTalkingReadyPromiseRef = useRef(null);
   const [followUpPrompt, setFollowUpPrompt] = useState('');
   const [coachingFeedback, setCoachingFeedback] = useState(null);
   const [trainingMode, setTrainingMode] = useState(config.trainingMode !== false);
@@ -165,6 +168,7 @@ export const RealTimeInterviewRoom = () => {
   const audioElRef = useRef(null);
   const pendingAudioRef = useRef(null);
   const lastSpokenTextRef = useRef('');
+  const lastSpeechStartMsRef = useRef(0);
   const introDeliveredRef = useRef(Boolean(activeSession?.introDelivered));
   const silencePromptedForQRef = useRef(-1);
   const textareaRef = useRef(null);
@@ -210,10 +214,72 @@ export const RealTimeInterviewRoom = () => {
     [config.interviewerId, config.interviewerPersona, activeSession?.interviewerPersona?.id]
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    const avatarId = activePersona.museTalkAvatarId || activePersona.id;
+    let resolveReady;
+    liveTalkingReadyPromiseRef.current = new Promise((r) => {
+      resolveReady = r;
+    });
+    // Debounce 150ms so React StrictMode's immediate dev unmount never opens duplicate WebRTC sessions
+    const connectTimer = setTimeout(() => {
+      if (cancelled) {
+        resolveReady?.(null);
+        return;
+      }
+      console.info('[Wav2LipPipeline] connecting WebRTC', { avatarId });
+      const attemptConnect = (attempt = 0) =>
+        interviewService
+          .connectLiveTalkingWebRTC({
+            avatarId,
+            onStream: (stream) => {
+              if (!cancelled) {
+                console.info('[Wav2LipPipeline] WebRTC stream active', { avatarId, tracks: stream.getTracks().length });
+                setWebrtcStream(stream);
+              }
+            },
+          })
+          .then((conn) => {
+            if (cancelled) {
+              conn?.close?.();
+              resolveReady?.(null);
+              return;
+            }
+            liveTalkingSessionRef.current = conn;
+            console.info('[Wav2LipPipeline] WebRTC session ready', { avatarId, sessionid: conn?.sessionid });
+            resolveReady?.(conn);
+          })
+          .catch((err) => {
+            if (!cancelled && attempt === 0) {
+              console.warn('[Wav2LipPipeline] WebRTC attempt 1 failed, retrying in 1.5s:', err?.message || err);
+              setTimeout(() => {
+                if (!cancelled) attemptConnect(1);
+              }, 1500);
+              return;
+            }
+            if (!cancelled) {
+              console.warn('[Wav2LipPipeline] WebRTC unavailable, using fallback:', err?.message || err);
+              setWebrtcStream(null);
+            }
+            resolveReady?.(null);
+          });
+      attemptConnect(0);
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(connectTimer);
+      resolveReady?.(null);
+      liveTalkingReadyPromiseRef.current = null;
+      liveTalkingSessionRef.current?.close?.();
+      liveTalkingSessionRef.current = null;
+      setWebrtcStream(null);
+    };
+  }, [activePersona.id, activePersona.museTalkAvatarId]);
+
   const monitoring = useCandidateMonitoring({
     videoRef,
     isVideoMuted,
-    enabled: !isVideoMuted && hasQuestions,
+    enabled: !import.meta.env?.DEV && !isVideoMuted && hasQuestions,
   });
 
   useEffect(() => {
@@ -402,6 +468,9 @@ export const RealTimeInterviewRoom = () => {
       audioElRef.current.pause();
       audioElRef.current = null;
     }
+    if (liveTalkingSessionRef.current?.sessionid) {
+      interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
+    }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -582,6 +651,9 @@ export const RealTimeInterviewRoom = () => {
       audioElRef.current.pause();
       audioElRef.current = null;
     }
+    if (liveTalkingSessionRef.current?.sessionid) {
+      interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
+    }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -613,25 +685,9 @@ export const RealTimeInterviewRoom = () => {
     [activePersona]
   );
 
-  const prefetchQuestionTurn = useCallback(
-    (text) => {
-      const clean = String(text || '').trim();
-      if (!clean || isSpeakerMuted) return;
-      const avatarId = activePersona.museTalkAvatarId || activePersona.id;
-      const cacheKey = `${avatarId}:${clean}`;
-      if (prefetchCacheRef.current.has(cacheKey)) return;
-      const promise = interviewService
-        .renderAvatarTurn({
-          avatarId,
-          text: clean,
-          voice: activePersona.ttsVoice || activePersona.voice,
-          geminiVoice: activePersona.geminiVoice,
-        })
-        .catch(() => null);
-      prefetchCacheRef.current.set(cacheKey, promise);
-    },
-    [activePersona, isSpeakerMuted]
-  );
+  const prefetchQuestionTurn = useCallback(() => {
+    // MuseTalk disabled during live interviews; Wav2Lip256 streams incrementally via WebRTC
+  }, []);
 
   // Narrate immediately (< 1.5s latency) via fast Gemini Voice + real-time lip motion, or cached MuseTalk clip if ready
   const narrateText = useCallback(async (text, nextState = 'speaking') => {
@@ -653,6 +709,9 @@ export const RealTimeInterviewRoom = () => {
       audioElRef.current.pause();
       audioElRef.current = null;
     }
+    if (liveTalkingSessionRef.current?.sessionid) {
+      interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
+    }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -661,48 +720,125 @@ export const RealTimeInterviewRoom = () => {
     setAvatarExpression(currentQuestionIndex === 0 ? 'Friendly' : 'Curious');
 
     try {
-      // 1. Check if a prefetched MuseTalk video finished rendering (wait at most 350ms so live turn is never blocked!)
       const clean = String(text || '').trim();
+    if (!clean) return;
+    const prevSpoken = lastSpokenTextRef.current;
+    const nowTs = Date.now();
+    if (prevSpoken === clean && nowTs - (lastSpeechStartMsRef.current || 0) < 3000) {
+      return;
+    }
+    lastSpeechStartMsRef.current = nowTs;
       const avatarId = activePersona.museTalkAvatarId || activePersona.id;
-      const cacheKey = `${avatarId}:${clean}`;
-      const prefetchedPromise = prefetchCacheRef.current.get(cacheKey);
-      let renderRes = null;
-      if (prefetchedPromise) {
-        renderRes = await Promise.race([
-          prefetchedPromise,
-          new Promise((resolve) => setTimeout(() => resolve(null), 350)),
+
+      // 0. Real-Time Wav2Lip256 + LivePortrait WebRTC streaming (wait up to 25s for initial cold avatar load + handshake on Q1)
+      if (!liveTalkingSessionRef.current?.sessionid && liveTalkingReadyPromiseRef.current) {
+        await Promise.race([
+          liveTalkingReadyPromiseRef.current,
+          new Promise((r) => setTimeout(r, 25000)),
         ]);
-        if (renderRes) prefetchCacheRef.current.delete(cacheKey);
+      }
+      if (liveTalkingSessionRef.current?.sessionid) {
+        setAvatarMode('wav2lip256');
+        const tSpeak0 = performance.now();
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const res = await interviewService.speakLiveTalking({
+              sessionid: liveTalkingSessionRef.current.sessionid,
+              text: clean,
+              voice: activePersona.ttsVoice || activePersona.voice,
+              geminiVoice: activePersona.geminiVoice,
+              interrupt: false,
+            });
+            console.info('[Wav2LipPipeline] speakLiveTalking streamed', {
+              avatarId,
+              geminiVoice: activePersona.geminiVoice,
+              sessionid: liveTalkingSessionRef.current.sessionid,
+              mode: res?.mode,
+              chunkCount: res?.chunkCount,
+              firstChunkMs: res?.firstChunkMs,
+              maxChunkGapMs: res?.maxChunkGapMs,
+              acknowledgedBytes: res?.acknowledgedBytes,
+              frames320Out: res?.frames320Out,
+              underruns: res?.underruns,
+              latencyMs: Math.round(performance.now() - tSpeak0),
+              audioBytes: res?.audioBytes,
+              ext: res?.ext,
+            });
+            if (narrationNonceRef.current === nonce) {
+              if (res?.audioBase64) {
+                const binStr = atob(res.audioBase64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let idx = 0; idx < binStr.length; idx += 1) {
+                  bytes[idx] = binStr.charCodeAt(idx);
+                }
+                const blobUrl = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
+                const audio = new Audio(blobUrl);
+                audio.muted = isSpeakerMuted;
+                audioElRef.current = audio;
+                audio.onplaying = () => {
+                  if (narrationNonceRef.current === nonce) {
+                    setIsAudioPlaying(true);
+                  }
+                };
+                audio.onended = () => {
+                  URL.revokeObjectURL(blobUrl);
+                  if (narrationNonceRef.current === nonce) {
+                    setIsAudioPlaying(false);
+                    setAvatarState('listening');
+                  }
+                };
+                audio.onerror = () => {
+                  URL.revokeObjectURL(blobUrl);
+                  if (narrationNonceRef.current === nonce) {
+                    setIsAudioPlaying(false);
+                    setAvatarState('listening');
+                  }
+                };
+                // Align browser audio start with LiveTalking MelASR (200ms) + HumanPlayer (160ms) + WebRTC (~160ms)
+                setTimeout(() => {
+                  if (narrationNonceRef.current !== nonce) {
+                    URL.revokeObjectURL(blobUrl);
+                    return;
+                  }
+                  audio.play().catch((playErr) => {
+                    if (playErr?.name === 'NotAllowedError') {
+                      pendingAudioRef.current = audio;
+                      setNeedsAudioResume(true);
+                    }
+                  });
+                }, 520);
+              } else {
+                setIsAudioPlaying(true);
+                setTimeout(() => {
+                  if (narrationNonceRef.current === nonce) {
+                    setIsAudioPlaying(false);
+                    setAvatarState('listening');
+                  }
+                }, Math.max(2200, Math.min(25000, clean.split(/\s+/).length * 420)));
+              }
+            }
+            return;
+          } catch (err) {
+            lastErr = err;
+            console.warn('[Wav2LipPipeline] speakLiveTalking attempt failed:', attempt + 1, err?.response?.data?.error?.message || err?.message || err);
+          }
+        }
+        console.error('[Wav2LipPipeline] speakLiveTalking failed after retry, entering explicit voice-only fallback:', lastErr?.message || lastErr);
+      } else {
+        console.info('[Wav2LipPipeline] WebRTC session not ready after 25s, using explicit voice-only fallback', { avatarId });
       }
 
-      if (narrationNonceRef.current !== nonce) {
-        if (renderRes?.videoUrl) revokeBlobUrlSafe(renderRes.videoUrl);
-        if (renderRes?.audioUrl) revokeBlobUrlSafe(renderRes.audioUrl);
-        return;
-      }
-
-      if (renderRes?.mode === 'musetalk' && renderRes?.videoUrl) {
-        if (renderRes.audioUrl) revokeBlobUrlSafe(renderRes.audioUrl);
-        setAvatarMode('musetalk');
-        setAvatarVideoUrl((prev) => {
-          revokeBlobUrlSafe(prev);
-          return renderRes.videoUrl;
-        });
-        return;
-      }
-
-      // 2. Otherwise immediately fetch fast Gemini Voice TTS (~1s) paired with real-time MuseTalk lip loop!
+      // 1. Explicit voice-only fallback if Wav2Lip256 WebRTC is unavailable (MuseTalk & Canvas disabled in live room)
       setAvatarMode('voice-only');
-      let resolvedAudioUrl = renderRes?.audioUrl || null;
-      if (!resolvedAudioUrl) {
-        try {
-          resolvedAudioUrl = await interviewService.getSpeechAudio(
-            text,
-            activePersona.ttsVoice || activePersona.voice,
-            activePersona.geminiVoice
-          );
-        } catch (_) {}
-      }
+      let resolvedAudioUrl = null;
+      try {
+        resolvedAudioUrl = await interviewService.getSpeechAudio(
+          text,
+          activePersona.ttsVoice || activePersona.voice,
+          activePersona.geminiVoice
+        );
+      } catch (_) {}
 
       if (narrationNonceRef.current !== nonce) {
         if (resolvedAudioUrl) revokeBlobUrlSafe(resolvedAudioUrl);
@@ -743,24 +879,6 @@ export const RealTimeInterviewRoom = () => {
 
         const audio = new Audio(resolvedAudioUrl);
         audio.volume = 1.0;
-        // Route server TTS through WebAudio GainNode + soft DynamicsCompressor only when AudioContext is running
-        try {
-          const ctx = speechAudioCtxRef.current;
-          if (ctx && ctx.state === 'running') {
-            const src = ctx.createMediaElementSource(audio);
-            const gainNode = ctx.createGain();
-            gainNode.gain.value = 1.35;
-            const comp = ctx.createDynamicsCompressor();
-            comp.threshold.value = -12;
-            comp.knee.value = 12;
-            comp.ratio.value = 4;
-            comp.attack.value = 0.005;
-            comp.release.value = 0.12;
-            src.connect(gainNode);
-            gainNode.connect(comp);
-            comp.connect(ctx.destination);
-          }
-        } catch (_) {}
         audioElRef.current = audio;
         pendingAudioRef.current = null;
         setNeedsAudioResume(false);
@@ -1302,7 +1420,13 @@ export const RealTimeInterviewRoom = () => {
           count: (monitoring.violationCount || 0) + 1,
         };
         setProctoringAlert(alertObj);
-        if (!isSpeakerMuted && !isEvaluating && now - lastStrictSpeechAtRef.current > 11000) {
+        if (
+          !isSpeakerMuted &&
+          !isEvaluating &&
+          !isAudioPlaying &&
+          avatarState === 'listening' &&
+          now - lastStrictSpeechAtRef.current > 15000
+        ) {
           lastStrictSpeechAtRef.current = now;
           setAvatarExpression('Serious');
           narrateText(tabMsg, 'speaking');
@@ -1862,6 +1986,9 @@ export const RealTimeInterviewRoom = () => {
                   resumePlayNonce={resumePlayNonce}
                   onVideoEnded={handleAvatarVideoEnded}
                   onVideoError={handleAvatarVideoError}
+                  webrtcStream={webrtcStream}
+                  muteWebrtcAudio={true}
+                  disableLegacyLipSync={true}
                 />
                 {/* Top-left Expression & Interrupt Control */}
                 <div className="absolute top-12 left-3.5 z-10 flex items-center gap-2">
@@ -2311,6 +2438,9 @@ export const RealTimeInterviewRoom = () => {
                 resumePlayNonce={resumePlayNonce}
                 onVideoEnded={handleAvatarVideoEnded}
                 onVideoError={handleAvatarVideoError}
+                webrtcStream={webrtcStream}
+                muteWebrtcAudio={true}
+                disableLegacyLipSync={true}
               />
 
               {/* Live Question Subtitles + Voice Dictation Feedback Strip inside Fullscreen (clear above PiP & Name) */}

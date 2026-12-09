@@ -120,13 +120,7 @@ const getActivityKey = (userId) => `${ACTIVITY_PREFIX}${userId || 'guest'}`;
  */
 export const getCachedDocuments = (userId) => {
   try {
-    let raw = localStorage.getItem(getStorageKey(userId));
-    if (!raw && userId && userId !== 'usr_student_alpha') {
-      raw = localStorage.getItem(getStorageKey('usr_student_alpha'));
-    }
-    if (!raw) {
-      raw = localStorage.getItem(GLOBAL_DOCS_KEY);
-    }
+    const raw = userId ? localStorage.getItem(getStorageKey(userId)) : null;
     if (!raw) return [];
     const list = JSON.parse(raw);
     return list.map((doc) => ({
@@ -145,8 +139,9 @@ export const getCachedDocuments = (userId) => {
 export const saveCachedDocuments = (userId, docs) => {
   try {
     const sanitized = docs.map(sanitizeForStorage);
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(sanitized));
-    localStorage.setItem(GLOBAL_DOCS_KEY, JSON.stringify(sanitized));
+    if (userId) {
+      localStorage.setItem(getStorageKey(userId), JSON.stringify(sanitized));
+    }
   } catch (err) {
     console.warn('Failed to save study documents to cache:', err);
   }

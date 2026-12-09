@@ -11,6 +11,10 @@ import {
   getInterviewersCatalog,
   getAvatarStatus,
   renderAvatarTurn,
+  liveTalkingOffer,
+  liveTalkingSpeak,
+  liveTalkingInterrupt,
+  liveTalkingClose,
   handleCodeSubmission,
   finalizeInterview,
   getSessionById,
@@ -55,6 +59,10 @@ router.post('/chat', handleInterviewTurn);
 router.post('/tts', streamTTS);
 router.get('/avatar/status', getAvatarStatus);
 router.post('/avatar/render', renderAvatarTurn);
+router.post('/livetalking/offer', liveTalkingOffer);
+router.post('/livetalking/speak', liveTalkingSpeak);
+router.post('/livetalking/interrupt', liveTalkingInterrupt);
+router.post('/livetalking/close', liveTalkingClose);
 
 // Coding & Final Evaluation
 router.post('/evaluate-code', handleCodeSubmission);

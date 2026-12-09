@@ -1,14 +1,15 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   GraduationCap,
   Code2,
   Award,
   Briefcase,
-  TrendingUp,
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 
 export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
+  const navigate = useNavigate();
   const avgMilestoneProgress =
     milestones.length > 0
       ? Math.round(
@@ -30,8 +31,9 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
       value: `${avgMilestoneProgress}%`,
       detail: `${completedMilestones} of ${milestones.length} milestones completed`,
       badge: avgMilestoneProgress > 0 ? 'In progress' : 'Getting started',
-      badgeClass: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+      badgeClass: 'text-indigo-600 dark:text-[#748BFF] bg-indigo-500/10 border-indigo-500/20',
       icon: GraduationCap,
+      to: '/app/career/advisor',
     },
     {
       id: 'dsa-problems',
@@ -39,8 +41,9 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
       value: dsaSolved,
       detail: `${metrics.easySolved ?? 0} Easy · ${metrics.mediumSolved ?? 0} Med · ${metrics.hardSolved ?? 0} Hard`,
       badge: dsaSolved > 0 ? 'Live synced' : 'Start solving',
-      badgeClass: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+      badgeClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
       icon: Code2,
+      to: '/app/learning/dsa-platform',
     },
     {
       id: 'assessment-performance',
@@ -48,8 +51,9 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
       value: `${assessmentAvg}%`,
       detail: `Verified against ${benchmarksPassed} benchmark evaluations`,
       badge: benchmarksPassed > 0 ? 'Verified' : 'No tests yet',
-      badgeClass: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+      badgeClass: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
       icon: Award,
+      to: '/app/placement/aptitude',
     },
     {
       id: 'job-applications',
@@ -57,8 +61,9 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
       value: activeApps,
       detail: `${shortlistedApps} shortlisted for technical rounds`,
       badge: activeApps > 0 ? 'Tracked' : 'Explore jobs',
-      badgeClass: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+      badgeClass: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
       icon: Briefcase,
+      to: '/app/recruitment',
     },
   ];
 
@@ -70,23 +75,25 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
         return (
           <Card
             key={card.id}
-            className="p-3.5 sm:p-5 rounded-2xl sm:rounded-xl border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#151C2C] hover:border-slate-300 dark:hover:border-[#2D3748] shadow-xs cursor-default space-y-2.5 sm:space-y-3 dashboard-card-hover"
+            variant="interactive"
+            onClick={() => navigate(card.to)}
+            className="p-3.5 sm:p-5 space-y-2.5 sm:space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#8B949E] truncate">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#B4BFD6] truncate">
                 {card.label}
               </span>
-              <span className="w-7 h-7 sm:w-auto sm:h-auto rounded-lg sm:rounded-none bg-indigo-500/10 sm:bg-transparent flex items-center justify-center shrink-0">
-                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-500 sm:text-slate-400 dark:text-indigo-400 sm:dark:text-[#8B949E]" />
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
+                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 dark:text-[#748BFF]" />
               </span>
             </div>
 
-            <div className="text-xl sm:text-3xl font-bold font-mono text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+            <div className="text-xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
               {card.value}
             </div>
 
-            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#303C50]">
-              <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#8B949E] truncate">
+            <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#24324E]">
+              <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate">
                 {card.detail}
               </div>
               <span className={`inline-block text-[9px] sm:text-[10px] font-medium font-mono px-1.5 sm:px-2 py-0.5 rounded border truncate max-w-full ${card.badgeClass}`}>

@@ -296,7 +296,7 @@ export const TopicWisePracticeTab = () => {
     return (
       <div className="space-y-3 animate-in fade-in duration-150">
         {/* Quick topic navigation pills with vibrant colors */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 pb-2 border-b border-[#DCE3EE] dark:border-[#303C50]">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 pb-2 border-b border-slate-200/90 dark:border-[#24324E]">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-[#B4BFD6] uppercase font-mono mr-1 flex-shrink-0">
             TOPICS:
           </span>
@@ -350,7 +350,7 @@ export const TopicWisePracticeTab = () => {
 
         <div className="flex items-center gap-2">
           {/* View Mode Toggle: Pill Chips vs Inline Flow */}
-          <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl p-0.5 shadow-2xs">
+          <div className="hidden sm:flex items-center bg-slate-100 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] rounded-xl p-0.5 shadow-2xs">
             <button
               type="button"
               onClick={() => setViewMode('pills')}
@@ -389,7 +389,7 @@ export const TopicWisePracticeTab = () => {
               value={topicSearch}
               onChange={(e) => setTopicSearch(e.target.value)}
               placeholder="Filter 74 topics..."
-              className="w-full bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] rounded-xl pl-9 pr-8 py-2 sm:py-1.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5064F5] transition-colors shadow-2xs"
+              className="w-full bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] rounded-xl pl-9 pr-8 py-2 sm:py-1.5 text-xs text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5064F5] transition-colors shadow-2xs"
             />
             {topicSearch && (
               <button
@@ -405,14 +405,14 @@ export const TopicWisePracticeTab = () => {
       </div>
 
       {/* 2. TOP COLORED TOPIC CLOUD */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-xs space-y-2.5 sm:space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#303C50]">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] shadow-xs space-y-2.5 sm:space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-[#24324E]">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-[#A8B5CA] flex items-center gap-1.5 whitespace-nowrap">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span>Domains ({displayedPills.length})</span>
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1B2436] text-slate-600 dark:text-[#B4BFD6] font-semibold border border-[#DCE3EE] dark:border-[#303C50] whitespace-nowrap shrink-0">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-[#B4BFD6] font-semibold border border-slate-200/90 dark:border-[#24324E] whitespace-nowrap shrink-0">
               {showAllPills ? 'All 74' : 'Top 32'}
             </span>
           </div>
@@ -472,7 +472,7 @@ export const TopicWisePracticeTab = () => {
                   type="button"
                   onClick={() => setSelectedTopicDetail(topic)}
                   className={cn(
-                    'inline-flex items-center gap-1 transition-all cursor-pointer group hover:-translate-y-0.5 px-1 py-0.5 rounded hover:bg-slate-100/70 dark:hover:bg-[#222E45]',
+                    'inline-flex items-center gap-1 transition-all cursor-pointer group hover:-translate-y-0.5 px-1 py-0.5 rounded hover:bg-slate-100/70 dark:hover:bg-[#1A2540]',
                     theme.inline
                   )}
                 >
@@ -517,7 +517,7 @@ export const TopicWisePracticeTab = () => {
                 key={topic.id}
                 onClick={() => setSelectedTopicDetail(topic)}
                 className={cn(
-                  'group p-3 sm:p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs',
+                  'group p-3 sm:p-3.5 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs',
                   theme.accentBorder
                 )}
               >
@@ -536,17 +536,17 @@ export const TopicWisePracticeTab = () => {
                     </p>
                   </div>
 
-                  <div className="hidden sm:flex w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] items-center justify-center text-slate-400 group-hover:text-[#5064F5] dark:group-hover:text-[#748BFF] group-hover:translate-x-0.5 transition-all flex-shrink-0">
+                  <div className="hidden sm:flex w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] items-center justify-center text-slate-400 group-hover:text-[#5064F5] dark:group-hover:text-[#748BFF] group-hover:translate-x-0.5 transition-all flex-shrink-0">
                     <ArrowRight className="w-3.5 h-3.5" />
                   </div>
                 </div>
 
                 {/* Real Live Progress Indicator */}
-                <div className="pt-2 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between gap-1.5 text-[10px] font-mono">
+                <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1.5 text-[10px] font-mono">
                   <span className={solved > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold truncate' : 'text-slate-400 dark:text-[#77869D] truncate'}>
                     {solved > 0 ? `${solved}/${topic.count} (${percent}%)` : 'Not started'}
                   </span>
-                  <div className="w-10 sm:w-16 h-1.5 bg-slate-100 dark:bg-[#1B2436] rounded-full overflow-hidden shrink-0">
+                  <div className="w-10 sm:w-16 h-1.5 bg-slate-100 dark:bg-[#151E35] rounded-full overflow-hidden shrink-0">
                     <div
                       className="h-full bg-[#5064F5] dark:bg-[#748BFF] rounded-full transition-all duration-300"
                       style={{ width: `${percent}%` }}

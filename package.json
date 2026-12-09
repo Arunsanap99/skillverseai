@@ -6,6 +6,7 @@
   "scripts": {
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
+    "dev:musetalk": "MuseTalk\\.venv\\Scripts\\python.exe MuseTalk\\skillverse_musetalk_service.py",
     "build:client": "npm --prefix client run build",
     "build:server": "npm --prefix server run build",
     "build": "npm run build:server && npm run build:client",

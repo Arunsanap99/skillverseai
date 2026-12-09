@@ -15,6 +15,7 @@ import {
   Building2,
   Play,
 } from 'lucide-react';
+import { Card } from '../components/ui/Card';
 import { aptitudeService } from '../services/aptitudeService';
 import { LoadingState } from '../components/common/LoadingState';
 
@@ -27,19 +28,19 @@ const CATEGORY_ICONS = {
 const CATEGORY_STYLES = {
   quant: {
     gradient: 'from-amber-500/10 via-orange-500/5 to-transparent',
-    border: 'border-[#DCE3EE] dark:border-[#303C50] hover:border-amber-300 dark:hover:border-amber-500/40',
+    border: 'hover:border-amber-400/60 dark:hover:border-amber-500/50',
     iconBg: 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-500/30',
     badge: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-200/60 dark:border-amber-500/20',
   },
   logical: {
     gradient: 'from-indigo-500/10 via-purple-500/5 to-transparent',
-    border: 'border-[#DCE3EE] dark:border-[#303C50] hover:border-indigo-300 dark:hover:border-indigo-500/40',
-    iconBg: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-500/30',
-    badge: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-500/20',
+    border: 'hover:border-indigo-400/60 dark:hover:border-[#748BFF]',
+    iconBg: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-[#748BFF] border-indigo-200/70 dark:border-indigo-500/30',
+    badge: 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-[#748BFF] border-indigo-200/60 dark:border-indigo-500/20',
   },
   verbal: {
     gradient: 'from-emerald-500/10 via-teal-500/5 to-transparent',
-    border: 'border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-300 dark:hover:border-emerald-500/40',
+    border: 'hover:border-emerald-400/60 dark:hover:border-emerald-500/50',
     iconBg: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-500/30',
     badge: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-500/20',
   },
@@ -97,49 +98,49 @@ export const AptitudeDashboardPage = () => {
 
   return (
     <div className="space-y-6 pb-16 animate-in fade-in duration-200 max-w-7xl mx-auto">
-      {/* 1. Header Hero Banner — Follows WelcomeBanner.jsx layout */}
-      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 sm:p-6 shadow-xs relative overflow-hidden">
+      {/* 1. Header Hero Banner — Unified with WelcomeBanner & Card */}
+      <Card className="p-5 sm:p-6 relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-indigo-500/10 text-indigo-600 dark:text-[#748BFF] border border-indigo-500/20">
               <Award className="w-3.5 h-3.5" />
               <span>Campus Placement Assessments</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-              Aptitude & Technical Reasoning
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F4F6FC]">
+              Aptitude &amp; Technical Reasoning
             </h1>
-            <p className="text-xs text-slate-500 dark:text-[#8B949E] leading-relaxed font-normal">
+            <p className="text-xs text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
               Structured preparation covering Quantitative Aptitude, Logical Reasoning, and Verbal Ability with 15-question benchmark assessments, 30-minute timers, and zero negative marking.
             </p>
           </div>
 
           {/* Quick Metrics Cards */}
           <div className="grid grid-cols-3 gap-3 shrink-0">
-            <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
-              <span className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] block font-mono">
+            <div className="px-4 py-3 rounded-xl bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-center">
+              <span className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F4F6FC] block font-mono">
                 {totalTopics || 105}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-[#8B949E] font-medium">Topics</span>
+              <span className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-medium">Topics</span>
             </div>
-            <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
-              <span className="text-xl sm:text-2xl font-bold text-indigo-600 dark:text-indigo-400 block font-mono">
+            <div className="px-4 py-3 rounded-xl bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-center">
+              <span className="text-xl sm:text-2xl font-bold text-indigo-600 dark:text-[#748BFF] block font-mono">
                 {totalTests || 315}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-[#8B949E] font-medium">Timed Tests</span>
+              <span className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-medium">Timed Tests</span>
             </div>
-            <div className="px-4 py-3 rounded-xl bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] text-center">
+            <div className="px-4 py-3 rounded-xl bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-center">
               <span className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 block font-mono">
                 {(totalQuestions || 4725).toLocaleString()}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-[#8B949E] font-medium">Questions</span>
+              <span className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-medium">Questions</span>
             </div>
           </div>
         </div>
 
         {/* Feature Highlights Banner */}
-        <div className="mt-5 pt-4 border-t border-slate-200/60 dark:border-[#303C50] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#8B949E]">
+        <div className="mt-5 pt-4 border-t border-slate-200/70 dark:border-[#24324E] grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 dark:text-[#B4BFD6]">
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
+            <Clock className="w-4 h-4 text-indigo-500 dark:text-[#748BFF] shrink-0" />
             <span>30-Minute Timer • 15 Fixed Questions</span>
           </div>
           <div className="flex items-center gap-2">
@@ -151,33 +152,34 @@ export const AptitudeDashboardPage = () => {
             <span>Unlimited Retakes • Detailed Explanations</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* 2. Featured Premier Module: Most Repeated Company Questions Card */}
-      <div
+      <Card
+        variant="interactive"
         onClick={() => navigate('/app/placement/aptitude/most-repeated')}
-        className="group rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-slate-300 dark:hover:border-[#2D3748] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-6"
+        className="group p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
       >
         <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+          <div className="w-12 h-12 rounded-xl bg-indigo-600 dark:bg-[#5064F5] text-white flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
             <Flame className="w-6 h-6" />
           </div>
 
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                PYQ & Company Benchmark
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-indigo-500/10 text-indigo-600 dark:text-[#748BFF] border border-indigo-500/20">
+                PYQ &amp; Company Benchmark
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-[#8B949E] border border-[#DCE3EE] dark:border-[#303C50]">
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-[#B4BFD6] border border-slate-200/90 dark:border-[#24324E]">
                 TCS NQT • TCS Ninja • Kody • Aress
               </span>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-[#748BFF] transition-colors">
               Most Repeated Company Questions
             </h2>
 
-            <p className="text-xs text-slate-500 dark:text-[#8B949E] leading-relaxed max-w-2xl font-normal">
+            <p className="text-xs text-slate-500 dark:text-[#B4BFD6] leading-relaxed max-w-2xl font-normal">
               High-frequency previous year questions and authentic placement assessments curated from top hiring companies (TCS NQT, TCS Ninja, Kody Technolab, Aress Software, etc.).
             </p>
           </div>
@@ -185,35 +187,36 @@ export const AptitudeDashboardPage = () => {
 
         <div className="flex items-center gap-4 shrink-0">
           <div className="hidden lg:block text-right">
-            <div className="text-base font-bold font-mono text-[#0F172A] dark:text-[#F8FAFC]">
+            <div className="text-base font-bold font-mono text-slate-900 dark:text-[#F4F6FC]">
               {companyStats.testsCount} Tests
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-[#8B949E] font-mono">
+            <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono">
               {companyStats.questionsCount} Questions
             </div>
           </div>
 
           <button
             type="button"
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer transition-all"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 dark:bg-[#5064F5] dark:hover:bg-[#748BFF] text-white text-xs font-semibold shadow-xs flex items-center gap-2 cursor-pointer transition-all"
           >
             <span>Explore Tests</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
-      </div>
+      </Card>
 
-      {/* 3. Three Big Smooth Category Cards (Restored Original Big Card UI) */}
+      {/* 3. Three Category Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {categories.map((cat) => {
           const Icon = CATEGORY_ICONS[cat.id] || Brain;
           const style = CATEGORY_STYLES[cat.id] || CATEGORY_STYLES.quant;
 
           return (
-            <div
+            <Card
               key={cat.id}
+              variant="interactive"
               onClick={() => navigate(`/app/placement/aptitude/${cat.id}`)}
-              className={`group rounded-xl border bg-white dark:bg-[#161D2E] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between relative overflow-hidden ${style.border}`}
+              className={`group p-5 sm:p-6 flex flex-col justify-between relative overflow-hidden ${style.border}`}
             >
               <div className={`absolute top-0 right-0 w-36 h-36 rounded-full bg-gradient-to-br ${style.gradient} pointer-events-none`} />
 
@@ -228,10 +231,10 @@ export const AptitudeDashboardPage = () => {
                 </div>
 
                 <div>
-                  <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight group-hover:text-indigo-600 dark:group-hover:text-[#748BFF] transition-colors">
                     {cat.title}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-[#8B949E] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-1.5 leading-relaxed">
                     {cat.description}
                   </p>
                 </div>
@@ -242,7 +245,7 @@ export const AptitudeDashboardPage = () => {
                     {cat.subgroups.map((sub, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded text-[10px] font-medium text-slate-600 dark:text-[#8B949E] bg-[#F5F7FB] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50]"
+                        className="px-2 py-0.5 rounded text-[10px] font-medium text-slate-600 dark:text-[#B4BFD6] bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E]"
                       >
                         {sub}
                       </span>
@@ -252,17 +255,17 @@ export const AptitudeDashboardPage = () => {
               </div>
 
               {/* Bottom Card Footer */}
-              <div className="mt-5 pt-3.5 border-t border-slate-200/60 dark:border-[#303C50] flex items-center justify-between relative z-10">
-                <div className="text-xs text-slate-500 dark:text-[#8B949E]">
-                  <strong className="text-[#0F172A] dark:text-[#F8FAFC] font-mono">{cat.testCount}</strong> Tests •{' '}
-                  <strong className="text-[#0F172A] dark:text-[#F8FAFC] font-mono">{cat.questionCount}</strong> Qs
+              <div className="mt-5 pt-3.5 border-t border-slate-200/70 dark:border-[#24324E] flex items-center justify-between relative z-10">
+                <div className="text-xs text-slate-500 dark:text-[#B4BFD6]">
+                  <strong className="text-slate-900 dark:text-[#F4F6FC] font-mono">{cat.testCount}</strong> Tests •{' '}
+                  <strong className="text-slate-900 dark:text-[#F4F6FC] font-mono">{cat.questionCount}</strong> Qs
                 </div>
-                <div className="flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
+                <div className="flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-[#748BFF] group-hover:translate-x-1 transition-transform">
                   <span>Explore Topics</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>

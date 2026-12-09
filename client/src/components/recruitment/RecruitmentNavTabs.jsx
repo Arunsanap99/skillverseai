@@ -26,7 +26,7 @@ export const RecruitmentNavTabs = () => {
   return (
     <nav
       aria-label="Recruitment navigation"
-      className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-6 border-b border-slate-200 dark:border-[#34435E] scrollbar-none"
+      className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-6 border-b border-slate-200 dark:border-[#24324E] scrollbar-none"
     >
       {TABS.map((tab) => {
         const Icon = tab.icon;
@@ -39,7 +39,7 @@ export const RecruitmentNavTabs = () => {
               `inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 ${
                 isActive
                   ? 'bg-indigo-600 text-white dark:bg-[#5064F5] dark:text-[#F4F6FC] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#1B243C] hover:text-slate-900 dark:hover:text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-white'
               }`
             }
           >

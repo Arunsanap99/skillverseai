@@ -1,3 +1,5 @@
+import api from './api';
+
 /**
  * SkillVerse AI — Communication Coach Service
  *
@@ -361,4 +363,75 @@ const getDefaultDemoSessions = () => [
     durationSeconds: 115,
   },
 ];
+
+export const communicationCoachApi = {
+  async sendChatTurn(payload) {
+    const res = await api.post('/communication-coach/chat', payload, { timeout: 25000 });
+    return res?.data;
+  },
+
+  async analyzeGrammar(payload) {
+    const res = await api.post('/communication-coach/grammar', payload, { timeout: 15000 });
+    return res?.data;
+  },
+
+  async getSessions() {
+    const res = await api.get('/communication-coach/sessions', { timeout: 10000 });
+    return res?.data?.sessions || [];
+  },
+
+  async getSessionById(sessionId) {
+    const res = await api.get(`/communication-coach/sessions/${encodeURIComponent(sessionId)}`, { timeout: 10000 });
+    return res?.data?.session || null;
+  },
+
+  async deleteSession(sessionId) {
+    const res = await api.delete(`/communication-coach/sessions/${encodeURIComponent(sessionId)}`, { timeout: 10000 });
+    return res?.data;
+  },
+
+  async getProgress() {
+    const res = await api.get('/communication-coach/progress', { timeout: 10000 });
+    return res?.data?.profile || null;
+  },
+
+  async getMemories() {
+    const res = await api.get('/communication-coach/memories', { timeout: 10000 });
+    return res?.data?.memories || [];
+  },
+
+  async addMemory(payload) {
+    const res = await api.post('/communication-coach/memories', payload, { timeout: 10000 });
+    return res?.data?.memory || null;
+  },
+
+  async deleteMemory(memoryId) {
+    const res = await api.delete(`/communication-coach/memories/${encodeURIComponent(memoryId)}`, { timeout: 10000 });
+    return res?.data;
+  },
+
+  async clearMemories() {
+    const res = await api.delete('/communication-coach/memories', { timeout: 10000 });
+    return res?.data;
+  },
+
+  async updateVoiceSettings(payload) {
+    const res = await api.patch('/communication-coach/voice/settings', payload, { timeout: 10000 });
+    return res?.data?.profile || null;
+  },
+
+  async synthesizeVoice({ text, emotion, personaId = 'ananya' }) {
+    const res = await api.post(
+      '/communication-coach/voice/speak',
+      { text, emotion, personaId },
+      { responseType: 'blob', timeout: 15000 }
+    );
+    // If backend returned JSON fallback ({ fallback: 'browser' }), detect via content-type
+    const contentType = res?.headers?.['content-type'] || '';
+    if (contentType.includes('application/json') || !(res?.data instanceof Blob)) {
+      return { fallback: 'browser', blob: null };
+    }
+    return { fallback: null, blob: res.data };
+  },
+};
 

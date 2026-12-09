@@ -26,6 +26,7 @@ import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas.js';
 import { geminiRAGService } from '../services/geminiRAG.service.js';
 import { studentQuestionHistoryService } from '../services/studentQuestionHistory.service.js';
 import { getMuseTalkHealth, renderMuseTalkAvatarTurn } from '../services/museTalk.service.js';
+import { createLiveTalkingOffer, closeLiveTalkingSession, interruptLiveTalking, streamGeminiVoiceToLiveTalking } from '../services/wav2lip.service.js';
 import admin from 'firebase-admin';
 import { isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
@@ -543,13 +544,55 @@ export const renderAvatarTurn = async (req, res) => {
     });
   } catch (error) {
     logger.warn({ err: error.message }, 'Avatar render endpoint failed');
-    return res.status(200).json({
-      success: true,
-      data: {
-        mode: 'voice-only',
-        reason: error.message || 'Avatar rendering unavailable; using voice-only mode.',
-      },
+    return res.status(502).json({
+      success: false,
+      error: { message: error.message || 'Avatar render failed' },
     });
+  }
+};
+
+export const liveTalkingOffer = async (req, res) => {
+  try {
+    const { sdp, type = 'offer', avatarId = 'ananya-deshmukh' } = req.body || {};
+    if (!sdp) {
+      return res.status(400).json({ success: false, error: { message: 'SDP offer is required.' } });
+    }
+    const data = await createLiveTalkingOffer({ sdp, type, avatarId });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    logger.warn({ err: error.message }, 'LiveTalking WebRTC offer failed');
+    return res.status(503).json({ success: false, error: { message: error.message } });
+  }
+};
+
+export const liveTalkingSpeak = async (req, res) => {
+  try {
+    const { sessionid, text, voice, geminiVoice, interrupt = true } = req.body || {};
+    const data = await streamGeminiVoiceToLiveTalking({ sessionid, text, voice, geminiVoice, interrupt });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    logger.warn({ err: error.message }, 'LiveTalking speak failed');
+    return res.status(502).json({ success: false, error: { message: error.message } });
+  }
+};
+
+export const liveTalkingInterrupt = async (req, res) => {
+  try {
+    const { sessionid } = req.body || {};
+    const data = await interruptLiveTalking({ sessionid });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(200).json({ success: true, data: { code: 0 } });
+  }
+};
+
+export const liveTalkingClose = async (req, res) => {
+  try {
+    const { sessionid } = req.body || {};
+    const data = await closeLiveTalkingSession({ sessionid });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(200).json({ success: true, data: { code: 0 } });
   }
 };
 

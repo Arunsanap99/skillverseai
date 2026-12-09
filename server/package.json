@@ -20,6 +20,7 @@
     "helmet": "^7.1.0",
     "livekit-server-sdk": "^2.19.2",
     "openai": "^7.53.0",
+    "pdf-parse": "^2.4.5",
     "pino": "^9.4.0",
     "pino-http": "^10.3.0",
     "pino-pretty": "^11.2.2",

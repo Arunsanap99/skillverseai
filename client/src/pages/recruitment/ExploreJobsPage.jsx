@@ -28,7 +28,7 @@ export default function ExploreJobsPage({
     employmentType: presetEmploymentType,
     sort: 'newest',
     page: 1,
-    limit: 18,
+    limit: 20,
   }));
 
   const [state, setState] = useState({
@@ -80,7 +80,7 @@ export default function ExploreJobsPage({
       employmentType: presetEmploymentType,
       sort: 'newest',
       page: 1,
-      limit: 18,
+      limit: 20,
     });
   };
 
@@ -91,7 +91,7 @@ export default function ExploreJobsPage({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title={title}
         description={description}
@@ -139,7 +139,7 @@ export default function ExploreJobsPage({
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {state.items.map((job) => (
             <JobCard
               key={job.jobId || job.id}

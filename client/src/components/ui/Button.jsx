@@ -19,6 +19,7 @@ export const Button = React.forwardRef(
       rightIcon,
       isLoading = false,
       asChild = false,
+      glow = false,
       children,
       disabled,
       ...props
@@ -97,7 +98,7 @@ export const Button = React.forwardRef(
         className={cn(
           baseClasses,
           sizeClasses[size] || sizeClasses.md,
-          variantClasses[variant] || variantClasses.primary,
+          variantClasses[glow && variant === 'primary' ? 'glow' : variant] || variantClasses.primary,
           className
         )}
         {...props}

@@ -19,8 +19,8 @@ import { cn } from '../../utils/cn';
 const CustomChartTooltip = ({ active, payload, label, mode }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md p-3 shadow-xl text-xs space-y-1.5 z-50">
-        <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] border-b border-slate-100 dark:border-[#303C50] pb-1">{label}</p>
+      <div className="rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white/95 dark:bg-[#11182B]/95 backdrop-blur-md p-3 shadow-xl text-xs space-y-1.5 z-50">
+        <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] border-b border-slate-100 dark:border-[#24324E] pb-1">{label}</p>
         {payload.map((entry, index) => (
           <div key={`item-${index}`} className="flex items-center justify-between gap-3 text-[11px]">
             <div className="flex items-center gap-1.5">
@@ -46,8 +46,8 @@ export const ActivityAnalyticsChart = ({ data = [] }) => {
   const [chartMode, setChartMode] = useState('all');
 
   return (
-    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs dashboard-card-hover">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#303C50]">
+    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs dashboard-card-hover">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#24324E]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
             <BarChart3 className="w-4 h-4" />
@@ -59,7 +59,7 @@ export const ActivityAnalyticsChart = ({ data = [] }) => {
         </div>
 
         {/* Mode Selector Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#0E1422] p-1 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] w-full sm:w-auto overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#151E35] p-1 rounded-xl border border-slate-200/90 dark:border-[#24324E] w-full sm:w-auto overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: 'Combined', icon: TrendingUp },
             { id: 'study', label: 'Hours', icon: Clock },

@@ -41,7 +41,7 @@ export const CompanyAvatar = ({
   if (logoUrl && !imgFailed) {
     return (
       <div
-        className={`${sizeClasses} shrink-0 overflow-hidden border border-slate-200 dark:border-[#34435E] bg-white flex items-center justify-center p-1.5 ${className}`}
+        className={`${sizeClasses} shrink-0 overflow-hidden border border-slate-200 dark:border-[#24324E] bg-white flex items-center justify-center p-1.5 ${className}`}
       >
         <img
           src={logoUrl}

@@ -2,6 +2,7 @@ import { fetchJobsFromAts } from './ats/index.js';
 import { resolveCompanyBranding } from './branding.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { fetchJobsFromPlatform } from './sources/globalSources.service.js';
+import { backfillHireDoorOriginalUrls, scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import {
   chunkedBatchWrite,
   COLLECTIONS,
@@ -198,6 +199,26 @@ export const startRecruitmentScan = async ({
           scanState.failed += 1;
           await recordScanError({ scanId, source: platform, message: err.message, retryable: true });
         }
+      } else if (mode === 'hiredoor') {
+        scanState.total = 1;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const hdRes = await scrapeHireDoorJobs({
+            maxJobs: 0,
+            maxRetries: Math.min(2, Number(settings.maxRetries ?? 2)),
+            shouldCancel: () => scanState.status === 'cancelled',
+            onLog: (msg) => appendScanLog(scanState, msg),
+          });
+          scanState.inserted += hdRes.inserted || 0;
+          scanState.updated += hdRes.updated || 0;
+          scanState.duplicates += hdRes.duplicates || 0;
+          scanState.processed = 1;
+        } catch (err) {
+          scanState.failed += 1;
+          appendScanLog(scanState, `[Error] HireDoor: ${err.message}`);
+          await recordScanError({ scanId, source: 'hiredoor', message: err.message, retryable: true });
+        }
       } else {
         const companies = await listAllCompaniesRaw();
         const targets = companies
@@ -217,9 +238,9 @@ export const startRecruitmentScan = async ({
         scanState.total = targets.length;
         const allExistingJobs = await listAllJobsRaw();
 
-        const workersCount = Math.min(15, Math.max(8, Number(settings.maxConcurrency) || 12));
-        const reqTimeoutMs = Math.min(15000, Number(settings.timeoutMs) || 12000);
-        const reqRetries = Math.min(2, Number(settings.maxRetries ?? 1));
+        const workersCount = Math.min(15, Math.max(10, Number(settings.maxConcurrency) || 15));
+        const reqTimeoutMs = Math.min(10000, Number(settings.timeoutMs) || 8000);
+        const reqRetries = Math.min(1, Number(settings.maxRetries ?? 1));
         const windowDaysMap = { '2d': 2, '7d': 7, '14d': 14, '30d': 30 };
         const windowDays = windowDaysMap[postedWithin] || 0;
         const cutoffMs = windowDays > 0 ? Date.now() - windowDays * 86400000 : 0;
@@ -305,6 +326,12 @@ export const startRecruitmentScan = async ({
       }
 
       if (scanState.status !== 'cancelled') {
+        if (['all', 'ats', 'auto-sync', 'hiredoor'].includes(mode)) {
+          const bf = await backfillHireDoorOriginalUrls().catch(() => null);
+          if (bf?.resolved > 0) {
+            appendScanLog(scanState, `Backfilled ${bf.resolved} official company apply URLs for HireDoor jobs.`);
+          }
+        }
         scanState.status = 'completed';
         scanState.finishedAt = new Date().toISOString();
         scanState.durationMs = Date.now() - tStart;
@@ -359,28 +386,47 @@ const getIstDateParts = () => {
   };
 };
 
+const parseDailyCron = (cronExpr = '0 3 * * *') => {
+  const parts = String(cronExpr || '0 3 * * *').trim().split(/\s+/);
+  const minute = Number.isFinite(Number(parts[0])) ? Number(parts[0]) : 0;
+  const hour = Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 3;
+  return {
+    hour: Math.max(0, Math.min(23, hour)),
+    minute: Math.max(0, Math.min(59, minute)),
+  };
+};
+
 export const initRecruitmentScheduler = async () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
   const settings = await getRecruitmentSettings();
-  if (!settings.autoScan) {
-    logger.info('Recruitment automatic daily scanner is disabled (RECRUITMENT_AUTO_SCAN=false).');
-    return;
-  }
+  logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 3 * * *' }, 'Recruitment daily scheduler initialized');
+
   schedulerTimer = setInterval(async () => {
     try {
       const cfg = await getRecruitmentSettings();
       if (!cfg.autoScan) return;
       const ist = getIstDateParts();
-      // Daily job scan at 3:00 AM IST
-      if (ist.hour === 3 && ist.minute < 15 && lastScheduledIstDate !== ist.date) {
+      const target = parseDailyCron(cfg.cron);
+      const nowTotalMins = ist.hour * 60 + ist.minute;
+      const targetTotalMins = target.hour * 60 + target.minute;
+      const diffMins = nowTotalMins - targetTotalMins;
+
+      // Trigger once per IST day within a 15-minute window of the configured cron time
+      if (diffMins >= 0 && diffMins < 15 && lastScheduledIstDate !== ist.date) {
         lastScheduledIstDate = ist.date;
-        logger.info({ ist }, 'Starting scheduled 3:00 AM IST recruitment job scan');
-        await startRecruitmentScan({ mode: 'all' });
+        logger.info({ ist, cron: cfg.cron }, 'Starting scheduled daily recruitment scan (ATS companies + HireDoor)');
+        await startRecruitmentScan({
+          mode: 'all',
+          postedWithin: cfg.defaultPostedWithin || '2d',
+          experienceLevel: cfg.defaultExperienceLevel || 'fresher',
+        });
+        await startRecruitmentScan({ mode: 'hiredoor' });
       }
-      // Separate discovery worker at 4:00 AM IST
-      if (ist.hour === 4 && ist.minute < 15 && lastDiscoveryIstDate !== ist.date) {
+      // Separate discovery worker 1 hour after the daily job scan
+      const discoveryHour = (target.hour + 1) % 24;
+      if (ist.hour === discoveryHour && ist.minute < 15 && lastDiscoveryIstDate !== ist.date) {
         lastDiscoveryIstDate = ist.date;
-        logger.info({ ist }, 'Starting scheduled 4:00 AM IST company discovery worker');
+        logger.info({ ist }, 'Starting scheduled company discovery worker');
         await runCompanyDiscovery({ source: 'ycombinator', limit: 25, probeAts: true });
       }
     } catch (err) {

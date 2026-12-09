@@ -8,7 +8,7 @@ export const fetchSmartRecruitersJobs = async (company, options = {}) => {
   let offset = 0;
   const limit = 100;
 
-  for (let page = 0; page < 5; page += 1) {
+  for (let page = 0; page < 200; page += 1) {
     const url = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(identifier)}/postings?limit=${limit}&offset=${offset}`;
     const data = await fetchJsonWithRetry(url, {}, { provider: 'smartrecruiters', ...options });
     const content = Array.isArray(data?.content) ? data.content : [];

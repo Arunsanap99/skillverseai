@@ -20,6 +20,7 @@ import {
   User,
   Settings,
   HelpCircle,
+  MessageCircle,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -57,11 +58,12 @@ const PRIMARY_TABS = [
 const MORE_APPS = [
   { name: 'Aptitude Tests', desc: '105+ topics', path: '/app/placement/aptitude', icon: Brain },
   { name: 'Mock Interviews', desc: 'AI live rooms', path: '/app/career/mock-interviews', icon: Target },
+  { name: 'SkillVerse Speak', desc: 'English speaking AI', path: '/app/learning/communication-coach', icon: MessageCircle },
   { name: 'Study Assistant', desc: 'PDF Q&A & notes', path: '/app/learning/study-assistant', icon: BookOpen },
   { name: 'Job Matching', desc: 'Role fit radar', path: '/app/career/job-matching', icon: Briefcase },
   { name: 'Projects', desc: 'Guided builds', path: '/app/career/project-workspace', icon: Wrench },
   { name: 'Portfolio', desc: 'Public showcase', path: '/app/career/portfolio-builder', icon: Globe },
-  { name: 'Campus Drives', desc: 'Placements hub', path: '/app/placement/dashboard', icon: School },
+  { name: 'Recruitment', desc: 'Live ATS jobs', path: '/app/recruitment', icon: Briefcase },
   { name: 'Recruiters', desc: 'Talent pipeline', path: '/app/recruitment/recruiter-portal', icon: Building2 },
   { name: 'Notifications', desc: 'Updates & alerts', path: '/app/system/notifications', icon: Bell },
   { name: 'Student Profile', desc: 'Skills & goals', path: '/app/learning/student-profile', icon: User },

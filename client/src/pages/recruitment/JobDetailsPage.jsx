@@ -142,13 +142,34 @@ export default function JobDetailsPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-3 pt-2">
-                  {job.applyUrl && (
-                    <a href={job.applyUrl} target="_blank" rel="noopener noreferrer">
-                      <Button className="gap-1.5">
-                        Apply on Official Site <ExternalLink className="w-4 h-4" />
+                  {(() => {
+                    const candidateUrl = job.originalApplyUrl || job.companyApplyUrl || job.sourceUrl || job.applyUrl || '';
+                    const directUrl = /^https?:\/\//i.test(candidateUrl) ? candidateUrl : '';
+
+                    if (directUrl) {
+                      return (
+                        <a
+                          href={directUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (!job.originalApplyUrl && /hiredoor\.in/i.test(directUrl)) {
+                              toast.info('HireDoor subscription or login may be required on HireDoor.');
+                            }
+                          }}
+                        >
+                          <Button className="gap-1.5">
+                            Apply Now <ExternalLink className="w-4 h-4" />
+                          </Button>
+                        </a>
+                      );
+                    }
+                    return (
+                      <Button variant="outline" disabled className="gap-1.5 opacity-70 cursor-not-allowed">
+                        Application Link Unavailable
                       </Button>
-                    </a>
-                  )}
+                    );
+                  })()}
                   <Button variant="outline" onClick={handleToggleSave} className="gap-1.5">
                     <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current text-indigo-600' : ''}`} />
                     {isSaved ? 'Saved' : 'Save Job'}

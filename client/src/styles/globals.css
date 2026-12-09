@@ -86,8 +86,8 @@ text.error-text {
     --app-bg: #0B1222;
     --sidebar-bg: #101628;
     --navbar-bg: rgba(16, 22, 40, 0.94);
-    --card-bg: #161E32;
-    --surface-secondary: #1B243C;
+    --card-bg: #11182B;
+    --surface-secondary: #151E35;
     --primary-purple: #536DFE;
     --secondary-purple: #748BFF;
     --primary-accent: #748BFF;
@@ -95,9 +95,9 @@ text.error-text {
     --secondary-text: #B4BFD6;
     --text-primary: #F4F6FC;
     --text-secondary: #B4BFD6;
-    --border-color: #34435E;
-    --hover-bg: #23314D;
-    --input-bg: #1B243C;
+    --border-color: #24324E;
+    --hover-bg: #1A2540;
+    --input-bg: #151E35;
     --background: #0B1222;
     --foreground: #F4F6FC;
     --card: #161E32;
@@ -783,5 +783,37 @@ body[data-interview-sticky-bar="true"] .skillio-fab-dock {
     bottom: 1.25rem;
     right: 1.5rem;
     left: auto;
+  }
+}
+
+/* Android & Mobile UI ergonomics: touch targets, readable text, card & option sizing */
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Prevent mobile browser zoom on input/select focus */
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Ensure cards and containers never overflow narrow Android viewports */
+  [class*="rounded-xl"],
+  [class*="rounded-2xl"] {
+    max-width: 100%;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 767px) {
+  /* Material/Android 44px+ minimum touch target for buttons, options, and selects */
+  button:not([data-compact="true"]):not(.recharts-wrapper *),
+  [role="button"]:not([data-compact="true"]),
+  [role="option"],
+  select {
+    min-height: 44px;
   }
 }

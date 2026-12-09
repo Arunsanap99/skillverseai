@@ -33,6 +33,17 @@ service cloud.firestore {
       match /memory_tombstones/{tombstoneId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // Communication Coach conversations, memories, and adaptive progress
+      match /communicationChats/{sessionId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /communicationMemories/{memoryId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /communicationProfile/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
 
     // Coding Platform - Real-time DSA Problem Progress
@@ -170,6 +181,65 @@ service cloud.firestore {
       allow read: if request.auth != null && resource.data.uid == request.auth.uid;
       allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // AI Job Matching System — Candidate Profiles & Preferences (Owner-scoped)
+    match /candidate_profiles/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /candidate_preferences/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /job_applications/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /matching_feedback/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /job_notifications/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /job_intelligence/{jobId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /matching_config/{docId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /matching_analytics/{docId} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    // AI Study Platform (owner-scoped)
+    match /{studyCol}/{docId} {
+      allow read, update, delete: if request.auth != null
+        && studyCol in [
+          'studyWorkspaces', 'studySubjects', 'studyDocuments', 'studyNotes',
+          'studyQuizzes', 'quizAttempts', 'flashcardDecks', 'flashcards',
+          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities'
+        ]
+        && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null
+        && studyCol in [
+          'studyWorkspaces', 'studySubjects', 'studyDocuments', 'studyNotes',
+          'studyQuizzes', 'quizAttempts', 'flashcardDecks', 'flashcards',
+          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities'
+        ]
+        && request.resource.data.userId == request.auth.uid;
     }
   }
 }

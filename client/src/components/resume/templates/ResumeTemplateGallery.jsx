@@ -1004,6 +1004,7 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
   const resumeId = resume?.id;
   const currentTemplate = resume?.design?.template || 'modern';
   const applyTemplate = useResumeStore((state) => state.applyTemplate);
+  const createNewResume = useResumeStore((state) => state.createNewResume);
   const setViewMode = useResumeStore((state) => state.setViewMode);
   const setActiveTab = useResumeStore((state) => state.setActiveTab);
   const importParsedResume = useResumeStore((state) => state.importParsedResume);
@@ -1126,9 +1127,12 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
   }, [selectedCategory, searchQuery, sortBy, customTemplates]);
 
   const handleSelectTemplate = (templateId, accentColor, customDesign = null) => {
+    if (!resumeId) {
+      createNewResume('My Resume');
+    }
     applyTemplate(templateId, accentColor, customDesign);
-    setViewMode('form');
-    navigate('/app/career/resume-builder/create');
+    setViewMode('editor');
+    navigate('/app/career/resume-builder/edit');
   };
 
   const handleStepNavigate = (step) => {

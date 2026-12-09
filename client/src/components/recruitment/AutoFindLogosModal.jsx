@@ -16,8 +16,8 @@ export const AutoFindLogosModal = ({ isOpen, onClose, onStart }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-[#34435E] bg-white dark:bg-[#131A2D] text-slate-900 dark:text-[#F4F6FC] shadow-2xl overflow-hidden">
-        <div className="p-5 border-b border-slate-200 dark:border-[#26324B] flex items-start justify-between gap-3">
+      <div className="w-full max-w-xl rounded-2xl border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-2xl overflow-hidden">
+        <div className="p-5 border-b border-slate-200 dark:border-[#24324E] flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
@@ -70,7 +70,7 @@ export const AutoFindLogosModal = ({ isOpen, onClose, onStart }) => {
             <select
               value={batchSize}
               onChange={(e) => setBatchSize(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#0D1322] text-xs font-medium"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#0D1322] text-xs font-medium"
             >
               <option value={25}>25 companies</option>
               <option value={50}>50 companies (Recommended)</option>
@@ -103,7 +103,7 @@ export const AutoFindLogosModal = ({ isOpen, onClose, onStart }) => {
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#26324B] flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#24324E] flex items-center justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>

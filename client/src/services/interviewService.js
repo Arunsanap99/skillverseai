@@ -174,7 +174,7 @@ export const interviewService = {
     if (this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil && !env.fishAudio.apiKey) {
       return null;
     }
-    const fetchWithTimeout = async (url, options, timeoutMs = 4500) => {
+    const fetchWithTimeout = async (url, options, timeoutMs = 12000) => {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
       try {
@@ -198,9 +198,9 @@ export const interviewService = {
           const blob = await response.blob();
           return URL.createObjectURL(blob);
         }
-        this._ttsCooldownUntil = Date.now() + 60000;
+        this._ttsCooldownUntil = Date.now() + 10000;
       } catch (error) {
-        this._ttsCooldownUntil = Date.now() + 60000;
+        this._ttsCooldownUntil = Date.now() + 10000;
         console.warn('Backend TTS endpoint unavailable, using instant fallback:', error?.message || error);
       }
     }
@@ -298,6 +298,140 @@ export const interviewService = {
         reason: err?.message || 'Avatar service unreachable',
       };
     }
+  },
+
+  async connectLiveTalkingWebRTC({ avatarId = 'ananya-deshmukh', onStream } = {}) {
+    if (typeof RTCPeerConnection === 'undefined') return null;
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+    });
+    const remoteStream = new MediaStream();
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    pc.addTransceiver('audio', { direction: 'recvonly' });
+    pc.ontrack = (evt) => {
+      if (evt.track) {
+        remoteStream.addTrack(evt.track);
+        onStream?.(remoteStream);
+      }
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (pc.iceGatheringState !== 'complete') {
+      await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          pc.removeEventListener('icegatheringstatechange', onState);
+          resolve();
+        }, 700);
+        const onState = () => {
+          if (pc.iceGatheringState === 'complete') {
+            clearTimeout(timer);
+            pc.removeEventListener('icegatheringstatechange', onState);
+            resolve();
+          }
+        };
+        pc.addEventListener('icegatheringstatechange', onState);
+      });
+    }
+    pc.oniceconnectionstatechange = () => {
+      console.info('[Wav2LipPipeline] ICE connection state:', pc.iceConnectionState);
+    };
+    let res;
+    try {
+      res = await api.post('/interviews/livetalking/offer', {
+        sdp: pc.localDescription.sdp,
+        type: pc.localDescription.type,
+        avatarId,
+      });
+    } catch (apiErr) {
+      pc.close();
+      const serverMsg = apiErr?.response?.data?.error?.message || apiErr?.response?.data?.msg || apiErr?.message || 'LiveTalking /offer request failed';
+      throw new Error(serverMsg);
+    }
+    const payload = res?.data?.data || res?.data;
+    const sdp = typeof payload?.sdp === 'string' ? payload.sdp : '';
+    const type = payload?.type || 'answer';
+    const sessionid = payload?.sessionid !== undefined && payload?.sessionid !== null ? String(payload.sessionid).trim() : '';
+    if (!sdp || type !== 'answer' || !sessionid) {
+      pc.close();
+      throw new Error(payload?.msg || res?.data?.error?.message || `Invalid LiveTalking WebRTC answer (missing sdp/type/sessionid)`);
+    }
+    console.info('[Wav2LipPipeline] WebRTC answer accepted', { sessionid, type });
+    const closeUrl = `${env.api.baseURL}/interviews/livetalking/close`;
+    const cleanupSession = () => {
+      try { pc.close(); } catch (_) {}
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', cleanupSession);
+        window.removeEventListener('beforeunload', cleanupSession);
+      }
+      try {
+        fetch(closeUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionid }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_) {}
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', cleanupSession);
+      window.addEventListener('beforeunload', cleanupSession);
+    }
+    try {
+      const highBitrateSdp = sdp.includes('b=AS:')
+        ? sdp
+        : sdp.replace(/(m=video [^\r\n]+\r\n(?:c=[^\r\n]+\r\n)?)/, '$1b=AS:2500\r\n');
+      await pc.setRemoteDescription(new RTCSessionDescription({ type, sdp: highBitrateSdp }));
+    } catch (sdpErr) {
+      cleanupSession();
+      throw sdpErr;
+    }
+    if (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+      await new Promise((resolve) => {
+        const iceTimer = setTimeout(() => {
+          pc.removeEventListener('iceconnectionstatechange', onIce);
+          resolve();
+        }, 4000);
+        const onIce = () => {
+          if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            clearTimeout(iceTimer);
+            pc.removeEventListener('iceconnectionstatechange', onIce);
+            resolve();
+          } else if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+            clearTimeout(iceTimer);
+            pc.removeEventListener('iceconnectionstatechange', onIce);
+            cleanupSession();
+            resolve();
+          }
+        };
+        pc.addEventListener('iceconnectionstatechange', onIce);
+      });
+    }
+    return {
+      pc,
+      sessionid,
+      stream: remoteStream,
+      close: cleanupSession,
+    };
+  },
+
+  async speakLiveTalking({ sessionid, text, voice, geminiVoice, interrupt = true }) {
+    const res = await api.post(
+      '/interviews/livetalking/speak',
+      {
+        sessionid,
+        text,
+        voice,
+        geminiVoice,
+        interrupt,
+      },
+      { timeout: 45000 }
+    );
+    return res?.data?.data || res?.data;
+  },
+
+  async interruptLiveTalking({ sessionid }) {
+    if (!sessionid) return null;
+    return api.post('/interviews/livetalking/interrupt', { sessionid }).catch(() => null);
   },
 
   /**

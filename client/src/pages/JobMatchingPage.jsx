@@ -1,513 +1,980 @@
-import React, { useState, useMemo } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Input } from '../components/ui/Input';
-import { PageHeader } from '../components/ui/PageHeader';
-import { useStudentProfileStore } from '../stores/useStudentProfileStore';
-import { toast } from 'sonner';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { motion } from 'framer-motion';
 import {
   Briefcase,
   Search,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Building2,
-  MapPin,
-  TrendingUp,
   Sparkles,
   ExternalLink,
-  Clock,
-  ArrowRight,
-  Check,
-  Send,
+  CheckCircle2,
+  Bookmark,
+  Bell,
   SlidersHorizontal,
+  Upload,
+  RotateCcw,
+  Star,
+  Zap,
+  Layers,
+  FileText,
+  ArrowRight,
+  BarChart3,
+  X,
+  AlertCircle,
+  Cpu,
 } from 'lucide-react';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { CompanyAvatar } from '../components/recruitment/CompanyAvatar';
+import { AiChipIllustration, ResumeMatchIllustration } from '../components/job-matching/HeroIllustrations';
+import { jobMatchingApi } from '../services/jobMatchingService';
+import { MatchAnalysisDrawer } from '../components/job-matching/MatchAnalysisDrawer';
+import { ProfilePreferencesModal } from '../components/job-matching/ProfilePreferencesModal';
+import { toast } from 'sonner';
 
-const INITIAL_JOBS = [
-  {
-    id: 'job-1',
-    title: 'Frontend Engineer (React / Next.js)',
-    company: 'Stripe',
-    companyLogo: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100&h=100&fit=crop',
-    location: 'Bengaluru (Hybrid)',
-    type: 'Full-Time',
-    ctc: '₹22 - 28 LPA',
-    postedDaysAgo: 2,
-    requiredSkills: ['React', 'JavaScript', 'Tailwind CSS', 'TypeScript', 'Next.js'],
-    description: 'Build mission-critical dashboard interfaces and high-performance financial checkout workflows.',
-    matchScore: 94,
-    missingSkills: ['Next.js'],
-    verifiedMatches: ['React', 'JavaScript', 'Tailwind CSS', 'TypeScript'],
-  },
-  {
-    id: 'job-2',
-    title: 'Software Development Engineer I (Backend)',
-    company: 'Razorpay',
-    companyLogo: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&h=100&fit=crop',
-    location: 'Bengaluru / Remote',
-    type: 'Full-Time',
-    ctc: '₹18 - 24 LPA',
-    postedDaysAgo: 1,
-    requiredSkills: ['Node.js', 'Express', 'PostgreSQL', 'Docker', 'Redis'],
-    description: 'Scale payment gateway gateways processing 10,000+ transactions per second with 99.999% uptime.',
-    matchScore: 88,
-    missingSkills: ['Docker', 'Redis'],
-    verifiedMatches: ['Node.js', 'Express', 'PostgreSQL'],
-  },
-  {
-    id: 'job-3',
-    title: 'Full Stack Engineer Intern',
-    company: 'Swiggy',
-    companyLogo: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=100&h=100&fit=crop',
-    location: 'Bengaluru / Hyderabad',
-    type: 'Internship',
-    ctc: '₹60,000 / month',
-    postedDaysAgo: 3,
-    requiredSkills: ['React', 'Node.js', 'MongoDB', 'REST APIs'],
-    description: 'Join the Consumer App core team building ultra-fast order tracking and recommendation feeds.',
-    matchScore: 96,
-    missingSkills: [],
-    verifiedMatches: ['React', 'Node.js', 'MongoDB', 'REST APIs'],
-  },
-  {
-    id: 'job-4',
-    title: 'AI Platform Engineer',
-    company: 'Postman',
-    companyLogo: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100&h=100&fit=crop',
-    location: 'Remote (India)',
-    type: 'Full-Time',
-    ctc: '₹26 - 32 LPA',
-    postedDaysAgo: 4,
-    requiredSkills: ['Python', 'TypeScript', 'FastAPI', 'LangChain', 'Vector DBs'],
-    description: 'Engineer developer-first AI tooling, agentic API discovery, and autonomous test suite generators.',
-    matchScore: 78,
-    missingSkills: ['LangChain', 'Vector DBs'],
-    verifiedMatches: ['Python', 'TypeScript', 'FastAPI'],
-  },
-  {
-    id: 'job-5',
-    title: 'Cloud DevOps & Systems Associate',
-    company: 'CRED',
-    companyLogo: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=100&h=100&fit=crop',
-    location: 'Bengaluru',
-    type: 'Full-Time',
-    ctc: '₹20 - 26 LPA',
-    postedDaysAgo: 5,
-    requiredSkills: ['Kubernetes', 'AWS', 'Terraform', 'CI/CD', 'Linux'],
-    description: 'Maintain zero-downtime microservice clusters on AWS EKS and automate delivery pipelines.',
-    matchScore: 72,
-    missingSkills: ['Kubernetes', 'Terraform'],
-    verifiedMatches: ['AWS', 'CI/CD', 'Linux'],
-  },
+const SECTIONS = [
+  { id: 'recommended', label: 'Recommended for You' },
+  { id: 'best', label: 'Best Matches' },
+  { id: 'potential', label: 'Potential Matches' },
+  { id: 'latest', label: 'Latest Jobs' },
+  { id: 'remote', label: 'Remote' },
+  { id: 'international', label: 'International' },
+  { id: 'fresher', label: 'Fresher' },
+  { id: 'experienced', label: 'Experienced' },
+  { id: 'growth', label: 'Career Growth' },
+  { id: 'tracker', label: 'Application Tracker' },
 ];
 
-const INITIAL_APPLICATIONS = [
-  {
-    id: 'app-1',
-    jobId: 'job-3',
-    title: 'Full Stack Engineer Intern',
-    company: 'Swiggy',
-    appliedDate: '2026-11-10',
-    status: 'Interview Scheduled',
-    statusStep: 3,
-    ctc: '₹60,000 / month',
-    matchScore: 96,
-    nextAction: 'Technical Round 1 on Nov 18, 2026',
-  },
-  {
-    id: 'app-2',
-    jobId: 'job-1',
-    title: 'Frontend Engineer (React / Next.js)',
-    company: 'Stripe',
-    appliedDate: '2026-11-12',
-    status: 'Under Review',
-    statusStep: 2,
-    ctc: '₹22 - 28 LPA',
-    matchScore: 94,
-    nextAction: 'Recruiter resume evaluation in progress',
-  },
-];
+const APP_STATUSES = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer Received', 'Rejected', 'Withdrawn'];
+
+const SCORE_COLORS = (score) => {
+  if (score >= 75) return 'text-emerald-500 dark:text-emerald-400';
+  if (score >= 60) return 'text-indigo-500 dark:text-indigo-400';
+  return 'text-amber-500 dark:text-amber-400';
+};
+
+const ELIGIBILITY_STYLES = {
+  Eligible: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+  'Potentially Eligible': 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25',
+  Ineligible: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25',
+  'Insufficient Information': 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/25',
+};
 
 export const JobMatchingPage = () => {
-  const { profile } = useStudentProfileStore();
-  const [activeTab, setActiveTab] = useState('explore'); // 'explore' | 'applications'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [minMatch, setMinMatch] = useState(0);
-  const [appliedJobs, setAppliedJobs] = useState(INITIAL_APPLICATIONS);
-  const [selectedJobForModal, setSelectedJobForModal] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [section, setSection] = useState('recommended');
 
-  // Filtered jobs calculation
-  const filteredJobs = useMemo(() => {
-    return INITIAL_JOBS.filter((job) => {
-      const matchesSearch =
-        job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        job.requiredSkills.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()));
+  const [nlQuery, setNlQuery] = useState('');
+  const [workMode, setWorkMode] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [minMatchScore, setMinMatchScore] = useState('');
+  const [sortBy, setSortBy] = useState('matchScore');
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
+  const [locationFilter, setLocationFilter] = useState('');
+  const [companyFilter, setCompanyFilter] = useState('');
+  const [visaOnly, setVisaOnly] = useState(false);
 
-      const matchesType = typeFilter === 'all' || job.type.toLowerCase() === typeFilter.toLowerCase();
-      const matchesScore = job.matchScore >= minMatch;
+  const [data, setData] = useState({
+    candidate: null,
+    preferences: null,
+    totalActiveJobs: 0,
+    totalMatches: 0,
+    stats: { excellentCount: 0, strongCount: 0, eligibleCount: 0 },
+    matches: [],
+  });
+  const [applications, setApplications] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [showNotifs, setShowNotifs] = useState(false);
 
-      return matchesSearch && matchesType && matchesScore;
-    });
-  }, [searchQuery, typeFilter, minMatch]);
+  const [selectedMatch, setSelectedMatch] = useState(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const requestSeqRef = useRef(0);
 
-  const handleApply = (job) => {
-    const isAlreadyApplied = appliedJobs.some((a) => a.jobId === job.id);
-    if (isAlreadyApplied) {
-      toast.info(`You have already applied for ${job.title} at ${job.company}`);
+  const loadAll = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const [recRes, appRes, notifRes] = await Promise.all([
+        jobMatchingApi.getRecommendations({
+          nlQuery: nlQuery || undefined,
+          workMode: workMode || undefined,
+          experienceLevel: experienceLevel || undefined,
+          industry: industry || undefined,
+          minMatchScore: minMatchScore || undefined,
+          location: locationFilter || undefined,
+          company: companyFilter || undefined,
+          visaSponsorship: visaOnly ? 'true' : undefined,
+          sortBy,
+        }),
+        jobMatchingApi.listApplications().catch(() => []),
+        jobMatchingApi.listNotifications().catch(() => []),
+      ]);
+      if (reqId !== requestSeqRef.current) return;
+      if (recRes) setData(recRes);
+      if (Array.isArray(appRes)) setApplications(appRes);
+      if (Array.isArray(notifRes)) setNotifications(notifRes);
+    } catch (err) {
+      if (reqId !== requestSeqRef.current) return;
+      const msg = err?.message || 'Could not load AI job matches. Please try again.';
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      if (reqId === requestSeqRef.current) setLoading(false);
+    }
+  }, [nlQuery, workMode, experienceLevel, industry, minMatchScore, locationFilter, companyFilter, visaOnly, sortBy]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    let lastFocusAt = 0;
+    const onFocus = () => {
+      const now = Date.now();
+      if (now - lastFocusAt < 10000) return;
+      lastFocusAt = now;
+      if (!loading && !uploadingResume) loadAll();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadAll, loading, uploadingResume]);
+
+  const savedApps = useMemo(() => applications.filter((a) => a.status === 'Saved'), [applications]);
+  const savedSet = useMemo(() => new Set(applications.map((a) => a.jobId)), [applications]);
+  const unreadNotifs = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+
+  const visibleMatches = useMemo(() => {
+    const all = data.matches || [];
+    if (section === 'best') return all.filter((m) => m.matchScore >= 75);
+    if (section === 'potential') return all.filter((m) => m.matchScore >= 60 && m.matchScore < 75);
+    if (section === 'latest') {
+      return [...all].sort((a, b) => new Date(b.job.postedAt).getTime() - new Date(a.job.postedAt).getTime());
+    }
+    if (section === 'remote') return all.filter((m) => m.job.isRemote);
+    if (section === 'international') return all.filter((m) => m.job.isInternational);
+    if (section === 'fresher') {
+      return all.filter((m) =>
+        m.job.minExperience !== null && m.job.minExperience !== undefined
+          ? m.job.minExperience < 2
+          : ['fresher', 'internship', 'junior'].includes(m.job.seniorityLevel)
+      );
+    }
+    if (section === 'experienced') {
+      return all.filter((m) =>
+        m.job.minExperience !== null && m.job.minExperience !== undefined
+          ? m.job.minExperience >= 2
+          : ['mid', 'senior'].includes(m.job.seniorityLevel)
+      );
+    }
+    if (section === 'growth') return all.filter((m) => m.matchScore >= 10 && m.matchScore < 60);
+    return all;
+  }, [data.matches, section]);
+
+  const handleDirectResumeUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('File exceeds 5MB limit.');
       return;
     }
-
-    const newApp = {
-      id: `app-${Date.now()}`,
-      jobId: job.id,
-      title: job.title,
-      company: job.company,
-      appliedDate: new Date().toISOString().split('T')[0],
-      status: 'Applied',
-      statusStep: 1,
-      ctc: job.ctc,
-      matchScore: job.matchScore,
-      nextAction: 'Application submitted to recruitment portal',
-    };
-
-    setAppliedJobs([newApp, ...appliedJobs]);
-    setSelectedJobForModal(null);
-    toast.success(`Application submitted to ${job.company}!`);
+    setUploadingResume(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result || '').split(',')[1] || '';
+          const parsed = await jobMatchingApi.parseResume({
+            fileName: file.name,
+            mimeType: file.type || 'application/pdf',
+            fileBase64: base64,
+          });
+          if (!parsed || parsed.isValidResume === false) {
+            if (parsed?.extractionFailed) {
+              toast.info('Could not auto-extract text from this PDF. Please enter your skills to match jobs.');
+              setProfileModalOpen(true);
+              return;
+            }
+            toast.error(parsed?.rejectionReason || 'Please upload a valid resume PDF to find matching jobs.');
+            return;
+          }
+          await jobMatchingApi.saveProfile({
+            summary: parsed.summary || '',
+            explicitSkills: parsed.explicitSkills || [],
+            currentRole: parsed.suitableRoles?.[0] || '',
+            yearsOfExperience: Number(parsed.yearsOfExperience || 0),
+            projects: parsed.projects || [],
+            internships: parsed.internships || [],
+            education: parsed.education || [],
+            links: parsed.links || {},
+            suitableRoles: parsed.suitableRoles || [],
+            estimatedSeniority: parsed.estimatedSeniority || 'fresher',
+            source: 'resume_upload',
+            confirmedByUser: true,
+          });
+          toast.success(
+            `Resume analyzed (${(parsed.explicitSkills || []).length} skills)! Showing your matching jobs.`
+          );
+          await loadAll();
+        } catch (err) {
+          toast.error(err?.message || 'Failed to analyze resume');
+        } finally {
+          setUploadingResume(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      setUploadingResume(false);
+    }
   };
 
+  const handleTrackApplication = async (match, status = 'Saved') => {
+    try {
+      const updated = await jobMatchingApi.upsertApplication({
+        jobId: match.jobId,
+        jobTitle: match.job.title,
+        company: match.job.company,
+        status,
+      });
+      if (updated) {
+        setApplications((prev) => [updated, ...prev.filter((a) => a.jobId !== updated.jobId)]);
+        toast.success(`Saved "${match.job.title}" as ${status}`);
+      }
+    } catch {
+      toast.error('Could not update application tracker');
+    }
+  };
+
+  const handleResetPersonalization = async () => {
+    try {
+      await jobMatchingApi.resetPersonalization();
+      toast.success('Personalization signals reset');
+      loadAll();
+    } catch {
+      toast.error('Failed to reset personalization');
+    }
+  };
+
+  const handleClearSession = async () => {
+    if (!window.confirm('Clear your active resume & job matches? Your saved jobs and application history will be preserved.')) {
+      return;
+    }
+    requestSeqRef.current += 1;
+    try {
+      await jobMatchingApi.clearSessionProfile();
+      setData((prev) => ({
+        ...prev,
+        candidate: null,
+        requiresVerifiedResume: true,
+        totalMatches: 0,
+        stats: { excellentCount: 0, strongCount: 0, eligibleCount: 0 },
+        matches: [],
+      }));
+      toast.success('Resume & matches cleared. Saved jobs and application history preserved.');
+    } catch {
+      toast.error('Failed to clear matching session');
+    }
+  };
+
+  const handleDismissJob = async (match) => {
+    try {
+      await jobMatchingApi.recordFeedback({ jobId: match.jobId, company: match.job.company, action: 'dismiss' });
+      setData((prev) => {
+        const nextMatches = (prev.matches || []).filter((m) => m.jobId !== match.jobId);
+        return {
+          ...prev,
+          totalMatches: nextMatches.length,
+          stats: {
+            excellentCount: nextMatches.filter((m) => m.matchScore >= 90).length,
+            strongCount: nextMatches.filter((m) => m.matchScore >= 75 && m.matchScore < 90).length,
+            eligibleCount: nextMatches.filter((m) => m.eligibilityStatus === 'Eligible').length,
+          },
+          matches: nextMatches,
+        };
+      });
+      toast.success(`Dismissed "${match.job.title}". It will not appear again.`);
+    } catch {
+      toast.error('Could not dismiss job');
+    }
+  };
+
+  const clearFilters = () => {
+    setNlQuery('');
+    setWorkMode('');
+    setExperienceLevel('');
+    setIndustry('');
+    setMinMatchScore('');
+    setLocationFilter('');
+    setCompanyFilter('');
+    setVisaOnly(false);
+    setSortBy('matchScore');
+  };
+
+  const hasActiveFilters = Boolean(
+    nlQuery || workMode || experienceLevel || industry || minMatchScore || locationFilter || companyFilter || visaOnly
+  );
+  const profileCompletion = data.candidate?.profileCompletion ?? 0;
+  const hasSkills = (data.candidate?.skills || []).length > 0;
+  const hasPrefs =
+    (data.preferences?.preferredRoles || []).length > 0 ||
+    (data.preferences?.workModes || []).length > 0 ||
+    (data.preferences?.preferredLocations || []).length > 0;
+  const isReady = profileCompletion >= 40 && hasSkills;
+
   return (
-    <div className="space-y-6 pb-16 animate-in fade-in duration-200">
-      {/* Page Header */}
-      <PageHeader
-        title="Job Matching Intelligence"
-        subtitle="Opportunities matched deterministically against your verified skill portfolio and DSA benchmarks."
-      >
-        <div className="flex items-center gap-2">
-          <Badge variant="brand" size="md">
-            <Sparkles className="w-3.5 h-3.5 mr-1 text-emerald-400" />
-            AI Matched
-          </Badge>
+    <div className="max-w-[1440px] mx-auto w-full space-y-3 pb-10">
+      {/* Top Header */}
+      <Card className="px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-[0_0_14px_rgba(99,102,241,0.3)] shrink-0">
+            <Sparkles className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-[#F4F6FC]">
+              AI Job Matching &amp; Career Intelligence
+            </h1>
+            <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
+              Explainable eligibility, semantic skill matching &amp; gap roadmaps powered by Recruitment Portal jobs
+            </p>
+          </div>
         </div>
-      </PageHeader>
 
-      {/* Overview Metric Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
-            <span>Available Roles</span>
-            <Briefcase className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl font-bold text-app-text">{INITIAL_JOBS.length}</div>
-          <span className="text-[11px] text-emerald-400">Targeting {profile?.careerPreferences?.targetRole || 'Software Engineering'}</span>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
-            <span>High Matches (85%+)</span>
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl font-bold text-emerald-400">
-            {INITIAL_JOBS.filter((j) => j.matchScore >= 85).length}
-          </div>
-          <span className="text-[11px] text-app-muted">Direct competency alignment</span>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
-            <span>Active Applications</span>
-            <Send className="w-4 h-4 text-indigo-400" />
-          </div>
-          <div className="text-2xl font-bold text-app-text">{appliedJobs.length}</div>
-          <span className="text-[11px] text-indigo-400">In recruitment pipeline</span>
-        </Card>
-
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
-            <span>Avg Match Index</span>
-            <Sparkles className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl font-bold text-app-text">88.4%</div>
-          <span className="text-[11px] text-emerald-400">Verified theoretical & practical</span>
-        </Card>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-app-border pb-3">
-        <Button
-          variant={activeTab === 'explore' ? 'primary' : 'ghost'}
-          size="sm"
-          onClick={() => setActiveTab('explore')}
-        >
-          <Search className="w-4 h-4 mr-1.5" />
-          Explore Opportunities ({filteredJobs.length})
-        </Button>
-        <Button
-          variant={activeTab === 'applications' ? 'primary' : 'ghost'}
-          size="sm"
-          onClick={() => setActiveTab('applications')}
-        >
-          <Briefcase className="w-4 h-4 mr-1.5" />
-          My Applications ({appliedJobs.length})
-        </Button>
-      </div>
-
-      {/* TAB 1: Explore Opportunities */}
-      {activeTab === 'explore' && (
-        <div className="space-y-4">
-          {/* Filter Bar */}
-          <Card className="p-4">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div className="sm:col-span-6">
-                <Input
-                  placeholder="Search by role, company, or technology..."
-                  leftIcon={<Search className="w-4 h-4" />}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowNotifs((v) => !v)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Alerts ({unreadNotifs})</span>
+            </Button>
+            {showNotifs && (
+              <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xl p-3 z-40 space-y-2">
+                <p className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">Job Match Alerts</p>
+                {notifications.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] py-3 text-center">No new alerts yet.</p>
+                ) : (
+                  <div className="max-h-60 overflow-y-auto space-y-1.5">
+                    {notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={async () => {
+                          await jobMatchingApi.markNotificationRead(n.id);
+                          setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+                        }}
+                        className={`w-full text-left p-2.5 rounded-lg border text-[11px] cursor-pointer ${
+                          n.read
+                            ? 'border-slate-200/70 dark:border-[#24324E] opacity-70'
+                            : 'border-indigo-500/40 bg-indigo-500/10 font-medium'
+                        }`}
+                      >
+                        {n.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-
-              <div className="sm:col-span-3">
-                <select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                  className="w-full bg-app-navbar border border-app-border rounded-lg px-3 py-2 text-sm text-app-text focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="all">All Job Types</option>
-                  <option value="full-time">Full-Time</option>
-                  <option value="internship">Internship</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-3">
-                <select
-                  value={minMatch}
-                  onChange={(e) => setMinMatch(Number(e.target.value))}
-                  className="w-full bg-app-navbar border border-app-border rounded-lg px-3 py-2 text-sm text-app-text focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="0">Any Match %</option>
-                  <option value="75">75%+ Match</option>
-                  <option value="85">85%+ High Match</option>
-                  <option value="90">90%+ Elite Match</option>
-                </select>
-              </div>
-            </div>
-          </Card>
-
-          {/* Jobs List */}
-          <div className="grid grid-cols-1 gap-4">
-            {filteredJobs.length === 0 ? (
-              <Card className="p-12 text-center">
-                <Briefcase className="w-12 h-12 text-app-muted mx-auto mb-3 opacity-50" />
-                <h4 className="text-base font-semibold text-app-text">No matching roles found</h4>
-                <p className="text-xs text-app-muted mt-1">Try relaxing your search terms or minimum match threshold.</p>
-              </Card>
-            ) : (
-              filteredJobs.map((job) => {
-                const isApplied = appliedJobs.some((a) => a.jobId === job.id);
-                return (
-                  <Card key={job.id} hover className="p-5 sm:p-6 transition-all">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      {/* Left: Info */}
-                      <div className="space-y-2.5 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-bold text-app-text hover:text-emerald-400 transition-colors">
-                            {job.title}
-                          </h3>
-                          <Badge variant={job.matchScore >= 90 ? 'brand' : 'secondary'} size="sm">
-                            {job.matchScore}% Match
-                          </Badge>
-                          <Badge variant="outline" size="sm">
-                            {job.type}
-                          </Badge>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-app-muted">
-                          <span className="flex items-center gap-1 font-medium text-app-text">
-                            <Building2 className="w-3.5 h-3.5 text-emerald-400" />
-                            {job.company}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {job.location}
-                          </span>
-                          <span className="flex items-center gap-1 font-semibold text-emerald-400">
-                            {job.ctc}
-                          </span>
-                          <span className="flex items-center gap-1 text-slate-400">
-                            <Clock className="w-3.5 h-3.5" />
-                            {job.postedDaysAgo}d ago
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-app-muted line-clamp-2 leading-relaxed">
-                          {job.description}
-                        </p>
-
-                        {/* Skill Badges */}
-                        <div className="pt-2 flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] font-semibold text-app-muted mr-1">Skills:</span>
-                          {job.verifiedMatches.map((skill) => (
-                            <span
-                              key={skill}
-                              className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium"
-                            >
-                              <Check className="w-3 h-3 text-emerald-400" />
-                              {skill}
-                            </span>
-                          ))}
-                          {job.missingSkills.map((skill) => (
-                            <span
-                              key={skill}
-                              className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium"
-                            >
-                              <AlertCircle className="w-3 h-3 text-amber-400" />
-                              Missing: {skill}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Right: Actions */}
-                      <div className="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-app-border">
-                        <div className="text-right hidden lg:block">
-                          <div className="text-xs text-app-muted">Match Rating</div>
-                          <div className="text-xl font-bold text-emerald-400">{job.matchScore}/100</div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          {isApplied ? (
-                            <Button variant="secondary" size="sm" disabled>
-                              <CheckCircle2 className="w-4 h-4 mr-1 text-emerald-400" />
-                              Applied
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              onClick={() => setSelectedJobForModal(job)}
-                            >
-                              Quick Apply
-                              <ArrowRight className="w-4 h-4 ml-1" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })
             )}
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleResetPersonalization}
+            className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-slate-200 dark:border-[#24324E] bg-white/80 dark:bg-[#151E35] hover:border-indigo-500/50 transition-all"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Signals</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClearSession}
+            className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-rose-500/30 text-rose-600 dark:text-rose-400 bg-white/80 dark:bg-[#151E35] hover:bg-rose-500/10 transition-all"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Clear</span>
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={() => setProfileModalOpen(true)}
+            className="h-9 px-4 gap-1.5 text-xs rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-0 shadow-[0_4px_14px_rgba(99,102,241,0.35)] transition-all"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Resume &amp; Preferences ({profileCompletion}%)</span>
+          </Button>
         </div>
+      </Card>
+
+      {/* Full-Width Hero Banner (150-170px desktop height) */}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="rounded-2xl border border-indigo-500/35 bg-[radial-gradient(ellipse_at_85%_50%,rgba(99,102,241,0.34),transparent_55%),radial-gradient(ellipse_at_12%_50%,rgba(59,130,246,0.22),transparent_50%),linear-gradient(90deg,#12193E_0%,#192050_50%,#2B1A54_100%)] px-5 py-3.5 sm:px-6 lg:h-[164px] flex items-center text-white shadow-xl"
+      >
+        <div className="w-full grid grid-cols-1 lg:grid-cols-[auto_1fr_auto_auto] gap-4 sm:gap-5 items-center">
+          <div className="hidden sm:flex justify-center">
+            <ResumeMatchIllustration />
+          </div>
+
+          <div className="space-y-1.5 min-w-0">
+            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
+              Get AI-Powered Job Matches
+            </h2>
+            <p className="text-xs text-indigo-100/80 max-w-xl leading-relaxed">
+              Upload your resume or complete your profile to receive personalized job recommendations, skill gap analysis, and a tailored career roadmap.
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900 hover:bg-slate-100 shadow-sm transition-colors cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{uploadingResume ? 'Analyzing...' : 'Upload Resume'}</span>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
+                  className="hidden"
+                  disabled={uploadingResume}
+                  onChange={handleDirectResumeUpload}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white shadow-sm transition-colors cursor-pointer"
+              >
+                <span>Update Profile ({profileCompletion}%)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 text-xs">
+            {[
+              { label: 'Resume Analyzed', ok: profileCompletion > 0 },
+              { label: 'Skills Extracted', ok: hasSkills },
+              { label: 'Preferences Set', ok: hasPrefs },
+              { label: 'Ready for Matching', ok: isReady },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center gap-2">
+                <CheckCircle2
+                  className={`w-3.5 h-3.5 shrink-0 ${item.ok ? 'text-emerald-400' : 'text-slate-400'}`}
+                />
+                <span className={item.ok ? 'text-white font-medium' : 'text-indigo-200/70'}>
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:flex justify-center">
+            <AiChipIllustration />
+          </div>
+        </div>
+      </motion.div>
+
+      {/* 5 Statistics Cards (Consistent 84px height + subtle accent gradients) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {[
+          {
+            label: 'Active Jobs Analyzed',
+            val: data.totalActiveJobs,
+            icon: Briefcase,
+            cardBg: 'bg-gradient-to-br from-blue-500/10 via-transparent to-transparent border-blue-500/20',
+            iconClass: 'bg-blue-500/20 text-blue-400 border-blue-400/30',
+          },
+          {
+            label: 'Excellent Matches (90%+)',
+            val: data.stats?.excellentCount || 0,
+            icon: Star,
+            cardBg: 'bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent border-emerald-500/20',
+            iconClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-400/30',
+          },
+          {
+            label: 'Strong Matches (75%–89%)',
+            val: data.stats?.strongCount || 0,
+            icon: Zap,
+            cardBg: 'bg-gradient-to-br from-indigo-500/10 via-transparent to-transparent border-indigo-500/20',
+            iconClass: 'bg-indigo-500/20 text-indigo-400 border-indigo-400/30',
+          },
+          {
+            label: 'Saved Jobs',
+            val: savedApps.length,
+            icon: Bookmark,
+            cardBg: 'bg-gradient-to-br from-purple-500/10 via-transparent to-transparent border-purple-500/20',
+            iconClass: 'bg-purple-500/20 text-purple-400 border-purple-400/30',
+          },
+          {
+            label: 'Tracked Applications',
+            val: applications.length,
+            icon: Layers,
+            cardBg: 'bg-gradient-to-br from-violet-500/10 via-transparent to-transparent border-violet-500/20',
+            iconClass: 'bg-violet-500/20 text-violet-400 border-violet-400/30',
+          },
+        ].map((st) => {
+          const StIcon = st.icon;
+          return (
+            <Card key={st.label} className={`px-4 h-[84px] flex items-center gap-3.5 ${st.cardBg}`}>
+              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${st.iconClass}`}>
+                <StIcon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-2xl font-black font-mono text-slate-900 dark:text-[#F4F6FC] leading-none">
+                  {st.val}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-snug mt-1">{st.label}</p>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Natural-Language Search & Filters */}
+      <Card className="p-4 space-y-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            loadAll();
+          }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <div className="relative flex-1">
+            <Sparkles className="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Input
+              value={nlQuery}
+              onChange={(e) => setNlQuery(e.target.value)}
+              placeholder='Ask AI: "Find remote React developer jobs for freshers requiring JavaScript and MongoDB"'
+              className="pl-10 text-xs h-10"
+            />
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            className="h-10 px-5 text-xs gap-1.5 shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-0"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>AI Search</span>
+          </Button>
+        </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+            <select
+              value={workMode}
+              onChange={(e) => setWorkMode(e.target.value)}
+              aria-label="Work Mode"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+            >
+              <option value="">All Work Modes</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">Onsite</option>
+            </select>
+
+            <select
+              value={experienceLevel}
+              onChange={(e) => setExperienceLevel(e.target.value)}
+              aria-label="Experience Level"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+            >
+              <option value="">All Experience Levels</option>
+              <option value="fresher">Fresher</option>
+              <option value="internship">Internship</option>
+              <option value="junior">Junior</option>
+              <option value="mid">Mid-Level</option>
+              <option value="senior">Senior</option>
+            </select>
+
+            <select
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              aria-label="Industry"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+            >
+              <option value="">All Industries</option>
+              <option value="engineering">Engineering</option>
+              <option value="technology">Technology</option>
+              <option value="fintech">FinTech</option>
+              <option value="data">Data &amp; AI</option>
+            </select>
+
+            <select
+              value={minMatchScore}
+              onChange={(e) => setMinMatchScore(e.target.value)}
+              aria-label="Minimum Match Percentage"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+            >
+              <option value="">Any Match %</option>
+              <option value="75">75%+ Strong</option>
+              <option value="60">60%+ Potential</option>
+              <option value="40">40%+ Growth</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort By"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+            >
+              <option value="matchScore">Sort: Match Score</option>
+              <option value="latest">Sort: Latest</option>
+              <option value="salary">Sort: Salary</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs text-slate-500 hover:text-rose-500 cursor-pointer"
+              >
+                <X className="w-3 h-3" /> Clear All
+              </button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMoreFilters((v) => !v)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>More Filters</span>
+            </Button>
+          </div>
+        </div>
+
+        {showMoreFilters && (
+          <div className="pt-3 border-t border-slate-200 dark:border-[#24324E] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <Input
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
+              placeholder="Filter by location (e.g. Bengaluru, USA)"
+              className="h-8 text-xs"
+            />
+            <Input
+              value={companyFilter}
+              onChange={(e) => setCompanyFilter(e.target.value)}
+              placeholder="Filter by company (e.g. Razorpay, Zoho)"
+              className="h-8 text-xs"
+            />
+            <label className="flex items-center gap-2 px-3 h-8 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={visaOnly}
+                onChange={(e) => setVisaOnly(e.target.checked)}
+                className="accent-indigo-600"
+              />
+              <span>Visa Sponsorship Only</span>
+            </label>
+          </div>
+        )}
+      </Card>
+
+      {/* Wrapping Category Tabs (No Horizontal Scrolling) */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setSection(s.id)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+              section === s.id
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                : 'bg-white dark:bg-[#11182B] border-slate-200 dark:border-[#24324E] text-slate-600 dark:text-[#B4BFD6] hover:border-indigo-500/40'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Error State */}
+      {errorMsg && (
+        <Card className="p-4 border-rose-500/30 bg-rose-500/5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={loadAll} className="h-8 text-xs">
+            Retry
+          </Button>
+        </Card>
       )}
 
-      {/* TAB 2: My Applications */}
-      {activeTab === 'applications' && (
-        <div className="space-y-4">
-          {appliedJobs.length === 0 ? (
-            <Card className="p-12 text-center">
-              <Briefcase className="w-12 h-12 text-app-muted mx-auto mb-3 opacity-50" />
-              <h4 className="text-base font-semibold text-app-text">No job applications submitted yet</h4>
-              <p className="text-xs text-app-muted mt-1">Browse open opportunities and apply with your verified portfolio.</p>
-              <Button variant="primary" size="sm" className="mt-4" onClick={() => setActiveTab('explore')}>
-                Explore Jobs
-              </Button>
-            </Card>
+      {/* Main List: Application Tracker / Skeleton Loading / Empty / Job Cards */}
+      {section === 'tracker' ? (
+        <Card className="p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">Application Tracker</h2>
+          {applications.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-[#B4BFD6] py-8 text-center">
+              No tracked applications yet. Save or apply to any job to track your pipeline here.
+            </p>
           ) : (
-            appliedJobs.map((app) => (
-              <Card key={app.id} className="p-5 sm:p-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2.5">
+              {applications.map((app) => (
+                <div
+                  key={app.id}
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#151E35] flex flex-wrap items-center justify-between gap-3"
+                >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-base font-bold text-app-text">{app.title}</h4>
-                      <Badge variant="brand" size="sm">
-                        {app.status}
-                      </Badge>
+                    <p className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">{app.jobTitle || app.jobId}</p>
+                    <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">{app.company}</p>
+                  </div>
+                  <select
+                    value={app.status}
+                    onChange={async (e) => {
+                      const next = await jobMatchingApi.upsertApplication({
+                        jobId: app.jobId,
+                        jobTitle: app.jobTitle,
+                        company: app.company,
+                        status: e.target.value,
+                      });
+                      if (next) {
+                        setApplications((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+                        toast.success(`Status updated to ${e.target.value}`);
+                      }
+                    }}
+                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-xs font-semibold"
+                  >
+                    {APP_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      ) : loading ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((n) => (
+            <Card key={n} className="p-4 animate-pulse flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 md:w-1/3">
+                <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-[#1E2A47]" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-[#1E2A47]" />
+                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-[#1E2A47]" />
+                </div>
+              </div>
+              <div className="h-8 w-24 rounded-lg bg-slate-200 dark:bg-[#1E2A47]" />
+              <div className="h-6 w-48 rounded bg-slate-200 dark:bg-[#1E2A47]" />
+              <div className="h-8 w-40 rounded-lg bg-slate-200 dark:bg-[#1E2A47]" />
+            </Card>
+          ))}
+        </div>
+      ) : visibleMatches.length === 0 ? (
+        <Card className="p-10 text-center space-y-3">
+          <Briefcase className="w-9 h-9 text-slate-400 mx-auto" />
+          <p className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">
+            {data.requiresVerifiedResume || !hasSkills
+              ? 'Upload a valid resume to unlock AI job matches'
+              : 'No Suitable Jobs Found'}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-[#B4BFD6] max-w-md mx-auto">
+            {data.requiresVerifiedResume || !hasSkills
+              ? 'Upload a valid PDF, DOCX, or TXT resume to verify your skills before generating match percentages.'
+              : 'No active jobs in this category match your verified profile. Try clearing filters or building in-demand skills with DSA Practice, Guided Projects, and Study Assistant.'}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {hasActiveFilters && (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setProfileModalOpen(true)}>
+              Update Resume &amp; Preferences
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {visibleMatches.map((m, idx) => {
+            const eligStyle = ELIGIBILITY_STYLES[m.eligibilityStatus] || ELIGIBILITY_STYLES['Insufficient Information'];
+            return (
+              <motion.div
+                key={m.jobId}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, delay: Math.min(idx * 0.03, 0.2) }}
+              >
+                <Card className="p-4 hover:border-indigo-500/45 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  {/* Job Identity & Metadata */}
+                  <div className="flex items-start gap-3.5 min-w-0 lg:w-[34%]">
+                    <CompanyAvatar name={m.job.company} logoUrl={m.job.companyLogo} size="md" />
+                    <div className="min-w-0 space-y-1.5">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC] leading-snug">
+                        {m.job.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
+                        {m.job.company} · {m.job.location}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 text-[10px] font-medium">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E] capitalize">
+                          {m.job.employmentType}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E] capitalize">
+                          {m.job.workMode}
+                        </span>
+                        {m.job.minExperience !== null && (
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E]">
+                            {m.job.minExperience === 0 ? 'Fresher (0–1 yrs)' : `${m.job.minExperience}+ yrs`}
+                          </span>
+                        )}
+                        {m.job.salaryText && (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                            {m.job.salaryText}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4 text-xs text-app-muted mt-1">
-                      <span className="font-medium text-app-text">{app.company}</span>
-                      <span>Applied on {app.appliedDate}</span>
-                      <span className="text-emerald-400 font-semibold">{app.ctc}</span>
+                  </div>
+
+                  {/* Match Percentage & Eligibility */}
+                  <div className="flex lg:flex-col items-center justify-between gap-1.5 shrink-0 lg:w-[15%]">
+                    <span className={`text-2xl font-black font-mono leading-none ${SCORE_COLORS(m.matchScore)}`}>
+                      {m.matchScore}%
+                    </span>
+                    <div className="flex flex-wrap items-center justify-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                        {m.matchBand}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${eligStyle}`}>
+                        {m.eligibilityStatus}
+                      </span>
                     </div>
-                    <p className="text-xs text-indigo-400 mt-2 flex items-center gap-1 font-medium">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Next Step: {app.nextAction}
+                  </div>
+
+                  {/* Matched & Missing Skills */}
+                  <div className="space-y-1.5 min-w-0 lg:flex-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mr-0.5">
+                        Matched Skills:
+                      </span>
+                      {m.matchedSkills.slice(0, 4).map((s) => (
+                        <span
+                          key={s}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                      {m.matchedSkills.length === 0 && (
+                        <span className="text-[10px] text-slate-400">Add skills to profile</span>
+                      )}
+                    </div>
+                    {m.missingMandatorySkills.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mr-0.5">
+                          Missing Skills:
+                        </span>
+                        {m.missingMandatorySkills.slice(0, 3).map((s) => (
+                          <span
+                            key={s}
+                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-500 dark:text-[#94A3B8] truncate">
+                      {m.resumeOptimization?.suggestedSkillsToAdd?.length > 0
+                        ? `AI Suggestion: Learn & add ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')} (+${m.resumeOptimization.projectedBoostPct || 0}% potential match)`
+                        : m.reasons?.[0] || 'Strong role & skill alignment'}
                     </p>
                   </div>
 
-                  {/* Stepper Status */}
-                  <div className="flex items-center gap-1 shrink-0 text-xs text-app-muted">
-                    <span className={`px-2 py-1 rounded ${app.statusStep >= 1 ? 'bg-emerald-500/20 text-emerald-400 font-bold' : 'bg-slate-800'}`}>
-                      Applied
-                    </span>
-                    <span>→</span>
-                    <span className={`px-2 py-1 rounded ${app.statusStep >= 2 ? 'bg-emerald-500/20 text-emerald-400 font-bold' : 'bg-slate-800'}`}>
-                      Review
-                    </span>
-                    <span>→</span>
-                    <span className={`px-2 py-1 rounded ${app.statusStep >= 3 ? 'bg-emerald-500/20 text-emerald-400 font-bold' : 'bg-slate-800'}`}>
-                      Interview
-                    </span>
-                    <span>→</span>
-                    <span className={`px-2 py-1 rounded ${app.statusStep >= 4 ? 'bg-emerald-500/20 text-emerald-400 font-bold' : 'bg-slate-800'}`}>
-                      Offer
-                    </span>
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 shrink-0 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleDismissJob(m)}
+                      title="Dismiss job"
+                      aria-label={`Dismiss ${m.job.title}`}
+                      className="h-8 w-8 rounded-lg border border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-rose-500 hover:border-rose-500/40 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTrackApplication(m, 'Saved')}
+                      title="Save job"
+                      aria-label={`Save ${m.job.title}`}
+                      className={`h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer ${
+                        savedSet.has(m.jobId)
+                          ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
+                          : 'border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-indigo-500'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                    </button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedMatch(m);
+                        jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => {});
+                      }}
+                      className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-slate-200 dark:border-[#24324E] bg-white/80 dark:bg-[#151E35] hover:border-indigo-500/50 transition-all"
+                    >
+                      <BarChart3 className="w-3.5 h-3.5" />
+                      <span>View Analysis</span>
+                    </Button>
+                    {m.job.applicationUrl ? (
+                      <a
+                        href={m.job.applicationUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          if (!m.job.originalApplyUrl && /hiredoor\.in/i.test(m.job.applicationUrl)) {
+                            toast.info('HireDoor subscription or login may be required on HireDoor.');
+                          }
+                        }}
+                        title={m.job.applicationUrlStatus === 'verified' ? 'Verified company application link' : 'Open job listing'}
+                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-[0_4px_14px_rgba(99,102,241,0.3)] transition-all"
+                      >
+                        <span>Apply Now</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center h-9 px-3 rounded-xl text-[11px] font-medium border border-slate-200 dark:border-[#24324E] text-slate-400">
+                        Application Link Unavailable
+                      </span>
+                    )}
                   </div>
-                </div>
-              </Card>
-            ))
-          )}
+                </Card>
+              </motion.div>
+            );
+          })}
         </div>
       )}
 
-      {/* Quick Apply Confirmation Modal */}
-      {selectedJobForModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
-          <Card className="w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-start justify-between border-b border-app-border pb-3">
-              <div>
-                <h3 className="text-lg font-bold text-app-text">Submit Application</h3>
-                <p className="text-xs text-app-muted">{selectedJobForModal.title} at {selectedJobForModal.company}</p>
-              </div>
-              <button
-                onClick={() => setSelectedJobForModal(null)}
-                className="text-app-muted hover:text-app-text text-sm p-1"
-              >
-                ✕
-              </button>
-            </div>
+      <MatchAnalysisDrawer
+        match={selectedMatch}
+        onClose={() => setSelectedMatch(null)}
+        onTrackApplication={handleTrackApplication}
+      />
 
-            <div className="space-y-3 text-xs">
-              <div className="p-3 bg-app-navbar rounded-xl border border-app-border space-y-1.5">
-                <span className="font-semibold text-app-text">Attached Candidate Profile:</span>
-                <div className="text-app-muted">Name: {profile?.name || 'Student Candidate'}</div>
-                <div className="text-app-muted">Verified Match Index: <span className="text-emerald-400 font-bold">{selectedJobForModal.matchScore}%</span></div>
-                <div className="text-app-muted">Compensation Bracket: {selectedJobForModal.ctc}</div>
-              </div>
-
-              <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 text-xs">
-                ✓ Verified credentials, completed projects, and DSA contest metrics will be securely shared with the recruiter.
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button variant="ghost" size="sm" onClick={() => setSelectedJobForModal(null)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => handleApply(selectedJobForModal)}>
-                <Send className="w-3.5 h-3.5 mr-1" />
-                Confirm & Submit
-              </Button>
-            </div>
-          </Card>
-        </div>
-      )}
+      <ProfilePreferencesModal
+        open={profileModalOpen}
+        onClose={() => setProfileModalOpen(false)}
+        initialProfile={data.candidate}
+        initialPreferences={data.preferences}
+        onSaved={() => loadAll()}
+      />
     </div>
   );
 };
 
 export default JobMatchingPage;
-

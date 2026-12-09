@@ -4,8 +4,17 @@ import { skillioMemoryService } from '../src/services/skillioMemory.service.js';
 import { aiPlacementAssistantService } from '../src/services/aiPlacementAssistant.service.js';
 import { repairMermaidSyntax } from '../../client/src/utils/mermaidUtils.js';
 
+const originalIsDbReady = skillioMemoryService.isDbReady;
+test.before(() => {
+  skillioMemoryService.isDbReady = false;
+});
+test.after(() => {
+  skillioMemoryService.isDbReady = originalIsDbReady;
+});
+
 test('Skillio 30-Day Memory: Save memory, calculate 30-day TTL expiration, and retrieve active items', async () => {
   const testUserId = `test_user_${Date.now()}`;
+  const beforeSaveMs = Date.now();
 
   // 1. Save memory
   const saved = await skillioMemoryService.saveMemory(testUserId, {
@@ -19,9 +28,9 @@ test('Skillio 30-Day Memory: Save memory, calculate 30-day TTL expiration, and r
   assert.equal(saved.content, 'User prefers Python for data structures and algorithms');
 
   // Verify 30-day expiration (~30 days = 30 * 24 * 60 * 60 * 1000 ms)
-  const now = Date.now();
   const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-  const expectedExpiry = now + thirtyDaysMs;
+  const createdMs = saved.createdAt ? new Date(saved.createdAt).getTime() : beforeSaveMs;
+  const expectedExpiry = createdMs + thirtyDaysMs;
   const actualExpiry = new Date(saved.expiresAt).getTime();
   assert.ok(Math.abs(actualExpiry - expectedExpiry) < 5000, 'Expiration must be set to 30 days');
 

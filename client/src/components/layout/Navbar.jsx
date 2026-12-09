@@ -21,6 +21,7 @@ import {
   Sparkles,
   FileText,
   Brain,
+  MessageCircle,
 } from 'lucide-react';
 import { UserMenu } from './UserMenu';
 import { GlobalSearchModal } from './GlobalSearchModal';
@@ -53,6 +54,11 @@ const NAV_ITEMS = [
         name: 'AI Interview Preparation',
         path: '/app/career/mock-interviews',
         icon: Target,
+      },
+      {
+        name: 'Communication Coach',
+        path: '/app/learning/communication-coach',
+        icon: MessageCircle,
       },
     ],
   },
@@ -89,21 +95,10 @@ const NAV_ITEMS = [
     ],
   },
   {
-    id: 'placement',
-    label: 'Placements',
-    icon: School,
-    items: [
-      {
-        name: 'Campus Placement Drives',
-        path: '/app/placement/dashboard',
-        icon: School,
-      },
-      {
-        name: 'Recruiter Portal',
-        path: '/app/recruitment/recruiter-portal',
-        icon: Building2,
-      },
-    ],
+    id: 'jobs',
+    label: 'Jobs',
+    icon: Briefcase,
+    path: '/app/recruitment',
   },
   {
     id: 'study',

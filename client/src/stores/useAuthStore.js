@@ -7,6 +7,7 @@ import {
   subscribeToAuth,
 } from '../services/firebase';
 import { api } from '../services/api';
+import { jobMatchingApi } from '../services/jobMatchingService';
 import { usePreferencesStore } from './usePreferencesStore';
 import { useStudentProfileStore } from './useStudentProfileStore';
 
@@ -406,6 +407,11 @@ export const useAuthStore = create((set, get) => ({
    * Real Logout Action
    */
   logout: async () => {
+    try {
+      await jobMatchingApi.clearSessionProfile();
+    } catch {
+      // ignore if backend unavailable
+    }
     try {
       await logoutUser();
     } catch (err) {

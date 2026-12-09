@@ -17,7 +17,7 @@ export const AppLayout = () => {
   const isImmersiveResumeWorkspace =
     location.pathname.startsWith('/app/career/resume-builder/edit') ||
     location.pathname.startsWith('/app/career/resume-builder/create');
-  const hideAndroidBottomNav = isImmersiveResumeWorkspace || isMockInterviews;
+  const hideAndroidBottomNav = isImmersiveResumeWorkspace || isMockInterviews || isCommunicationCoach;
   const isDashboard = location.pathname === '/app/dashboard' || location.pathname === '/app' || location.pathname === '/app/';
   const isWideLayout =
     isResumeBuilder ||
@@ -58,8 +58,8 @@ export const AppLayout = () => {
       {/* Android Material 3 Bottom Navigation Bar (< lg screens only; desktop unchanged) */}
       <AndroidBottomNav hidden={hideAndroidBottomNav} />
 
-      {/* Floating AI Placement Assistant (strictly excluded from Resume Builder) */}
-      {!isResumeBuilder && <FloatingAIAssistant />}
+      {/* Floating AI Placement Assistant (excluded from Resume Builder & Communication Coach) */}
+      {!isResumeBuilder && !isCommunicationCoach && <FloatingAIAssistant />}
     </div>
   );
 };

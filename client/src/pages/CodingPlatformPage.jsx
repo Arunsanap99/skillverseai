@@ -97,7 +97,7 @@ export const CodingPlatformPage = () => {
               'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'dashboard'
                 ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
-                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
+                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
             <Terminal className="w-3.5 h-3.5 shrink-0" />
@@ -112,7 +112,7 @@ export const CodingPlatformPage = () => {
               'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'companies'
                 ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
-                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
+                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
             <Briefcase className="w-3.5 h-3.5 shrink-0" />
@@ -127,7 +127,7 @@ export const CodingPlatformPage = () => {
               'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'topics'
                 ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
-                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
+                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
             <Code2 className="w-3.5 h-3.5 shrink-0" />
@@ -142,7 +142,7 @@ export const CodingPlatformPage = () => {
               'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'neetcode150'
                 ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
-                : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#222E45]'
+                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -152,17 +152,17 @@ export const CodingPlatformPage = () => {
 
         {/* Right: Three Telemetry Badges (Single Clean Row on Mobile & Desktop) */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
             <span>{(problems.length || 3392).toLocaleString()} Problems</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-amber-600 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-amber-600 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
             <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/25 shrink-0" />
             <span>{streakCount} {streakCount === 1 ? 'day' : 'days'}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-emerald-600 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{solvedCount} solved</span>
           </div>

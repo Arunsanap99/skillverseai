@@ -27,8 +27,8 @@ export const LearningRoadmap = ({ milestones = [] }) => {
   const navigate = useNavigate();
 
   return (
-    <Card className="p-5 space-y-4 border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xs dashboard-card-hover">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#303C50]">
+    <Card className="p-5 space-y-4 border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs dashboard-card-hover">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#24324E]">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center">
             <Compass className="w-4 h-4" />
@@ -43,7 +43,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
           variant="outline"
           size="sm"
           onClick={() => navigate('/app/learning/dsa-platform')}
-          className="border-[#DCE3EE] dark:border-[#303C50] hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50 dark:bg-[#161D2E]/40 text-xs text-slate-700 dark:text-slate-200"
+          className="border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50 dark:bg-[#11182B]/40 text-xs text-slate-700 dark:text-slate-200"
         >
           View Full Plan
           <ArrowRight className="w-3.5 h-3.5 ml-1 text-indigo-500 dark:text-indigo-400" />
@@ -73,7 +73,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
                       ? 'border-emerald-500 bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 shadow-emerald-500/10'
                       : isInProgress
                       ? 'border-indigo-500 bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 ring-4 ring-indigo-500/10'
-                      : 'border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422] text-slate-400 dark:text-[#77869D] group-hover:border-slate-300 dark:group-hover:border-slate-700'
+                      : 'border-slate-200/90 dark:border-[#24324E] bg-slate-50/80 dark:bg-[#151E35] text-slate-400 dark:text-[#77869D] group-hover:border-slate-300 dark:group-hover:border-slate-700'
                   )}
                 >
                   <Icon className="w-5 h-5" />
@@ -91,7 +91,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
                           ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                           : isInProgress
                           ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20'
-                          : 'text-slate-500 dark:text-[#B4BFD6] bg-slate-100 dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50]'
+                          : 'text-slate-500 dark:text-[#B4BFD6] bg-slate-100 dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E]'
                       )}
                     >
                       {isCompleted ? '✓ Done' : isInProgress ? `${m.progress || 60}% Active` : 'Locked'}
@@ -115,7 +115,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
             <div
               key={m.id}
               onClick={() => navigate('/app/learning/dsa-platform')}
-              className="p-3 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-[#F5F7FB] dark:bg-[#0E1422] flex items-center justify-between gap-3 cursor-pointer shadow-2xs"
+              className="p-3 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-slate-50/80 dark:bg-[#151E35] flex items-center justify-between gap-3 cursor-pointer shadow-2xs"
             >
               <div className="flex items-center gap-3">
                 <div
@@ -125,7 +125,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500 dark:text-emerald-400'
                       : isInProgress
                       ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-500 dark:text-indigo-400'
-                      : 'border-[#DCE3EE] dark:border-[#303C50] bg-slate-100 dark:bg-[#161D2E] text-slate-400 dark:text-[#77869D]'
+                      : 'border-slate-200/90 dark:border-[#24324E] bg-slate-100 dark:bg-[#11182B] text-slate-400 dark:text-[#77869D]'
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -143,7 +143,7 @@ export const LearningRoadmap = ({ milestones = [] }) => {
                     ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                     : isInProgress
                     ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20'
-                    : 'text-slate-500 dark:text-[#B4BFD6] bg-slate-100 dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50]'
+                    : 'text-slate-500 dark:text-[#B4BFD6] bg-slate-100 dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E]'
                 )}
               >
                 {isCompleted ? '✓ Verified' : isInProgress ? `${m.progress || 60}%` : 'Upcoming'}

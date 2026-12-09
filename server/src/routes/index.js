@@ -10,6 +10,8 @@ import aptitudeRoutes from './aptitude.routes.js';
 import aiPlacementAssistantRoutes from './aiPlacementAssistant.routes.js';
 import recruitmentRoutes from './recruitment.routes.js';
 import adminProjectRoutes from './adminProject.routes.js';
+import communicationCoachRoutes from './communicationCoach.routes.js';
+import jobMatchingRoutes from './jobMatching.routes.js';
 
 const router = Router();
 
@@ -24,6 +26,8 @@ router.use('/aptitude', aptitudeRoutes);
 router.use('/ai-assistant', aiPlacementAssistantRoutes);
 router.use('/recruitment', recruitmentRoutes);
 router.use('/admin/project', adminProjectRoutes);
+router.use('/communication-coach', communicationCoachRoutes);
+router.use('/job-matching', jobMatchingRoutes);
 
 export default router;
 

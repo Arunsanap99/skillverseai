@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
+import { StudyToolsPanel } from '../components/study/StudyToolsPanel';
+import { StudyDashboardHero } from '../components/study/StudyDashboardHero';
 import { useAuthStore } from '../stores/useAuthStore';
 import {
   fetchStudentDocuments,
@@ -442,6 +444,14 @@ export const StudyAssistantPage = () => {
 
   return (
     <div className="w-full text-app-text space-y-6 pb-12 transition-colors">
+      <StudyDashboardHero
+        userName={authUser?.displayName || authUser?.email?.split('@')[0] || 'Student'}
+        documentsCount={documents.length}
+        onUploadClick={() => fileInputRef.current?.click()}
+        onSelectTool={() => {
+          document.getElementById('study-tools-section')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
       {/* 1. PAGE HEADER */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-app-border">
         <div className="space-y-1">
@@ -574,11 +584,10 @@ export const StudyAssistantPage = () => {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-xl p-6 md:p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2.5 ${
-            isDragging
+          className={`border-2 border-dashed rounded-xl p-6 md:p-8 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center gap-2.5 ${isDragging
               ? 'border-emerald-500 bg-emerald-500/10 scale-[0.99]'
               : 'border-app-border hover:border-emerald-500/60 hover:bg-app-hover/40'
-          }`}
+            }`}
         >
           <input
             type="file"
@@ -632,13 +641,12 @@ export const StudyAssistantPage = () => {
             {/* Progress Bar */}
             <div className="w-full bg-app-border h-2.5 rounded-full overflow-hidden">
               <div
-                className={`h-full transition-all duration-300 rounded-full ${
-                  uploadState.stage === 'Failed'
+                className={`h-full transition-all duration-300 rounded-full ${uploadState.stage === 'Failed'
                     ? 'bg-rose-500'
                     : uploadState.stage === 'Ready'
-                    ? 'bg-emerald-500'
-                    : 'bg-emerald-500'
-                }`}
+                      ? 'bg-emerald-500'
+                      : 'bg-emerald-500'
+                  }`}
                 style={{ width: `${uploadState.progress}%` }}
               ></div>
             </div>
@@ -646,39 +654,35 @@ export const StudyAssistantPage = () => {
             {/* Stage Steps Indicator */}
             <div className="grid grid-cols-4 gap-2 pt-1 text-[11px] text-app-muted">
               <div
-                className={`flex items-center gap-1.5 font-medium ${
-                  ['Uploading', 'Processing', 'Generating embeddings', 'Ready'].includes(uploadState.stage)
+                className={`flex items-center gap-1.5 font-medium ${['Uploading', 'Processing', 'Generating embeddings', 'Ready'].includes(uploadState.stage)
                     ? 'text-emerald-400'
                     : 'text-app-muted'
-                }`}
+                  }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                 1. Uploading
               </div>
               <div
-                className={`flex items-center gap-1.5 font-medium ${
-                  ['Processing', 'Generating embeddings', 'Ready'].includes(uploadState.stage)
+                className={`flex items-center gap-1.5 font-medium ${['Processing', 'Generating embeddings', 'Ready'].includes(uploadState.stage)
                     ? 'text-emerald-400'
                     : 'text-app-muted'
-                }`}
+                  }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                 2. Processing
               </div>
               <div
-                className={`flex items-center gap-1.5 font-medium ${
-                  ['Generating embeddings', 'Ready'].includes(uploadState.stage)
+                className={`flex items-center gap-1.5 font-medium ${['Generating embeddings', 'Ready'].includes(uploadState.stage)
                     ? 'text-emerald-400'
                     : 'text-app-muted'
-                }`}
+                  }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                 3. Embeddings
               </div>
               <div
-                className={`flex items-center gap-1.5 font-medium ${
-                  uploadState.stage === 'Ready' ? 'text-emerald-400' : 'text-app-muted'
-                }`}
+                className={`flex items-center gap-1.5 font-medium ${uploadState.stage === 'Ready' ? 'text-emerald-400' : 'text-app-muted'
+                  }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
                 4. Ready
@@ -888,22 +892,20 @@ export const StudyAssistantPage = () => {
               <button
                 type="button"
                 onClick={() => setViewFilter('all')}
-                className={`px-3 py-1 rounded-lg font-medium transition-colors ${
-                  viewFilter === 'all'
+                className={`px-3 py-1 rounded-lg font-medium transition-colors ${viewFilter === 'all'
                     ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
                     : 'text-app-muted hover:text-app-text'
-                }`}
+                  }`}
               >
                 All Documents
               </button>
               <button
                 type="button"
                 onClick={() => setViewFilter('recent')}
-                className={`px-3 py-1 rounded-lg font-medium transition-colors ${
-                  viewFilter === 'recent'
+                className={`px-3 py-1 rounded-lg font-medium transition-colors ${viewFilter === 'recent'
                     ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
                     : 'text-app-muted hover:text-app-text'
-                }`}
+                  }`}
               >
                 Recent
               </button>
@@ -980,11 +982,10 @@ export const StudyAssistantPage = () => {
                                 if (isReady) navigate(`/app/learning/study-assistant/${doc.id}`);
                                 else toast.info('Document is still processing. Please wait a moment.');
                               }}
-                              className={`text-xs font-semibold text-left truncate block max-w-xs md:max-w-lg ${
-                                isReady
+                              className={`text-xs font-semibold text-left truncate block max-w-xs md:max-w-lg ${isReady
                                   ? 'text-app-text hover:text-emerald-400 cursor-pointer'
                                   : 'text-app-muted cursor-not-allowed'
-                              }`}
+                                }`}
                             >
                               {doc.name}
                             </button>
@@ -1022,11 +1023,10 @@ export const StudyAssistantPage = () => {
                               else toast.info('Document is not ready yet.');
                             }}
                             disabled={!isReady}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                              isReady
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 ${isReady
                                 ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/20'
                                 : 'text-app-muted opacity-40 cursor-not-allowed'
-                            }`}
+                              }`}
                             title={isReady ? 'Open Document Workspace' : 'Processing...'}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1122,6 +1122,11 @@ export const StudyAssistantPage = () => {
             })}
           </div>
         )}
+      </div>
+
+      {/* Interactive AI Study Tools (Notes, Quiz, Flashcards, Mind Map, Planner) */}
+      <div id="study-tools-section" className="mt-6">
+        <StudyToolsPanel />
       </div>
 
       {/* Rename Document Modal */}

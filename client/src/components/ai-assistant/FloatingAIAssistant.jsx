@@ -1,6 +1,7 @@
 import { voiceAgentEngine } from '../../services/voiceAgentEngine';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { resolveSkillioIntent, parseConfirmationReply } from '../../config/skillioActionRegistry';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import katex from 'katex';
 import {
@@ -1096,10 +1097,12 @@ export const FloatingAIAssistant = () => {
   };
 
   const minimizeVoiceCall = () => {
+    if (import.meta.env?.DEV) console.info('[SkillioLifecycle] minimizeVoiceCall (session kept active)', { route: location.pathname });
     setIsVoiceMinimized(true);
   };
 
   const restoreVoiceCall = () => {
+    if (import.meta.env?.DEV) console.info('[SkillioLifecycle] restoreVoiceCall', { route: location.pathname });
     setIsVoiceMinimized(false);
   };
 
@@ -1276,14 +1279,99 @@ export const FloatingAIAssistant = () => {
     }
   }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, setActiveContext]);
 
-  // Execute authorized clientActions (navigation) from text & voice tools without duplicates
+  const [pendingSkillioAction, setPendingSkillioAction] = useState(null);
+  const lastExecutedNavRef = useRef({ route: '', ts: 0 });
+
+  const speakSkillioResponse = useCallback((text) => {
+    if (!text) return;
+    if (typeof voiceAgentEngine?.speak === 'function') {
+      voiceAgentEngine.speak(text);
+      return;
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      } catch (_) {}
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!pendingSkillioAction) return;
+    const timer = setTimeout(() => {
+      setPendingSkillioAction(null);
+      console.info('[SkillioPipeline] pending action timed out');
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [pendingSkillioAction]);
+
+  // Execute authorized clientActions (navigate, select, fill/apply/next) from text & voice tools
   const executeClientActions = useCallback(
-    (actions = []) => {
+    (actions = [], { confirmed = false } = {}) => {
       if (!Array.isArray(actions) || actions.length === 0) return;
       actions.forEach((act) => {
         if (act?.type === 'navigate' && typeof act.route === 'string' && act.route.startsWith('/')) {
+          if (act.requiresConfirmation && !confirmed) {
+            setPendingSkillioAction(act);
+            const promptText = act.confirmationPrompt || `Sir, should I open ${act.label || act.route}?`;
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `confirm-${Date.now()}`,
+                role: 'assistant',
+                content: promptText,
+                timestamp: new Date(),
+              },
+            ]);
+            speakSkillioResponse(promptText);
+            return;
+          }
+          const now = Date.now();
+          if (lastExecutedNavRef.current.route === act.route && now - lastExecutedNavRef.current.ts < 800) {
+            return;
+          }
+          lastExecutedNavRef.current = { route: act.route, ts: now };
+          setPendingSkillioAction(null);
           if (location.pathname !== act.route) {
             navigate(act.route);
+            setTimeout(() => {
+              const targetPath = act.route.split('?')[0];
+              const actualPath = window.location.pathname;
+              const verified = actualPath === targetPath;
+              console.info('[SkillioAction] navigate', { target: act.route, actual: actualPath, verified });
+              const resultText = verified
+                ? `Sir, ${act.label || targetPath} is open. What would you like to do next?`
+                : `Navigation to ${act.label || targetPath} failed. Still on ${actualPath}.`;
+              setMessages((prev) => [
+                ...prev,
+                {
+                  id: `nav-result-${Date.now()}`,
+                  role: 'assistant',
+                  content: resultText,
+                  timestamp: new Date(),
+                },
+              ]);
+              speakSkillioResponse(resultText);
+            }, 100);
+          }
+          return;
+        }
+        if (act?.type === 'select' && typeof act.label === 'string') {
+          const btns = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
+          const target = btns.find((el) => el.textContent?.trim().toLowerCase() === act.label.trim().toLowerCase());
+          if (target) target.click();
+          return;
+        }
+        if ((act?.type === 'fill' || act?.type === 'apply' || act?.type === 'next') && typeof act.label === 'string') {
+          if (!confirmed) {
+            setPendingSkillioAction(act);
+            return;
+          }
+          setPendingSkillioAction(null);
+          if (act.type === 'next' || act.type === 'apply') {
+            const btns = Array.from(document.querySelectorAll('button, a'));
+            const target = btns.find((el) => el.textContent?.trim().toLowerCase().includes(act.label.trim().toLowerCase()));
+            if (target) target.click();
           }
         }
       });
@@ -1302,13 +1390,46 @@ export const FloatingAIAssistant = () => {
   }, [messages, executeClientActions]);
 
   useEffect(() => {
-    const unsub = voiceAgentEngine?.on?.('platform_action', (payload) => {
+    const unsubAction = voiceAgentEngine?.on?.('platform_action', (payload) => {
+      console.info('[SkillioPipeline] voice platform_action', payload);
       executeClientActions(payload?.actions);
     });
+    const unsubTranscript = voiceAgentEngine?.on?.('user_transcript', (payload) => {
+      if (payload && payload.isFinal === false) return;
+      const spoken = typeof payload === 'string' ? payload : payload?.text || payload?.transcript || '';
+      if (!spoken.trim()) return;
+      if (/^(?:hey\s+skill[io]o?,?\s*)?end\s+session\b/i.test(spoken.trim())) {
+        setPendingSkillioAction(null);
+        voiceAgentEngine?.stopSession?.();
+        setIsVoiceCallActive?.(false);
+        return;
+      }
+      if (/\b(?:minimize|minimise)\b|मिनिमाइज/i.test(spoken)) {
+        minimizeVoiceCall();
+        return;
+      }
+      if (pendingSkillioAction) {
+        const reply = parseConfirmationReply(spoken);
+        if (reply === 'approve') {
+          executeClientActions([pendingSkillioAction], { confirmed: true });
+          return;
+        }
+        if (reply === 'cancel') {
+          setPendingSkillioAction(null);
+          return;
+        }
+      }
+      const intent = resolveSkillioIntent(spoken, location.pathname);
+      console.info('[SkillioPipeline] voice user_transcript', { spoken, intent });
+      if (intent?.actions?.length > 0) {
+        executeClientActions(intent.actions);
+      }
+    });
     return () => {
-      if (typeof unsub === 'function') unsub();
+      if (typeof unsubAction === 'function') unsubAction();
+      if (typeof unsubTranscript === 'function') unsubTranscript();
     };
-  }, [executeClientActions]);
+  }, [executeClientActions, location.pathname, pendingSkillioAction]);
 
   // Global keyboard shortcut listener (Cmd+K / Ctrl+K & Escape hierarchy)
   useEffect(() => {
@@ -1357,6 +1478,21 @@ export const FloatingAIAssistant = () => {
     setInputVal('');
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
+    }
+    if (pendingSkillioAction && !modifier) {
+      const reply = parseConfirmationReply(text);
+      if (reply === 'confirm') {
+        executeClientActions([pendingSkillioAction], { confirmed: true });
+        return;
+      }
+      if (reply === 'cancel') {
+        setPendingSkillioAction(null);
+        return;
+      }
+    }
+    const intent = resolveSkillioIntent(text, location.pathname);
+    if (intent?.actions?.length > 0) {
+      executeClientActions(intent.actions);
     }
     sendMessage(text, modifier);
   };
@@ -1528,9 +1664,18 @@ export const FloatingAIAssistant = () => {
               onClick={isMinimized ? toggleMinimize : undefined}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-500/20 dark:to-cyan-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-400/25 flex items-center justify-center shrink-0">
-                  <SkillioBrandMark className="w-4 h-4" />
-                </div>
+                {isMinimized && (isVoiceCallActive || ['connecting', 'listening', 'thinking', 'speaking'].includes(voiceAgentEngine?.getState?.())) ? (
+                  <MinimizedVoiceOrb
+                    onRestore={() => {
+                      toggleMinimize();
+                      restoreVoiceCall();
+                    }}
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-500/20 dark:to-cyan-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-400/25 flex items-center justify-center shrink-0">
+                    <SkillioBrandMark className="w-4 h-4" />
+                  </div>
+                )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
@@ -1685,7 +1830,12 @@ export const FloatingAIAssistant = () => {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsOpen(false);
+                    if (isVoiceCallActive || ['connecting', 'listening', 'thinking', 'speaking'].includes(voiceAgentEngine?.getState?.())) {
+                      minimizeVoiceCall();
+                      if (!isMinimized) toggleMinimize();
+                    } else {
+                      setIsOpen(false);
+                    }
                   }}
                   className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title="Close"
@@ -1778,7 +1928,7 @@ export const FloatingAIAssistant = () => {
                               className={`flex flex-col min-w-0 ${isUser ? 'items-end' : 'items-start'} space-y-1`}
                             >
                               {isUser ? (
-                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white dark:bg-[#142322] dark:text-[#F4F6FC] dark:border dark:border-emerald-500/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
+                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white dark:from-indigo-600/90 dark:to-purple-600/90 dark:text-[#F4F6FC] dark:border dark:border-indigo-400/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
                                   {msg.content
                                     ?.replace(/\[Action:\s*visualize_solution\]/gi, 'Visualize solution as a flowchart')
                                     ?.replace(/\[Action:\s*([^\]]+)\]/gi, '$1')
@@ -1972,6 +2122,30 @@ export const FloatingAIAssistant = () => {
                         )}
                       </AnimatePresence>
                     </div>
+
+                    {pendingSkillioAction && (
+                      <div className="px-3 py-2 bg-amber-50 dark:bg-amber-950/40 border-t border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 shrink-0">
+                        <span className="text-xs font-medium text-amber-900 dark:text-amber-200 truncate">
+                          {pendingSkillioAction.confirmationPrompt || `Should I open ${pendingSkillioAction.label || pendingSkillioAction.route}?`}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => executeClientActions([pendingSkillioAction], { confirmed: true })}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors cursor-pointer"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingSkillioAction(null)}
+                            className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Unified Modern Message Composer */}
                     <div className="px-3 pt-2.5 pb-2.5 bg-white/90 dark:bg-[#161D2E]/90 backdrop-blur-md border-t border-[#DCE3EE] dark:border-[#303C50] shrink-0 space-y-2">
@@ -2372,7 +2546,12 @@ export const FloatingAIAssistant = () => {
                                     ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25'
                                     : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/25';
 
-                            return (
+                            const isRestrictedMode = Boolean(
+    isTestActive || /\/(mock-interviews\/room|interview-room|aptitude\/test)/i.test(location.pathname)
+  );
+  if (isRestrictedMode) return null;
+
+  return (
                               <div
                                 key={mem.id}
                                 className="p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#161D2E] text-xs space-y-1.5 transition-all"

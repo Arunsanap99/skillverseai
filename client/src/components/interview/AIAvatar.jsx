@@ -30,6 +30,9 @@ export const AIAvatar = React.memo(({
   resumePlayNonce = 0,
   onVideoEnded,
   onVideoError,
+  webrtcStream = null,
+  muteWebrtcAudio = false,
+  disableLegacyLipSync = false,
 }) => {
   const persona = getInterviewerPersona(personaId);
   const avatarKey = persona?.museTalkAvatarId || persona?.id || 'ananya-deshmukh';
@@ -39,27 +42,83 @@ export const AIAvatar = React.memo(({
   const idleVideoUrl = persona?.id ? `/avatars/previews/${persona.id}_idle.mp4` : null;
   const [idleFallbackLevel, setIdleFallbackLevel] = useState(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isWebrtcPlaying, setIsWebrtcPlaying] = useState(false);
   const [visemeAtlas, setVisemeAtlas] = useState(null); // { meta, img }
   const [isBlinking, setIsBlinking] = useState(false);
 
   const clampedLevel = Math.max(0, Math.min(1, Number(speechLevel) || 0));
 
   const videoRef = useRef(null);
+  const webrtcVideoRef = useRef(null);
   const idleVideoRef = useRef(null);
   const visemeCanvasRef = useRef(null);
   const headStageRef = useRef(null);
   const lastDrawnTileRef = useRef('');
   const blinkStateRef = useRef(false);
+  const latestPropsRef = useRef({ activeViseme, clampedLevel, visemeHeadCue });
+  latestPropsRef.current = { activeViseme, clampedLevel, visemeHeadCue };
   const onVideoErrorRef = useRef(onVideoError);
   onVideoErrorRef.current = onVideoError;
+
+  useEffect(() => {
+    const el = webrtcVideoRef.current;
+    if (!el) {
+      setIsWebrtcPlaying(false);
+      return undefined;
+    }
+    if (el.srcObject !== webrtcStream) {
+      el.srcObject = webrtcStream || null;
+      setIsWebrtcPlaying(false);
+    }
+    if (!webrtcStream) return undefined;
+    el.muted = Boolean(isSpeakerMuted || muteWebrtcAudio);
+    el.play().catch(() => {});
+
+    let cancelled = false;
+    let cbId = null;
+    let frameCount = 0;
+    let windowStart = performance.now();
+    const trackFrames = (now, meta) => {
+      if (cancelled) return;
+      frameCount += 1;
+      const elapsed = now - windowStart;
+      if (elapsed >= 2000) {
+        const measuredFps = Number(((frameCount * 1000) / elapsed).toFixed(1));
+        console.info('[AIAvatarFrameProof]', {
+          engine: 'wav2lip256_webrtc',
+          avatarKey,
+          videoWidth: el.videoWidth,
+          videoHeight: el.videoHeight,
+          presentedFrames: meta?.presentedFrames ?? frameCount,
+          measuredFps,
+          readyState: el.readyState,
+        });
+        frameCount = 0;
+        windowStart = now;
+      }
+      if (typeof el.requestVideoFrameCallback === 'function') {
+        cbId = el.requestVideoFrameCallback(trackFrames);
+      }
+    };
+    if (typeof el.requestVideoFrameCallback === 'function') {
+      cbId = el.requestVideoFrameCallback(trackFrames);
+    }
+    return () => {
+      cancelled = true;
+      if (cbId !== null && typeof el.cancelVideoFrameCallback === 'function') {
+        el.cancelVideoFrameCallback(cbId);
+      }
+    };
+  }, [webrtcStream, isSpeakerMuted, muteWebrtcAudio, avatarKey]);
 
   const isSpeaking = state === 'speaking' || state === 'greeting' || state === 'closing';
   const isListening = state === 'listening';
   const isThinking = state === 'thinking';
   const isReconnecting = state === 'reconnecting';
-  const hasActiveMedia = isSpeaking && (isVideoPlaying || isAudioPlaying);
-  const showMuseTalkVideo = Boolean(videoUrl && isSpeaking && avatarMode === 'musetalk');
-  const showWordVisemeCanvas = Boolean(!showMuseTalkVideo && isSpeaking && isAudioPlaying && visemeAtlas?.img && visemeAtlas?.meta);
+  const hasActiveMedia = isSpeaking && (Boolean(webrtcStream) || isVideoPlaying || isAudioPlaying);
+  const showMuseTalkVideo = Boolean(!disableLegacyLipSync && videoUrl && isSpeaking && avatarMode === 'musetalk');
+  const showActiveMuseTalk = Boolean(showMuseTalkVideo && isVideoPlaying);
+  const showWordVisemeCanvas = Boolean(!disableLegacyLipSync && !webrtcStream && !showActiveMuseTalk && isSpeaking && isAudioPlaying && visemeAtlas?.img && visemeAtlas?.meta);
 
   useEffect(() => {
     setIdleFallbackLevel(0);
@@ -108,29 +167,36 @@ export const AIAvatar = React.memo(({
   // Natural autonomous eye blink scheduler (ref-driven to avoid parent/canvas React re-renders)
   useEffect(() => {
     blinkStateRef.current = false;
-    if (!showWordVisemeCanvas) {
+    if (!visemeAtlas?.img) {
       return undefined;
     }
     let blinkTimeout = null;
     let holdTimeout = null;
-    const scheduleBlink = () => {
-      const delayMs = 3100 + Math.random() * 1700;
-      blinkTimeout = setTimeout(() => {
-        blinkStateRef.current = true;
-        holdTimeout = setTimeout(() => {
-          blinkStateRef.current = false;
+    let doubleTimeout = null;
+    const triggerBlink = (canDouble = true) => {
+      blinkStateRef.current = true;
+      holdTimeout = setTimeout(() => {
+        blinkStateRef.current = false;
+        if (canDouble && Math.random() < 0.22) {
+          doubleTimeout = setTimeout(() => triggerBlink(false), 140);
+        } else {
           scheduleBlink();
-        }, 145);
-      }, delayMs);
+        }
+      }, 125 + Math.random() * 35);
+    };
+    const scheduleBlink = () => {
+      const delayMs = 2600 + Math.random() * 2000;
+      blinkTimeout = setTimeout(() => triggerBlink(true), delayMs);
     };
     scheduleBlink();
     return () => {
       clearTimeout(blinkTimeout);
       clearTimeout(holdTimeout);
+      clearTimeout(doubleTimeout);
     };
-  }, [showWordVisemeCanvas]);
+  }, [visemeAtlas?.img]);
 
-  // Self-contained smooth Canvas lip-sync loop reading cached tiles & lipSyncRef (~15fps mouth cadence, zero parent re-renders)
+  // Self-contained smooth 60fps head + ~30fps lip-sync Canvas loop (zero parent re-renders)
   useEffect(() => {
     const canvas = visemeCanvasRef.current;
     const headStage = headStageRef.current;
@@ -151,15 +217,23 @@ export const AIAvatar = React.memo(({
     if (!ctx) return undefined;
 
     let rafId = null;
-    let lastTickMs = 0;
+    let lastLipTickMs = 0;
+    const smoothHead = { x: 0, y: 0, rot: 0, scale: 1.032 };
+    let latestSampleLevel = 0;
+    let latestHeadCue = latestPropsRef.current.visemeHeadCue;
+
+    if (import.meta.env?.DEV) {
+      console.info('[AIAvatarPipeline] started 60fps head + ~15fps viseme loop', { avatarKey, showActiveMuseTalk });
+    }
 
     const renderFrame = (now) => {
-      if (now - lastTickMs >= 40) {
-        lastTickMs = now;
-        const sync = lipSyncRef?.current;
-        let sampleVis = activeViseme || 'REST';
-        let sampleLevel = clampedLevel;
-        let headCue = visemeHeadCue;
+      const sync = lipSyncRef?.current;
+      if (now - lastLipTickMs >= 65) {
+        lastLipTickMs = now;
+        const fallback = latestPropsRef.current;
+        let sampleVis = fallback.activeViseme || 'REST';
+        let sampleLevel = fallback.clampedLevel;
+        let headCue = fallback.visemeHeadCue;
 
         if (sync) {
           if (sync.audioEl && !sync.audioEl.paused && !sync.audioEl.ended) {
@@ -179,7 +253,6 @@ export const AIAvatar = React.memo(({
             const rateScale = sync.rateScale || 1;
             const rawClock = Math.max(0, rawElapsed * rateScale + (sync.boundaryOffsetSec || 0));
             const maxDur = Math.max(0.8, sync.textTimeline.duration || 2);
-            // If browser voice reads slower than estimated timeline, keep gentle syllable cadence instead of freezing mouth shut
             const clockT = rawClock <= maxDur ? rawClock : (rawClock % maxDur);
             const s = sampleVisemeAtTime(sync.textTimeline, clockT);
             sampleVis = s.viseme;
@@ -187,6 +260,9 @@ export const AIAvatar = React.memo(({
             headCue = s.headCue;
           }
         }
+
+        latestSampleLevel = sampleLevel;
+        latestHeadCue = headCue;
 
         let targetKey = sampleVis || 'REST';
         if (blinkStateRef.current) {
@@ -198,9 +274,9 @@ export const AIAvatar = React.memo(({
               : meta.visemes.BLINK_TALK
                 ? 'BLINK_TALK'
                 : 'DD';
-        } else if (targetKey === 'AA' && sampleLevel > 0.62 && (tileCanvases?.BROW_AA || meta.visemes?.BROW_AA)) {
+        } else if (targetKey === 'AA' && sampleLevel > 0.52 && (tileCanvases?.BROW_AA || meta.visemes?.BROW_AA)) {
           targetKey = 'BROW_AA';
-        } else if (targetKey === 'EE' && sampleLevel > 0.58 && (tileCanvases?.BROW_EE || meta.visemes?.BROW_EE)) {
+        } else if (targetKey === 'EE' && sampleLevel > 0.5 && (tileCanvases?.BROW_EE || meta.visemes?.BROW_EE)) {
           targetKey = 'BROW_EE';
         }
 
@@ -217,17 +293,28 @@ export const AIAvatar = React.memo(({
             }
           }
         }
+      }
 
-        if (headStage) {
-          const tSec = now * 0.001;
-          const breathY = Math.sin(tSec * 1.45) * 1.5;
-          const breathScale = Math.sin(tSec * 0.75) * 0.004;
-          const hx = Number(headCue?.x || 0);
-          const hy = Number(headCue?.y || 0) + breathY;
-          const hrot = Number(headCue?.rot || 0);
-          const hscale = Number(headCue?.scale || 1.032) + breathScale;
-          headStage.style.transform = `translate3d(${hx.toFixed(2)}px, ${hy.toFixed(2)}px, 0) rotate(${hrot.toFixed(2)}deg) scale(${hscale.toFixed(4)})`;
-        }
+      if (headStage) {
+        const tSec = now * 0.001;
+        const swayX = Math.sin(tSec * 0.85) * 2.2;
+        const breathY = Math.sin(tSec * 1.45) * 1.8;
+        const speechNodY = latestSampleLevel > 0.38 ? Math.sin(tSec * 6.5) * (latestSampleLevel * 2.4) : 0;
+        const swayRot = Math.sin(tSec * 0.65) * 0.9;
+        const breathScale = Math.sin(tSec * 0.75) * 0.004;
+
+        const targetX = Number(latestHeadCue?.x || 0) + swayX;
+        const targetY = Number(latestHeadCue?.y || 0) + breathY + speechNodY;
+        const targetRot = Number(latestHeadCue?.rot || 0) + swayRot;
+        const targetScale = Number(latestHeadCue?.scale || 1.032) + breathScale;
+
+        // Smooth exponential damping for natural organic head & eye motion
+        smoothHead.x += (targetX - smoothHead.x) * 0.14;
+        smoothHead.y += (targetY - smoothHead.y) * 0.14;
+        smoothHead.rot += (targetRot - smoothHead.rot) * 0.12;
+        smoothHead.scale += (targetScale - smoothHead.scale) * 0.12;
+
+        headStage.style.transform = `translate3d(${smoothHead.x.toFixed(2)}px, ${smoothHead.y.toFixed(2)}px, 0) rotate(${smoothHead.rot.toFixed(2)}deg) scale(${smoothHead.scale.toFixed(4)})`;
       }
       rafId = requestAnimationFrame(renderFrame);
     };
@@ -236,7 +323,7 @@ export const AIAvatar = React.memo(({
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [visemeAtlas, showWordVisemeCanvas, lipSyncRef, activeViseme, clampedLevel, visemeHeadCue]);
+  }, [visemeAtlas, showWordVisemeCanvas, lipSyncRef, avatarKey, showActiveMuseTalk]);
 
   const activeIdleVideoUrl =
     idleFallbackLevel === 0
@@ -306,10 +393,20 @@ export const AIAvatar = React.memo(({
               ? 'Reconnecting'
               : 'Ready';
 
-  const showActiveMuseTalk = showMuseTalkVideo;
-
   return (
     <div className={`relative w-full ${containerClassName || 'aspect-video rounded-[18px]'} overflow-hidden bg-slate-950 flex flex-col justify-between select-none`}>
+      {/* Real-Time Wav2Lip256 + LivePortrait WebRTC Stream (25 FPS continuous) */}
+      {webrtcStream && (
+        <video
+          ref={webrtcVideoRef}
+          autoPlay
+          playsInline
+          muted={isSpeakerMuted}
+          onPlaying={() => setIsWebrtcPlaying(true)}
+          onPause={() => setIsWebrtcPlaying(false)}
+          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-200 ${isWebrtcPlaying ? 'opacity-100 z-[4]' : 'opacity-0 pointer-events-none z-0'}`}
+        />
+      )}
       {/* MuseTalk Library Lip-Sync Video Layer (full-frame audio-synced MP4, zero cutout masks) */}
       {videoUrl && (
         <video

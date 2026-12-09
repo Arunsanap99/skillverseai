@@ -96,7 +96,7 @@ export default function CompaniesDirectoryPage() {
               setAtsProvider(e.target.value);
               setPage(1);
             }}
-            className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#34435E] bg-slate-50 dark:bg-[#1B243C] text-xs font-medium text-slate-700 dark:text-slate-200"
+            className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
           >
             <option value="all">All ATS Providers</option>
             <option value="greenhouse">Greenhouse</option>
@@ -122,7 +122,7 @@ export default function CompaniesDirectoryPage() {
               className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
                 sortBy === opt.id
                   ? 'bg-indigo-600 text-white dark:bg-[#5064F5]'
-                  : 'bg-slate-100 dark:bg-[#1B243C] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#23314D]'
+                  : 'bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1A2540]'
               }`}
             >
               {opt.label}
@@ -158,8 +158,8 @@ export default function CompaniesDirectoryPage() {
               if (sortBy === 'recent') return new Date(b.lastScannedAt || 0) - new Date(a.lastScannedAt || 0);
               return String(a.name || '').localeCompare(String(b.name || ''));
             })
-            .map((comp) => (
-              <CompanyCard key={comp.companyId || comp.id} company={comp} />
+            .map((comp, idx) => (
+              <CompanyCard key={comp.companyId || comp.id || idx} company={comp} />
             ))}
         </div>
       )}

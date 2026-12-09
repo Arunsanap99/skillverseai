@@ -45,15 +45,15 @@ export const createCompanySchema = z.object({
 });
 
 export const scanTriggerSchema = z.object({
-  mode: z.enum(['all', 'a-z', 'letter', 'company', 'country', 'ats', 'platform', 'fresher-global', 'auto-sync']),
-  alphabet: z.string().max(2).optional(),
-  companyId: z.string().max(100).optional(),
-  country: z.string().max(100).optional(),
-  atsProvider: z.string().max(50).optional(),
-  platform: z.string().max(60).optional(),
-  postedWithin: z.enum(['2d', '7d', '14d', '30d', 'all']).optional(),
-  experienceLevel: z.string().max(40).optional(),
-  category: z.string().max(40).optional(),
+  mode: z.enum(['all', 'a-z', 'letter', 'company', 'country', 'ats', 'platform', 'fresher-global', 'auto-sync', 'hiredoor']),
+  alphabet: z.string().max(4).nullish(),
+  companyId: z.string().max(120).nullish(),
+  country: z.string().max(100).nullish(),
+  atsProvider: z.string().max(50).nullish(),
+  platform: z.string().max(60).nullish(),
+  postedWithin: z.enum(['2d', '7d', '14d', '30d', 'all', '']).nullish(),
+  experienceLevel: z.string().max(40).nullish(),
+  category: z.string().max(40).nullish(),
 });
 
 export const discoverySchema = z.object({

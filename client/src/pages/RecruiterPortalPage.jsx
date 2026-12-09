@@ -1,9 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
+import { CompanyAvatar } from '../components/recruitment/CompanyAvatar';
+import { recruitmentService } from '../services/recruitmentService';
 import { toast } from 'sonner';
 import {
   Briefcase,
@@ -30,149 +33,6 @@ import {
   Eye,
 } from 'lucide-react';
 
-const INITIAL_JOBS = [
-  {
-    id: 'rec-job-1',
-    title: 'Senior Frontend Engineer',
-    department: 'Engineering',
-    location: 'Bengaluru (Hybrid)',
-    type: 'Full-Time',
-    experience: '3-5 yrs',
-    ctc: '₹24 - 32 LPA',
-    status: 'Active',
-    applicantsCount: 42,
-    shortlistedCount: 8,
-    requiredSkills: ['React', 'TypeScript', 'Tailwind CSS', 'Next.js', 'System Design'],
-    postedDate: '2026-11-01',
-  },
-  {
-    id: 'rec-job-2',
-    title: 'Graduate SDE (Campus 2027)',
-    department: 'Core Platform',
-    location: 'Hyderabad (On-site)',
-    type: 'Full-Time',
-    experience: '0-1 yrs',
-    ctc: '₹18 - 22 LPA',
-    status: 'Active',
-    applicantsCount: 156,
-    shortlistedCount: 19,
-    requiredSkills: ['Data Structures', 'Algorithms', 'Java', 'Python', 'SQL'],
-    postedDate: '2026-11-05',
-  },
-  {
-    id: 'rec-job-3',
-    title: 'Cloud DevOps Specialist',
-    department: 'Infrastructure',
-    location: 'Remote',
-    type: 'Full-Time',
-    experience: '2-4 yrs',
-    ctc: '₹20 - 28 LPA',
-    status: 'Paused',
-    applicantsCount: 28,
-    shortlistedCount: 4,
-    requiredSkills: ['AWS', 'Kubernetes', 'Docker', 'Terraform', 'CI/CD'],
-    postedDate: '2026-10-20',
-  },
-];
-
-const INITIAL_CANDIDATES = [
-  {
-    id: 'cand-1',
-    name: 'Alex Chen',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
-    email: 'alex.chen@university.edu',
-    university: 'National Institute of Technology',
-    branch: 'Computer Science',
-    cgpa: 8.85,
-    appliedJobId: 'rec-job-2',
-    appliedRole: 'Graduate SDE (Campus 2027)',
-    appliedDate: '2026-11-08',
-    stage: 'Interview Scheduled', // 'Under Review' | 'Shortlisted' | 'Interview Scheduled' | 'Offer Extended' | 'Rejected'
-    verifiedScore: 94,
-    verifiedSkills: ['Data Structures', 'Algorithms', 'React', 'TypeScript', 'Node.js'],
-    githubUrl: 'https://github.com/alexchen-dev',
-    portfolioUrl: 'https://alexchen.dev',
-    resumeName: 'Alex_Chen_SDE_Resume.pdf',
-    notes: 'Exceptional DSA benchmark (98th percentile). Solved 450+ problems.',
-  },
-  {
-    id: 'cand-2',
-    name: 'Priya Sharma',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
-    email: 'priya.sharma@iitd.ac.in',
-    university: 'Indian Institute of Technology, Delhi',
-    branch: 'Electrical & Computing',
-    cgpa: 9.12,
-    appliedJobId: 'rec-job-1',
-    appliedRole: 'Senior Frontend Engineer',
-    appliedDate: '2026-11-06',
-    stage: 'Shortlisted',
-    verifiedScore: 91,
-    verifiedSkills: ['React', 'TypeScript', 'Next.js', 'System Design'],
-    githubUrl: 'https://github.com/priyasharma',
-    portfolioUrl: 'https://priyasharma.io',
-    resumeName: 'Priya_Sharma_Frontend.pdf',
-    notes: 'Created open source micro-frontend tooling with 1.2k GitHub stars.',
-  },
-  {
-    id: 'cand-3',
-    name: 'Rohan Mehta',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
-    email: 'rohan.mehta@bits-pilani.ac.in',
-    university: 'BITS Pilani',
-    branch: 'Information Technology',
-    cgpa: 8.4,
-    appliedJobId: 'rec-job-2',
-    appliedRole: 'Graduate SDE (Campus 2027)',
-    appliedDate: '2026-11-10',
-    stage: 'Under Review',
-    verifiedScore: 86,
-    verifiedSkills: ['Python', 'SQL', 'FastAPI', 'Algorithms'],
-    githubUrl: 'https://github.com/rohanmehta',
-    portfolioUrl: 'https://rohanm.tech',
-    resumeName: 'Rohan_Mehta_CV.pdf',
-    notes: 'Strong database foundations and backend optimization experience.',
-  },
-  {
-    id: 'cand-4',
-    name: 'Ananya Iyer',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop',
-    email: 'ananya.iyer@iiith.ac.in',
-    university: 'IIIT Hyderabad',
-    branch: 'Computer Science',
-    cgpa: 9.4,
-    appliedJobId: 'rec-job-3',
-    appliedRole: 'Cloud DevOps Specialist',
-    appliedDate: '2026-11-02',
-    stage: 'Offer Extended',
-    verifiedScore: 97,
-    verifiedSkills: ['AWS', 'Kubernetes', 'Docker', 'Terraform', 'CI/CD'],
-    githubUrl: 'https://github.com/ananyaiyer',
-    portfolioUrl: 'https://ananya.cloud',
-    resumeName: 'Ananya_Iyer_DevOps.pdf',
-    notes: 'Certified Kubernetes Administrator (CKA) + AWS Solutions Architect Associate.',
-  },
-  {
-    id: 'cand-5',
-    name: 'Karan Patel',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop',
-    email: 'karan.patel@dtu.ac.in',
-    university: 'Delhi Technological University',
-    branch: 'Software Engineering',
-    cgpa: 7.9,
-    appliedJobId: 'rec-job-2',
-    appliedRole: 'Graduate SDE (Campus 2027)',
-    appliedDate: '2026-11-04',
-    stage: 'Under Review',
-    verifiedScore: 79,
-    verifiedSkills: ['Java', 'SQL', 'Data Structures'],
-    githubUrl: 'https://github.com/karanpatel',
-    portfolioUrl: '',
-    resumeName: 'Karan_Patel_Resume.pdf',
-    notes: 'Completed full-stack internship at FinTech startup.',
-  },
-];
-
 const HIRING_STAGES = [
   'All Stages',
   'Under Review',
@@ -183,13 +43,89 @@ const HIRING_STAGES = [
 ];
 
 export const RecruiterPortalPage = () => {
-  const [activeTab, setActiveTab] = useState('pipeline'); // 'pipeline' | 'postings' | 'talent-search'
-  const [jobs, setJobs] = useState(INITIAL_JOBS);
-  const [candidates, setCandidates] = useState(INITIAL_CANDIDATES);
+  const [activeTab, setActiveTab] = useState('companies'); // 'companies' | 'postings' | 'pipeline'
+  const [jobs, setJobs] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [candidates, setCandidates] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedStage, setSelectedStage] = useState('All Stages');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [showPostJobModal, setShowPostJobModal] = useState(false);
+
+  const loadPortalData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [jobsRes, compRes, usersRes] = await Promise.all([
+        recruitmentService.getJobs({ limit: 50 }).catch(() => ({ items: [] })),
+        recruitmentService.getCompanies({ limit: 60 }).catch(() => ({ items: [] })),
+        recruitmentService.getAdminUsers().catch(() => []),
+      ]);
+
+      const mappedJobs = (jobsRes?.items || []).map((j) => ({
+        id: j.jobId || j.id,
+        title: j.title || 'Untitled Role',
+        department: j.companyName || j.category || 'Engineering',
+        location: j.location || 'Remote',
+        type: j.employmentType || 'Full-Time',
+        experience: j.experienceLevel || 'All Levels',
+        ctc: j.salaryText || j.salary || j.source || 'Live ATS',
+        status: ['active', 'published'].includes(String(j.status || 'published').toLowerCase()) ? 'Active' : 'Paused',
+        applicantsCount: j.applicantsCount ?? 0,
+        shortlistedCount: j.shortlistedCount ?? 0,
+        requiredSkills: Array.isArray(j.skills) ? j.skills : [],
+        postedDate: j.postedAt ? new Date(j.postedAt).toISOString().split('T')[0] : '—',
+      }));
+
+      const mappedCompanies = (compRes?.items || [])
+        .slice()
+        .sort((a, b) => Number(b.activeJobs || 0) - Number(a.activeJobs || 0));
+
+      const isSyntheticTestUser = (u) => {
+        const email = String(u?.email || '').toLowerCase();
+        const name = String(u?.displayName || '').toLowerCase();
+        return (
+          email.endsWith('@skillverse.edu') ||
+          /^(dev_|rtdb_test_|checker_|test_)/.test(email) ||
+          /^(dev_|rtdb_test_|checker_|test_)/.test(name)
+        );
+      };
+
+      const mappedCandidates = (Array.isArray(usersRes) ? usersRes : [])
+        .filter((u) => u && u.role !== 'admin' && !isSyntheticTestUser(u))
+        .map((u) => ({
+          id: u.uid,
+          name: u.displayName || u.email?.split('@')[0] || u.uid,
+          avatar: u.photoURL || '',
+          email: u.email || '—',
+          university: u.status === 'disabled' ? 'Disabled Account' : 'Verified Student',
+          branch: 'SkillVerse Member',
+          cgpa: null,
+          appliedJobId: null,
+          appliedRole: 'Registered Candidate',
+          appliedDate: u.creationTime ? new Date(u.creationTime).toISOString().split('T')[0] : '—',
+          stage: 'Under Review',
+          verifiedScore: null,
+          verifiedSkills: [],
+          githubUrl: '',
+          portfolioUrl: '',
+          resumeName: '',
+          notes: u.lastSignInTime
+            ? `Last active: ${new Date(u.lastSignInTime).toLocaleDateString()}`
+            : 'No recent activity',
+        }));
+
+      setJobs(mappedJobs);
+      setCompanies(mappedCompanies);
+      setCandidates(mappedCandidates);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPortalData();
+  }, [loadPortalData]);
 
   // New Job Form State
   const [newJobTitle, setNewJobTitle] = useState('');
@@ -288,14 +224,14 @@ export const RecruiterPortalPage = () => {
         title="Recruiter Portal & Verified Talent Pipeline"
         description="Enterprise recruitment workspace: Manage job postings, evaluate skill-verified university candidates, and advance applicants through structured hiring stages."
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
-            variant={activeTab === 'pipeline' ? 'primary' : 'ghost'}
+            variant={activeTab === 'companies' ? 'primary' : 'ghost'}
             size="sm"
-            onClick={() => setActiveTab('pipeline')}
+            onClick={() => setActiveTab('companies')}
           >
-            <Users className="w-4 h-4 mr-1.5" />
-            Applicant Pipeline ({candidates.length})
+            <Building2 className="w-4 h-4 mr-1.5" />
+            Hiring Companies ({companies.length})
           </Button>
           <Button
             variant={activeTab === 'postings' ? 'primary' : 'ghost'}
@@ -305,6 +241,16 @@ export const RecruiterPortalPage = () => {
             <Briefcase className="w-4 h-4 mr-1.5" />
             Job Openings ({jobs.length})
           </Button>
+          {candidates.length > 0 && (
+            <Button
+              variant={activeTab === 'pipeline' ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => setActiveTab('pipeline')}
+            >
+              <Users className="w-4 h-4 mr-1.5" />
+              Applicant Pipeline ({candidates.length})
+            </Button>
+          )}
           <Button
             variant="primary"
             size="sm"
@@ -355,14 +301,75 @@ export const RecruiterPortalPage = () => {
 
         <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Verified Pool</span>
-            <div className="text-lg sm:text-2xl font-black text-indigo-300">100%</div>
+            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Hiring Companies</span>
+            <div className="text-lg sm:text-2xl font-black text-indigo-400">
+              {loading ? '...' : companies.length}
+            </div>
           </div>
           <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
             <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
       </div>
+
+      {/* TAB 0: ACTUAL HIRING COMPANIES */}
+      {activeTab === 'companies' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-bold text-app-text text-base">Companies Currently Hiring</h3>
+              <p className="text-xs text-app-muted">Live company directory synced from ATS career pages</p>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-app-muted" />
+              <Input
+                placeholder="Search company or ATS..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 h-9 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            {companies
+              .filter((c) => {
+                const q = searchQuery.trim().toLowerCase();
+                if (!q) return true;
+                return `${c.name} ${c.domain} ${c.industry} ${c.atsProvider}`.toLowerCase().includes(q);
+              })
+              .map((comp) => {
+                const cid = comp.companyId || comp.id;
+                return (
+                  <Link key={cid} to={`/app/recruitment/companies/${encodeURIComponent(cid)}`} className="block h-full">
+                    <Card variant="interactive" className="p-4 h-full flex flex-col justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <CompanyAvatar name={comp.name} logoUrl={comp.logoUrl} primaryColor={comp.primaryColor} size="sm" />
+                          <div className="min-w-0">
+                            <h4 className="font-semibold text-sm text-slate-900 dark:text-[#F4F6FC] truncate">{comp.name}</h4>
+                            <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate">{comp.industry || comp.domain || 'Technology'}</p>
+                          </div>
+                        </div>
+                        {comp.atsProvider && (
+                          <Badge variant="outline" className="text-[9px] uppercase shrink-0">{comp.atsProvider}</Badge>
+                        )}
+                      </div>
+                      <div className="pt-2 border-t border-slate-200/70 dark:border-[#24324E] flex items-center justify-between text-xs">
+                        <span className="font-semibold text-indigo-600 dark:text-[#748BFF]">
+                          {Number(comp.activeJobs || 0)} open roles
+                        </span>
+                        <span className="text-slate-500 dark:text-[#B4BFD6] flex items-center gap-1">
+                          View <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </Card>
+                  </Link>
+                );
+              })}
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: APPLICANT PIPELINE */}
       {activeTab === 'pipeline' && (
@@ -405,29 +412,31 @@ export const RecruiterPortalPage = () => {
                 className="p-5 hover:border-indigo-500/40 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-4">
-                  <img
-                    src={cand.avatar}
-                    alt={cand.name}
-                    className="w-12 h-12 rounded-full object-cover border-2 border-indigo-500/30 shrink-0"
-                  />
+                  <CompanyAvatar name={cand.name} logoUrl={cand.avatar} size="md" />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-bold text-app-text text-base">{cand.name}</h3>
                       <Badge variant={getStageBadgeVariant(cand.stage)}>
                         {cand.stage}
                       </Badge>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" />
-                        {cand.verifiedScore}% Verified Match
-                      </span>
+                      {cand.verifiedScore != null && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20 flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" />
+                          {cand.verifiedScore}% Verified Match
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs text-app-muted flex items-center gap-2 flex-wrap">
                       <span>{cand.appliedRole}</span>
                       <span>•</span>
-                      <span>{cand.university}</span>
-                      <span>•</span>
-                      <span className="text-indigo-400 font-semibold">CGPA: {cand.cgpa}</span>
+                      <span>{cand.email}</span>
+                      {cand.cgpa != null && (
+                        <>
+                          <span>•</span>
+                          <span className="text-indigo-400 font-semibold">CGPA: {cand.cgpa}</span>
+                        </>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 pt-1 flex-wrap">
@@ -632,21 +641,27 @@ export const RecruiterPortalPage = () => {
                 <p className="font-semibold text-app-text mt-0.5">{selectedCandidate.email}</p>
               </div>
               <div>
-                <span className="text-app-muted">AI Verification Score</span>
-                <p className="font-semibold text-emerald-400 mt-0.5">{selectedCandidate.verifiedScore}% Verified DSA & Projects</p>
+                <span className="text-app-muted">{selectedCandidate.verifiedScore != null ? 'AI Verification Score' : 'Joined Date'}</span>
+                <p className="font-semibold text-emerald-400 mt-0.5">
+                  {selectedCandidate.verifiedScore != null
+                    ? `${selectedCandidate.verifiedScore}% Verified DSA & Projects`
+                    : selectedCandidate.appliedDate}
+                </p>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-app-text uppercase tracking-wider">Verified Competencies</span>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedCandidate.verifiedSkills.map((sk) => (
-                  <Badge key={sk} variant="indigo">
-                    ✓ {sk}
-                  </Badge>
-                ))}
+            {selectedCandidate.verifiedSkills.length > 0 && (
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-app-text uppercase tracking-wider">Verified Competencies</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedCandidate.verifiedSkills.map((sk) => (
+                    <Badge key={sk} variant="indigo">
+                      ✓ {sk}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-1.5 text-xs">
               <span className="font-bold text-app-text uppercase tracking-wider">Recruiter Evaluation Notes</span>
@@ -655,39 +670,45 @@ export const RecruiterPortalPage = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-3 pt-2 border-t border-app-border">
-              <a
-                href={selectedCandidate.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-semibold text-indigo-400 hover:underline flex items-center gap-1"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                GitHub Profile
-              </a>
-              {selectedCandidate.portfolioUrl && (
-                <a
-                  href={selectedCandidate.portfolioUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Portfolio Showcase
-                </a>
-              )}
-            </div>
+            {(selectedCandidate.githubUrl || selectedCandidate.portfolioUrl) && (
+              <div className="flex items-center gap-3 pt-2 border-t border-app-border">
+                {selectedCandidate.githubUrl && (
+                  <a
+                    href={selectedCandidate.githubUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-indigo-400 hover:underline flex items-center gap-1"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    GitHub Profile
+                  </a>
+                )}
+                {selectedCandidate.portfolioUrl && (
+                  <a
+                    href={selectedCandidate.portfolioUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-emerald-400 hover:underline flex items-center gap-1"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Portfolio Showcase
+                  </a>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-4 border-t border-app-border">
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => toast.info(`Resume file "${selectedCandidate.resumeName}" opened.`)}
-                >
-                  <FileText className="w-3.5 h-3.5 mr-1 text-indigo-400" />
-                  View Resume
-                </Button>
+                {selectedCandidate.resumeName && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast.info(`Resume file "${selectedCandidate.resumeName}" opened.`)}
+                  >
+                    <FileText className="w-3.5 h-3.5 mr-1 text-indigo-400" />
+                    View Resume
+                  </Button>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
