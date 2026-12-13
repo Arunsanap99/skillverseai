@@ -281,7 +281,7 @@ test('Seniority classification, deduplicated skills, irrelevant role capping & c
 });
 
 test('E2E: dummy/certificate rejection, verified-only matching, clear reset preserving saved, permanent dismiss & expired jobs', async () => {
-  const uid = 'jm_e2e_lifecycle_user';
+  const uid = `jm_e2e_lifecycle_${Date.now()}`;
 
   // 1. Dummy & Certificate rejection
   const dummyParsed = await ResumeIntelligenceService.parseUploadedResume({
