@@ -121,7 +121,7 @@ export const JobCard = ({
                 )}
                 {job.source && job.source !== 'manual' && (
                   <span className="font-mono text-[9px] uppercase tracking-wider text-slate-400 dark:text-[#B4BFD6]/80 shrink-0">
-                    {String(job.source).replace('_', ' ')}
+                    {String(job.source).replace(/_/g, ' ')}
                   </span>
                 )}
               </div>

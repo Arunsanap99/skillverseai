@@ -13,6 +13,7 @@ import {
   sanitizeJobHtml,
 } from './security.js';
 import { enrichExtractedJob } from './jobExtractor.service.js';
+import { validateJobRecord } from './jobValidator.service.js';
 
 export const COLLECTIONS = {
   companies: 'companies',
@@ -53,7 +54,10 @@ let firestoreCooldownUntil = 0;
 
 const isJobVisible = (j) => {
   const st = String(j?.status || 'published').toLowerCase();
-  return !['closed', 'expired', 'archived', 'deleted', 'hidden'].includes(st);
+  if (['closed', 'expired', 'archived', 'deleted', 'hidden', 'quarantined', 'invalid', 'rejected'].includes(st)) {
+    return false;
+  }
+  return validateJobRecord(j).valid;
 };
 
 const canUseFirestore = () => {
@@ -428,12 +432,22 @@ export const upsertJobsBatch = async (rawJobs = []) => {
   const ops = [];
   const jobIds = [];
   const insertedTitles = [];
+  const rejectedReasons = [];
   let inserted = 0;
   let updated = 0;
   let duplicates = 0;
+  let rejectedInvalid = 0;
 
   for (const rawJobInput of rawJobs) {
     const rawJob = enrichExtractedJob(rawJobInput);
+    const validation = validateJobRecord(rawJob);
+    if (!validation.valid) {
+      rejectedInvalid += 1;
+      if (rejectedReasons.length < 20) {
+        rejectedReasons.push({ title: rawJob.title, source: rawJob.source, reasons: validation.reasons });
+      }
+      continue;
+    }
     const companyId = rawJob.companyId || makeCompanyId(rawJob.companyName || rawJob.source || 'unknown');
     const sourceJobId = String(rawJob.sourceJobId || '').trim();
     const jobId = rawJob.jobId || makeJobId(companyId, sourceJobId || rawJob.applyUrl || rawJob.title);
@@ -540,7 +554,7 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       })
       .catch(() => {});
   }
-  return { inserted, updated, duplicates, jobIds, insertedTitles };
+  return { inserted, updated, duplicates, rejectedInvalid, rejectedReasons, jobIds, insertedTitles };
 };
 
 const JOB_LIST_FIELDS = [

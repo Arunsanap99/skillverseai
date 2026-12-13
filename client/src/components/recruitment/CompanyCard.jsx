@@ -66,9 +66,10 @@ export const CompanyCard = ({ company }) => {
   const accent = company.primaryColor || getDeterministicBrandColor(company.name);
 
   const isVerified = Boolean(
-    company.verified ||
+    (company.verified ||
       company.verificationStatus === 'verified' ||
-      company.verificationStatus === 'verified_official'
+      company.verificationStatus === 'verified_official') &&
+      (company.officialWebsite || company.careersUrl || company.careerUrl)
   );
   const websiteUrl = safeHttpUrl(company.officialWebsite || company.website);
   const careersUrl = safeHttpUrl(company.careersUrl || company.careerUrl);
@@ -116,7 +117,7 @@ export const CompanyCard = ({ company }) => {
         aria-hidden="true"
       />
 
-      <div className="p-4 flex-1 flex flex-col gap-3 relative z-10">
+      <div className="p-3.5 flex-1 flex flex-col gap-2.5 relative z-10">
         {/* Header */}
         <div className="flex items-start justify-between gap-2.5">
           <Link to={profilePath} className="flex items-center gap-3 min-w-0 group/title">

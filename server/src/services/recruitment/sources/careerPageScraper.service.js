@@ -3,6 +3,7 @@ import { runWithBrowserContext } from '../browserManager.service.js';
 import { CURATED_VERIFIED_EMPLOYERS } from '../curatedEmployers.js';
 import { upsertJobsBatch } from '../recruitmentDb.service.js';
 import { isSafeExternalUrl, makeCompanyId } from '../security.js';
+import { validateJobRecord } from '../jobValidator.service.js';
 import { logger } from '../../../config/logger.js';
 
 const extractJobPostingJsonLd = (blocks = [], company = {}) => {
@@ -32,12 +33,14 @@ const extractJobPostingJsonLd = (blocks = [], company = {}) => {
             sourceJobId: item.identifier?.value || item.url || `${company.domain}_${item.title}`,
             title: item.title,
             description: item.description || '',
-            location: String(loc),
+            location: String(loc || ''),
             employmentType: Array.isArray(item.employmentType) ? item.employmentType[0] : item.employmentType,
             applyUrl: item.url || company.careersUrl,
             directApplyUrl: item.url || company.careersUrl,
             applicationType: 'direct_employer',
-            postedAt: item.datePosted || new Date().toISOString(),
+            hasJsonLdJobPosting: true,
+            requisitionId: item.identifier?.value || undefined,
+            postedAt: item.datePosted || undefined,
             deadline: item.validThrough || undefined,
           })
         );
@@ -100,26 +103,26 @@ export const scrapeVerifiedCareerPages = async ({ employers = null, limit = 8, m
               if (!isSafeExternalUrl(a.href) || seenUrls.has(a.href)) continue;
               seenUrls.add(a.href);
               if (/^(careers?|jobs?|view all|see all|explore|join us|apply now)$/i.test(a.text)) continue;
-              empJobs.push(
-                normalizeAtsJob({
-                  company: {
-                    companyId: makeCompanyId(emp.domain || emp.name),
-                    name: emp.name,
-                    officialDomain: emp.domain || '',
-                    officialWebsite: emp.officialWebsite || '',
-                    careersUrl: emp.careersUrl,
-                    verified: true,
-                  },
-                  source: 'company_careers_chromium',
-                  sourceJobId: a.href,
-                  title: a.text,
-                  description: `Official career opening at ${emp.name} (${emp.careersUrl})`,
-                  location: emp.country || 'India',
-                  applyUrl: a.href,
-                  directApplyUrl: a.href,
-                  applicationType: 'direct_employer',
-                })
-              );
+              const candidate = normalizeAtsJob({
+                company: {
+                  companyId: makeCompanyId(emp.domain || emp.name),
+                  name: emp.name,
+                  officialDomain: emp.domain || '',
+                  officialWebsite: emp.officialWebsite || '',
+                  careersUrl: emp.careersUrl,
+                  verified: true,
+                },
+                source: 'company_careers_chromium',
+                sourceJobId: a.href,
+                title: a.text,
+                description: '',
+                location: emp.country || '',
+                applyUrl: a.href,
+                directApplyUrl: a.href,
+                applicationType: 'direct_employer',
+              });
+              if (!validateJobRecord(candidate).valid) continue;
+              empJobs.push(candidate);
               if (empJobs.length >= maxJobsPerCompany) break;
             }
           }

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { listAllJobsRaw } from '../recruitment/recruitmentDb.service.js';
+import { validateJobRecord } from '../recruitment/jobValidator.service.js';
 import {
   extractSkillsFromText,
   generateTextEmbedding,
@@ -195,9 +196,23 @@ export class JobIntelligenceService {
 
     const seenFingerprints = new Set();
     const results = [];
+const HARD_INVALID_REASONS = new Set([
+  'accessibility_or_nav_link',
+  'marketing_or_culture_heading',
+  'concatenated_marketing_copy',
+  'fabricated_placeholder_description',
+  'fraudulent_listing_signal',
+  'non_job_url_path',
+  'bare_career_landing_page',
+]);
+
     for (const job of rawJobs) {
       const jid = job?.id || job?.jobId;
       if (!job || !jid || isJobExpiredOrClosed(job)) continue;
+      const st = String(job.status || '').toLowerCase();
+      if (['quarantined', 'invalid', 'rejected'].includes(st)) continue;
+      const v = validateJobRecord(job);
+      if (v.reasons.some((r) => HARD_INVALID_REASONS.has(r))) continue;
       const fp = `${String(job.title || '').toLowerCase().trim()}|${String(job.company || job.companyName || '').toLowerCase().trim()}|${String(job.location || '').toLowerCase().trim()}`;
       if (seenFingerprints.has(fp)) continue;
       seenFingerprints.add(fp);
