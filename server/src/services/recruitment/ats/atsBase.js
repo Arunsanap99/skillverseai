@@ -1,4 +1,4 @@
-import { isSafeExternalUrl, sanitizeJobHtml } from '../security.js';
+import { inspectUntrustedPosting, isSafeExternalUrl } from '../security.js';
 
 const providerHealth = new Map();
 const lastRequestAt = new Map();
@@ -92,9 +92,11 @@ export const inferExperienceLevel = (title = '', description = '', employmentTyp
 };
 
 const KNOWN_SKILLS = [
-  'JavaScript', 'TypeScript', 'React', 'Next.js', 'Node.js', 'Python', 'Java', 'Go', 'Rust',
-  'C++', 'SQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'AWS', 'GCP', 'Azure',
-  'GraphQL', 'REST', 'Tailwind CSS', 'Machine Learning', 'PyTorch', 'TensorFlow', 'Linux', 'Git',
+  'JavaScript', 'TypeScript', 'React', 'Next.js', 'Node.js', 'Express', 'Python', 'Java', 'Spring Boot', 'Go', 'Rust',
+  'C++', 'SQL', 'PostgreSQL', 'MongoDB', 'Redis', 'Docker', 'Kubernetes', 'AWS', 'GCP', 'Azure', 'Linux', 'Git',
+  'GraphQL', 'REST', 'Tailwind CSS', 'Machine Learning', 'Deep Learning', 'Generative AI', 'LLM', 'PyTorch', 'TensorFlow',
+  'Data Science', 'Data Analytics', 'Android', 'Kotlin', 'iOS', 'Swift', 'Flutter', 'React Native', 'Cybersecurity',
+  'DevOps', 'CI/CD', 'Selenium', 'Playwright', 'QA', 'Figma', 'UI/UX',
 ];
 
 export const extractDeterministicSkills = (text = '') => {
@@ -109,8 +111,21 @@ export const extractDeterministicSkills = (text = '') => {
   });
 };
 
+const extractExperienceBounds = (title = '', desc = '', employmentType = '') => {
+  if (employmentType === 'internship') return { minExperienceYears: 0, maxExperienceYears: 0 };
+  const text = `${title} ${desc}`;
+  const range = text.match(/\b(\d{1,2})\s*[-–to]+\s*(\d{1,2})\s*(?:\+?\s*)?(?:years?|yrs?)\b/i);
+  if (range) return { minExperienceYears: Number(range[1]), maxExperienceYears: Number(range[2]) };
+  const single = text.match(/\b(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/i);
+  if (single) return { minExperienceYears: Number(single[1]), maxExperienceYears: undefined };
+  if (/\bfresher\b|\bnew grad\b|\bgraduate\b|\bentry[- ]?level\b/i.test(text)) {
+    return { minExperienceYears: 0, maxExperienceYears: 2 };
+  }
+  return { minExperienceYears: undefined, maxExperienceYears: undefined };
+};
+
 export const normalizeAtsJob = ({
-  company,
+  company = {},
   source,
   sourceJobId,
   title,
@@ -118,42 +133,93 @@ export const normalizeAtsJob = ({
   location = '',
   country = '',
   applyUrl = '',
+  sourceApplyUrl = '',
+  directApplyUrl = '',
+  applicationType = '',
   postedAt = null,
   workMode = null,
   employmentType = null,
   salaryMin = undefined,
   salaryMax = undefined,
   currency = undefined,
+  stipend = undefined,
+  deadline = undefined,
+  atsRequisitionId = '',
   category = 'engineering',
+  department = '',
+  skills: explicitSkills = [],
 }) => {
-  const cleanDesc = sanitizeJobHtml(description);
+  const integrity = inspectUntrustedPosting(description, { isHtml: true });
+  const cleanDesc = integrity.cleanText;
   const resolvedEmployment = employmentType || inferEmploymentType(`${title} ${cleanDesc}`);
   const resolvedWorkMode = workMode || inferWorkMode(`${title} ${location} ${cleanDesc}`);
   const resolvedExp = inferExperienceLevel(title, cleanDesc, resolvedEmployment);
-  const skills = extractDeterministicSkills(`${title} ${cleanDesc}`);
+  const extractedSkills = extractDeterministicSkills(`${title} ${cleanDesc}`);
+  const skills = Array.from(new Set([...(Array.isArray(explicitSkills) ? explicitSkills : []), ...extractedSkills]));
+  const expBounds = extractExperienceBounds(title, cleanDesc, resolvedEmployment);
+  const locStr = String(location || company.country || '').trim();
+  const locParts = locStr.split(',').map((p) => p.trim()).filter(Boolean);
+  const now = new Date().toISOString();
+
+  const resolvedSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
+  const resolvedDirectUrl = String(directApplyUrl || '').trim();
+  const finalApplyUrl = resolvedDirectUrl || resolvedSourceUrl;
+  const resolvedAppType = applicationType || (resolvedDirectUrl ? 'direct_employer' : 'aggregator_source');
+
+  const degreeMatches = cleanDesc.match(/\b(?:B\.?Tech|B\.?E\.?|M\.?Tech|MCA|BCA|B\.?Sc|M\.?Sc|MBA|Bachelor(?:'s)?|Master(?:'s)?)\b/gi) || [];
+  const batchMatches = cleanDesc.match(/\b202[4-8]\b/g) || [];
+  const cgpaMatch = cleanDesc.match(/\b(\d\.\d{1,2})\s*(?:CGPA|GPA)\b/i);
 
   return {
     companyId: company.companyId,
     companyName: company.name,
+    companyDomain: company.officialDomain || company.domain || '',
+    officialWebsite: company.officialWebsite || '',
+    careersUrl: company.careersUrl || '',
     logoUrl: company.logoUrl || '',
     primaryColor: company.primaryColor || '',
-    companyVerified: Boolean(company.verified),
+    companyVerified: Boolean(company.verified || company.verificationStatus === 'verified'),
     title: String(title || '').trim(),
     description: cleanDesc,
     category,
+    department: department || category,
     skills,
     experienceLevel: resolvedExp,
+    minExperienceYears: expBounds.minExperienceYears,
+    maxExperienceYears: expBounds.maxExperienceYears,
     employmentType: resolvedEmployment,
     workMode: resolvedWorkMode,
-    location: String(location || company.country || '').trim(),
-    country: String(country || company.country || '').trim(),
+    remoteEligible: resolvedWorkMode === 'remote',
+    location: locStr,
+    city: locParts[0] || '',
+    state: locParts.length >= 3 ? locParts[1] : '',
+    country: String(country || company.country || (locParts.length >= 2 ? locParts[locParts.length - 1] : '')).trim(),
+    eligibleDegrees: Array.from(new Set(degreeMatches)),
+    graduationBatches: Array.from(new Set(batchMatches)),
+    cgpaRequirement: cgpaMatch ? Number(cgpaMatch[1]) : undefined,
     salaryMin,
     salaryMax,
     currency,
-    applyUrl,
+    stipend,
+    deadline,
+    atsRequisitionId: String(atsRequisitionId || ''),
+    applyUrl: finalApplyUrl,
+    directApplyUrl: resolvedDirectUrl,
+    sourceApplyUrl: resolvedSourceUrl,
+    applicationType: resolvedAppType,
+    availabilityStatus: 'active',
+    postingIntegrity: { verdict: integrity.verdict, flagCount: integrity.flags.length },
     source,
     sourceJobId: String(sourceJobId || ''),
-    postedAt: postedAt || new Date().toISOString(),
+    sourceReferences: [{ source, sourceJobId: String(sourceJobId || ''), url: resolvedSourceUrl, seenAt: now }],
+    valueProvenance: {
+      skills: explicitSkills?.length ? 'source' : 'deterministic_rule',
+      experienceLevel: 'deterministic_rule',
+      salary: salaryMin !== undefined || salaryMax !== undefined ? 'source' : 'unavailable',
+    },
+    postedAt: postedAt || now,
+    firstDiscoveredAt: now,
+    lastVerifiedAt: now,
     status: 'published',
   };
 };

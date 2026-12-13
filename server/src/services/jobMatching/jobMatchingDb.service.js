@@ -102,8 +102,17 @@ function withTimeout(promise, ms = 1800) {
 export const DEFAULT_MATCHING_CONFIG = {
   id: 'global',
   enabled: true,
-  algorithmVersion: 'hybrid-v1.0',
+  algorithmVersion: 'hybrid-v2.0',
   embeddingVersion: 'det-v1',
+  hybridWeights: {
+    mandatorySkills: 0.30,
+    preferredSkills: 0.10,
+    relevantExperience: 0.20,
+    roleAndDomain: 0.15,
+    projectRelevance: 0.10,
+    educationAndCerts: 0.10,
+    candidatePreferences: 0.05,
+  },
   fresherWeights: {
     technicalSkills: 0.4,
     projectRelevance: 0.25,

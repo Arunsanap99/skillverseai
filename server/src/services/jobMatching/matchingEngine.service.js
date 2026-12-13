@@ -9,13 +9,24 @@ import {
 import { JM_COLLECTIONS, jobMatchingDb } from './jobMatchingDb.service.js';
 import { JobIntelligenceService } from './jobIntelligence.service.js';
 import { ResumeIntelligenceService } from './resumeIntelligence.service.js';
+import {
+  evaluateLanguageGate,
+  evaluateWorkAuthorizationGate,
+} from '../recruitment/jobMatcher.service.js';
+
+const _matchResultCache = new Map();
+
+export function clearMatchResultCache() {
+  _matchResultCache.clear();
+}
 
 export function classifyMatchBand(score) {
-  if (score >= 90) return 'Excellent Match';
-  if (score >= 75) return 'Strong Match';
-  if (score >= 60) return 'Potential Match';
-  if (score >= 10) return 'Growth Opportunity';
-  return 'Low Match';
+  if (score >= 85) return 'Excellent Match';
+  if (score >= 70) return 'Strong Match';
+  if (score >= 50) return 'Moderate Match';
+  if (score >= 30) return 'Partial Match';
+  if (score >= 10) return 'Low Match';
+  return 'Minimal Match';
 }
 
 export function evaluateEligibility({ candidate = {}, preferences = {}, job = {} }) {
@@ -25,18 +36,75 @@ export function evaluateEligibility({ candidate = {}, preferences = {}, job = {}
   const candSkills = normalizeSkillList(candidate.skills || []);
   const candSet = new Set(candSkills.map((s) => s.toLowerCase()));
   const mandatory = job.mandatorySkills || [];
+  const gates = {
+    experience: 'PASS',
+    skills: 'PASS',
+    workAuthorization: 'PASS',
+    language: 'PASS',
+    graduationYear: 'PASS',
+    certifications: 'PASS',
+    location: 'PASS',
+  };
 
   if (!job.isActive) {
     blockers.push('Job posting is expired or closed.');
   }
 
+  // Min & Max experience checks (never recommend >= 3 yrs mandatory experience to a 0-yr fresher)
   if (job.minExperience !== null && job.minExperience !== undefined) {
-    if (job.minExperience - candExp >= 1.5) {
+    if (candExp === 0 && Number(job.minExperience) >= 3) {
+      gates.experience = 'FAIL';
+      blockers.push(`Requires ${job.minExperience}+ years of mandatory experience (fresher profile has 0).`);
+    } else if (job.minExperience - candExp >= 1.5) {
+      gates.experience = 'FAIL';
       blockers.push(`Requires ${job.minExperience}+ years of experience (profile has ${candExp}).`);
     } else if (candExp < job.minExperience) {
+      gates.experience = 'FLAG';
       warnings.push(`Slightly below ${job.minExperience}+ years experience requirement.`);
     }
   }
+  if (job.maxExperience !== null && job.maxExperience !== undefined && candExp > Number(job.maxExperience) + 2) {
+    gates.experience = gates.experience === 'FAIL' ? 'FAIL' : 'FLAG';
+    warnings.push(`Experience (${candExp} yrs) exceeds typical range (max ${job.maxExperience} yrs).`);
+  }
+
+  // Graduation year restriction
+  const gradYears = Array.isArray(job.graduationBatches) ? job.graduationBatches.map(Number).filter(Boolean) : [];
+  const candGrad = candidate.education?.[0]?.graduationYear ? Number(candidate.education[0].graduationYear) : null;
+  if (gradYears.length > 0) {
+    if (!candGrad) {
+      gates.graduationYear = 'UNKNOWN';
+      warnings.push(`Role specifies graduation batch (${gradYears.join('/')}); candidate graduation year not specified.`);
+    } else if (!gradYears.includes(candGrad)) {
+      gates.graduationYear = 'FAIL';
+      blockers.push(`Requires graduation batch ${gradYears.join('/')} (profile lists ${candGrad}).`);
+    }
+  }
+
+  // Mandatory certifications
+  const reqCerts = Array.isArray(job.requiredCertifications) ? job.requiredCertifications : [];
+  if (reqCerts.length > 0) {
+    const candCertText = (candidate.certifications || []).map((c) => String(c.name || c)).join(' ').toLowerCase();
+    const missingCerts = reqCerts.filter((rc) => !candCertText.includes(String(rc).toLowerCase()));
+    if (missingCerts.length > 0) {
+      gates.certifications = 'FAIL';
+      blockers.push(`Missing mandatory certification(s): ${missingCerts.join(', ')}.`);
+    }
+  }
+
+  // Work authorization & Language gates (adapted from ai-job-search)
+  const authGate = evaluateWorkAuthorizationGate(job, {
+    ...candidate,
+    requiresSponsorship: candidate.requiresSponsorship ?? preferences.requiresVisaSponsorship,
+  });
+  gates.workAuthorization = authGate.verdict;
+  if (authGate.verdict === 'FAIL' && authGate.reason) blockers.push(authGate.reason);
+  else if (authGate.verdict === 'FLAG' && authGate.reason) warnings.push(authGate.reason);
+
+  const langGate = evaluateLanguageGate(job, candidate);
+  gates.language = langGate.verdict;
+  if (langGate.verdict === 'FAIL' && langGate.reason) blockers.push(langGate.reason);
+  else if (langGate.verdict === 'FLAG' && langGate.reason) warnings.push(langGate.reason);
 
   let matchedMand = 0;
   for (const s of mandatory) {
@@ -45,14 +113,17 @@ export function evaluateEligibility({ candidate = {}, preferences = {}, job = {}
     }
   }
   if (mandatory.length >= 3 && matchedMand === 0 && candSkills.length > 0) {
+    gates.skills = 'FAIL';
     blockers.push('None of the mandatory skills match your current profile.');
   } else if (mandatory.length > 0 && matchedMand / mandatory.length < 0.35 && candSkills.length > 0) {
+    gates.skills = 'FLAG';
     warnings.push('Missing several mandatory technical skills.');
   }
 
   const strict = preferences.strictFilters || {};
   if (strict.workMode && Array.isArray(preferences.workModes) && preferences.workModes.length > 0) {
     if (!preferences.workModes.map((w) => w.toLowerCase()).includes(job.workMode)) {
+      gates.location = 'FAIL';
       blockers.push(`Work mode (${job.workMode}) does not match strict preference.`);
     }
   }
@@ -62,23 +133,27 @@ export function evaluateEligibility({ candidate = {}, preferences = {}, job = {}
     }
   }
   if (strict.visa && preferences.requiresVisaSponsorship && job.isInternational && !job.visaSponsorship) {
+    gates.workAuthorization = 'FAIL';
     blockers.push('International role does not state visa sponsorship.');
   }
   if (strict.location && Array.isArray(preferences.preferredLocations) && preferences.preferredLocations.length > 0 && !job.isRemote) {
     const locMatch = preferences.preferredLocations.some((l) => job.location.toLowerCase().includes(l.toLowerCase()));
-    if (!locMatch) blockers.push(`Location (${job.location}) outside strict preferred locations.`);
+    if (!locMatch) {
+      gates.location = 'FAIL';
+      blockers.push(`Location (${job.location}) outside strict preferred locations.`);
+    }
   }
 
   if (candSkills.length === 0 && !candidate.currentRole && (candidate.projects || []).length === 0) {
-    return { status: 'Insufficient Information', blockers, warnings: ['Complete your profile or upload a resume for accurate eligibility.'] };
+    return { status: 'Insufficient Information', gateStatus: 'UNKNOWN', gates, blockers, warnings: ['Complete your profile or upload a resume for accurate eligibility.'] };
   }
   if (blockers.length > 0) {
-    return { status: 'Ineligible', blockers, warnings };
+    return { status: 'Ineligible', gateStatus: 'FAIL', gates, blockers, warnings };
   }
-  if (warnings.length > 0) {
-    return { status: 'Potentially Eligible', blockers, warnings };
+  if (warnings.length > 0 || Object.values(gates).includes('UNKNOWN')) {
+    return { status: 'Potentially Eligible', gateStatus: warnings.length > 0 ? 'FLAG' : 'UNKNOWN', gates, blockers, warnings };
   }
-  return { status: 'Eligible', blockers, warnings };
+  return { status: 'Eligible', gateStatus: 'PASS', gates, blockers, warnings };
 }
 
 function buildSkillGapRoadmap(missingMandatory = [], missingPreferred = [], jobTitle = '') {
@@ -202,6 +277,14 @@ function buildResumeOptimization({ candidate, job, matchedSkills, missingMandato
 
 export async function scoreCandidateForJob({ candidate = {}, preferences = {}, job = {}, config = null, feedbackSignals = [] }) {
   const cfg = config || (await jobMatchingDb.getConfig());
+  const scoringVersion = cfg.algorithmVersion || 'hybrid-v2.0';
+  const candHash = candidate.contentHash || crypto.createHash('sha1').update(JSON.stringify({ s: candidate.skills || [], e: candidate.yearsOfExperience || 0, r: candidate.currentRole || '', l: candidate.languages || [] })).digest('hex').slice(0, 12);
+  const jobHash = job.descriptionHash || crypto.createHash('sha1').update(`${job.id || job.jobId || ''}|${job.title || ''}|${job.minExperience ?? ''}|${(job.mandatorySkills || []).join(',')}|${String(job.description || '').slice(0, 300)}`).digest('hex').slice(0, 12);
+  const cacheKey = `${candHash}__${jobHash}__${scoringVersion}__${feedbackSignals.length}`;
+  if (_matchResultCache.has(cacheKey)) {
+    return _matchResultCache.get(cacheKey);
+  }
+
   const candSkills = normalizeSkillList(candidate.skills || []);
   const candSet = new Set(candSkills.map((s) => s.toLowerCase()));
   const candExp = Number(candidate.yearsOfExperience || 0);
@@ -210,14 +293,15 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
   const mandatory = job.mandatorySkills || [];
   const preferred = job.preferredSkills || [];
 
-  const matchedSkills = [];
+  const matchedMandatorySkills = [];
+  const matchedPreferredSkills = [];
   const missingMandatorySkills = [];
   const missingPreferredSkills = [];
   const transferableSkills = [];
 
   for (const s of mandatory) {
     if (candSet.has(s.toLowerCase())) {
-      matchedSkills.push(s);
+      matchedMandatorySkills.push(s);
     } else {
       const trans = findTransferableMatch(s, candSet);
       if (trans) transferableSkills.push({ required: s, candidateHas: trans });
@@ -225,22 +309,19 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
     }
   }
   for (const s of preferred) {
-    if (candSet.has(s.toLowerCase())) matchedSkills.push(s);
+    if (candSet.has(s.toLowerCase())) matchedPreferredSkills.push(s);
     else if (!findTransferableMatch(s, candSet)) missingPreferredSkills.push(s);
   }
 
-  const mandDenominator = Math.max(1, mandatory.length);
-  const uniqueMatched = Array.from(new Set(matchedSkills));
-  const mandCredit = uniqueMatched.filter((m) => mandatory.includes(m)).length + transferableSkills.length * 0.55;
-  const mandScore = mandatory.length > 0 ? Math.min(1, mandCredit / mandDenominator) : (uniqueMatched.length > 0 ? 0.5 : 0);
-
-  const prefCredit = uniqueMatched.filter((m) => preferred.includes(m)).length;
-  const prefScore = preferred.length > 0 ? Math.min(1, prefCredit / preferred.length) : mandScore;
+  const uniqueMatched = Array.from(new Set([...matchedMandatorySkills, ...matchedPreferredSkills]));
+  const mandCredit = matchedMandatorySkills.length + transferableSkills.length * 0.55;
+  const mandPct = mandatory.length > 0 ? Math.min(100, Math.round((mandCredit / mandatory.length) * 100)) : null;
+  const prefPct = preferred.length > 0 ? Math.min(100, Math.round((matchedPreferredSkills.length / preferred.length) * 100)) : null;
 
   const semanticSim = cosineSimilarity(candidate.embedding || [], job.embedding || []);
-  const skillScore = Math.min(100, Math.round((mandScore * 0.75 + prefScore * 0.15 + semanticSim * 0.1) * 100));
+  const skillScore = Math.min(100, Math.round(((mandPct ?? 0) * 0.75 + (prefPct ?? (mandPct ?? 0)) * 0.15 + semanticSim * 10)));
 
-  // Role & seniority compatibility
+  // Role & domain relevance
   const candidateRoles = [
     candidate.currentRole,
     ...(candidate.suitableRoles || []),
@@ -249,53 +330,54 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
   const roleSim = computeRoleSimilarity(candidateRoles, job.title);
   const roleScore = Math.round(roleSim * 100);
 
-  // Experience score
-  let experienceScore = mandScore > 0 || roleSim >= 0.45 ? 65 : 0;
+  // Relevant experience (never award free points if unrelated)
+  const hasRelevance = (mandPct !== null && mandPct > 0) || transferableSkills.length > 0 || roleSim >= 0.35;
+  let experienceScore = hasRelevance ? 65 : 0;
   let experienceGap = null;
   if (job.minExperience !== null && job.minExperience !== undefined) {
     if (candExp >= job.minExperience) {
-      experienceScore = 100;
+      experienceScore = hasRelevance ? 100 : 25;
     } else {
       const gap = Number((job.minExperience - candExp).toFixed(1));
       experienceGap = `${gap} yr${gap === 1 ? '' : 's'} below minimum (${job.minExperience}+ yrs)`;
-      experienceScore = Math.max(10, Math.round((candExp / Math.max(1, job.minExperience)) * 85));
+      experienceScore = hasRelevance ? Math.max(10, Math.round((candExp / Math.max(1, job.minExperience)) * 85)) : 0;
     }
   }
 
-  // Project relevance score (earned only when candidate has projects AND role/skill relevance)
   const projCount = (candidate.projects || []).length;
-  const hasRelevance = mandScore > 0 || transferableSkills.length > 0 || roleSim >= 0.45;
-  const projectScore = projCount > 0 ? (hasRelevance ? Math.min(100, 50 + projCount * 15 + Math.round(mandScore * 20)) : 15) : 0;
+  const projectScore = projCount > 0 ? (hasRelevance ? Math.min(100, 50 + projCount * 15 + Math.round(((mandPct ?? 0) / 100) * 20)) : 10) : 0;
+  const eduScore = (candidate.education || []).length > 0 || (candidate.certifications || []).length > 0 ? (hasRelevance ? 85 : 10) : 0;
 
-  const internScore = (candidate.internships || []).length > 0 ? (hasRelevance ? 90 : 20) : 0;
-  const eduScore = (candidate.education || []).length > 0 || (candidate.certifications || []).length > 0 ? (hasRelevance ? 85 : 15) : 0;
-
-  let rawWeighted = 0;
-  if (isFresher) {
-    const w = cfg.fresherWeights;
-    rawWeighted =
-      skillScore * w.technicalSkills +
-      projectScore * w.projectRelevance +
-      roleScore * w.roleCompatibility +
-      internScore * w.internshipExperience +
-      eduScore * w.educationAndCerts;
-  } else {
-    const w = cfg.experiencedWeights;
-    rawWeighted =
-      experienceScore * w.relevantExperience +
-      skillScore * w.technicalSkills +
-      roleScore * w.roleAndSeniority +
-      projectScore * w.achievements +
-      eduScore * w.certifications;
+  let prefScore = 0;
+  let prefApplicable = false;
+  if ((preferences.workModes || []).length > 0 || (preferences.preferredLocations || []).length > 0) {
+    prefApplicable = true;
+    if ((preferences.workModes || []).some((m) => m.toLowerCase() === job.workMode)) prefScore += 50;
+    if ((preferences.preferredLocations || []).some((l) => job.location.toLowerCase().includes(l.toLowerCase()))) prefScore += 50;
   }
 
-  // Soft preference boost + fresher 0-2 yrs prioritization (never overrides mandatory eligibility)
-  let prefBoost = 0;
-  if (isFresher && job.minExperience !== null && job.minExperience !== undefined && job.minExperience <= 2) {
-    prefBoost += 4;
-  }
-  if ((preferences.workModes || []).some((m) => m.toLowerCase() === job.workMode)) prefBoost += 3;
-  if ((preferences.preferredLocations || []).some((l) => job.location.toLowerCase().includes(l.toLowerCase()))) prefBoost += 3;
+  // Phase 3C normalized configurable weights (30/10/20/15/10/10/5) — no free points for missing JD sections
+  const hw = cfg.hybridWeights || {
+    mandatorySkills: 0.30,
+    preferredSkills: 0.10,
+    relevantExperience: 0.20,
+    roleAndDomain: 0.15,
+    projectRelevance: 0.10,
+    educationAndCerts: 0.10,
+    candidatePreferences: 0.05,
+  };
+  const activeDims = [
+    { key: 'mandatorySkills', weight: hw.mandatorySkills, score: mandPct, applicable: mandPct !== null },
+    { key: 'preferredSkills', weight: hw.preferredSkills, score: prefPct, applicable: prefPct !== null },
+    { key: 'relevantExperience', weight: hw.relevantExperience, score: experienceScore, applicable: true },
+    { key: 'roleAndDomain', weight: hw.roleAndDomain, score: roleScore, applicable: true },
+    { key: 'projectRelevance', weight: hw.projectRelevance, score: projectScore, applicable: true },
+    { key: 'educationAndCerts', weight: hw.educationAndCerts, score: eduScore, applicable: true },
+    { key: 'candidatePreferences', weight: hw.candidatePreferences, score: prefScore, applicable: prefApplicable },
+  ].filter((d) => d.applicable);
+
+  const totalWeight = activeDims.reduce((acc, d) => acc + d.weight, 0) || 1;
+  const rawWeighted = activeDims.reduce((acc, d) => acc + d.score * (d.weight / totalWeight), 0);
 
   // Personalization signal adjustment
   let feedbackAdj = 0;
@@ -308,13 +390,26 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
   }
 
   const eligibility = evaluateEligibility({ candidate, preferences, job });
-  let matchScore = Math.max(0, Math.min(100, Math.round(rawWeighted + prefBoost + feedbackAdj)));
+  let matchScore = Math.max(0, Math.min(100, Math.round(rawWeighted + feedbackAdj)));
   if (eligibility.status === 'Ineligible') {
     matchScore = Math.min(matchScore, 45);
   }
-  if (candSkills.length >= 2 && uniqueMatched.length === 0 && transferableSkills.length === 0 && roleSim < 0.4) {
-    matchScore = Math.min(matchScore, 28);
+  if (candSkills.length >= 2 && uniqueMatched.length === 0 && transferableSkills.length === 0 && roleSim < 0.35) {
+    matchScore = Math.min(matchScore, 15);
   }
+
+  // Phase 3D separate rankingScore (match + freshness + integrity + direct apply validity)
+  const ageDays = job.postedAt ? Math.max(0, (Date.now() - new Date(job.postedAt).getTime()) / 86400000) : 14;
+  const freshnessBonus = ageDays <= 2 ? 6 : ageDays <= 7 ? 3 : 0;
+  const integrityBonus = job.postingIntegrity?.verdict === 'flagged' ? -10 : 2;
+  const directApplyBonus = job.applicationType === 'direct_employer' || job.applicationType === 'ats_board' ? 4 : 0;
+  const rankingScore = Math.max(0, Math.min(100, Math.round(matchScore * 0.88 + freshnessBonus + integrityBonus + directApplyBonus)));
+
+  const evidenceMap = new Map((candidate.skillEvidence || []).map((e) => [String(e.skill).toLowerCase(), e.provenance]));
+  const resumeEvidence = uniqueMatched.map((s) => ({
+    skill: s,
+    provenance: evidenceMap.get(s.toLowerCase()) || 'profile',
+  }));
 
   const reasons = [];
   if (uniqueMatched.length > 0) reasons.push(`Strong overlap in ${uniqueMatched.slice(0, 4).join(', ')}.`);
@@ -346,14 +441,18 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
         ? 'Apply Now'
         : 'Improve Skills First';
 
-  return {
+  const scoredResult = {
     jobId: job.id,
     job,
+    scoringVersion,
     matchScore,
+    rankingScore,
     matchBand: classifyMatchBand(matchScore),
     eligibilityStatus: eligibility.status,
+    eligibilityGates: eligibility.gates,
     aiGuidance,
-    scoringWeights: isFresher ? cfg.fresherWeights : cfg.experiencedWeights,
+    scoringWeights: hw,
+    componentBreakdown: Object.fromEntries(activeDims.map((d) => [d.key, { score: d.score, weight: Number((d.weight / totalWeight).toFixed(3)) }])),
     comparison: {
       requiredSkillsCount: mandatory.length,
       matchedSkillsCount: uniqueMatched.length,
@@ -370,14 +469,21 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
       semanticScore: Math.round(semanticSim * 100),
     },
     matchedSkills: uniqueMatched,
+    matchedMandatorySkills,
+    matchedPreferredSkills,
     missingMandatorySkills,
     missingPreferredSkills,
     transferableSkills,
+    resumeEvidence,
+    experienceCompatibility: experienceGap || 'Compatible',
+    educationCompatibility: (candidate.education || []).length > 0 ? 'Listed in profile' : 'Not specified',
     experienceGap,
     reasons,
     challenges,
+    rejectionOrUncertaintyReasons: [...eligibility.blockers, ...unknownRequirements],
     unknownRequirements,
     dataConfidence,
+    confidenceLevel: dataConfidence >= 75 ? 'high' : dataConfidence >= 50 ? 'medium' : 'low',
     skillGapRoadmap: buildSkillGapRoadmap(missingMandatorySkills, missingPreferredSkills, job.title),
     resumeOptimization: buildResumeOptimization({
       candidate,
@@ -387,6 +493,9 @@ export async function scoreCandidateForJob({ candidate = {}, preferences = {}, j
       missingPreferred: missingPreferredSkills,
     }),
   };
+  if (_matchResultCache.size > 1000) _matchResultCache.clear();
+  _matchResultCache.set(cacheKey, scoredResult);
+  return scoredResult;
 }
 
 /**
@@ -519,27 +628,26 @@ export class MatchingEngineService {
     }
 
     const sortBy = filters.sortBy || 'matchScore';
-    scored.sort((a, b) => {
+    const eligibleOnly = scored.filter((m) => m.eligibilityStatus !== 'Ineligible');
+    eligibleOnly.sort((a, b) => {
       if (sortBy === 'latest') return new Date(b.job.postedAt).getTime() - new Date(a.job.postedAt).getTime();
       if (sortBy === 'salary') return (b.job.salaryMax || 0) - (a.job.salaryMax || 0);
-      const aOverlap = (a.matchedSkills?.length || 0) + (a.transferableSkills?.length || 0);
-      const bOverlap = (b.matchedSkills?.length || 0) + (b.transferableSkills?.length || 0);
-      if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
-      return bOverlap - aOverlap;
+      if (b.rankingScore !== a.rankingScore) return b.rankingScore - a.rankingScore;
+      return b.matchScore - a.matchScore;
     });
 
     const hasSkillProfile = normalizeSkillList(candidate.skills || []).length >= 3;
     const relevantScored =
       hasSkillProfile && !mergedFilters.minMatchScore
-        ? scored.filter(
+        ? eligibleOnly.filter(
             (m) =>
               (m.matchedSkills?.length || 0) > 0 ||
               (m.transferableSkills?.length || 0) > 0 ||
-              (m.subScores?.roleScore || 0) >= 35 ||
-              m.matchScore >= 35
+              (m.subScores?.roleScore || 0) >= 30 ||
+              m.matchScore >= 20
           )
-        : scored;
-    const finalMatches = relevantScored.length > 0 ? relevantScored : scored;
+        : eligibleOnly;
+    const finalMatches = relevantScored.length > 0 ? relevantScored : eligibleOnly;
 
     return {
       candidate,
@@ -548,8 +656,8 @@ export class MatchingEngineService {
       totalActiveJobs: activeJobs.length,
       totalMatches: finalMatches.length,
       stats: {
-        excellentCount: finalMatches.filter((m) => m.matchScore >= 90).length,
-        strongCount: finalMatches.filter((m) => m.matchScore >= 75 && m.matchScore < 90).length,
+        excellentCount: finalMatches.filter((m) => m.matchScore >= 85).length,
+        strongCount: finalMatches.filter((m) => m.matchScore >= 70 && m.matchScore < 85).length,
         eligibleCount: finalMatches.filter((m) => m.eligibilityStatus === 'Eligible').length,
       },
       matches: finalMatches,
@@ -576,22 +684,9 @@ export class MatchingEngineService {
     return { reset: true, clearedSignals: items.length };
   }
 
-  static async upsertApplication(uid, { jobId, jobTitle = '', company = '', status = 'Saved', notes = '', reminderAt = null }) {
-    const id = `${uid}_${jobId}`;
-    const existing = await jobMatchingDb.getDoc(JM_COLLECTIONS.jobApplications, id);
-    const next = {
-      id,
-      uid,
-      jobId,
-      jobTitle: jobTitle || existing?.jobTitle || '',
-      company: company || existing?.company || '',
-      status,
-      notes: notes !== undefined ? notes : existing?.notes || '',
-      reminderAt: reminderAt !== undefined ? reminderAt : existing?.reminderAt || null,
-      appliedAt: status === 'Applied' && !existing?.appliedAt ? new Date().toISOString() : existing?.appliedAt || null,
-      updatedAt: new Date().toISOString(),
-    };
-    return jobMatchingDb.setDoc(JM_COLLECTIONS.jobApplications, id, next, true);
+  static async upsertApplication(uid, payload) {
+    const { ApplicationTrackerService } = await import('./applicationTracker.service.js');
+    return ApplicationTrackerService.upsertApplication(uid, payload);
   }
 
   static async listApplications(uid) {
@@ -671,4 +766,45 @@ export class MatchingEngineService {
       config,
     };
   }
+}
+
+/**
+ * Grounded Job-Specific Interview Prep Brief (adapted from ai-job-search /interview).
+ * Combines verified resumeEvidence, missingMandatorySkills, and verified company metadata.
+ */
+export function buildInterviewPrepBrief({ candidate = {}, job = {}, matchResult = {} } = {}) {
+  const matched = matchResult.matchedSkills || [];
+  const missing = matchResult.missingMandatorySkills || [];
+  const evidence = matchResult.resumeEvidence || [];
+  const companyName = job.company || job.companyName || 'Target Employer';
+
+  const talkingPoints = evidence.slice(0, 5).map((ev) => ({
+    skill: ev.skill,
+    provenance: ev.provenance,
+    talkingPoint: `Highlight your ${ev.provenance}-backed work with ${ev.skill} and quantify system impact without overstating scope.`,
+  }));
+
+  const gapFocusQuestions = missing.slice(0, 4).map((skill) => ({
+    topic: skill,
+    question: `How would you approach production tasks involving ${skill} for ${job.title || 'this role'}, and what adjacent fundamentals transfer from your existing stack?`,
+  }));
+
+  const roleQuestions = matched.slice(0, 4).map((skill) => ({
+    topic: skill,
+    question: `Walk through an architecture decision or debugging challenge you solved using ${skill}.`,
+  }));
+
+  return {
+    roleTitle: job.title || 'Target Role',
+    companyName,
+    officialWebsite: job.officialWebsite || '',
+    careersUrl: job.careersUrl || '',
+    matchScore: matchResult.matchScore ?? null,
+    eligibilityStatus: matchResult.eligibilityStatus || 'Unknown',
+    talkingPoints,
+    roleQuestions,
+    gapFocusQuestions,
+    experienceGapNote: matchResult.experienceGap || null,
+    mockInterviewPath: '/app/career/mock-interviews',
+  };
 }

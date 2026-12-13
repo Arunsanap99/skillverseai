@@ -512,9 +512,39 @@ function deterministicParseResume(rawText = '') {
   }
   if (suitableRoles.length === 0 && lower.includes('software')) suitableRoles.push('Software Engineer');
 
+  const certMatches = text.match(/\b(?:AWS Certified[^,\n]{0,40}|Google Cloud Certified[^,\n]{0,40}|Azure [^,\n]{0,30}Certified|Oracle Certified[^,\n]{0,35}|CKA|CKAD|CompTIA[^,\n]{0,30}|PMP|SCRUM Master)\b/gi) || [];
+  const certifications = Array.from(new Set(certMatches.map((c) => c.trim()))).map((name) => ({ name, explicit: true }));
+
+  const langMatches = text.match(/\b(English|Hindi|German|French|Spanish|Japanese|Mandarin|Korean|Arabic|Dutch|Polish)\b(?:\s*[-:(]\s*(Native|Fluent|Professional|C[12]|B[12]|A[12]|Basic|Conversational))?/gi) || [];
+  const languages = [];
+  const seenLang = new Set();
+  for (const lm of langMatches) {
+    const parts = lm.split(/[-:(]/).map((p) => p.trim().replace(/\)$/, ''));
+    const lang = parts[0];
+    if (!lang || seenLang.has(lang.toLowerCase())) continue;
+    seenLang.add(lang.toLowerCase());
+    languages.push({ language: lang, level: parts[1] || 'Proficient' });
+  }
+
+  // Distinguish skill provenance across sections (experienced / project / certified / mentioned)
+  const expBlock = (text.match(/(?:experience|employment|work history)[\s\S]{0,1200}/i) || [''])[0].toLowerCase();
+  const projBlock = (text.match(/(?:projects?)[\s\S]{0,1200}/i) || [''])[0].toLowerCase();
+  const certBlock = certifications.map((c) => c.name.toLowerCase()).join(' ');
+  const skillEvidence = explicitSkills.map((skill) => {
+    const low = skill.toLowerCase();
+    let provenance = 'mentioned';
+    if (expBlock.includes(low)) provenance = 'experienced';
+    else if (projBlock.includes(low)) provenance = 'project';
+    else if (certBlock.includes(low)) provenance = 'certified';
+    return { skill, provenance };
+  });
+
+  const requiresSponsorship = /require[s]?\s+(?:visa\s+)?sponsorship|need[s]?\s+visa\s+sponsorship/i.test(text);
+
   return {
     summary: text.slice(0, 320),
     explicitSkills,
+    skillEvidence,
     inferredSkills: [],
     softSkills: ['Communication', 'Problem Solving'].filter((s) => lower.includes(s.toLowerCase())),
     yearsOfExperience,
@@ -524,7 +554,9 @@ function deterministicParseResume(rawText = '') {
     projects: hasProjects ? [{ title: 'Resume Project', technologies: explicitSkills.slice(0, 5), explicit: true }] : [],
     internships: hasInternship ? [{ title: 'Internship Experience', explicit: true }] : [],
     education,
-    certifications: [],
+    certifications,
+    languages,
+    requiresSponsorship,
     links,
     domains: [],
     suitableRoles,

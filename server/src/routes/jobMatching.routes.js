@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { handleCoverLetterDraft } from '../controllers/resume.controller.js';
 import rateLimit from 'express-rate-limit';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
@@ -15,10 +16,19 @@ import {
   handleAdminAnalytics,
   handleAdminReprocessJobs,
   handleAdminUpdateConfig,
+  handleCandidateAnalytics,
   handleDeleteProfile,
+  handleEvaluateInterviewPrepAnswer,
+  handleFollowUpDraft,
   handleGetProfile,
+  handleGmailAnalyzeBatch,
+  handleGmailAuthUrl,
+  handleGmailDisconnect,
+  handleGmailDraft,
+  handleGmailStatus,
   handleGetRecommendations,
   handleImportSkillVerseResume,
+  handleInterviewPrepBrief,
   handleListApplications,
   handleListNotifications,
   handleMarkNotificationRead,
@@ -64,10 +74,23 @@ router.delete('/feedback', handleResetPersonalization);
 // Application Tracker
 router.get('/applications', handleListApplications);
 router.put('/applications', validateRequest({ body: applicationSchema }), handleUpsertApplication);
+router.post('/applications/:jobId/follow-up-draft', handleFollowUpDraft);
 
 // Notifications
+router.post('/cover-letter', handleCoverLetterDraft);
+router.post('/interview-prep', handleInterviewPrepBrief);
+router.post('/interview-prep/evaluate', handleEvaluateInterviewPrepAnswer);
+
 router.get('/notifications', handleListNotifications);
 router.patch('/notifications/:notifId/read', handleMarkNotificationRead);
+router.get('/analytics', handleCandidateAnalytics);
+
+// Secure Gmail & Communication Intelligence
+router.get('/gmail/status', handleGmailStatus);
+router.get('/gmail/auth-url', handleGmailAuthUrl);
+router.post('/gmail/disconnect', handleGmailDisconnect);
+router.post('/gmail/sync-analyze', handleGmailAnalyzeBatch);
+router.post('/gmail/draft', handleGmailDraft);
 
 // Admin Management
 router.get('/admin/analytics', authorize(['admin']), handleAdminAnalytics);

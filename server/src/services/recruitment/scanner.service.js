@@ -1,6 +1,8 @@
 import { fetchJobsFromAts } from './ats/index.js';
 import { resolveCompanyBranding } from './branding.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
+import { verifyAndEnrichCompany } from './companyVerification.service.js';
+import { seedCuratedEmployers } from './curatedEmployers.js';
 import { fetchJobsFromPlatform } from './sources/globalSources.service.js';
 import { backfillHireDoorOriginalUrls, scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import {
@@ -422,16 +424,33 @@ export const initRecruitmentScheduler = async () => {
         });
         await startRecruitmentScan({ mode: 'hiredoor' });
       }
-      // Separate discovery worker 1 hour after the daily job scan
+      // Separate discovery & 7-day company verification worker 1 hour after the daily job scan
       const discoveryHour = (target.hour + 1) % 24;
       if (ist.hour === discoveryHour && ist.minute < 15 && lastDiscoveryIstDate !== ist.date) {
         lastDiscoveryIstDate = ist.date;
-        logger.info({ ist }, 'Starting scheduled company discovery worker');
+        logger.info({ ist }, 'Starting scheduled company discovery & 7-day verification worker');
+        await seedCuratedEmployers().catch(() => null);
         await runCompanyDiscovery({ source: 'ycombinator', limit: 25, probeAts: true });
+        await refreshStaleCompanies({ limit: 15 });
       }
     } catch (err) {
       logger.warn({ err: err.message }, 'Scheduled recruitment worker check failed');
     }
   }, 5 * 60 * 1000);
   if (schedulerTimer.unref) schedulerTimer.unref();
+};
+
+export const refreshStaleCompanies = async ({ limit = 15 } = {}) => {
+  const companies = await listAllCompaniesRaw();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const stale = companies
+    .filter((c) => !c.lastVerifiedAt || now - new Date(c.lastVerifiedAt).getTime() >= sevenDaysMs)
+    .slice(0, limit);
+  let verified = 0;
+  for (const c of stale) {
+    await verifyAndEnrichCompany(c).catch(() => null);
+    verified += 1;
+  }
+  return { checked: stale.length, verified };
 };

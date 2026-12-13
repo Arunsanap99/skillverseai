@@ -18,6 +18,7 @@ import { RecruitmentNavTabs } from '../../components/recruitment/RecruitmentNavT
 import { CompanyAvatar, getDeterministicBrandColor } from '../../components/recruitment/CompanyAvatar';
 import { SyncCompanyJobsModal } from '../../components/recruitment/SyncCompanyJobsModal';
 import { LiveTerminalModal } from '../../components/recruitment/LiveTerminalModal';
+import { CompanyResearchModal } from '../../components/recruitment/CompanyResearchModal';
 import { recruitmentService } from '../../services/recruitmentService';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { toast } from 'sonner';
@@ -50,6 +51,7 @@ export default function CompanyProfilePage() {
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [activeScan, setActiveScan] = useState(null);
   const [showTerminalModal, setShowTerminalModal] = useState(false);
+  const [showResearchModal, setShowResearchModal] = useState(false);
 
   const loadCompany = useCallback(async () => {
     setLoading(true);
@@ -192,6 +194,15 @@ export default function CompanyProfilePage() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowResearchModal(true)}
+                className="gap-1.5"
+              >
+                <Search className="w-3.5 h-3.5" />
+                Research Company
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -420,6 +431,13 @@ export default function CompanyProfilePage() {
         company={company}
         onClose={() => setShowSyncModal(false)}
         onStart={handleStartSyncScrape}
+      />
+
+      <CompanyResearchModal
+        open={showResearchModal}
+        companyId={company?.companyId || companyId}
+        companyName={company?.name || ''}
+        onClose={() => setShowResearchModal(false)}
       />
 
       <LiveTerminalModal

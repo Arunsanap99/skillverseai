@@ -143,7 +143,7 @@ export default function JobDetailsPage() {
 
                 <div className="flex flex-wrap gap-3 pt-2">
                   {(() => {
-                    const candidateUrl = job.originalApplyUrl || job.companyApplyUrl || job.sourceUrl || job.applyUrl || '';
+                    const candidateUrl = job.originalApplyUrl || job.directApplyUrl || job.companyApplyUrl || job.careersUrl || job.officialWebsite || job.sourceUrl || job.applyUrl || '';
                     const directUrl = /^https?:\/\//i.test(candidateUrl) ? candidateUrl : '';
 
                     if (directUrl) {

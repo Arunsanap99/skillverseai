@@ -43,13 +43,57 @@ export const jobMatchingApi = {
     const res = await api.delete(`${BASE}/feedback`);
     return res?.data;
   },
-  async listApplications() {
-    const res = await api.get(`${BASE}/applications`);
+  async listApplications(params = {}) {
+    const res = await api.get(`${BASE}/applications`, { params });
     return res?.data?.applications || [];
+  },
+  async listApplicationsDetailed(params = {}) {
+    const res = await api.get(`${BASE}/applications`, { params });
+    return res?.data || { applications: [], staleFollowUps: [], upcomingDeadlines: [], progressSummary: {} };
   },
   async upsertApplication(payload) {
     const res = await api.put(`${BASE}/applications`, payload);
     return res?.data?.application;
+  },
+  async generateFollowUpDraft(jobId, payload = {}) {
+    const res = await api.post(`${BASE}/applications/${encodeURIComponent(jobId)}/follow-up-draft`, payload);
+    return res?.data;
+  },
+  async generateCoverLetter(payload) {
+    const res = await api.post(`${BASE}/cover-letter`, payload);
+    return res?.data;
+  },
+  async getInterviewPrepBrief(payload) {
+    const res = await api.post(`${BASE}/interview-prep`, payload);
+    return res?.data;
+  },
+  async evaluateInterviewPrepAnswer(payload) {
+    const res = await api.post(`${BASE}/interview-prep/evaluate`, payload);
+    return res?.data;
+  },
+  async getCandidateAnalytics(params = {}) {
+    const res = await api.get(`${BASE}/analytics`, { params });
+    return res?.data;
+  },
+  async getGmailStatus() {
+    const res = await api.get(`${BASE}/gmail/status`);
+    return res?.data;
+  },
+  async getGmailAuthUrl(includeCalendar = false) {
+    const res = await api.get(`${BASE}/gmail/auth-url`, { params: { includeCalendar } });
+    return res?.data;
+  },
+  async disconnectGmail() {
+    const res = await api.post(`${BASE}/gmail/disconnect`);
+    return res?.data;
+  },
+  async analyzeGmailBatch(payload) {
+    const res = await api.post(`${BASE}/gmail/sync-analyze`, payload);
+    return res?.data;
+  },
+  async generateGmailDraft(payload) {
+    const res = await api.post(`${BASE}/gmail/draft`, payload);
+    return res?.data;
   },
   async listNotifications() {
     const res = await api.get(`${BASE}/notifications`);

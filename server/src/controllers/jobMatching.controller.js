@@ -1,6 +1,11 @@
 import { ResumeIntelligenceService } from '../services/jobMatching/resumeIntelligence.service.js';
 import { JobIntelligenceService } from '../services/jobMatching/jobIntelligence.service.js';
-import { MatchingEngineService } from '../services/jobMatching/matchingEngine.service.js';
+import { buildInterviewPrepBrief, MatchingEngineService, scoreCandidateForJob } from '../services/jobMatching/matchingEngine.service.js';
+import { buildJobSpecificInterviewPlan, evaluateInterviewPrepAnswer } from '../services/jobMatching/interviewPrep.service.js';
+import { ApplicationTrackerService } from '../services/jobMatching/applicationTracker.service.js';
+import { GmailIntelligenceService } from '../services/jobMatching/gmailIntelligence.service.js';
+import { CareerAnalyticsService } from '../services/jobMatching/careerAnalytics.service.js';
+import { computeAggregateSkillGaps } from '../services/recruitment/jobMatcher.service.js';
 import { jobMatchingDb } from '../services/jobMatching/jobMatchingDb.service.js';
 
 export const handleParseResume = async (req, res, next) => {
@@ -92,8 +97,12 @@ export const handleGetRecommendations = async (req, res, next) => {
     };
     const nlQuery = q.nlQuery ? String(q.nlQuery) : '';
     const result = await MatchingEngineService.getRecommendationsForUser(req.user.uid, { filters, nlQuery });
+    const recs = Array.isArray(result?.recommendations) ? result.recommendations : [];
+    const aggregateSkillGaps = computeAggregateSkillGaps(
+      recs.map((r) => ({ matchPercentage: r.matchScore ?? r.matchPercentage ?? 0, missingSkills: r.missingSkills || [], eligibilityStatus: r.eligibilityStatus || 'eligible' }))
+    );
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ success: true, data: result });
+    return res.status(200).json({ success: true, data: { ...result, aggregateSkillGaps } });
   } catch (err) {
     return next(err);
   }
@@ -119,8 +128,25 @@ export const handleResetPersonalization = async (req, res, next) => {
 
 export const handleListApplications = async (req, res, next) => {
   try {
-    const applications = await MatchingEngineService.listApplications(req.user.uid);
-    return res.status(200).json({ success: true, data: { applications } });
+    const data = await ApplicationTrackerService.queryApplications(req.user.uid, req.query || {});
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleFollowUpDraft = async (req, res, next) => {
+  try {
+    const { jobId } = req.params;
+    const apps = await MatchingEngineService.listApplications(req.user.uid);
+    const application = (apps || []).find((a) => a.jobId === jobId) || { jobId, ...(req.body || {}) };
+    const candidate = (await ResumeIntelligenceService.getCandidateProfile(req.user.uid)) || {};
+    const draft = await ApplicationTrackerService.generateFollowUpDraft({
+      application,
+      candidate,
+      tone: req.body?.tone || 'professional',
+    });
+    return res.status(200).json({ success: true, data: draft });
   } catch (err) {
     return next(err);
   }
@@ -156,7 +182,21 @@ export const handleMarkNotificationRead = async (req, res, next) => {
 // Admin Controls
 export const handleAdminAnalytics = async (req, res, next) => {
   try {
-    const analytics = await MatchingEngineService.getAdminAnalytics();
+    const [legacyAnalytics, institutionAnalytics] = await Promise.all([
+      MatchingEngineService.getAdminAnalytics(),
+      CareerAnalyticsService.getInstitutionAnalytics(),
+    ]);
+    return res.status(200).json({ success: true, data: { ...legacyAnalytics, institution: institutionAnalytics } });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleCandidateAnalytics = async (req, res, next) => {
+  try {
+    const analytics = await CareerAnalyticsService.getCandidateAnalytics(req.user.uid, {
+      rangeDays: req.query?.rangeDays,
+    });
     return res.status(200).json({ success: true, data: analytics });
   } catch (err) {
     return next(err);
@@ -176,6 +216,89 @@ export const handleAdminReprocessJobs = async (req, res, next) => {
   try {
     const jobs = await JobIntelligenceService.getActiveNormalizedJobs();
     return res.status(200).json({ success: true, data: { reprocessedCount: jobs.length } });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleInterviewPrepBrief = async (req, res, next) => {
+  try {
+    const { job = {}, candidateProfile = null, includeNetworkResearch = false } = req.body || {};
+    const candidate = candidateProfile || (await ResumeIntelligenceService.getCandidateProfile(req.user.uid)) || {};
+    const preferences = (await ResumeIntelligenceService.getPreferences(req.user.uid)) || {};
+    const matchResult = await scoreCandidateForJob({ candidate, preferences, job });
+    const brief = await buildJobSpecificInterviewPlan({
+      candidate,
+      job,
+      matchResult,
+      includeNetworkResearch: Boolean(includeNetworkResearch),
+    });
+    return res.status(200).json({ success: true, data: brief });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleEvaluateInterviewPrepAnswer = async (req, res, next) => {
+  try {
+    const { question = '', answer = '', expectedTopics = [], roleTitle = 'Software Engineer' } = req.body || {};
+    if (!String(answer).trim()) {
+      return res.status(400).json({ success: false, error: { message: 'Answer text is required.' } });
+    }
+    const evaluation = await evaluateInterviewPrepAnswer({ question, answer, expectedTopics, roleTitle });
+    return res.status(200).json({ success: true, data: evaluation });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleGmailStatus = async (req, res, next) => {
+  try {
+    return res.status(200).json({ success: true, data: GmailIntelligenceService.getStatus(req.user.uid) });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleGmailAuthUrl = async (req, res, next) => {
+  try {
+    const includeCalendar = req.query?.includeCalendar === 'true';
+    return res.status(200).json({
+      success: true,
+      data: GmailIntelligenceService.getAuthorizationUrl(req.user.uid, { includeCalendar }),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleGmailDisconnect = async (req, res, next) => {
+  try {
+    const result = await GmailIntelligenceService.disconnectAccount(req.user.uid);
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleGmailAnalyzeBatch = async (req, res, next) => {
+  try {
+    const { emails = [], autoApplyHighConfidence = false } = req.body || {};
+    const result = await GmailIntelligenceService.processEmailsBatch(req.user.uid, emails, {
+      autoApplyHighConfidence: Boolean(autoApplyHighConfidence),
+    });
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const handleGmailDraft = async (req, res, next) => {
+  try {
+    const { type = 'recruiter_reply', application = {} } = req.body || {};
+    const candidate = (await ResumeIntelligenceService.getCandidateProfile(req.user.uid)) || {};
+    const draft = GmailIntelligenceService.buildCommunicationDraft({ type, application, candidate });
+    return res.status(200).json({ success: true, data: draft });
   } catch (err) {
     return next(err);
   }

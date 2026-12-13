@@ -59,18 +59,48 @@ import {
   testPlatformSource,
 } from '../services/recruitment/sources/globalSources.service.js';
 import { isSafeExternalUrl } from '../services/recruitment/security.js';
+import { researchCompany } from '../services/recruitment/companyResearch.service.js';
 
 export const getRecruitmentOverview = async (req, res) => {
   const data = await getOverviewData();
   return res.status(200).json({ success: true, data });
 };
 
+const enrichJobWithCompanyLinks = (job, comp) => {
+  if (!job) return job;
+  const c = comp || {};
+  const officialFallback = c.careersUrl || c.officialWebsite || '';
+  const safeApply = job.applyUrl && !/hiredoor\.in/i.test(job.applyUrl) ? job.applyUrl : '';
+  const bestOriginal = (!/hiredoor\.in/i.test(job.originalApplyUrl || '') && job.originalApplyUrl)
+    ? job.originalApplyUrl
+    : (safeApply || officialFallback);
+  const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email);
+  const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone);
+  return {
+    ...job,
+    originalApplyUrl: bestOriginal || job.originalApplyUrl || '',
+    directApplyUrl: job.directApplyUrl || bestOriginal || '',
+    careersUrl: job.careersUrl || c.careersUrl || '',
+    officialWebsite: job.officialWebsite || c.officialWebsite || '',
+    companyEmails,
+    companyPhones,
+  };
+};
+
 export const listRecruitmentJobs = async (req, res) => {
-  const data = await queryJobs({
-    ...req.query,
-    includeAllStatuses: req.query.includeAllStatuses === 'true' && req.user?.role === 'admin',
+  const [data, companies] = await Promise.all([
+    queryJobs({
+      ...req.query,
+      includeAllStatuses: req.query.includeAllStatuses === 'true' && req.user?.role === 'admin',
+    }),
+    listAllCompaniesRaw().catch(() => []),
+  ]);
+  const compMap = new Map(companies.map((c) => [c.companyId, c]));
+  const items = (data?.items || data?.jobs || []).map((j) => enrichJobWithCompanyLinks(j, compMap.get(j.companyId)));
+  return res.status(200).json({
+    success: true,
+    data: { ...data, ...(data?.items ? { items } : {}), ...(data?.jobs ? { jobs: items } : {}) },
   });
-  return res.status(200).json({ success: true, data });
 };
 
 export const getRecruitmentJobDetail = async (req, res) => {
@@ -78,8 +108,9 @@ export const getRecruitmentJobDetail = async (req, res) => {
   if (!job) {
     return res.status(404).json({ success: false, error: { message: 'Job not found' } });
   }
-  const match = req.user?.uid ? await computeStudentJobMatch({ uid: req.user.uid, job }) : null;
-  return res.status(200).json({ success: true, data: { job, company, match } });
+  const enrichedJob = enrichJobWithCompanyLinks(job, company);
+  const match = req.user?.uid ? await computeStudentJobMatch({ uid: req.user.uid, job: enrichedJob }) : null;
+  return res.status(200).json({ success: true, data: { job: enrichedJob, company, match } });
 };
 
 export const listRecruitmentCompanies = async (req, res) => {
@@ -93,6 +124,18 @@ export const getRecruitmentCompanyDetail = async (req, res) => {
     return res.status(404).json({ success: false, error: { message: 'Company not found' } });
   }
   return res.status(200).json({ success: true, data: { company, jobs } });
+};
+
+export const getRecruitmentCompanyResearch = async (req, res) => {
+  const forceRefresh = req.method === 'POST' && req.body?.forceRefresh === true;
+  const report = await researchCompany({
+    companyId: req.params.companyId,
+    companyName: req.query?.name || req.body?.companyName || '',
+    domain: req.query?.domain || req.body?.domain || '',
+    officialWebsite: req.query?.website || req.body?.officialWebsite || '',
+    forceRefresh,
+  });
+  return res.status(200).json({ success: true, data: report });
 };
 
 export const listSavedRecruitmentJobs = async (req, res) => {

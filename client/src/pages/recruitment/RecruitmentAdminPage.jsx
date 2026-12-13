@@ -513,6 +513,12 @@ export default function RecruitmentAdminPage() {
                 }
               })
             }
+            onScanAll={() => handleTriggerScan('all')}
+            onScanSource={(src) => {
+              if (src.id === 'hiredoor') return handleTriggerScan('hiredoor');
+              if (src.category === 'ATS Provider') return handleTriggerScan('ats', { atsProvider: src.id });
+              return handleTriggerScan('platform', { platform: src.id });
+            }}
             onConfigure={() => setShowScraperSettingsModal(true)}
             onRefresh={loadAdmin}
           />

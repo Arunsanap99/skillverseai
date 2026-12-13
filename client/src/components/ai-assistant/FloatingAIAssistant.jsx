@@ -1314,15 +1314,9 @@ export const FloatingAIAssistant = () => {
           if (act.requiresConfirmation && !confirmed) {
             setPendingSkillioAction(act);
             const promptText = act.confirmationPrompt || `Sir, should I open ${act.label || act.route}?`;
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: `confirm-${Date.now()}`,
-                role: 'assistant',
-                content: promptText,
-                timestamp: new Date(),
-              },
-            ]);
+            if (typeof appendVoiceTurn === 'function') {
+              appendVoiceTurn('assistant', promptText);
+            }
             speakSkillioResponse(promptText);
             return;
           }
@@ -1342,15 +1336,9 @@ export const FloatingAIAssistant = () => {
               const resultText = verified
                 ? `Sir, ${act.label || targetPath} is open. What would you like to do next?`
                 : `Navigation to ${act.label || targetPath} failed. Still on ${actualPath}.`;
-              setMessages((prev) => [
-                ...prev,
-                {
-                  id: `nav-result-${Date.now()}`,
-                  role: 'assistant',
-                  content: resultText,
-                  timestamp: new Date(),
-                },
-              ]);
+              if (typeof appendVoiceTurn === 'function') {
+                appendVoiceTurn('assistant', resultText);
+              }
               speakSkillioResponse(resultText);
             }, 100);
           }

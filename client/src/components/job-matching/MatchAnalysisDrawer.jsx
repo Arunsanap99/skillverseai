@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   X,
@@ -12,10 +12,19 @@ import {
   FileText,
   ArrowRight,
   ShieldCheck,
+  Search,
+  Mic,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { CompanyResearchModal } from '../recruitment/CompanyResearchModal';
+import { CoverLetterModal, InterviewPrepModal } from './JobActionsModals';
 
 export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
+  const navigate = useNavigate();
+  const [showCompanyResearch, setShowCompanyResearch] = useState(false);
+  const [showCoverLetter, setShowCoverLetter] = useState(false);
+  const [showInterviewPrep, setShowInterviewPrep] = useState(false);
+
   if (!match) return null;
   const { job, matchScore, matchBand, eligibilityStatus, aiGuidance, comparison, subScores, matchedSkills, missingMandatorySkills, missingPreferredSkills, transferableSkills, experienceGap, reasons, challenges, unknownRequirements, dataConfidence, skillGapRoadmap, resumeOptimization } = match;
 
@@ -290,19 +299,44 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
                     ))}
                   </div>
                 )}
-                <div className="pt-1 flex flex-wrap gap-3">
-                  <Link
-                    to={resumeOptimization.resumeBuilderUrl}
-                    className="text-xs font-semibold text-indigo-600 dark:text-[#8DA2FF] hover:underline"
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowCompanyResearch(true)}
+                    className="h-8 text-xs gap-1.5"
                   >
-                    Open Resume Builder →
-                  </Link>
-                  <Link
-                    to={resumeOptimization.mockInterviewUrl}
-                    className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                    <Search className="w-3.5 h-3.5" /> Research Company
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      onClose?.();
+                      navigate(resumeOptimization.resumeBuilderUrl || '/app/career/resume-builder/edit', {
+                        state: { targetJob: job, match },
+                      });
+                    }}
+                    className="h-8 text-xs gap-1.5"
                   >
-                    Practice Mock Interview →
-                  </Link>
+                    <FileText className="w-3.5 h-3.5" /> Optimize & ATS
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowCoverLetter(true)}
+                    className="h-8 text-xs gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Cover Letter
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowInterviewPrep(true)}
+                    className="h-8 text-xs gap-1.5 text-emerald-600 dark:text-emerald-400"
+                  >
+                    <Mic className="w-3.5 h-3.5" /> Interview Prep
+                  </Button>
                 </div>
               </div>
             </div>
@@ -351,6 +385,22 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
           )}
         </div>
       </div>
+      <CompanyResearchModal
+        open={showCompanyResearch}
+        companyId={job.companyId || ''}
+        companyName={job.company || job.companyName || ''}
+        onClose={() => setShowCompanyResearch(false)}
+      />
+      <CoverLetterModal
+        open={showCoverLetter}
+        job={job}
+        onClose={() => setShowCoverLetter(false)}
+      />
+      <InterviewPrepModal
+        open={showInterviewPrep}
+        job={job}
+        onClose={() => setShowInterviewPrep(false)}
+      />
     </div>,
     document.body
   );

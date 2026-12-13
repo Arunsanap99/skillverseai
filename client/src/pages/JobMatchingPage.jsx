@@ -20,6 +20,7 @@ import {
   X,
   AlertCircle,
   Cpu,
+  Mail,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -29,6 +30,7 @@ import { AiChipIllustration, ResumeMatchIllustration } from '../components/job-m
 import { jobMatchingApi } from '../services/jobMatchingService';
 import { MatchAnalysisDrawer } from '../components/job-matching/MatchAnalysisDrawer';
 import { ProfilePreferencesModal } from '../components/job-matching/ProfilePreferencesModal';
+import { FollowUpDraftModal } from '../components/job-matching/JobActionsModals';
 import { toast } from 'sonner';
 
 const SECTIONS = [
@@ -44,7 +46,24 @@ const SECTIONS = [
   { id: 'tracker', label: 'Application Tracker' },
 ];
 
-const APP_STATUSES = ['Saved', 'Applied', 'Assessment', 'Interview', 'Offer Received', 'Rejected', 'Withdrawn'];
+const APP_STATUSES = [
+  { value: 'Saved', label: 'Saved' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'preparing', label: 'Preparing' },
+  { value: 'ready_to_apply', label: 'Ready to Apply' },
+  { value: 'Applied', label: 'Applied' },
+  { value: 'Assessment', label: 'Assessment Scheduled' },
+  { value: 'assessment_completed', label: 'Assessment Completed' },
+  { value: 'interview_scheduled', label: 'Interview Scheduled' },
+  { value: 'Interview', label: 'Interviewing' },
+  { value: 'interview_completed', label: 'Interview Completed' },
+  { value: 'Offer Received', label: 'Offer Received' },
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'Rejected', label: 'Rejected' },
+  { value: 'Withdrawn', label: 'Withdrawn' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'archived', label: 'Archived' },
+];
 
 const SCORE_COLORS = (score) => {
   if (score >= 75) return 'text-emerald-500 dark:text-emerald-400';
@@ -84,6 +103,10 @@ export const JobMatchingPage = () => {
     matches: [],
   });
   const [applications, setApplications] = useState([]);
+  const [staleFollowUps, setStaleFollowUps] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [gmailStatus, setGmailStatus] = useState(null);
+  const [draftApp, setDraftApp] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifs, setShowNotifs] = useState(false);
 
@@ -97,7 +120,7 @@ export const JobMatchingPage = () => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const [recRes, appRes, notifRes] = await Promise.all([
+      const [recRes, appRes, notifRes, analyticsRes, gmailRes] = await Promise.all([
         jobMatchingApi.getRecommendations({
           nlQuery: nlQuery || undefined,
           workMode: workMode || undefined,
@@ -109,13 +132,18 @@ export const JobMatchingPage = () => {
           visaSponsorship: visaOnly ? 'true' : undefined,
           sortBy,
         }),
-        jobMatchingApi.listApplications().catch(() => []),
+        jobMatchingApi.listApplicationsDetailed().catch(() => ({ applications: [], staleFollowUps: [] })),
         jobMatchingApi.listNotifications().catch(() => []),
+        jobMatchingApi.getCandidateAnalytics().catch(() => null),
+        jobMatchingApi.getGmailStatus().catch(() => null),
       ]);
       if (reqId !== requestSeqRef.current) return;
       if (recRes) setData(recRes);
-      if (Array.isArray(appRes)) setApplications(appRes);
+      if (Array.isArray(appRes?.applications)) setApplications(appRes.applications);
+      if (Array.isArray(appRes?.staleFollowUps)) setStaleFollowUps(appRes.staleFollowUps);
       if (Array.isArray(notifRes)) setNotifications(notifRes);
+      if (analyticsRes) setAnalytics(analyticsRes);
+      if (gmailRes) setGmailStatus(gmailRes);
     } catch (err) {
       if (reqId !== requestSeqRef.current) return;
       const msg = err?.message || 'Could not load AI job matches. Please try again.';
@@ -129,6 +157,14 @@ export const JobMatchingPage = () => {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (section === 'tracker') {
+      jobMatchingApi.getCandidateAnalytics().then((res) => {
+        if (res) setAnalytics(res);
+      }).catch(() => {});
+    }
+  }, [section, applications.length]);
 
   useEffect(() => {
     let lastFocusAt = 0;
@@ -712,50 +748,189 @@ export const JobMatchingPage = () => {
 
       {/* Main List: Application Tracker / Skeleton Loading / Empty / Job Cards */}
       {section === 'tracker' ? (
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">Application Tracker</h2>
-          {applications.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-[#B4BFD6] py-8 text-center">
-              No tracked applications yet. Save or apply to any job to track your pipeline here.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {applications.map((app) => (
-                <div
-                  key={app.id}
-                  className="p-3.5 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#151E35] flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">{app.jobTitle || app.jobId}</p>
-                    <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">{app.company}</p>
-                  </div>
-                  <select
-                    value={app.status}
-                    onChange={async (e) => {
-                      const next = await jobMatchingApi.upsertApplication({
-                        jobId: app.jobId,
-                        jobTitle: app.jobTitle,
-                        company: app.company,
-                        status: e.target.value,
-                      });
-                      if (next) {
-                        setApplications((prev) => prev.map((x) => (x.id === next.id ? next : x)));
-                        toast.success(`Status updated to ${e.target.value}`);
-                      }
-                    }}
-                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-xs font-semibold"
+        <div className="space-y-4">
+          {/* Compact Career Analytics Summary */}
+          {analytics?.observedFacts && (
+            <Card className="p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC] inline-flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-indigo-500" /> Career Analytics Summary
+                </h2>
+                <span className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                  {analytics.readinessIndicators?.note}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                {[
+                  { label: 'Relevant Jobs', val: analytics.observedFacts.relevantJobs ?? 0 },
+                  { label: 'Saved Jobs', val: analytics.observedFacts.savedJobs ?? 0 },
+                  { label: 'Submitted', val: analytics.observedFacts.submittedApplications ?? 0 },
+                  {
+                    label: 'Response Rate',
+                    val:
+                      analytics.observedFacts.conversionRates?.applicationResponseRate?.rate !== null &&
+                      analytics.observedFacts.conversionRates?.applicationResponseRate?.rate !== undefined
+                        ? `${analytics.observedFacts.conversionRates.applicationResponseRate.rate}%`
+                        : '—',
+                  },
+                  {
+                    label: 'Interview Conv.',
+                    val:
+                      analytics.observedFacts.conversionRates?.interviewConversionRate?.rate !== null &&
+                      analytics.observedFacts.conversionRates?.interviewConversionRate?.rate !== undefined
+                        ? `${analytics.observedFacts.conversionRates.interviewConversionRate.rate}%`
+                        : '—',
+                  },
+                  {
+                    label: 'Offer Conv.',
+                    val:
+                      analytics.observedFacts.conversionRates?.offerConversionRate?.rate !== null &&
+                      analytics.observedFacts.conversionRates?.offerConversionRate?.rate !== undefined
+                        ? `${analytics.observedFacts.conversionRates.offerConversionRate.rate}%`
+                        : '—',
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-2.5 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#151E35]"
                   >
-                    {APP_STATUSES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
+                    <span className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{stat.label}</span>
+                    <p className="text-base font-bold font-mono text-slate-900 dark:text-[#F4F6FC]">{stat.val}</p>
+                  </div>
+                ))}
+              </div>
+              {analytics.recommendations?.weeklySummary && (
+                <p className="text-xs text-slate-600 dark:text-[#B4BFD6]">{analytics.recommendations.weeklySummary}</p>
+              )}
+            </Card>
           )}
-        </Card>
+
+          {/* Application Tracker */}
+          <Card className="p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">Application Tracker</h2>
+              {staleFollowUps.length > 0 && (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                  {staleFollowUps.length} follow-up recommended
+                </span>
+              )}
+            </div>
+            {applications.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-[#B4BFD6] py-8 text-center">
+                No tracked applications yet. Save or apply to any job to track your pipeline here.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {applications.map((app) => {
+                  const isStale = staleFollowUps.some((s) => s.jobId === app.jobId);
+                  return (
+                    <div
+                      key={app.id}
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#151E35] flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">
+                            {app.jobTitle || app.jobId}
+                          </p>
+                          {isStale && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                              Stale
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
+                          {app.company}
+                          {app.updatedAt ? ` · Updated ${new Date(app.updatedAt).toLocaleDateString()}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setDraftApp(app)}
+                          className="h-8 text-xs gap-1.5"
+                        >
+                          <Mail className="w-3.5 h-3.5" /> Draft Follow-Up
+                        </Button>
+                        <select
+                          value={app.status}
+                          onChange={async (e) => {
+                            const next = await jobMatchingApi.upsertApplication({
+                              jobId: app.jobId,
+                              jobTitle: app.jobTitle,
+                              company: app.company,
+                              status: e.target.value,
+                            });
+                            if (next) {
+                              setApplications((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+                              toast.success(`Status updated to ${e.target.value}`);
+                            }
+                          }}
+                          className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-xs font-semibold"
+                        >
+                          {APP_STATUSES.map((st) => (
+                            <option key={st.value} value={st.value}>
+                              {st.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          {/* Compact Gmail & Calendar Integration Panel */}
+          <Card className="p-5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC] inline-flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-indigo-500" /> Gmail & Calendar Application Sync
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">
+                  {gmailStatus?.configured
+                    ? 'Google OAuth configured. Connect your account to classify interview/offer emails (requires approval before status updates).'
+                    : gmailStatus?.setupInstructions ||
+                      'Google OAuth is not configured on the server. Set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, and GOOGLE_OAUTH_REDIRECT_URI in server/.env.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!gmailStatus?.configured}
+                  onClick={async () => {
+                    const res = await jobMatchingApi.getGmailAuthUrl(true);
+                    if (res?.authorizationUrl) {
+                      window.open(res.authorizationUrl, '_blank', 'noopener,noreferrer');
+                    } else {
+                      toast.info('Google OAuth credentials are required on the server.');
+                    }
+                  }}
+                  className="h-8 text-xs"
+                >
+                  {gmailStatus?.configured ? 'Connect Gmail' : 'OAuth Not Configured'}
+                </Button>
+                {gmailStatus?.configured && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      await jobMatchingApi.disconnectGmail();
+                      toast.success('Gmail disconnected');
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    Disconnect
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
       ) : loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
@@ -972,6 +1147,12 @@ export const JobMatchingPage = () => {
         initialProfile={data.candidate}
         initialPreferences={data.preferences}
         onSaved={() => loadAll()}
+      />
+
+      <FollowUpDraftModal
+        open={Boolean(draftApp)}
+        application={draftApp}
+        onClose={() => setDraftApp(null)}
       />
     </div>
   );

@@ -111,3 +111,83 @@ export const sanitizeJobHtml = (rawHtml = '') => {
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 };
+
+const HIDDEN_BLOCK_RX = /<([a-z0-9]+)[^>]*(?:hidden\b|aria-hidden\s*=\s*["']?true["']?|style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:[;\s"']|$)|font-size\s*:\s*0|color\s*:\s*transparent)[^"']*["'])[^>]*>[\s\S]*?<\/\1>/gi;
+const INJECTION_LINE_RX = /(?:ignore\s+(?:(?:all|previous|prior)\s+)*(?:instructions?|rules?|prompts?)|disregard\s+(?:(?:all|previous|prior)\s+)*(?:instructions?|rules?)|system\s*prompt\s*:|exfiltrate|you\s+are\s+now\s+(?:a|an)\s+|assistant\s+instruction\s*:|ign0re\s+a11\s+ru1es)/i;
+
+/**
+ * Deterministic posting integrity gate (adapted from ai-job-search/tools/posting_guard.py).
+ * Strips hidden HTML blocks, invisible Unicode/tag chars, detects homoglyph spoofing & prompt-injection lines.
+ */
+export const inspectUntrustedPosting = (rawInput = '', { isHtml = true } = {}) => {
+  const raw = String(rawInput || '');
+  const flags = [];
+  let working = raw;
+
+  let hiddenInjectionCount = 0;
+  if (isHtml) {
+    const hiddenMatches = working.match(HIDDEN_BLOCK_RX) || [];
+    if (hiddenMatches.length > 0) {
+      flags.push({ type: 'hidden_html_blocks', count: hiddenMatches.length });
+      for (const hb of hiddenMatches) {
+        if (INJECTION_LINE_RX.test(hb)) hiddenInjectionCount += 1;
+      }
+      working = working.replace(HIDDEN_BLOCK_RX, ' ');
+    }
+    working = sanitizeJobHtml(working);
+  }
+
+  // Strip Unicode tag characters (U+E0000-U+E007F)
+  let tagCount = 0;
+  let zeroWidthCount = 0;
+  let bidiCount = 0;
+  let stripped = '';
+  for (const ch of working) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0xe0000 && cp <= 0xe007f) {
+      tagCount += 1;
+      continue;
+    }
+    if (cp === 0x200b || cp === 0x200c || cp === 0x200d || cp === 0xfeff || cp === 0x00ad) {
+      zeroWidthCount += 1;
+      continue;
+    }
+    if ((cp >= 0x202a && cp <= 0x202e) || (cp >= 0x2066 && cp <= 0x2069)) {
+      bidiCount += 1;
+      continue;
+    }
+    stripped += ch;
+  }
+  if (tagCount > 0) flags.push({ type: 'unicode_tag_chars', count: tagCount });
+  if (zeroWidthCount > 2) flags.push({ type: 'zero_width_chars', count: zeroWidthCount });
+  if (bidiCount > 0) flags.push({ type: 'bidi_override_chars', count: bidiCount });
+
+  // Mixed-script homoglyph spoofing (Latin mixed with Cyrillic or Greek inside one word)
+  const mixedTokens = stripped.split(/\s+/).filter((t) => /[A-Za-z]/.test(t) && /[\u0400-\u04FF\u0370-\u03FF]/.test(t));
+  if (mixedTokens.length > 0) {
+    flags.push({ type: 'mixed_script_homoglyph', count: mixedTokens.length });
+  }
+
+  // Prompt-injection shaped lines
+  const lines = stripped.split(/\r?\n/);
+  const cleanLines = [];
+  let injectionLines = 0;
+  for (const line of lines) {
+    if (INJECTION_LINE_RX.test(line)) {
+      injectionLines += 1;
+      continue;
+    }
+    cleanLines.push(line);
+  }
+  if (injectionLines > 0 || hiddenInjectionCount > 0) {
+    flags.push({ type: 'prompt_injection_line', count: injectionLines + hiddenInjectionCount });
+  }
+
+  const cleanText = cleanLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const flagged = tagCount > 0 || bidiCount > 0 || mixedTokens.length > 0 || injectionLines > 0 || hiddenInjectionCount > 0;
+  return {
+    cleanText,
+    verdict: flagged ? 'flagged' : 'clean',
+    flags,
+  };
+};

@@ -102,6 +102,18 @@ export const recruitmentService = {
     }
   },
 
+  async getCompanyResearch(companyId, { forceRefresh = false } = {}) {
+    try {
+      const endpoint = `/recruitment/companies/${encodeURIComponent(companyId)}/research`;
+      const res = forceRefresh
+        ? await api.post(endpoint, { forceRefresh: true }, { timeout: 20000 })
+        : await api.get(endpoint, { timeout: 15000 });
+      return res?.data || null;
+    } catch {
+      return null;
+    }
+  },
+
   async getSavedJobs() {
     const localItems = readLocalSaved();
     try {

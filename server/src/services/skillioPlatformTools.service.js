@@ -13,6 +13,9 @@ import { db, auth, isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
 import { aptitudeService } from './aptitude.service.js';
 import { skillioMemoryService } from './skillioMemory.service.js';
+import { CareerAnalyticsService } from './jobMatching/careerAnalytics.service.js';
+import { ApplicationTrackerService } from './jobMatching/applicationTracker.service.js';
+import { researchCompany } from './recruitment/companyResearch.service.js';
 
 export const PLATFORM_MODULES = [
   {
@@ -178,6 +181,9 @@ export const ToolExecuteSchema = z.object({
     'read_interview_history',
     'read_placement_preparation',
     'read_profile_and_resume',
+    'read_career_analytics',
+    'read_application_tracker',
+    'research_company_profile',
     'prepare_resume_preview',
     'prepare_dsa_fix',
     'prepare_roadmap_task',
@@ -798,8 +804,47 @@ INSTRUCTIONS:
       };
     }
 
+    case 'read_career_analytics': {
+      const analytics = await CareerAnalyticsService.getCandidateAnalytics(userId);
+      return {
+        ok: true,
+        toolName,
+        data: analytics,
+        directContent: analytics.recommendations?.weeklySummary || 'Career analytics loaded.',
+      };
+    }
+
+    case 'read_application_tracker': {
+      const tracker = await ApplicationTrackerService.queryApplications(userId, { limit: 20 });
+      return {
+        ok: true,
+        toolName,
+        data: tracker,
+        directContent: `You are tracking **${tracker.progressSummary?.totalTracked || 0}** job applications (${tracker.staleFollowUps?.length || 0} need follow-up).`,
+      };
+    }
+
+    case 'research_company_profile': {
+      const companyId = String(args?.companyId || '').trim();
+      const companyName = String(args?.companyName || '').trim();
+      if (!companyId && !companyName) {
+        return { ok: false, toolName, directContent: 'Specify a company name or ID to research.' };
+      }
+      const report = await researchCompany({
+        companyId,
+        companyName,
+        skipNetwork: Boolean(args?.skipNetwork),
+      });
+      return {
+        ok: true,
+        toolName,
+        data: report,
+        directContent: report.aiSummary?.overview || `Verified profile for ${report.verifiedFacts?.name}.`,
+      };
+    }
+
     default:
-      return { ok: false, directContent: 'Unsupported assistant tool requested.' };
+      return { ok: false, toolName, directContent: 'Unsupported assistant tool requested.' };
   }
 }
 

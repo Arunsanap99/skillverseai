@@ -18,6 +18,7 @@ import {
   getAdminScanProgress,
   getAdminScraperSettings,
   getRecruitmentCompanyDetail,
+  getRecruitmentCompanyResearch,
   getRecruitmentJobDetail,
   getRecruitmentOverview,
   listAdminUsers,
@@ -52,6 +53,8 @@ router.get('/jobs', listRecruitmentJobs);
 router.get('/jobs/:jobId', getRecruitmentJobDetail);
 router.get('/companies', listRecruitmentCompanies);
 router.get('/companies/:companyId', getRecruitmentCompanyDetail);
+router.get('/companies/:companyId/research', getRecruitmentCompanyResearch);
+router.post('/companies/:companyId/research', authenticate, getRecruitmentCompanyResearch);
 
 // Authenticated Student Saved Jobs & Saved Searches
 router.get('/saved', authenticate, listSavedRecruitmentJobs);

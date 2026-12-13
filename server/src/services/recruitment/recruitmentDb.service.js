@@ -186,7 +186,7 @@ export const chunkedBatchWrite = async (operations = []) => {
   }
 };
 
-const listCollection = async (collectionName, limit = 500, selectFields = null) => {
+export const listCollection = async (collectionName, limit = 500, selectFields = null) => {
   const cacheKey = `${collectionName}:${limit}:${Array.isArray(selectFields) ? selectFields.join(',') : 'full'}`;
   const cached = collectionCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < COLLECTION_CACHE_TTL) {
@@ -283,19 +283,37 @@ export const upsertCompany = async (input) => {
     secondaryColor: input.secondaryColor ?? existing?.secondaryColor ?? '',
     brandingSource: input.brandingSource ?? existing?.brandingSource ?? '',
     industry: input.industry ?? existing?.industry ?? 'Technology',
+    description: input.description ?? existing?.description ?? '',
+    foundedYear: input.foundedYear ?? existing?.foundedYear ?? '',
+    companySize: input.companySize ?? existing?.companySize ?? '',
+    headquarters: input.headquarters ?? existing?.headquarters ?? '',
     companyType: input.companyType ?? existing?.companyType ?? 'enterprise',
     country: input.country ?? existing?.country ?? 'Global',
-    careerUrl: input.careerUrl ?? existing?.careerUrl ?? '',
+    officialDomain: input.officialDomain ?? existing?.officialDomain ?? domain,
+    officialWebsite: input.officialWebsite ?? existing?.officialWebsite ?? '',
+    careerUrl: input.careerUrl ?? input.careersUrl ?? existing?.careerUrl ?? '',
+    careersUrl: input.careersUrl ?? input.careerUrl ?? existing?.careersUrl ?? '',
+    aboutUrl: input.aboutUrl ?? existing?.aboutUrl ?? '',
+    contactUrl: input.contactUrl ?? existing?.contactUrl ?? '',
+    linkedinCompanyUrl: input.linkedinCompanyUrl ?? existing?.linkedinCompanyUrl ?? '',
+    publicEmails: input.publicEmails ?? existing?.publicEmails ?? [],
+    recruitmentEmails: input.recruitmentEmails ?? existing?.recruitmentEmails ?? [],
+    publicPhoneNumbers: input.publicPhoneNumbers ?? existing?.publicPhoneNumbers ?? [],
+    officeAddresses: input.officeAddresses ?? existing?.officeAddresses ?? [],
     atsProvider: input.atsProvider ?? existing?.atsProvider ?? 'custom',
     atsIdentifier: input.atsIdentifier ?? existing?.atsIdentifier ?? '',
+    atsCompanySlug: input.atsCompanySlug ?? existing?.atsCompanySlug ?? '',
     careerBoards: Array.from(boardMap.values()),
     totalJobs: input.totalJobs ?? existing?.totalJobs ?? 0,
     activeJobs: input.activeJobs ?? existing?.activeJobs ?? 0,
     newJobsToday: input.newJobsToday ?? existing?.newJobsToday ?? 0,
     firstDiscoveredAt: existing?.firstDiscoveredAt || now,
     lastScannedAt: input.lastScannedAt ?? existing?.lastScannedAt ?? null,
+    lastVerifiedAt: input.lastVerifiedAt ?? existing?.lastVerifiedAt ?? null,
     verified: verifiedFlag,
     verificationStatus,
+    verificationConfidence: input.verificationConfidence ?? existing?.verificationConfidence ?? 0,
+    sourceReferences: input.sourceReferences ?? existing?.sourceReferences ?? [],
     status: input.status ?? existing?.status ?? 'active',
   });
 
@@ -456,6 +474,11 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       applyUrl: rawJob.applyUrl || existing?.applyUrl || '',
       sourceUrl: rawJob.sourceUrl || existing?.sourceUrl || '',
       originalApplyUrl: rawJob.originalApplyUrl ?? existing?.originalApplyUrl ?? '',
+      directApplyUrl: rawJob.directApplyUrl ?? existing?.directApplyUrl ?? '',
+      careersUrl: rawJob.careersUrl ?? existing?.careersUrl ?? '',
+      officialWebsite: rawJob.officialWebsite ?? existing?.officialWebsite ?? '',
+      companyEmails: rawJob.companyEmails || existing?.companyEmails || [],
+      companyPhones: rawJob.companyPhones || existing?.companyPhones || [],
       applyUrlVerifiedAt: rawJob.applyUrlVerifiedAt || existing?.applyUrlVerifiedAt || undefined,
       source: rawJob.source || existing?.source || 'ats',
       sourceJobId,
@@ -476,7 +499,8 @@ export const upsertJobsBatch = async (rawJobs = []) => {
         existing.title !== nextDoc.title ||
         existing.location !== nextDoc.location ||
         existing.description !== nextDoc.description ||
-        existing.applyUrl !== nextDoc.applyUrl;
+        existing.applyUrl !== nextDoc.applyUrl ||
+        (nextDoc.originalApplyUrl && existing.originalApplyUrl !== nextDoc.originalApplyUrl);
 
       if (!changed) {
         duplicates += 1;
@@ -523,7 +547,7 @@ const JOB_LIST_FIELDS = [
   'jobId', 'companyId', 'companyName', 'logoUrl', 'primaryColor', 'companyVerified',
   'title', 'category', 'skills', 'experienceLevel', 'experienceMin', 'experienceMax',
   'eligibleDegrees', 'eligibleBatches', 'employmentType', 'workMode', 'location',
-  'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'source',
+  'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
   'postedAt', 'firstSeenAt', 'lastSeenAt', 'status', 'programTags', 'qualityFlags',
 ];
 
@@ -634,6 +658,9 @@ export const queryCompanies = async (params = {}) => {
         ...c,
         companyId: cid,
         name: c.name || c.companyName || fallbackName,
+        domain: c.domain || c.officialDomain || '',
+        officialWebsite: c.officialWebsite || c.website || '',
+        careersUrl: c.careersUrl || c.careerUrl || '',
         alphabet: c.alphabet || computeAlphabet(c.name || fallbackName),
       };
     })
@@ -642,7 +669,14 @@ export const queryCompanies = async (params = {}) => {
   const filtered = normalized
     .filter((c) => {
       if (alphabet && alphabet !== 'All' && c.alphabet !== alphabet) return false;
-      if (qL && !`${c.name} ${c.domain} ${c.industry}`.toLowerCase().includes(qL)) return false;
+      if (
+        qL &&
+        !`${c.name} ${c.domain} ${c.officialDomain || ''} ${c.officialWebsite || ''} ${c.industry || ''} ${c.country || ''}`
+          .toLowerCase()
+          .includes(qL)
+      ) {
+        return false;
+      }
       if (coL && !String(c.country || '').toLowerCase().includes(coL)) return false;
       if (atsProvider && atsProvider !== 'all' && c.atsProvider !== atsProvider) return false;
       return true;

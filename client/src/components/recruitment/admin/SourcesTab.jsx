@@ -8,6 +8,7 @@ import {
   Search,
   FlaskConical,
   Settings,
+  Play,
 } from 'lucide-react';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
@@ -20,17 +21,21 @@ export function SourcesTab({
   scans = [],
   onToggleSource,
   onTestSource,
+  onScanSource,
+  onScanAll,
   onConfigure,
   onRefresh,
 }) {
-  const [catTab, setCatTab] = useState('ready'); // 'ready' | 'all' | 'ats' | 'platform' | 'needs_key'
+  const [catTab, setCatTab] = useState('ready'); // 'ready' | 'all' | 'ats' | 'platform' | 'chromium' | 'needs_key'
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [busyAction, setBusyAction] = useState('');
 
   const activeCount = sources.filter((s) => s.enabled).length;
   const disabledCount = sources.filter((s) => !s.enabled).length;
   const atsCount = sources.filter((s) => s.category === 'ATS Provider').length;
   const platformCount = sources.filter((s) => s.category !== 'ATS Provider').length;
+  const chromiumCount = sources.filter((s) => s.collectionMethod === 'chromium_authorized').length;
   const readyCount = sources.filter((s) => !s.authRequired || s.configured).length;
   const latestScanTime = scans[0]?.startedAt ? new Date(scans[0].startedAt).toLocaleString() : '—';
 
@@ -40,10 +45,11 @@ export function SourcesTab({
       if (catTab === 'ready' && s.authRequired && !s.configured) return false;
       if (catTab === 'ats' && s.category !== 'ATS Provider') return false;
       if (catTab === 'platform' && s.category === 'ATS Provider') return false;
+      if (catTab === 'chromium' && s.collectionMethod !== 'chromium_authorized') return false;
       if (catTab === 'needs_key' && (!s.authRequired || s.configured)) return false;
       if (statusFilter === 'enabled' && !s.enabled) return false;
       if (statusFilter === 'disabled' && s.enabled) return false;
-      if (q && !`${s.name} ${s.id} ${s.category}`.toLowerCase().includes(q)) return false;
+      if (q && !`${s.name} ${s.id} ${s.category} ${s.collectionMethod || ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [sources, catTab, search, statusFilter]);
@@ -104,10 +110,11 @@ export function SourcesTab({
         <div className="inline-flex flex-wrap p-1 rounded-xl bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] gap-1">
           {[
             { id: 'ready', label: `Active / Ready (${readyCount})` },
+            { id: 'chromium', label: `Chromium (${chromiumCount})` },
             { id: 'all', label: `All Sources (${sources.length})` },
             { id: 'ats', label: `ATS Providers (${atsCount})` },
             { id: 'platform', label: `Job Platforms (${platformCount})` },
-            { id: 'needs_key', label: 'Needs Key' },
+            { id: 'needs_key', label: 'Needs Key / Permission' },
           ].map((t) => (
             <button
               key={t.id}
@@ -123,6 +130,11 @@ export function SourcesTab({
         </div>
 
         <div className="flex items-center gap-2">
+          {onScanAll && (
+            <Button size="sm" onClick={onScanAll} className="h-8 text-xs gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white">
+              <Play className="w-3.5 h-3.5 fill-current" /> Scan All Sources
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={onConfigure} className="h-8 text-xs gap-1.5">
             <Settings className="w-3.5 h-3.5" /> API &amp; Scraper Settings
           </Button>
@@ -176,7 +188,18 @@ export function SourcesTab({
                     <p className="text-[11px] text-slate-500">{src.authRequired ? (src.configured ? 'Key Configured' : src.disabledReason || 'Requires API Key') : 'Public Endpoint'}</p>
                   </td>
                   <td className="py-2.5 pr-3">
-                    <Badge variant="outline" className="text-[10px]">{src.category}</Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge variant="outline" className="text-[10px]">{src.category}</Badge>
+                      {src.collectionMethod === 'chromium_authorized' && (
+                        <Badge variant="outline" className="text-[10px] border-indigo-500/40 text-indigo-400 bg-indigo-500/10">Chromium</Badge>
+                      )}
+                      {src.collectionMethod === 'public_api' && (
+                        <Badge variant="outline" className="text-[10px] border-emerald-500/40 text-emerald-400 bg-emerald-500/10">API</Badge>
+                      )}
+                      {src.collectionMethod === 'rss_feed' && (
+                        <Badge variant="outline" className="text-[10px] border-sky-500/40 text-sky-400 bg-sky-500/10">RSS</Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="py-2.5 pr-3">
                     <span
@@ -187,14 +210,14 @@ export function SourcesTab({
                       }`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${src.enabled ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                      {src.enabled ? 'Enabled' : src.authRequired && !src.configured ? 'Needs Key' : 'Disabled'}
+                      {src.enabled ? 'Enabled' : src.accessStatus || (src.authRequired && !src.configured ? 'Needs Key' : 'Disabled')}
                     </span>
                   </td>
                   <td className="py-2.5 pr-3">
                     <button
                       type="button"
                       disabled={src.authRequired && !src.configured}
-                      onClick={() => onToggleSource(src.id, !src.enabled)}
+                      onClick={() => onToggleSource(src)}
                       aria-label={`Toggle ${src.name}`}
                       className={`w-9 h-5 rounded-full transition-colors p-0.5 ${
                         src.authRequired && !src.configured ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
@@ -204,14 +227,30 @@ export function SourcesTab({
                     </button>
                   </td>
                   <td className="py-2.5 pl-3 pr-4 text-right space-x-1.5 whitespace-nowrap">
+                    {onScanSource && (
+                      <Button
+                        size="sm"
+                        disabled={!src.enabled || busyAction === `scan:${src.id}`}
+                        onClick={async () => {
+                          setBusyAction(`scan:${src.id}`);
+                          try { await onScanSource(src); } finally { setBusyAction(''); }
+                        }}
+                        className="h-7 px-2.5 text-[11px] gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                      >
+                        <Play className="w-3 h-3 fill-current" /> {busyAction === `scan:${src.id}` ? 'Scanning...' : 'Scan'}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={!src.enabled}
-                      onClick={() => onTestSource(src)}
+                      disabled={!src.enabled || busyAction === `test:${src.id}`}
+                      onClick={async () => {
+                        setBusyAction(`test:${src.id}`);
+                        try { await onTestSource(src); } finally { setBusyAction(''); }
+                      }}
                       className="h-7 px-2.5 text-[11px] gap-1"
                     >
-                      <FlaskConical className="w-3 h-3" /> Test
+                      <FlaskConical className="w-3 h-3" /> {busyAction === `test:${src.id}` ? 'Testing...' : 'Test'}
                     </Button>
                     <Button size="sm" variant="outline" onClick={onConfigure} className="h-7 px-2.5 text-[11px] gap-1">
                       <Settings className="w-3 h-3" /> Configure

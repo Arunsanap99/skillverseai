@@ -61,7 +61,7 @@ export const JobCard = ({
   const batches = Array.isArray(job.eligibleBatches) ? job.eligibleBatches : [];
   const postedDt = new Date(job.postedAt || job.firstSeenAt || 0);
   const isNew = !Number.isNaN(postedDt.getTime()) && (Date.now() - postedDt.getTime()) <= 48 * 3600000;
-  const candidateUrl = job.originalApplyUrl || job.companyApplyUrl || job.sourceUrl || job.applyUrl || '';
+  const candidateUrl = job.originalApplyUrl || job.directApplyUrl || job.companyApplyUrl || job.careersUrl || job.officialWebsite || job.sourceUrl || job.applyUrl || '';
   const directApplyUrl = /^https?:\/\//i.test(candidateUrl) ? candidateUrl : '';
 
   const handleShare = (e) => {
