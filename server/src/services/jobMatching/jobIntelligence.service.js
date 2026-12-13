@@ -137,7 +137,13 @@ export class JobIntelligenceService {
     const emb = await generateTextEmbedding(embedText);
 
     const rawApplyUrl =
-      job.originalApplyUrl || job.companyApplyUrl || job.sourceUrl || job.applyUrl || job.applicationUrl || '';
+      job.directApplyUrl ||
+      job.originalApplyUrl ||
+      job.companyApplyUrl ||
+      job.applyUrl ||
+      job.sourceUrl ||
+      job.applicationUrl ||
+      '';
     const { applicationUrl, applicationUrlStatus } = verifyApplicationUrl(rawApplyUrl);
     const normalized = {
       id: jobId,

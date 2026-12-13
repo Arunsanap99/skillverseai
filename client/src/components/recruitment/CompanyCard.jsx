@@ -58,7 +58,8 @@ export const CompanyCard = ({ company }) => {
   const accent = company.primaryColor || getDeterministicBrandColor(company.name);
 
   const websiteUrl = safeHttpUrl(company.officialWebsite || company.website);
-  const careersUrl = safeHttpUrl(company.careersUrl || company.careerUrl);
+  const boardUrl = safeHttpUrl(company.careerBoards?.[0]?.careerUrl);
+  const careersUrl = safeHttpUrl(company.careersUrl || company.careerUrl || boardUrl);
   const directApplyTarget = careersUrl || websiteUrl;
   const isVerified = Boolean(
     (company.verified ||
@@ -192,19 +193,27 @@ export const CompanyCard = ({ company }) => {
 
         {/* Direct Official Apply / Careers & Website Links (single row) */}
         <div className="flex items-center gap-1.5 pt-0.5">
-          {directApplyTarget && (
+          {careersUrl ? (
             <a
-              href={directApplyTarget}
+              href={careersUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-[#96A8FF] border border-indigo-200/80 dark:border-indigo-500/30 transition-colors"
             >
               <ExternalLink className="w-3 h-3 shrink-0" />
-              {careersUrl ? 'Apply / Careers' : 'Official Site'}
+              Apply / Careers
             </a>
-          )}
-          {websiteUrl && careersUrl && (
+          ) : activeJobs > 0 ? (
+            <Link
+              to={profilePath}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-[#96A8FF] border border-indigo-200/80 dark:border-indigo-500/30 transition-colors"
+            >
+              <Briefcase className="w-3 h-3 shrink-0" />
+              Apply ({activeJobs} Jobs)
+            </Link>
+          ) : null}
+          {websiteUrl && (
             <a
               href={websiteUrl}
               target="_blank"
