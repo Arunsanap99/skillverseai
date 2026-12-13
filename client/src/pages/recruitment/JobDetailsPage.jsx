@@ -143,7 +143,22 @@ export default function JobDetailsPage() {
 
                 <div className="flex flex-wrap gap-3 pt-2">
                   {(() => {
-                    const candidateUrl = job.originalApplyUrl || job.directApplyUrl || job.companyApplyUrl || job.careersUrl || job.officialWebsite || job.sourceUrl || job.applyUrl || '';
+                    const isSpecificUrl = (u) => {
+                      if (!u || !/^https?:\/\//i.test(u)) return false;
+                      try {
+                        const parsed = new URL(u);
+                        return (parsed.pathname && parsed.pathname !== '/') || Boolean(parsed.search);
+                      } catch {
+                        return false;
+                      }
+                    };
+                    const candidateUrl =
+                      [job.directApplyUrl, job.originalApplyUrl, job.companyApplyUrl, job.applyUrl].find(isSpecificUrl) ||
+                      job.careersUrl ||
+                      job.applyUrl ||
+                      job.sourceUrl ||
+                      job.officialWebsite ||
+                      '';
                     const directUrl = /^https?:\/\//i.test(candidateUrl) ? candidateUrl : '';
 
                     if (directUrl) {

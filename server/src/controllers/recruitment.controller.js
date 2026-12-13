@@ -66,20 +66,27 @@ export const getRecruitmentOverview = async (req, res) => {
   return res.status(200).json({ success: true, data });
 };
 
+const isBareHomepage = (url = '') => {
+  try {
+    const u = new URL(String(url));
+    return (!u.pathname || u.pathname === '/') && !u.search;
+  } catch {
+    return false;
+  }
+};
+
 const enrichJobWithCompanyLinks = (job, comp) => {
   if (!job) return job;
   const c = comp || {};
-  const officialFallback = c.careersUrl || c.officialWebsite || '';
-  const safeApply = job.applyUrl && !/hiredoor\.in/i.test(job.applyUrl) ? job.applyUrl : '';
-  const bestOriginal = (!/hiredoor\.in/i.test(job.originalApplyUrl || '') && job.originalApplyUrl)
-    ? job.originalApplyUrl
-    : (safeApply || officialFallback);
-  const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email);
-  const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone);
+  const candidates = [job.directApplyUrl, job.originalApplyUrl, job.companyApplyUrl, job.applyUrl]
+    .filter((u) => u && /^https?:\/\//i.test(u) && !/hiredoor\.in/i.test(u) && !isBareHomepage(u));
+  const bestDirect = candidates[0] || c.careersUrl || job.applyUrl || '';
+  const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
+  const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
   return {
     ...job,
-    originalApplyUrl: bestOriginal || job.originalApplyUrl || '',
-    directApplyUrl: job.directApplyUrl || bestOriginal || '',
+    originalApplyUrl: candidates[0] || '',
+    directApplyUrl: bestDirect,
     careersUrl: job.careersUrl || c.careersUrl || '',
     officialWebsite: job.officialWebsite || c.officialWebsite || '',
     companyEmails,
