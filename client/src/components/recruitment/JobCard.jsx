@@ -65,15 +65,24 @@ export const JobCard = ({
     if (!u || !/^https?:\/\//i.test(u)) return false;
     try {
       const parsed = new URL(u);
-      return (parsed.pathname && parsed.pathname !== '/') || Boolean(parsed.search);
+      if ((!parsed.pathname || parsed.pathname === '/') && !parsed.search) return false;
+      if (
+        /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:company\/)?(?:careers?|jobs?|join-us|openings?|work-with-us)\/?$/i.test(
+          parsed.pathname || ''
+        ) &&
+        !/[?&](?:gh_jid|jobId|ashby_jid|lever)=/i.test(parsed.search || '')
+      ) {
+        return false;
+      }
+      return true;
     } catch {
       return false;
     }
   };
   const candidateUrl =
-    [job.directApplyUrl, job.originalApplyUrl, job.companyApplyUrl, job.applyUrl].find(isSpecificUrl) ||
-    job.careersUrl ||
+    [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].find(isSpecificUrl) ||
     job.applyUrl ||
+    job.careersUrl ||
     job.sourceUrl ||
     job.officialWebsite ||
     '';

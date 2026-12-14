@@ -75,17 +75,30 @@ const isBareHomepage = (url = '') => {
   }
 };
 
+const isGenericCareersLanding = (url = '') => {
+  try {
+    const u = new URL(String(url));
+    if (u.search && /[?&](?:gh_jid|jobId|ashby_jid|lever)=/i.test(u.search)) return false;
+    return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:company\/)?(?:careers?|jobs?|join-us|openings?|work-with-us)\/?$/i.test(
+      u.pathname || ''
+    );
+  } catch {
+    return false;
+  }
+};
+
 const enrichJobWithCompanyLinks = (job, comp) => {
   if (!job) return job;
   const c = comp || {};
-  const candidates = [job.directApplyUrl, job.originalApplyUrl, job.companyApplyUrl, job.applyUrl]
-    .filter((u) => u && /^https?:\/\//i.test(u) && !/hiredoor\.in/i.test(u) && !isBareHomepage(u));
-  const bestDirect = candidates[0] || c.careersUrl || job.applyUrl || '';
+  const specificEmployerUrls = [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].filter(
+    (u) => u && /^https?:\/\//i.test(u) && !/hiredoor\.in/i.test(u) && !isBareHomepage(u) && !isGenericCareersLanding(u)
+  );
+  const bestDirect = specificEmployerUrls[0] || job.applyUrl || c.careersUrl || '';
   const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
   const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
   return {
     ...job,
-    originalApplyUrl: candidates[0] || '',
+    originalApplyUrl: specificEmployerUrls[0] || '',
     directApplyUrl: bestDirect,
     careersUrl: job.careersUrl || c.careersUrl || '',
     officialWebsite: job.officialWebsite || c.officialWebsite || '',
