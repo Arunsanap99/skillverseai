@@ -93,7 +93,13 @@ const enrichJobWithCompanyLinks = (job, comp) => {
   const specificEmployerUrls = [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].filter(
     (u) => u && /^https?:\/\//i.test(u) && !/hiredoor\.in/i.test(u) && !isBareHomepage(u) && !isGenericCareersLanding(u)
   );
-  const bestDirect = specificEmployerUrls[0] || job.applyUrl || c.careersUrl || '';
+  // If source listing requires login/paywall (e.g. HireDoor gate) and we have a verified company careers page, prefer the company careers page
+  const preferCareersOverGatedSource = Boolean(job.requiresSourceLogin && c.careersUrl);
+  const bestDirect =
+    specificEmployerUrls[0] ||
+    (preferCareersOverGatedSource ? c.careersUrl : job.applyUrl) ||
+    c.careersUrl ||
+    '';
   const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
   const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
   return {

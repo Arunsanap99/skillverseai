@@ -75,6 +75,7 @@ export async function backfillHireDoorOriginalUrls({ maxVerify = 200 } = {}) {
         officeAddresses: comp.officeAddresses || j.officeAddresses || [],
         linkedinCompanyUrl: comp.linkedinCompanyUrl || j.linkedinCompanyUrl || '',
         applicationType: atsResolved ? 'ats_board' : 'direct_employer',
+        requiresSourceLogin: Boolean(detailExt.hasLoginOrPremiumGate),
         applyUrlVerifiedAt: new Date().toISOString(),
       });
     } else if (j.status !== 'hidden') {
@@ -286,10 +287,16 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
             .filter((l) => !/hiredoor\.in|linkedin\.com\/share|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me/i.test(l.href));
           const applyLink = links.find((l) => /apply|career|website|visit|company/i.test(l.text)) || links[0];
           const text = document.body?.innerText || '';
+          const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
+            /\/login|mode=signup|#pricing|upgrade to apply|unlock apply|sign in to apply/i.test(
+              `${el.getAttribute('href') || ''} ${el.innerText || ''}`
+            )
+          );
           const emailMatch = text.match(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/);
           const phoneMatch = text.match(/(?:\+91[\s-]?\d{5}[\s-]?\d{5}|\+91[\s-]?\d{2,4}[\s-]?\d{6,8})/);
           return {
             externalUrl: applyLink?.href || '',
+            hasLoginOrPremiumGate,
             email: emailMatch ? emailMatch[0] : '',
             phone: phoneMatch ? phoneMatch[0] : '',
           };
@@ -372,6 +379,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         officeAddresses: comp.officeAddresses || [],
         linkedinCompanyUrl: comp.linkedinCompanyUrl || '',
         applicationType: atsResolved ? 'ats_board' : 'direct_employer',
+        requiresSourceLogin: Boolean(detailExt.hasLoginOrPremiumGate),
         applyUrlVerifiedAt: new Date().toISOString(),
       });
     }
