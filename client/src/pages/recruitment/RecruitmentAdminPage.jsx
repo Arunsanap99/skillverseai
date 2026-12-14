@@ -188,7 +188,7 @@ export default function RecruitmentAdminPage() {
           }
         }
       } catch (err) {
-        if (err?.response?.status === 404) {
+        if (err?.status === 404 || err?.response?.status === 404 || /not found/i.test(err?.message || '')) {
           setActiveScan((prev) => (prev ? { ...prev, status: 'failed' } : null));
         }
       }
