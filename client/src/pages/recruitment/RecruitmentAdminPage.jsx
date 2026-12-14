@@ -187,8 +187,10 @@ export default function RecruitmentAdminPage() {
             loadAdmin();
           }
         }
-      } catch {
-        // ignore transient poll error
+      } catch (err) {
+        if (err?.response?.status === 404) {
+          setActiveScan((prev) => (prev ? { ...prev, status: 'failed' } : null));
+        }
       }
     }, 2000);
     return () => clearInterval(timer);

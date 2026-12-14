@@ -229,7 +229,11 @@ export const triggerAdminScan = async (req, res) => {
 };
 
 export const getAdminScanProgress = async (req, res) => {
-  const scan = getScanById(req.params.scanId);
+  let scan = getScanById(req.params.scanId);
+  if (!scan) {
+    const dash = await getAdminDashboardData().catch(() => null);
+    scan = (dash?.recentScans || []).find((s) => s.scanId === req.params.scanId) || null;
+  }
   if (!scan) {
     return res.status(404).json({ success: false, error: { message: 'Scan not found' } });
   }
