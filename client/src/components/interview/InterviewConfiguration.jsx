@@ -16,7 +16,7 @@ import {
   Database,
 } from 'lucide-react';
 import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { db, auth } from '../../services/firebase';
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import {
   PRIMARY_ROLES,
@@ -291,7 +291,7 @@ export const InterviewConfiguration = () => {
     let cancelled = false;
     const loadFromFirestore = async () => {
       try {
-        if (!db) {
+        if (!db || !auth?.currentUser?.uid) {
           setRolesLoading(false);
           return;
         }

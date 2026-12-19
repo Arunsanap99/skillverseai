@@ -1,5 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../services/skillioCapabilityRegistry';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
@@ -87,6 +92,31 @@ export const ProjectWorkspacePage = () => {
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
 
+  useEffect(() => {
+    registerScreenDataProvider('projects', () => ({
+      activeTab,
+      selectedProjectTitle: selectedProject?.title,
+      projectsCount: projects.length,
+      tasksCount: selectedProject?.tasks?.length ?? 0,
+    }));
+    return () => unregisterScreenDataProvider('projects');
+  }, [activeTab, selectedProject, projects.length]);
+
+  useSkillioCapabilities('projects', {
+    select_tab: (tab) => {
+      const q = String(tab || '').trim().toLowerCase();
+      const valid = ['kanban', 'ideas', 'readme'];
+      const match = valid.find((t) => t === q || t.includes(q));
+      if (!match) return false;
+      setActiveTab(match);
+      return true;
+    },
+    open_new_task: () => {
+      setIsNewTaskModalOpen(true);
+      return true;
+    },
+  });
+
   const handleTaskStatusChange = (taskId, newStatus) => {
     setProjects((prev) =>
       prev.map((proj) => {
@@ -137,8 +167,8 @@ export const ProjectWorkspacePage = () => {
     <div className="space-y-6 pb-16 animate-in fade-in duration-200">
       {/* Page Header */}
       <PageHeader
-        title="Project Engineering Workspace"
-        subtitle="Architect industry-grade software, organize milestone sprints with Kanban, and generate professional READMEs."
+        title="Project workspace"
+        subtitle="Plan your sprint, track tasks and draft a README. Changes last until you leave this page."
       >
         <div className="flex items-center gap-2">
           <Button variant="primary" size="sm" onClick={() => setIsNewTaskModalOpen(true)}>
@@ -149,17 +179,18 @@ export const ProjectWorkspacePage = () => {
       </PageHeader>
 
       {/* Project Selector Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 bg-app-card rounded-2xl border border-app-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 pt-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-app-muted mr-1">Active Project:</span>
+          <span className="text-sm font-medium text-app-muted max-sm:w-full">Active project</span>
           {projects.map((proj) => (
             <button
               key={proj.id}
               onClick={() => setSelectedProjectId(proj.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              aria-pressed={proj.id === selectedProjectId}
+              className={`px-3.5 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
                 proj.id === selectedProjectId
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/20'
-                  : 'bg-app-navbar text-app-muted hover:text-app-text border border-app-border'
+                  ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-indigo-500/30'
+                  : 'text-app-muted hover:bg-app-card hover:text-app-text'
               }`}
             >
               {proj.title.split('—')[0].trim()}
@@ -168,9 +199,9 @@ export const ProjectWorkspacePage = () => {
         </div>
 
         <div className="flex items-center gap-3 text-xs text-app-muted">
-          <span className="flex items-center gap-1 font-semibold text-emerald-400">
+          <span className="flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
             <Sparkles className="w-3.5 h-3.5" />
-            AI Code Quality: {selectedProject.aiScore}/100
+            Sample score {selectedProject.aiScore}/100
           </span>
           <a
             href={selectedProject.githubUrl}
@@ -190,28 +221,28 @@ export const ProjectWorkspacePage = () => {
           variant={activeTab === 'kanban' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('kanban')}
-          className="whitespace-nowrap shrink-0"
+          className="whitespace-nowrap shrink-0 max-sm:px-2 max-sm:gap-1 [&>svg]:mr-0"
         >
           <Kanban className="w-4 h-4 mr-1.5" />
-          Sprint Kanban Board
+          Board
         </Button>
         <Button
           variant={activeTab === 'ideas' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('ideas')}
-          className="whitespace-nowrap shrink-0"
+          className="whitespace-nowrap shrink-0 max-sm:px-2 max-sm:gap-1 [&>svg]:mr-0"
         >
           <Sparkles className="w-4 h-4 mr-1.5" />
-          AI Project Recommendations
+          Ideas
         </Button>
         <Button
           variant={activeTab === 'readme' ? 'primary' : 'ghost'}
           size="sm"
           onClick={() => setActiveTab('readme')}
-          className="whitespace-nowrap shrink-0"
+          className="whitespace-nowrap shrink-0 max-sm:px-2 max-sm:gap-1 [&>svg]:mr-0"
         >
           <FileText className="w-4 h-4 mr-1.5" />
-          README Generator
+          README
         </Button>
       </div>
 
@@ -220,14 +251,15 @@ export const ProjectWorkspacePage = () => {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Column 1: Backlog */}
-            <div className="bg-app-navbar rounded-2xl p-4 border border-app-border space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 space-y-2">
+              <div className="min-h-6 flex items-center justify-between">
                 <span className="text-xs font-bold text-app-text flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-slate-400" />
                   Backlog (
                   {selectedProject.tasks.filter((t) => t.status === 'backlog').length})
                 </span>
                 <button
+                  aria-label="Add task to backlog"
                   onClick={() => {
                     setNewTaskColumn('backlog');
                     setIsNewTaskModalOpen(true);
@@ -242,16 +274,17 @@ export const ProjectWorkspacePage = () => {
                 {selectedProject.tasks
                   .filter((t) => t.status === 'backlog')
                   .map((task) => (
-                    <Card key={task.id} className="p-3 bg-app-card space-y-2">
-                      <p className="text-xs font-medium text-app-text">{task.title}</p>
-                      <div className="flex items-center justify-between text-[11px] text-app-muted">
+                    <Card key={task.id} className="p-4 space-y-2 break-words">
+                      <p className="text-sm leading-relaxed font-medium text-app-text">{task.title}</p>
+                      <div className="flex items-center justify-between text-xs text-app-muted">
                         <button
                           onClick={() => handleTaskStatusChange(task.id, 'in_progress')}
-                          className="text-emerald-400 hover:underline cursor-pointer"
+                          className="text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                         >
                           Start Sprint →
                         </button>
                         <button
+                          aria-label={`Delete ${task.title}`}
                           onClick={() => handleDeleteTask(task.id)}
                           className="hover:text-rose-400 p-1"
                         >
@@ -264,14 +297,15 @@ export const ProjectWorkspacePage = () => {
             </div>
 
             {/* Column 2: In Progress */}
-            <div className="bg-app-navbar rounded-2xl p-4 border border-app-border space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+            <div className="min-w-0 space-y-2">
+              <div className="min-h-6 flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                   In Progress (
                   {selectedProject.tasks.filter((t) => t.status === 'in_progress').length})
                 </span>
                 <button
+                  aria-label="Add task to in progress"
                   onClick={() => {
                     setNewTaskColumn('in_progress');
                     setIsNewTaskModalOpen(true);
@@ -286,16 +320,17 @@ export const ProjectWorkspacePage = () => {
                 {selectedProject.tasks
                   .filter((t) => t.status === 'in_progress')
                   .map((task) => (
-                    <Card key={task.id} className="p-3 bg-app-card border-amber-500/30 space-y-2">
-                      <p className="text-xs font-medium text-app-text">{task.title}</p>
+                    <Card key={task.id} className="p-4 space-y-2 break-words">
+                      <p className="text-sm leading-relaxed font-medium text-app-text">{task.title}</p>
                       <div className="flex items-center justify-between text-[11px]">
                         <button
                           onClick={() => handleTaskStatusChange(task.id, 'completed')}
-                          className="text-emerald-400 font-semibold hover:underline cursor-pointer"
+                          className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline cursor-pointer"
                         >
                           Mark Done ✓
                         </button>
                         <button
+                          aria-label={`Delete ${task.title}`}
                           onClick={() => handleDeleteTask(task.id)}
                           className="text-app-muted hover:text-rose-400 p-1"
                         >
@@ -308,9 +343,9 @@ export const ProjectWorkspacePage = () => {
             </div>
 
             {/* Column 3: Completed */}
-            <div className="bg-app-navbar rounded-2xl p-4 border border-app-border space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+            <div className="min-w-0 space-y-2">
+              <div className="min-h-6 flex items-center justify-between">
+                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
                   Completed (
                   {selectedProject.tasks.filter((t) => t.status === 'completed').length})
@@ -321,14 +356,15 @@ export const ProjectWorkspacePage = () => {
                 {selectedProject.tasks
                   .filter((t) => t.status === 'completed')
                   .map((task) => (
-                    <Card key={task.id} className="p-3 bg-app-card opacity-85 space-y-2">
-                      <p className="text-xs font-medium text-slate-300 line-through">{task.title}</p>
-                      <div className="flex items-center justify-between text-[11px] text-emerald-400">
+                    <Card key={task.id} className="p-4 space-y-2 break-words">
+                      <p className="text-sm leading-relaxed font-medium text-app-muted line-through">{task.title}</p>
+                      <div className="flex items-center justify-between text-xs text-emerald-700 dark:text-emerald-400">
                         <span className="flex items-center gap-1">
                           <Check className="w-3 h-3" />
                           Verified
                         </span>
                         <button
+                          aria-label={`Delete ${task.title}`}
                           onClick={() => handleDeleteTask(task.id)}
                           className="text-app-muted hover:text-rose-400 p-1"
                         >
@@ -351,7 +387,7 @@ export const ProjectWorkspacePage = () => {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h4 className="text-base font-bold text-app-text">{sug.title}</h4>
-                  <p className="text-xs text-emerald-400 font-medium mt-0.5">{sug.targetRole}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-0.5">{sug.targetRole}</p>
                 </div>
                 <Badge variant="brand" size="sm">
                   {sug.difficulty}
@@ -428,7 +464,7 @@ export const ProjectWorkspacePage = () => {
             </Button>
           </div>
 
-          <pre className="p-4 bg-app-navbar rounded-xl border border-app-border text-xs text-emerald-300 font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
+          <pre className="p-4 bg-app-navbar rounded-xl border border-app-border text-xs text-app-text font-mono overflow-x-auto whitespace-pre-wrap leading-relaxed">
 {`# ${selectedProject.title}
 
 > **${selectedProject.description}**
@@ -457,11 +493,11 @@ npm run dev
 
       {/* Add Task Modal */}
       {isNewTaskModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
-          <Card className="w-full max-w-md p-6 space-y-4">
+        <div className="fixed inset-0 !mt-0 z-[1100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+          <Card className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-app-border pb-3">
               <h3 className="text-base font-bold text-app-text">Add Sprint Task</h3>
-              <button onClick={() => setIsNewTaskModalOpen(false)} className="text-app-muted p-1">
+              <button aria-label="Close new task" onClick={() => setIsNewTaskModalOpen(false)} className="text-app-muted p-1">
                 ✕
               </button>
             </div>
@@ -476,8 +512,9 @@ npm run dev
               />
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-app-muted">Initial Stage</label>
+                <label htmlFor="initial-stage" className="text-xs font-medium text-app-muted">Initial Stage</label>
                 <select
+                  id="initial-stage"
                   value={newTaskColumn}
                   onChange={(e) => setNewTaskColumn(e.target.value)}
                   className="w-full bg-app-navbar border border-app-border rounded-lg px-3.5 py-2 text-sm text-app-text"

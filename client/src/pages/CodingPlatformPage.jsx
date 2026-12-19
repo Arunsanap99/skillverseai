@@ -15,6 +15,7 @@ import { QuestionsWorkspaceView } from '../components/coding/QuestionsWorkspaceV
 import { NEETCODE_150_PROBLEMS, NEETCODE_PATTERNS } from '../data/neetcodeCatalog';
 import { cn } from '../utils/cn';
 import { formatLocalDate } from '../utils/dateUtils';
+import { useSkillioCapabilities } from '../services/skillioCapabilityRegistry';
 
 /**
  * SkillVerse AI — Executive DSA & Coding Interview Platform
@@ -83,6 +84,27 @@ export const CodingPlatformPage = () => {
     if (setSelectedTopicDetail) setSelectedTopicDetail(null);
   };
 
+  useSkillioCapabilities('dsa_platform', {
+    switch_tab: (tab) => {
+      const target = String(tab || 'problems').toLowerCase();
+      handleTabSwitch(target);
+      return true;
+    },
+    open_problem: (problemName) => {
+      handleTabSwitch('problems');
+      const q = String(problemName || '').trim().toLowerCase();
+      const match =
+        problems.find((p) => String(p.title || '').toLowerCase() === q) ||
+        problems.find((p) => String(p.title || '').toLowerCase().includes(q)) ||
+        NEETCODE_150_PROBLEMS.find((p) => String(p.title || '').toLowerCase().includes(q));
+      if (match) {
+        useCodingPlatformStore.getState().openProblemSolver?.(match);
+        return true;
+      }
+      return false;
+    },
+  });
+
   return (
     <div className="pb-16 animate-in fade-in duration-150 max-w-[1920px] mx-auto">
       {/* Sleek, Modern Executive DSA Navbar — Tabs on Left, Telemetry Badges on Right with Individual Borders */}
@@ -96,7 +118,7 @@ export const CodingPlatformPage = () => {
             className={cn(
               'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'dashboard'
-                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
                 : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
@@ -111,7 +133,7 @@ export const CodingPlatformPage = () => {
             className={cn(
               'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'companies'
-                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
                 : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
@@ -126,7 +148,7 @@ export const CodingPlatformPage = () => {
             className={cn(
               'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'topics'
-                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
                 : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
@@ -141,7 +163,7 @@ export const CodingPlatformPage = () => {
             className={cn(
               'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
               activeTab === 'neetcode150'
-                ? 'bg-[#5064F5] border-[#5064F5] text-white shadow-xs'
+                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
                 : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
             )}
           >
@@ -157,12 +179,12 @@ export const CodingPlatformPage = () => {
             <span>{(problems.length || 3392).toLocaleString()} Problems</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-amber-600 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-amber-800 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
             <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/25 shrink-0" />
             <span>{streakCount} {streakCount === 1 ? 'day' : 'days'}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-emerald-600 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
+          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-emerald-800 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{solvedCount} solved</span>
           </div>

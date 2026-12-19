@@ -8,6 +8,7 @@ import { RecruitmentNavTabs } from '../../components/recruitment/RecruitmentNavT
 import { JobFiltersBar } from '../../components/recruitment/JobFiltersBar';
 import { JobCard } from '../../components/recruitment/JobCard';
 import { recruitmentService } from '../../services/recruitmentService';
+import { useSkillioCapabilities, registerScreenDataProvider, unregisterScreenDataProvider } from '../../services/skillioCapabilityRegistry';
 import { toast } from 'sonner';
 
 export default function ExploreJobsPage({
@@ -83,6 +84,51 @@ export default function ExploreJobsPage({
       limit: 20,
     });
   };
+
+  useSkillioCapabilities('recruitment_jobs', {
+    searchJobs: ({ query, filters: f = {} }) => {
+      setFilters((prev) => ({
+        ...prev,
+        ...(query !== undefined ? { q: query } : {}),
+        ...(f.experience ? { experienceLevel: f.experience } : {}),
+        ...(f.workMode ? { workMode: f.workMode } : {}),
+        ...(f.employmentType ? { employmentType: f.employmentType } : {}),
+        ...(f.location ? { location: f.location } : {}),
+        page: 1,
+      }));
+      return true;
+    },
+    applyFilter: (f = {}) => {
+      setFilters((prev) => ({
+        ...prev,
+        ...(f.experience ? { experienceLevel: f.experience } : {}),
+        ...(f.workMode ? { workMode: f.workMode } : {}),
+        ...(f.employmentType ? { employmentType: f.employmentType } : {}),
+        page: 1,
+      }));
+      return true;
+    },
+    clearFilters: () => {
+      handleReset();
+      return true;
+    },
+  });
+
+  useEffect(() => {
+    registerScreenDataProvider('recruitment_jobs', () => ({
+      totalJobs: state?.total || 0,
+      visibleJobs: (state?.items || []).slice(0, 12).map((j) => ({
+        id: j.jobId || j.id,
+        title: j.title,
+        company: j.companyName || j.company,
+        location: j.location,
+        workMode: j.workMode,
+        experienceLevel: j.experienceLevel,
+        employmentType: j.employmentType,
+      })),
+    }));
+    return () => unregisterScreenDataProvider('recruitment_jobs');
+  }, [state.items, state.total]);
 
   const handleToggleSave = async (job) => {
     const res = await recruitmentService.toggleSaveJob(job);

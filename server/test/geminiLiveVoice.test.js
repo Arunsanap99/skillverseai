@@ -70,11 +70,11 @@ test('GeminiLiveSession: validates trusted localhost and CLIENT_ORIGIN origins',
 test('Adaptive voice instruction covers personalities, unannounced switching, languages, and memory', () => {
   const prompt = buildVoiceSystemPrompt('ananya');
   assert.match(prompt, /Anaya/i);
-  assert.match(prompt, /ADAPTIVE PERSONALITY/i);
-  assert.match(prompt, /interview coach/i);
+  assert.match(prompt, /PERSONALITY & NATURAL VOICE DELIVERY/i);
+  assert.match(prompt, /practical coach/i);
   assert.match(prompt, /empathetic listener/i);
-  assert.match(prompt, /English, Hindi, or Hinglish/i);
-  assert.match(prompt, /without ever announcing it/i);
+  assert.match(prompt, /English, Hindi, Hinglish, or Marathi/i);
+  assert.match(prompt, /without announcing mode switches/i);
   assert.match(prompt, /Arun Sanap/i);
 });
 
@@ -97,8 +97,8 @@ test('GeminiLiveSession: setup payload enforces voice selection (Aarav vs Anaya)
     assert.deepEqual(aaravPayload.setup.generationConfig.responseModalities, ['AUDIO']);
     assert.equal(aaravPayload.setup.generationConfig.thinkingConfig.thinkingBudget, 0);
     assert.equal(aaravPayload.setup.realtimeInputConfig.automaticActivityDetection.disabled, false);
-    assert.equal(aaravPayload.setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs, 750);
-    assert.equal(aaravPayload.setup.realtimeInputConfig.automaticActivityDetection.endOfSpeechSensitivity, 'END_SENSITIVITY_LOW');
+    assert.equal(aaravPayload.setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs, 280);
+    assert.equal(aaravPayload.setup.realtimeInputConfig.automaticActivityDetection.endOfSpeechSensitivity, 'END_SENSITIVITY_HIGH');
     assert.equal(aaravPayload.setup.realtimeInputConfig.activityHandling, 'START_OF_ACTIVITY_INTERRUPTS');
     assert.ok('inputAudioTranscription' in aaravPayload.setup);
     assert.ok('outputAudioTranscription' in aaravPayload.setup);
@@ -357,7 +357,7 @@ test('Silence Reminder Relay: speaks voice reminder without leaking text or corr
     await new Promise((r) => setTimeout(r, 15));
     assert.ok(
       relayMessagesReceivedByUpstream.some((m) =>
-        m.clientContent?.turns?.[0]?.parts?.[0]?.text?.includes('Greet the student warmly')
+        m.clientContent?.turns?.[0]?.parts?.[0]?.text?.includes('ONE short spoken sentence as Skillo')
       )
     );
 
@@ -412,6 +412,203 @@ test('Silence Reminder Relay: speaks voice reminder without leaking text or corr
       .slice(upstreamCountBeforePcm)
       .filter((m) => m.clientContent?.turns?.[0]?.parts?.[0]?.text?.includes('[SILENCE REMINDER]'));
     assert.equal(newClientContents.length, 0, 'Silence reminder must never interrupt active user audio');
+  } finally {
+    clientWs.close();
+    service.wss?.close();
+    env.GEMINI_API_KEY = originalKey;
+  }
+});
+
+test('Gemini Live Native Function Calling: setup includes tools, executes toolCall, deduplicates IDs, and returns toolResponse', async () => {
+  const originalKey = env.GEMINI_API_KEY;
+  env.GEMINI_API_KEY = originalKey || 'test-only-placeholder-key-not-used-externally';
+
+  const relayMessagesReceivedByUpstream = [];
+  let mockUpstreamWs = null;
+
+  const service = new GeminiLiveSessionService({
+    createUpstreamWebSocket: () => {
+      mockUpstreamWs = createMockWebSocket();
+      mockUpstreamWs.on('__sent', (raw) => {
+        relayMessagesReceivedByUpstream.push(JSON.parse(raw));
+      });
+      return mockUpstreamWs;
+    },
+  });
+
+  const clientWs = createMockWebSocket();
+  const ticket = service.createSessionTicket({
+    userId: 'test_user_fc',
+    role: 'student',
+    origin: 'http://localhost:5173',
+  });
+
+  try {
+    service.attach(null);
+    const req = {
+      url: `/api/v1/voice/live?token=${encodeURIComponent(ticket.token)}`,
+      headers: { origin: 'http://localhost:5173' },
+      socket: { remoteAddress: '127.0.0.1' },
+    };
+    service.wss.emit('connection', clientWs, req);
+
+    // 1. Init Skillo voice session -> setup payload must include functionDeclarations
+    clientWs.emit('message', Buffer.from(JSON.stringify({
+      type: 'init',
+      voiceAgentId: 'aarav',
+      activeContext: { route: '/app/dashboard', title: 'Dashboard', capabilities: ['Navigate modules'] },
+    })));
+    mockUpstreamWs.emit('open');
+    await new Promise((r) => setTimeout(r, 15));
+
+    const setupMsg = relayMessagesReceivedByUpstream.find((m) => m.setup);
+    assert.ok(setupMsg?.setup?.tools?.[0]?.functionDeclarations?.length >= 15, 'Setup must declare Skillo tools');
+
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({ setupComplete: {} })));
+    await new Promise((r) => setTimeout(r, 15));
+
+    // 2. Context update updates session state without rotating upstream socket
+    clientWs.emit('message', Buffer.from(JSON.stringify({
+      type: 'context_update',
+      activeContext: { route: '/app/recruitment/jobs', title: 'Explore Jobs', filters: { experience: 'fresher' } },
+    })));
+    await new Promise((r) => setTimeout(r, 10));
+
+    // 3. Upstream Gemini Live sends native toolCall with multi-step job command -> MUST request JARVIS confirmation first
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [
+          {
+            id: 'call_jobs_001',
+            name: 'execute_multi_step',
+            args: {
+              steps: [
+                { toolName: 'navigate_module', args: { moduleId: 'recruitment_jobs' } },
+                { toolName: 'search_jobs', args: { query: 'React Developer', experience: 'fresher', workMode: 'remote' } },
+              ],
+            },
+          },
+          {
+            id: 'call_jobs_001', // Duplicate ID should be deduplicated
+            name: 'execute_multi_step',
+            args: { steps: [{ toolName: 'go_back', args: {} }] },
+          },
+        ],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 320));
+
+    // Must NOT execute platform_action before confirmation; must emit pending_confirmation for Step 1 ONLY
+    assert.equal(clientWs.sent.filter((m) => m.type === 'platform_action').length, 0);
+    const pendingConf = clientWs.sent.find((m) => m.type === 'pending_confirmation');
+    assert.ok(pendingConf, 'Must emit pending_confirmation to client');
+    assert.match(pendingConf.confirmationPrompt, /Open Explore Jobs/i);
+
+    const askResp = relayMessagesReceivedByUpstream.find((m) => m.toolResponse);
+    assert.equal(askResp.toolResponse.functionResponses[0].response.requiresUserConfirmation, true);
+    assert.equal(askResp.toolResponse.functionResponses[1].response.deduplicated, true);
+
+    // 4. User confirms Step 1 ("Yes" -> confirm_pending_action) -> emits ONLY Step 1 (navigate) and waits for tool_verification
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_confirm_001', name: 'confirm_pending_action', args: {} }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 25));
+
+    const platformActions = clientWs.sent.filter((m) => m.type === 'platform_action');
+    assert.equal(platformActions.length, 1, 'First confirmation must emit Step 1 platform_action');
+    assert.equal(platformActions[0].toolCallId, 'call_confirm_001');
+    assert.ok(platformActions[0].actions.some((a) => a.type === 'navigate' && a.route === '/app/recruitment/jobs'));
+    assert.ok(!platformActions[0].actions.some((a) => a.type === 'search_jobs'), 'Step 2 must NOT execute before separate permission');
+
+    // MUST NOT send confirm toolResponse BEFORE client sends tool_verification
+    assert.equal(
+      relayMessagesReceivedByUpstream.filter((m) => m.toolResponse).length,
+      1,
+      'Must wait for client tool_verification before sending confirm toolResponse'
+    );
+
+    clientWs.emit('message', Buffer.from(JSON.stringify({
+      type: 'tool_verification',
+      toolCallId: 'call_confirm_001',
+      ok: true,
+      message: 'Navigated to Explore Jobs.',
+    })));
+    await new Promise((r) => setTimeout(r, 320));
+
+    const toolResp = relayMessagesReceivedByUpstream.filter((m) => m.toolResponse).pop();
+    assert.equal(toolResp.toolResponse.functionResponses[0].id, 'call_confirm_001');
+    assert.equal(toolResp.toolResponse.functionResponses[0].response.ok, true);
+    assert.equal(toolResp.toolResponse.functionResponses[0].response.verified, true);
+    assert.match(toolResp.toolResponse.functionResponses[0].response.nextPendingConfirmation || '', /Search for React Developer/i);
+
+    // 4a. User confirms Step 2 ("Yes" -> confirm_pending_action) -> emits Step 2 (search_jobs)
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_confirm_002', name: 'confirm_pending_action', args: {} }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 25));
+    const platformActionsAfterStep2 = clientWs.sent.filter((m) => m.type === 'platform_action');
+    assert.equal(platformActionsAfterStep2.length, 2, 'Second confirmation must emit Step 2 platform_action');
+    assert.ok(platformActionsAfterStep2[1].actions.some((a) => a.type === 'search_jobs' && a.query === 'React Developer'));
+    clientWs.emit('message', Buffer.from(JSON.stringify({
+      type: 'tool_verification',
+      toolCallId: 'call_confirm_002',
+      ok: true,
+      message: 'Searched React Developer.',
+    })));
+    await new Promise((r) => setTimeout(r, 20));
+
+    // 4b. Cancellation flow ("No" -> cancel_pending_action) on a consequential action
+    // (trigger_module_action with start_interview is confirmation-gated; select_template is now safe/auto)
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_tpl_cancel', name: 'trigger_module_action', args: { action: 'start_interview' } }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 320));
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_cancel_001', name: 'cancel_pending_action', args: {} }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 20));
+    assert.ok(clientWs.sent.some((m) => m.type === 'pending_confirmation_cancelled'));
+    assert.equal(clientWs.sent.filter((m) => m.type === 'platform_action').length, 2, 'Cancelled action must not execute');
+
+    // 5. Client failure propagation (tool_verification ok: false)
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_fail_002', name: 'select_template', args: { index: 99, confirmed: true } }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 320));
+    clientWs.emit('message', Buffer.from(JSON.stringify({
+      type: 'tool_verification',
+      toolCallId: 'call_fail_002',
+      ok: false,
+      message: 'No template cards are visible on this screen.',
+    })));
+    await new Promise((r) => setTimeout(r, 20));
+    const failResp = relayMessagesReceivedByUpstream.filter((m) => m.toolResponse).pop();
+    assert.equal(failResp.toolResponse.functionResponses[0].id, 'call_fail_002');
+    assert.equal(failResp.toolResponse.functionResponses[0].response.ok, false);
+    assert.match(failResp.toolResponse.functionResponses[0].response.error, /No template cards/i);
+
+    // 6. Client verification timeout never claims success
+    service.toolVerificationTimeoutMs = 50;
+    mockUpstreamWs.emit('message', Buffer.from(JSON.stringify({
+      toolCall: {
+        functionCalls: [{ id: 'call_timeout_003', name: 'clear_filters', args: { confirmed: true } }],
+      },
+    })));
+    await new Promise((r) => setTimeout(r, 380));
+    const timeoutResp = relayMessagesReceivedByUpstream.filter((m) => m.toolResponse).pop();
+    assert.equal(timeoutResp.toolResponse.functionResponses[0].id, 'call_timeout_003');
+    assert.equal(timeoutResp.toolResponse.functionResponses[0].response.ok, false);
+    assert.equal(timeoutResp.toolResponse.functionResponses[0].response.timedOut, true);
   } finally {
     clientWs.close();
     service.wss?.close();

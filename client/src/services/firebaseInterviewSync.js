@@ -13,7 +13,8 @@ const isSyntheticId = (id) =>
 export const saveInterviewToFirebase = async (report, userId = 'guest') => {
   if (!report || !report.interviewId) return;
 
-  const currentUserId = auth?.currentUser?.uid || userId || 'guest';
+  const authUid = auth?.currentUser?.uid || null;
+  const currentUserId = authUid || userId || 'guest';
   const docId = `${currentUserId}_${report.interviewId}`;
 
   const payload = {
@@ -21,6 +22,10 @@ export const saveInterviewToFirebase = async (report, userId = 'guest') => {
     userId: currentUserId,
     lastSyncedAt: new Date().toISOString(),
   };
+
+  if (!authUid) {
+    return payload;
+  }
 
   // 1. Persist to Cloud Firestore
   try {
@@ -32,7 +37,7 @@ export const saveInterviewToFirebase = async (report, userId = 'guest') => {
 
   // 2. Persist to Realtime Database
   try {
-    const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}/${report.interviewId}`);
+    const rtdbRef = ref(rtdb, `interview_sessions/${authUid}/${report.interviewId}`);
     await setRtdb(rtdbRef, payload);
   } catch (err) {
     console.warn('RTDB interview report sync notice:', err.message);
@@ -163,8 +168,9 @@ export const syncAllDataToFirebase = async () => {
  * Load user interview history from Firebase (Firestore interview_sessions + RTDB fallback)
  */
 export const loadInterviewHistoryFromFirebase = async (userId = null) => {
-  const currentUserId = auth?.currentUser?.uid || userId;
-  if (!currentUserId) return [];
+  const authUid = auth?.currentUser?.uid || null;
+  if (!authUid || (userId && userId !== authUid)) return [];
+  const currentUserId = authUid;
 
   const collected = new Map();
 

@@ -161,8 +161,18 @@ export const normalizeAtsJob = ({
   const locParts = locStr.split(',').map((p) => p.trim()).filter(Boolean);
   const now = new Date().toISOString();
 
-  const resolvedSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
-  const resolvedDirectUrl = String(directApplyUrl || '').trim();
+  const isAggregatorHost = (u = '') =>
+    /(?:hiredoor\.in|hiredoor\.io|remotive\.com|arbeitnow\.com|remoteok\.com|himalayas\.app|weworkremotely\.com|jobicy\.com|adzuna\.|jooble\.)/i.test(
+      String(u)
+    );
+  const rawSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
+  const resolvedSourceUrl = isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '';
+  const rawDirectUrl = String(directApplyUrl || '').trim();
+  const officialCompanyUrl = [company.careersUrl, company.officialWebsite].find((u) => isSafeExternalUrl(u)) || '';
+  const resolvedDirectUrl =
+    (isSafeExternalUrl(rawDirectUrl) && !isAggregatorHost(rawDirectUrl) ? rawDirectUrl : '') ||
+    (resolvedSourceUrl && !isAggregatorHost(resolvedSourceUrl) ? resolvedSourceUrl : '') ||
+    officialCompanyUrl;
   const finalApplyUrl = resolvedDirectUrl || resolvedSourceUrl;
   const resolvedAppType = applicationType || (resolvedDirectUrl ? 'direct_employer' : 'aggregator_source');
 
@@ -204,7 +214,9 @@ export const normalizeAtsJob = ({
     deadline,
     atsRequisitionId: String(atsRequisitionId || ''),
     applyUrl: finalApplyUrl,
+    applicationUrl: finalApplyUrl,
     directApplyUrl: resolvedDirectUrl,
+    originalApplyUrl: resolvedDirectUrl,
     sourceApplyUrl: resolvedSourceUrl,
     applicationType: resolvedAppType,
     availabilityStatus: 'active',

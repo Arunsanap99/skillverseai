@@ -26,7 +26,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
   const [showInterviewPrep, setShowInterviewPrep] = useState(false);
 
   if (!match) return null;
-  const { job, matchScore, matchBand, eligibilityStatus, aiGuidance, comparison, subScores, matchedSkills, missingMandatorySkills, missingPreferredSkills, transferableSkills, experienceGap, reasons, challenges, unknownRequirements, dataConfidence, skillGapRoadmap, resumeOptimization } = match;
+  const { job, matchScore, matchBand, eligibilityStatus, aiGuidance, comparison, subScores, matchedSkills = [], missingMandatorySkills = [], missingPreferredSkills = [], transferableSkills = [], experienceGap, reasons = [], challenges = [], unknownRequirements, dataConfidence, skillGapRoadmap, resumeOptimization } = match;
 
   return createPortal(
     <div
@@ -38,7 +38,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl h-full bg-white dark:bg-[#11182B] border-l border-slate-200 dark:border-[#24324E] flex flex-col shadow-2xl">
+      <div className="w-full max-w-xl h-full text-app-text bg-white dark:bg-[#11182B] border-l border-slate-200 dark:border-[#24324E] flex flex-col shadow-2xl">
         <div className="px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -79,7 +79,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 sm:space-y-5">
           {/* Sub-scores */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {subScores && <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-b border-app-border pb-4">
             {[
               { label: 'Skills', val: subScores?.skillScore ?? 0 },
               { label: 'Experience', val: subScores?.experienceScore ?? 0 },
@@ -88,13 +88,13 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
             ].map((s) => (
               <div
                 key={s.label}
-                className="p-3 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#151E35]"
+                className="space-y-1"
               >
                 <span className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">{s.label}</span>
                 <p className="text-lg font-bold font-mono text-slate-900 dark:text-[#F4F6FC]">{s.val}%</p>
               </div>
             ))}
-          </div>
+          </div>}
 
           {/* Requirements vs Candidate Qualifications */}
           {comparison && (
@@ -123,11 +123,11 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
           )}
 
           {/* Why Recommended & Challenges */}
-          <div className="space-y-3">
+          {(reasons.length > 0 || challenges.length > 0 || Boolean(experienceGap)) && <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6]">
-              Explainable Match Breakdown
+              Match breakdown
             </h3>
-            <div className="p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 space-y-1.5">
+            <div className="space-y-1.5">
               {reasons.map((r, idx) => (
                 <p key={idx} className="text-xs text-slate-700 dark:text-slate-200 flex items-start gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
@@ -151,7 +151,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
                 ))}
               </div>
             )}
-          </div>
+          </div>}
 
           {/* Skills Breakdown */}
           <div className="space-y-2.5">
@@ -281,7 +281,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
                   </div>
                 )}
                 <div className="space-y-1">
-                  {resumeOptimization.suggestions.map((s, idx) => (
+                  {resumeOptimization.suggestions?.map((s, idx) => (
                     <p key={idx} className="text-xs text-slate-600 dark:text-[#B4BFD6]">
                       • {s}
                     </p>
@@ -347,7 +347,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
             <ShieldCheck className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
             <div>
               <p>
-                Data Confidence: <strong>{dataConfidence}%</strong>. Compatibility scores estimate role fit and do not guarantee hiring outcomes.
+                 {dataConfidence != null && <>Data confidence <strong>{dataConfidence}%</strong>. </>}Compatibility scores estimate role fit and do not guarantee hiring outcomes.
               </p>
               {unknownRequirements?.length > 0 && (
                 <p className="mt-1">Unknown JD fields: {unknownRequirements.join(' · ')}</p>
@@ -356,7 +356,7 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-[#0E1629]">
+        <div className="px-4 py-3 border-t border-app-border flex flex-wrap items-center justify-between gap-2 bg-app-card">
           <Button
             variant="outline"
             size="sm"
@@ -370,18 +370,13 @@ export const MatchAnalysisDrawer = ({ match, onClose, onTrackApplication }) => {
               href={job.applicationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                if (!job.originalApplyUrl && /hiredoor\.in/i.test(job.applicationUrl)) {
-                  toast.info('HireDoor subscription or login may be required on HireDoor.');
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+              className="inline-flex items-center justify-center min-h-11 sm:min-h-9 gap-1.5 px-4 py-2 rounded-lg text-[13px] font-semibold bg-primary hover:bg-indigo-700 text-white transition-colors"
             >
               <span>Apply Now</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           ) : (
-            <span className="text-xs text-slate-400">Application Link Unavailable</span>
+            <span className="text-xs text-app-muted">Link unavailable</span>
           )}
         </div>
       </div>

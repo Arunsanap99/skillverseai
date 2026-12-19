@@ -1257,8 +1257,8 @@ const maskEmail = (email) => {
 export const getRawScraperCredentials = async () => {
   const saved = await getDoc(COLLECTIONS.settings, 'scraper_config');
   return {
-    scraperEmail: saved?.scraperEmail || process.env.HIREDOOR_EMAIL || process.env.SCRAPER_EMAIL || '',
-    scraperPassword: saved?.scraperPassword || process.env.HIREDOOR_PASSWORD || process.env.SCRAPER_PASSWORD || '',
+    scraperEmail: saved?.scraperEmail || process.env.SCRAPER_EMAIL || '',
+    scraperPassword: saved?.scraperPassword || process.env.SCRAPER_PASSWORD || '',
     groqApiKey: saved?.groqApiKey || process.env.GROQ_API_KEY || '',
   };
 };
@@ -1267,7 +1267,7 @@ export const getScraperSettingsMasked = async () => {
   const saved = await getDoc(COLLECTIONS.settings, 'scraper_config');
   const dbEmail = saved?.scraperEmail || '';
   const dbGroq = saved?.groqApiKey || '';
-  const envEmail = process.env.HIREDOOR_EMAIL || process.env.SCRAPER_EMAIL || '';
+  const envEmail = process.env.SCRAPER_EMAIL || '';
   const envGroq = process.env.GROQ_API_KEY || '';
 
   const activeEmail = dbEmail || envEmail;

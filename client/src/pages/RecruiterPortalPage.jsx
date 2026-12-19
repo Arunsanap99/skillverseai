@@ -187,7 +187,7 @@ export const RecruiterPortalPage = () => {
     };
 
     setJobs((prev) => [created, ...prev]);
-    toast.success('New job opening published to verified candidate network!');
+    toast.success('Opening added to your local preview.');
     setShowPostJobModal(false);
     setNewJobTitle('');
   };
@@ -221,8 +221,8 @@ export const RecruiterPortalPage = () => {
     <div className="space-y-6 pb-12">
       {/* Top Header */}
       <PageHeader
-        title="Recruiter Portal & Verified Talent Pipeline"
-        description="Enterprise recruitment workspace: Manage job postings, evaluate skill-verified university candidates, and advance applicants through structured hiring stages."
+        title="Recruiter portal"
+        description="Review companies, openings and applicants. New openings are temporary previews."
       >
         <div className="flex items-center gap-2 flex-wrap">
           <Button
@@ -258,55 +258,55 @@ export const RecruiterPortalPage = () => {
             glow
           >
             <Plus className="w-4 h-4 mr-1.5" />
-            Post New Opening
+            Add opening
           </Button>
         </div>
       </PageHeader>
 
       {/* Recruiter Overview KPI Stats (Compact 2x2 Android Grid, Desktop Unchanged) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 border-y border-app-border py-5">
+        <Card className="flex items-center justify-between gap-2 border-0 bg-transparent shadow-none">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Active Openings</span>
-            <div className="text-lg sm:text-2xl font-black text-app-text">
+            <span className="text-xs font-medium text-app-muted block">Active Openings</span>
+            <div className="text-xl sm:text-2xl font-semibold text-app-text tabular-nums">
               {jobs.filter((j) => j.status === 'Active').length}
             </div>
           </div>
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 items-center justify-center text-indigo-400 shrink-0">
             <Briefcase className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+        <Card className="flex items-center justify-between gap-2 border-0 bg-transparent shadow-none">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Total Candidates</span>
-            <div className="text-lg sm:text-2xl font-black text-app-text">{candidates.length}</div>
+            <span className="text-xs font-medium text-app-muted block">Total Candidates</span>
+            <div className="text-xl sm:text-2xl font-semibold text-app-text tabular-nums">{candidates.length}</div>
           </div>
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 items-center justify-center text-cyan-400 shrink-0">
             <Users className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+        <Card className="flex items-center justify-between gap-2 border-0 bg-transparent shadow-none">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Interviews</span>
-            <div className="text-lg sm:text-2xl font-black text-emerald-400">
+            <span className="text-xs font-medium text-app-muted block">Interviews</span>
+            <div className="text-xl sm:text-2xl font-semibold text-app-text tabular-nums">
               {candidates.filter((c) => c.stage === 'Interview Scheduled').length}
             </div>
           </div>
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center text-emerald-400 shrink-0">
             <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
 
-        <Card className="p-3 sm:p-4 flex items-center justify-between gap-2 border-app-border bg-app-card">
+        <Card className="flex items-center justify-between gap-2 border-0 bg-transparent shadow-none">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
-            <span className="text-[10px] sm:text-xs uppercase font-bold text-app-muted tracking-wider block truncate">Hiring Companies</span>
-            <div className="text-lg sm:text-2xl font-black text-indigo-400">
+            <span className="text-xs font-medium text-app-muted block">Hiring Companies</span>
+            <div className="text-xl sm:text-2xl font-semibold text-app-text tabular-nums">
               {loading ? '...' : companies.length}
             </div>
           </div>
-          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 shrink-0">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-indigo-600/10 border border-indigo-500/20 items-center justify-center text-indigo-400 shrink-0">
             <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         </Card>
@@ -318,20 +318,24 @@ export const RecruiterPortalPage = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-bold text-app-text text-base">Companies Currently Hiring</h3>
-              <p className="text-xs text-app-muted">Live company directory synced from ATS career pages</p>
+              <p className="text-xs text-app-muted">Search by company name, industry or hiring platform.</p>
             </div>
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-app-muted" />
               <Input
-                placeholder="Search company or ATS..."
+                leftIcon={<Search className="w-4 h-4" />}
+                aria-label="Search companies"
+                placeholder="Search companies"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-9 text-xs"
+                className="h-11 sm:h-9 text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            {!loading && companies.length === 0 && (
+              <p className="col-span-full text-sm text-app-muted py-6 text-center">No companies available right now.</p>
+            )}
             {companies
               .filter((c) => {
                 const q = searchQuery.trim().toLowerCase();
@@ -377,12 +381,13 @@ export const RecruiterPortalPage = () => {
           {/* Filter Bar */}
           <Card className="p-4 flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="relative w-full md:w-96">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-app-muted" />
               <Input
-                placeholder="Search candidate name, university, skills..."
+                leftIcon={<Search className="w-4 h-4" />}
+                aria-label="Search candidates"
+                placeholder="Search candidates"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9"
+                className="h-11 sm:h-9"
               />
             </div>
 
@@ -601,7 +606,7 @@ export const RecruiterPortalPage = () => {
 
       {/* CANDIDATE DETAIL MODAL */}
       {selectedCandidate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 !mt-0 z-[1100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-6 bg-app-card border-indigo-500/30 shadow-2xl">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3.5">
@@ -738,14 +743,15 @@ export const RecruiterPortalPage = () => {
 
       {/* CREATE NEW OPENING MODAL */}
       {showPostJobModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-          <Card className="w-full max-w-lg p-6 space-y-5 bg-app-card border-indigo-500/30 shadow-2xl">
+        <div className="fixed inset-0 !mt-0 z-[1100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+          <Card className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-5 bg-app-card shadow-xl">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-lg font-bold text-app-text">Post New Job Opening</h3>
-                <p className="text-xs text-app-muted">Publish requisition to university placement cells and student feeds</p>
+                <h3 className="text-lg font-bold text-app-text">Preview a new opening</h3>
+                <p className="text-xs text-app-muted">This sample opening stays on this page.</p>
               </div>
               <button
+                aria-label="Close new opening"
                 onClick={() => setShowPostJobModal(false)}
                 className="text-app-muted hover:text-app-text p-1 rounded-lg"
               >
@@ -755,8 +761,8 @@ export const RecruiterPortalPage = () => {
 
             <form onSubmit={handleCreateJob} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-app-text">Job Title *</label>
                 <Input
+                  label="Job Title *"
                   placeholder="e.g. Associate Full Stack Engineer"
                   value={newJobTitle}
                   onChange={(e) => setNewJobTitle(e.target.value)}
@@ -766,16 +772,16 @@ export const RecruiterPortalPage = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-app-text">Department</label>
                   <Input
+                    label="Department"
                     placeholder="Engineering"
                     value={newJobDept}
                     onChange={(e) => setNewJobDept(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-app-text">Location</label>
                   <Input
+                    label="Location"
                     placeholder="Bengaluru (Hybrid)"
                     value={newJobLocation}
                     onChange={(e) => setNewJobLocation(e.target.value)}
@@ -785,16 +791,16 @@ export const RecruiterPortalPage = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-app-text">CTC Range</label>
                   <Input
+                    label="CTC Range"
                     placeholder="e.g. ₹18 - 25 LPA"
                     value={newJobCtc}
                     onChange={(e) => setNewJobCtc(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-semibold text-app-text">Employment Type</label>
                   <Input
+                    label="Employment Type"
                     placeholder="Full-Time"
                     value={newJobType}
                     onChange={(e) => setNewJobType(e.target.value)}
@@ -803,8 +809,8 @@ export const RecruiterPortalPage = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-app-text">Required Skills (Comma separated)</label>
                 <Input
+                  label="Required Skills (Comma separated)"
                   placeholder="React, TypeScript, Go, Docker"
                   value={newJobSkills}
                   onChange={(e) => setNewJobSkills(e.target.value)}
@@ -822,7 +828,7 @@ export const RecruiterPortalPage = () => {
                 </Button>
                 <Button variant="primary" size="sm" type="submit">
                   <Send className="w-3.5 h-3.5 mr-1" />
-                  Publish Opening
+                  Add to preview
                 </Button>
               </div>
             </form>

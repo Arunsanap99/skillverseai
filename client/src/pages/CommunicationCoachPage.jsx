@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { GlobalLoader } from '../components/common/GlobalLoader';
 import {
   Mic,
   MicOff,
@@ -24,6 +25,11 @@ import { MessageBubble } from '../components/communication/MessageBubble';
 import { CoachSideSheet } from '../components/communication/CoachSideSheet';
 import { useCoachVoice } from '../components/communication/useCoachVoice';
 import { communicationCoachApi } from '../services/communicationCoachService';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../services/skillioCapabilityRegistry';
 import { toast } from 'sonner';
 
 const DAILY_TOPICS = [
@@ -96,6 +102,34 @@ export const CommunicationCoachPage = () => {
   const chatEndRef = useRef(null);
 
   const { isSpeaking, speakingId, speakSequence, stop: stopVoice } = useCoachVoice(profile.voiceSettings);
+
+  useEffect(() => {
+    registerScreenDataProvider('communication_coach', () => ({
+      topic,
+      activeTab,
+      proficiencyLevel: profile?.proficiencyLevel,
+      totalTurns: profile?.totalTurns ?? 0,
+      messagesCount: Array.isArray(messages) ? messages.length : 0,
+    }));
+    return () => unregisterScreenDataProvider('communication_coach');
+  }, [topic, activeTab, profile, messages]);
+
+  useSkillioCapabilities('communication_coach', {
+    select_tab: (tab) => {
+      const q = String(tab || '').trim().toLowerCase();
+      const valid = ['progress', 'history', 'memories', 'voice'];
+      const match = valid.find((t) => t === q || t.includes(q));
+      if (!match) return false;
+      setActiveTab(match);
+      return true;
+    },
+    select_topic: (newTopic) => {
+      const t = String(newTopic || '').trim();
+      if (!t) return false;
+      setTopic(t);
+      return true;
+    },
+  });
 
   const loadInitialState = useCallback(async () => {
     const [progRes, sessRes, memRes] = await Promise.all([
@@ -340,23 +374,15 @@ export const CommunicationCoachPage = () => {
   const autoSpeakEnabled = profile.voiceSettings?.autoSpeak !== false;
 
   return (
-    <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-3 lg:gap-4 h-[calc(100dvh-5.25rem)] lg:h-[calc(100vh-5.75rem)] min-h-[420px]">
+    <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-3 lg:gap-4 h-[calc(100dvh-5.25rem)] sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-6.5rem)] min-h-[420px]">
       {/* Left: Main Conversation Workspace */}
       <div className="flex-1 min-w-0 flex flex-col gap-3 min-h-0">
         {/* Compact Workspace Header */}
-        <Card className="px-4 py-3 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-[0_0_12px_rgba(99,102,241,0.3)] shrink-0">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <div className="min-w-0">
+        <Card className="px-3 sm:px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-[#F4F6FC] truncate">
-                  SkillVerse Speak
-                </h1>
-                <span className="text-[10px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  AI
-                </span>
+                <h1 className="text-base font-semibold tracking-tight">SkillVerse Speak</h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-[#748BFF] border border-indigo-500/30">
                   {profile.proficiencyLevel || 'Beginner'}
                 </span>
@@ -366,7 +392,7 @@ export const CommunicationCoachPage = () => {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate">
+              <p className="hidden md:block text-xs text-app-muted truncate">
                 English Speaking Partner · Live grammar correction &amp; emotional voice
               </p>
             </div>
@@ -394,12 +420,12 @@ export const CommunicationCoachPage = () => {
               className="h-8 gap-1.5 text-xs lg:hidden"
             >
               <PanelRightOpen className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Studio</span>
+              <span className="sr-only sm:not-sr-only">Studio</span>
             </Button>
 
             <Button size="sm" onClick={handleNewChat} className="h-8 gap-1 text-xs">
               <Plus className="w-3.5 h-3.5" />
-              <span>New Chat</span>
+              <span className="sr-only sm:not-sr-only">New Chat</span>
             </Button>
           </div>
         </Card>
@@ -486,7 +512,7 @@ export const CommunicationCoachPage = () => {
                 })}
                 {sending && (
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#B4BFD6] pl-2">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
+                    <GlobalLoader variant="button" inline />
                     <span>Thinking and checking grammar...</span>
                   </div>
                 )}
@@ -545,13 +571,15 @@ export const CommunicationCoachPage = () => {
                 data-gramm="false"
                 data-enable-grammarly="false"
                 placeholder={
-                  isRecording ? 'Listening... tap mic to stop' : 'Type or speak in English... (Enter to send)'
+                  isRecording ? 'Listening... tap mic to stop' : 'Type a message...'
                 }
-                className="flex-1 h-11 sm:h-10 px-2.5 bg-transparent text-sm text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 focus:outline-none"
+                aria-label="Message"
+                className="min-w-0 flex-1 h-11 sm:h-10 px-2.5 bg-transparent text-sm text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 focus:outline-none"
               />
 
               <Button
                 type="submit"
+                aria-label="Send"
                 disabled={!inputText.trim() || sending}
                 className="h-11 sm:h-10 px-4 rounded-xl gap-1.5 shrink-0 active:scale-95"
               >

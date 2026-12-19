@@ -34,7 +34,7 @@ export const aiAssistantService = {
         sessionId,
         userId,
       },
-      { signal }
+      { timeout: 60000, signal }
     );
 
     // Unpack response safely

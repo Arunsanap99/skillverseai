@@ -11,6 +11,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@remotion/renderer": "4.0.550",
     "cloudinary": "^2.5.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -19,11 +20,16 @@
     "firebase-admin": "^12.5.0",
     "helmet": "^7.1.0",
     "livekit-server-sdk": "^2.19.2",
+    "mammoth": "^1.13.1",
+    "multer": "^2.5.0",
     "openai": "^7.53.0",
+    "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
     "pino": "^9.4.0",
     "pino-http": "^10.3.0",
     "pino-pretty": "^11.2.2",
+    "playwright": "^1.66.0",
+    "ts-fsrs": "^6.0.1",
     "ws": "^8.23.0",
     "zod": "^3.23.8"
   },

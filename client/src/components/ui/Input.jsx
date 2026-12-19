@@ -22,7 +22,7 @@ export const Input = React.forwardRef(
             id={inputId}
             ref={ref}
             className={cn(
-              'w-full bg-app-navbar border border-app-border rounded-lg px-3.5 py-2 text-sm text-app-text placeholder-app-muted/50 transition-all duration-200 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed',
+              'w-full min-w-0 bg-app-input border border-slate-300 dark:border-[#3A4967] rounded-lg min-h-10 px-3 py-2 text-sm text-app-text placeholder:text-app-muted transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
               error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500',

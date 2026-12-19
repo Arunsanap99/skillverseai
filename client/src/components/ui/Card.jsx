@@ -1,11 +1,6 @@
 import React from 'react';
 import { cn } from '../../utils/cn';
 
-/**
- * SkillVerse AI — Enhanced Card System
- * Supports clean modern SaaS styles, subtle elevation, glassmorphism,
- * micro-interactions, and optional Retro 8-bit styling.
- */
 export const Card = ({
   className,
   variant = 'default',
@@ -17,25 +12,11 @@ export const Card = ({
   ...props
 }) => {
   const variantClasses = {
-    // Standard Enterprise Clean Card
-    default:
-      'border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-2xs',
-
-    // Interactive Card with subtle hover lift and border transition
-    interactive:
-      'border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-2xs hover:border-indigo-500/40 dark:hover:border-[#748BFF]/70 dark:hover:bg-[#151E35] hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
-
-    // Glassmorphism with subtle backdrop blur
-    glass:
-      'border border-slate-200/70 dark:border-[#24324E] bg-white/70 dark:bg-[#11182B]/85 backdrop-blur-md text-slate-900 dark:text-[#F4F6FC] shadow-sm',
-
-    // Elevated Card with prominent soft shadow
-    elevated:
-      'border border-slate-200/80 dark:border-[#24324E] bg-white dark:bg-[#151E35] text-slate-900 dark:text-[#F4F6FC] shadow-sm hover:shadow-md transition-shadow',
-
-    // Subtle Active Ring
-    glow:
-      'border border-indigo-500/40 dark:border-[#748BFF] ring-1 ring-indigo-500/20 dark:ring-[#748BFF]/25 bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC] shadow-sm',
+    default: 'border border-app-border bg-app-card shadow-[0_1px_2px_rgba(15,23,42,0.035)] dark:shadow-none',
+    interactive: 'border border-app-border bg-app-card hover:border-indigo-400 dark:hover:border-indigo-400/60 hover:shadow-sm cursor-pointer',
+    glass: 'border border-app-border bg-app-navbar backdrop-blur-md shadow-sm',
+    elevated: 'border border-app-border bg-app-card shadow-md dark:shadow-black/20',
+    glow: 'border border-indigo-500/40 bg-app-card ring-1 ring-indigo-500/10',
 
     // Retro Arcade 8-Bit Card
     retro:
@@ -51,15 +32,15 @@ export const Card = ({
   return (
     <div
       className={cn(
-        'relative text-app-text transition-all duration-150',
+        'relative min-w-0 text-app-text transition-colors duration-150',
         isRetro ? 'rounded-none' : 'rounded-xl',
         variantClasses[variant] || variantClasses.default,
         sheen &&
           'before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-indigo-500/30 dark:before:via-white/15 before:to-transparent before:pointer-events-none',
         glow &&
-          'border-indigo-500/40 ring-1 ring-indigo-500/20 shadow-[0_0_20px_rgba(99,102,241,0.08)]',
+          'border-indigo-500/40 ring-1 ring-indigo-500/10 shadow-sm',
         hover &&
-          'hover:border-slate-300 dark:hover:border-white/[0.18] hover:-translate-y-[2px] hover:shadow-md transition-all duration-200 ease-out',
+          'hover:border-indigo-400/60 hover:shadow-sm',
         floating && 'shadow-sm hover:shadow-md transition-shadow',
         className
       )}
@@ -73,7 +54,7 @@ export const Card = ({
 export const CardHeader = ({ className, children, ...props }) => (
   <div
     className={cn(
-      'p-5 sm:p-6 pb-3 flex flex-col space-y-1.5 border-b border-transparent',
+      'px-4 pt-4 pb-3 sm:px-5 sm:pt-5 flex flex-col gap-1',
       className
     )}
     {...props}
@@ -92,7 +73,7 @@ export const CardTitle = ({ className, size = 'md', children, ...props }) => {
   return (
     <h3
       className={cn(
-        'leading-tight text-slate-900 dark:text-white tracking-tight',
+        'leading-tight text-app-text tracking-tight',
         sizeClasses[size] || sizeClasses.md,
         className
       )}
@@ -106,7 +87,7 @@ export const CardTitle = ({ className, size = 'md', children, ...props }) => {
 export const CardDescription = ({ className, children, ...props }) => (
   <p
     className={cn(
-      'text-xs sm:text-[13px] text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal',
+      'text-sm text-app-muted leading-relaxed font-normal',
       className
     )}
     {...props}
@@ -116,7 +97,7 @@ export const CardDescription = ({ className, children, ...props }) => (
 );
 
 export const CardContent = ({ className, children, ...props }) => (
-  <div className={cn('p-5 sm:p-6 pt-2', className)} {...props}>
+  <div className={cn('px-4 sm:px-5 pt-2 pb-4 sm:pb-5', className)} {...props}>
     {children}
   </div>
 );
@@ -124,7 +105,7 @@ export const CardContent = ({ className, children, ...props }) => (
 export const CardFooter = ({ className, children, ...props }) => (
   <div
     className={cn(
-      'p-5 sm:p-6 pt-3 border-t border-slate-100 dark:border-[#34435E] flex items-center justify-between gap-3',
+      'px-4 sm:px-5 py-3 border-t border-app-border flex flex-wrap items-center justify-between gap-3',
       className
     )}
     {...props}

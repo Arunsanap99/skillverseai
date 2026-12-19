@@ -93,7 +93,7 @@ export const SYSTEM_WALKTHROUGHS = [
   },
   {
     id: 'study-assistant',
-    title: 'AI Study Assistant (RAG)',
+    title: 'Study Studio (RAG)',
     category: 'Academic Intelligence',
     badge: 'Vector RAG',
     description: 'Upload course PDFs, lecture slides, and notes to query an isolated retrieval-augmented generation AI workspace.',
@@ -205,7 +205,7 @@ export const FAQ_ITEMS = [
   {
     id: 'faq-4',
     category: 'AI & Diagnostics',
-    question: 'What is the RAG architecture behind the AI Study Assistant?',
+    question: 'What is the RAG architecture behind Study Studio?',
     answer:
       'Retrieval-Augmented Generation (RAG) breaks your uploaded course documents into semantic chunk embeddings stored in a vector index. When you ask a question, the assistant retrieves only the most relevant textbook passages and injects them as grounded context into the LLM prompt, virtually eliminating hallucinations.',
   },
@@ -248,7 +248,7 @@ export const SYSTEM_ARCHITECTURE = {
     },
     {
       title: 'Contextual Vector RAG Pipeline',
-      description: 'Documents uploaded to Study Assistant are parsed into dense vector embeddings for sub-millisecond retrieval with exact mathematical citations.',
+      description: 'Documents uploaded to Study Studio are parsed into dense vector embeddings for sub-millisecond retrieval with exact mathematical citations.',
       tag: 'Grounded AI',
     },
     {
@@ -284,7 +284,7 @@ export const INITIAL_TICKETS = [
   {
     id: 'TKT-9204',
     subject: 'Request support for Marathi terminology in Operating Systems notes',
-    category: 'AI Study Assistant',
+    category: 'Study Studio',
     priority: 'Low',
     status: 'In Progress',
     createdAt: 'Yesterday',

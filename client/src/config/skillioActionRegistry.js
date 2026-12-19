@@ -16,7 +16,7 @@ export const SKILLIO_ROUTE_MAP = [
   { keywords: ['recruiter portal', 'recruiter'], route: '/app/recruitment/recruiter-portal', label: 'Recruiter Portal' },
   { keywords: ['recruitment', 'global recruitment', 'jobs portal', 'job section', 'jobs section', 'jobs', 'जॉब सेक्शन', 'जॉब्स', 'नौकरी'], route: '/app/recruitment', label: 'Recruitment Portal' },
   { keywords: ['mock interview', 'interviews', 'interview', 'मॉक इंटरव्यू', 'इंटरव्यू'], route: '/app/career/mock-interviews', label: 'AI Mock Interviews' },
-  { keywords: ['study assistant', 'study ai', 'pdf', 'स्टडी'], route: '/app/learning/study-assistant', label: 'Study Assistant' },
+  { keywords: ['study studio', 'study assistant', 'study ai', 'pdf', 'स्टडी'], route: '/app/learning/study-assistant', label: 'Study Studio' },
   { keywords: ['aptitude', 'appti', 'apti', 'actitude', 'app two', 'एप्टीट्यूड', 'ऐप्टीट्यूड', 'एटीट्यूड', 'एफटी'], route: '/app/learning/aptitude', label: 'Aptitude Practice' },
   { keywords: ['skill assessment', 'assessments'], route: '/app/learning/skill-assessments', label: 'Skill Assessments' },
   { keywords: ['student profile', 'my profile', 'profile'], route: '/app/learning/student-profile', label: 'Student Profile' },
@@ -34,8 +34,18 @@ export const SKILLIO_ROUTE_MAP = [
 
 export function parseConfirmationReply(input = '') {
   const lower = String(input || '').trim().toLowerCase();
-  if (/^(?:yes|yeah|yep|sure|ok|okay|go ahead|confirm|do it|haan|ha|ji|हां|हाँ|जी|ठीक है|करो)\b/i.test(lower) || /^(?:हां|हाँ|जी|ठीक है|करो)$/.test(lower)) return 'approve';
-  if (/^(?:no|nope|cancel|stop|abort|don't|nahi|mat|नहीं|कैंसल|बंद करो)\b/i.test(lower) || /^(?:नहीं|कैंसल|बंद करो)$/.test(lower)) return 'cancel';
+  if (
+    /^(?:yes|yeah|yep|sure|ok|okay|go ahead|proceed|confirm|do it|haan|haan ji|ha|ji|kar do|kardo|karo|chalega|theek hai|thik hai|bilkul|हां|हाँ|जी|ठीक है|करो|कर दो)\b/i.test(lower) ||
+    /^(?:हां|हाँ|जी|ठीक है|करो|कर दो)$/.test(lower)
+  ) {
+    return 'approve';
+  }
+  if (
+    /^(?:no|nope|cancel|stop|abort|reject|skip|don't|nahi|nah|mat|mat karo|rehne do|नहीं|कैंसल|बंद करो|मत करो)\b/i.test(lower) ||
+    /^(?:नहीं|कैंसल|बंद करो|मत करो)$/.test(lower)
+  ) {
+    return 'cancel';
+  }
   return null;
 }
 
@@ -60,10 +70,10 @@ export function resolveSkillioIntent(input = '', currentPath = '/') {
   }
 
   // 2. Read-only search (e.g., "find binary search questions")
-  const searchMatch = q.match(/^(?:find|search|show|list)\s+(.+?)(?:\s+questions?|\s+problems?|\s+jobs?)?$/i);
+  const searchMatch = q.match(/^(?:find|search|show|list)\s+(.+?)\s+(questions?|problems?|jobs?|opportunities|internships?)$/i);
   if (searchMatch && searchMatch[1]) {
     const term = searchMatch[1].trim();
-    const isJobs = /\bjobs?\b/i.test(lower);
+    const isJobs = /\b(jobs?|opportunities|internships?)\b/i.test(lower);
     const targetRoute = isJobs ? '/app/recruitment/jobs' : '/app/learning/dsa-platform';
     return {
       kind: 'read_search',

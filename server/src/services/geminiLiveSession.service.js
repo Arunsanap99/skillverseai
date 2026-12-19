@@ -4,7 +4,14 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { buildVoiceSystemPrompt } from './aiPlacementAssistant.service.js';
 import { buildPersistentSystemInstruction } from './aiInterview.service.js';
-import { detectPlatformCommand, runPlatformTool } from './skillioPlatformTools.service.js';
+import {
+  buildActionConfirmationPrompt,
+  CLIENT_ACTION_TOOLS,
+  detectPlatformCommand,
+  requiresActionConfirmation,
+  runPlatformTool,
+  SKILLIO_GEMINI_FUNCTION_DECLARATIONS,
+} from './skillioPlatformTools.service.js';
 
 const GEMINI_LIVE_WS_ENDPOINT =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
@@ -368,15 +375,31 @@ export class GeminiLiveSessionService {
 
     let prompt = buildVoiceSystemPrompt(sessionState.voiceAgentId || 'aarav');
 
+    prompt += `\n\n[NATIVE TOOL & ACTION EXECUTION POLICY]:
+You have native function-calling tools for SkillVerse AI UI actions (navigate_module, go_back, search_jobs, apply_job_filter, clear_filters, search_dsa_problems, select_template, click_visible_control, fill_form_field, open_dialog, scroll_page, minimize_assistant, read_screen_data, get_page_context, execute_multi_step, read_dsa_progress, read_aptitude_analytics, read_interview_history, read_placement_preparation, read_career_analytics, read_application_tracker, research_company_profile, prepare_resume_preview, prepare_roadmap_task).
+- Whenever the user asks to open a page, click a visible button, go back, search jobs, apply/clear filters, select a template, scroll, minimize, read the screen, or run multi-step commands, call the matching tool immediately.
+- MANDATORY PERMISSION POLICY: Before ANY application action (opening pages, navigation, clicking buttons, selecting templates, searching, filters, forms, editing, saving, downloading, deleting, minimizing, or multi-step workflows), tools return requiresUserConfirmation=true with a confirmationPrompt. Always ask that brief natural question and wait for user approval ("Yes", "Proceed", "Haan", "Kar do", "Go ahead") or cancellation ("No", "Cancel", "Nahi").
+- Ordinary conversation and read-only informational tools (read_screen_data, get_page_context, get_module_capabilities, read_*) execute directly without confirmation.
+- When the user approves a pending action, call confirm_pending_action immediately. When the user cancels, call cancel_pending_action immediately.
+- NEVER claim an action succeeded before receiving verified=true in toolResponse; keep spoken confirmations to 1–2 natural sentences and never say "Sir", "Certainly", "Absolutely", "कार्य", "निष्पादन", or "सफलतापूर्वक".
+- If a tool returns ok=false, explain the actual issue naturally and briefly.`;
+
     if (sessionState.activeContext && typeof sessionState.activeContext === 'object') {
       const ctxParts = [
         sessionState.activeContext.title && `Screen: ${sessionState.activeContext.title}`,
+        sessionState.activeContext.route && `Route: ${sessionState.activeContext.route}`,
         sessionState.activeContext.topic && `Topic: ${sessionState.activeContext.topic}`,
         sessionState.activeContext.question && `Visible Question: ${sessionState.activeContext.question}`,
+        sessionState.activeContext.filters &&
+          Object.keys(sessionState.activeContext.filters).length > 0 &&
+          `Active Filters: ${JSON.stringify(sessionState.activeContext.filters)}`,
+        Array.isArray(sessionState.activeContext.capabilities) &&
+          sessionState.activeContext.capabilities.length > 0 &&
+          `Available Actions Here: ${sessionState.activeContext.capabilities.join(', ')}`,
       ].filter(Boolean);
 
       if (ctxParts.length > 0) {
-        prompt += `\n\n[ACTIVE STUDY SCREEN CONTEXT (refer only if relevant to what the user asks):\n${ctxParts.join('\n')}\n]`;
+        prompt += `\n\n[ACTIVE SCREEN & PAGE CONTEXT (refer when relevant or when user asks where they are / what they can do):\n${ctxParts.join('\n')}\n]`;
       }
     }
 
@@ -413,7 +436,7 @@ export class GeminiLiveSessionService {
     const configuredVoice =
       PERSONA_TO_GEMINI_VOICE[voiceId] || env.GEMINI_LIVE_VOICE || 'Puck';
 
-    return {
+    const setupPayload = {
       setup: {
         model: modelName.startsWith('models/') ? modelName : `models/${modelName}`,
         generationConfig: {
@@ -434,9 +457,9 @@ export class GeminiLiveSessionService {
           automaticActivityDetection: {
             disabled: false,
             startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
-            endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
-            prefixPaddingMs: 120,
-            silenceDurationMs: 750,
+            endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+            prefixPaddingMs: 80,
+            silenceDurationMs: 280,
           },
           activityHandling: 'START_OF_ACTIVITY_INTERRUPTS',
         },
@@ -444,6 +467,17 @@ export class GeminiLiveSessionService {
         outputAudioTranscription: {},
       },
     };
+
+    // Attach native Gemini Live Function Calling declarations for Skillo assistant sessions
+    if (!sessionState.interviewContext) {
+      setupPayload.setup.tools = [
+        {
+          functionDeclarations: SKILLIO_GEMINI_FUNCTION_DECLARATIONS,
+        },
+      ];
+    }
+
+    return setupPayload;
   }
 
   attach(httpServer) {
@@ -541,6 +575,26 @@ export class GeminiLiveSessionService {
         reconnectAttempts: 0,
         isClosing: false,
         isRotating: false,
+        handledToolCallIds: new Set(),
+        pendingToolVerifications: new Map(),
+        pendingScreenSnapshots: new Map(),
+        pendingConfirmationAction: null,
+        executedToolForTurn: false,
+      };
+
+      const requestFullScreenSnapshot = (timeoutMs = 250) => {
+        if (clientWs.readyState !== WebSocket.OPEN) {
+          return Promise.resolve(sessionState.activeContext || null);
+        }
+        const requestId = `snap_${crypto.randomUUID()}`;
+        return new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            sessionState.pendingScreenSnapshots.delete(requestId);
+            resolve(sessionState.activeContext || null);
+          }, timeoutMs);
+          sessionState.pendingScreenSnapshots.set(requestId, { resolve, timer });
+          sendToClient({ type: 'request_screen_snapshot', requestId });
+        });
       };
 
       const clearSuppressTimer = () => {
@@ -561,23 +615,74 @@ export class GeminiLiveSessionService {
             text,
             isFinal: true,
           });
-          // Shared platform tool execution for live voice commands
-          const detectedCmd = detectPlatformCommand(text, sessionState.activeContext || null);
+          // Transcript confirmation & platform tool fallback (skipped if native toolCall already ran this turn)
+          if (!sessionState.executedToolForTurn && sessionState.pendingConfirmationAction) {
+            const p = sessionState.pendingConfirmationAction;
+            if (Date.now() > p.expiresAt) {
+              sessionState.pendingConfirmationAction = null;
+              sendToClient({ type: 'pending_confirmation_cancelled', reason: 'expired' });
+            } else if (/^(?:yes|yeah|yep|yup|ok|okay|sure|proceed|confirm|go ahead|do it|haan|ha|haa|karo|theek hai|chalo)\b/i.test(text)) {
+              sessionState.executedToolForTurn = true;
+              sessionState.pendingConfirmationAction = null;
+              sendToClient({
+                type: 'platform_action',
+                toolCallId: p.callId,
+                toolName: p.toolName,
+                args: p.args,
+                actions: p.actions,
+              });
+              return;
+            } else if (/^(?:no|nope|cancel|stop|abort|nahi|naa|mat karo|ruko)\b/i.test(text)) {
+              sessionState.executedToolForTurn = true;
+              sessionState.pendingConfirmationAction = null;
+              sendToClient({ type: 'pending_confirmation_cancelled', reason: 'user_cancelled' });
+              return;
+            }
+          }
+
+          const detectedCmd = !sessionState.executedToolForTurn
+            ? detectPlatformCommand(text, sessionState.activeContext || null)
+            : null;
           if (detectedCmd) {
+            sessionState.executedToolForTurn = true;
             runPlatformTool({
               toolName: detectedCmd.toolName,
               args: detectedCmd.args,
               identity: {
-                uid: sessionState.uid || 'guest_local',
+                uid: sessionState.userId || sessionState.uid || 'guest_local',
                 role: sessionState.role || 'student',
-                isAuthenticated: Boolean(sessionState.uid),
+                isAuthenticated: Boolean(sessionState.userId || sessionState.uid),
               },
               activeContext: sessionState.activeContext || null,
             })
               .then((outcome) => {
-                if (outcome?.clientActions?.length || outcome?.pendingAction) {
+                if (outcome?.ok && requiresActionConfirmation(detectedCmd.toolName, detectedCmd.args) && outcome?.clientActions?.length) {
+                  const confirmationPrompt = buildActionConfirmationPrompt(
+                    detectedCmd.toolName,
+                    detectedCmd.args,
+                    outcome,
+                    sessionState.currentLanguage || 'english'
+                  );
+                  sessionState.pendingConfirmationAction = {
+                    callId: `txt_${Date.now()}`,
+                    toolName: detectedCmd.toolName,
+                    args: detectedCmd.args,
+                    actions: outcome.clientActions,
+                    confirmationPrompt,
+                    expiresAt: Date.now() + 45000,
+                  };
+                  sendToClient({
+                    type: 'pending_confirmation',
+                    toolCallId: sessionState.pendingConfirmationAction.callId,
+                    toolName: detectedCmd.toolName,
+                    confirmationPrompt,
+                    actions: outcome.clientActions,
+                  });
+                } else if (outcome?.clientActions?.length || outcome?.pendingAction) {
                   sendToClient({
                     type: 'platform_action',
+                    toolName: detectedCmd.toolName,
+                    args: detectedCmd.args,
                     actions: outcome.clientActions || [],
                     pendingAction: outcome.pendingAction || null,
                   });
@@ -740,6 +845,301 @@ export class GeminiLiveSessionService {
               sessionState.isRotating = true;
               openUpstreamGemini(true);
             }
+            return;
+          }
+
+          // Native Gemini Live Function Calling handler
+          if (Array.isArray(msg.toolCall?.functionCalls) && msg.toolCall.functionCalls.length > 0) {
+            const functionCalls = msg.toolCall.functionCalls;
+            sessionState.executedToolForTurn = true;
+            Promise.all(
+              functionCalls.map(async (call) => {
+                const callId = call?.id || `${call?.name || 'tool'}_${Date.now()}`;
+                const toolName = String(call?.name || '').trim();
+                const args = call?.args && typeof call.args === 'object' ? call.args : {};
+
+                if (sessionState.handledToolCallIds.has(callId)) {
+                  return {
+                    id: callId,
+                    name: toolName,
+                    response: { ok: true, deduplicated: true, result: 'Already executed.' },
+                  };
+                }
+                sessionState.handledToolCallIds.add(callId);
+                if (sessionState.handledToolCallIds.size > 200) {
+                  const first = sessionState.handledToolCallIds.values().next().value;
+                  sessionState.handledToolCallIds.delete(first);
+                }
+
+                try {
+                  // Handle JARVIS confirmation / cancellation calls first
+                  if (toolName === 'cancel_pending_action') {
+                    sessionState.pendingConfirmationAction = null;
+                    sendToClient({ type: 'pending_confirmation_cancelled', reason: 'user_cancelled' });
+                    return {
+                      id: callId,
+                      name: toolName,
+                      response: { ok: true, cancelled: true, result: 'Action cancelled. Continuing to listen.' },
+                    };
+                  }
+
+                  let effectiveToolName = toolName;
+                  let effectiveArgs = args;
+                  let outcome = null;
+
+                  if (toolName === 'confirm_pending_action') {
+                    const pending = sessionState.pendingConfirmationAction;
+                    if (!pending) {
+                      return {
+                        id: callId,
+                        name: toolName,
+                        response: { ok: false, error: 'There is no pending action to confirm.' },
+                      };
+                    }
+                    if (Date.now() > pending.expiresAt) {
+                      sessionState.pendingConfirmationAction = null;
+                      sendToClient({ type: 'pending_confirmation_cancelled', reason: 'expired' });
+                      return {
+                        id: callId,
+                        name: toolName,
+                        response: { ok: false, expired: true, error: 'That confirmation expired. Please repeat your command.' },
+                      };
+                    }
+                    sessionState.pendingConfirmationAction = null;
+                    sessionState._lastConfirmedRemainingSteps = Array.isArray(pending.remainingSteps) ? pending.remainingSteps : [];
+                    effectiveToolName = pending.toolName;
+                    effectiveArgs = { ...pending.args, confirmed: true };
+                    outcome = { ok: true, clientActions: pending.actions, directContent: 'Confirmed.' };
+                  } else {
+                    const needsFullScreen =
+                      CLIENT_ACTION_TOOLS.has(toolName) ||
+                      toolName === 'read_screen_data' ||
+                      toolName === 'open_screen_item' ||
+                      toolName === 'module_action';
+                    const activeCtx = needsFullScreen
+                      ? await requestFullScreenSnapshot()
+                      : sessionState.activeContext || null;
+                    outcome = await runPlatformTool({
+                      toolName,
+                      args,
+                      identity: {
+                        uid: sessionState.userId || sessionState.uid || 'guest_local',
+                        role: sessionState.role || 'student',
+                        isAuthenticated: Boolean(sessionState.userId || sessionState.uid),
+                      },
+                      activeContext: activeCtx,
+                    });
+                  }
+
+                  // Mandatory per-step permission gate: inspect live screen, repeat intended action as natural question, wait for explicit approval
+                  if (
+                    toolName !== 'confirm_pending_action' &&
+                    requiresActionConfirmation(effectiveToolName, effectiveArgs) &&
+                    !effectiveArgs.confirmed &&
+                    outcome?.ok &&
+                    Array.isArray(outcome?.clientActions) &&
+                    outcome.clientActions.length > 0
+                  ) {
+                    const hasStepQueue = Array.isArray(outcome.stepQueue) && outcome.stepQueue.length > 0;
+                    const firstStep = hasStepQueue
+                      ? outcome.stepQueue[0]
+                      : { toolName: effectiveToolName, args: effectiveArgs, actions: outcome.clientActions };
+                    const remainingSteps = hasStepQueue ? outcome.stepQueue.slice(1) : [];
+
+                    const confirmationPrompt = buildActionConfirmationPrompt(
+                      firstStep.toolName,
+                      firstStep.args,
+                      { ...outcome, clientActions: firstStep.actions },
+                      sessionState.currentLanguage || 'english'
+                    );
+                    sessionState.pendingConfirmationAction = {
+                      callId,
+                      toolName: firstStep.toolName,
+                      args: firstStep.args,
+                      actions: firstStep.actions,
+                      remainingSteps,
+                      confirmationPrompt,
+                      expiresAt: Date.now() + 45000,
+                    };
+                    sendToClient({
+                      type: 'pending_confirmation',
+                      toolCallId: callId,
+                      toolName: firstStep.toolName,
+                      confirmationPrompt,
+                      actions: firstStep.actions,
+                    });
+                    return {
+                      id: callId,
+                      name: toolName,
+                      response: {
+                        ok: true,
+                        requiresUserConfirmation: true,
+                        confirmationPrompt,
+                        result: `Ask the user: "${confirmationPrompt}" and wait for Yes/Proceed/Haan/Kar do or No/Cancel/Nahi.`,
+                      },
+                    };
+                  }
+
+                  const hasClientActions = Array.isArray(outcome?.clientActions) && outcome.clientActions.length > 0;
+
+                  if (hasClientActions || outcome?.pendingAction) {
+                    let verification = null;
+                    if (outcome?.ok && hasClientActions && clientWs.readyState === WebSocket.OPEN) {
+                      const timeoutMs = this.toolVerificationTimeoutMs || 8000;
+                      verification = await new Promise((resolve) => {
+                        const timer = setTimeout(() => {
+                          sessionState.pendingToolVerifications.delete(callId);
+                          resolve({
+                            ok: false,
+                            timedOut: true,
+                            message: 'Client action verification timed out before confirming UI state change.',
+                          });
+                        }, timeoutMs);
+
+                        sessionState.pendingToolVerifications.set(callId, { resolve, timer });
+                        sendToClient({
+                          type: 'platform_action',
+                          toolCallId: callId,
+                          toolName: effectiveToolName,
+                          args: effectiveArgs,
+                          actions: outcome.clientActions || [],
+                          pendingAction: outcome.pendingAction || null,
+                        });
+                      });
+                    } else {
+                      sendToClient({
+                        type: 'platform_action',
+                        toolCallId: callId,
+                        toolName: effectiveToolName,
+                        args: effectiveArgs,
+                        actions: outcome.clientActions || [],
+                        pendingAction: outcome.pendingAction || null,
+                      });
+                    }
+
+                    if (verification) {
+                      if (verification.ok) {
+                        const afterSnap = await requestFullScreenSnapshot().catch(() => null);
+                        const currentScreen = afterSnap
+                          ? {
+                              title: afterSnap.title,
+                              route: afterSnap.route,
+                              headings: afterSnap.screenData?.headings?.slice(0, 4) || [],
+                              visibleButtons: afterSnap.screenData?.visibleButtons?.slice(0, 6) || [],
+                            }
+                          : null;
+
+                        const pendingQueue = toolName === 'confirm_pending_action' && Array.isArray(sessionState._lastConfirmedRemainingSteps)
+                          ? sessionState._lastConfirmedRemainingSteps
+                          : [];
+                        sessionState._lastConfirmedRemainingSteps = null;
+
+                        if (pendingQueue.length > 0) {
+                          const nextStep = pendingQueue[0];
+                          const nextPrompt = buildActionConfirmationPrompt(
+                            nextStep.toolName,
+                            nextStep.args,
+                            { ok: true, clientActions: nextStep.actions },
+                            sessionState.currentLanguage || 'english'
+                          );
+                          sessionState.pendingConfirmationAction = {
+                            callId,
+                            toolName: nextStep.toolName,
+                            args: nextStep.args,
+                            actions: nextStep.actions,
+                            remainingSteps: pendingQueue.slice(1),
+                            confirmationPrompt: nextPrompt,
+                            expiresAt: Date.now() + 45000,
+                          };
+                          sendToClient({
+                            type: 'pending_confirmation',
+                            toolCallId: callId,
+                            toolName: nextStep.toolName,
+                            confirmationPrompt: nextPrompt,
+                            actions: nextStep.actions,
+                          });
+                          return {
+                            id: callId,
+                            name: toolName,
+                            response: {
+                              ok: true,
+                              verified: true,
+                              currentScreen,
+                              nextPendingConfirmation: nextPrompt,
+                              result: `Step executed and verified. Current screen: ${currentScreen?.title || 'updated page'}. Now ask for separate confirmation for the next step: "${nextPrompt}"`,
+                            },
+                          };
+                        }
+
+                        return {
+                          id: callId,
+                          name: toolName,
+                          response: {
+                            ok: true,
+                            verified: true,
+                            currentScreen,
+                            result: verification.message || outcome?.directContent || 'Executed and verified.',
+                            results: verification.results || null,
+                            data: outcome?.data || null,
+                          },
+                        };
+                      }
+                      return {
+                        id: callId,
+                        name: toolName,
+                        response: {
+                          ok: false,
+                          verified: false,
+                          timedOut: Boolean(verification.timedOut),
+                          error: verification.message || 'Client action could not be verified.',
+                        },
+                      };
+                    }
+                  }
+
+                  const compactData =
+                    toolName === 'read_screen_data' && outcome?.data
+                      ? {
+                          focus: outcome.data.focus,
+                          count: outcome.data.count,
+                          totalVisible: outcome.data.totalVisible,
+                          topItems: Array.isArray(outcome.data.items) ? outcome.data.items.slice(0, 3) : undefined,
+                          headings: Array.isArray(outcome.data.headings) ? outcome.data.headings.slice(0, 6) : undefined,
+                          spokenHint: 'Respond in 1-2 crisp sentences only; mention the total count and top 2-3 items, then ask what to do next.',
+                        }
+                      : outcome?.data || null;
+
+                  return {
+                    id: callId,
+                    name: toolName,
+                    response: {
+                      ok: Boolean(outcome?.ok),
+                      result: outcome?.directContent || (outcome?.ok ? 'Executed successfully.' : 'Action failed.'),
+                      pendingConfirmation: Boolean(outcome?.pendingAction),
+                      data: compactData,
+                    },
+                  };
+                } catch (toolErr) {
+                  logger.warn({ sid, toolName, err: toolErr.message }, '[GeminiLive] Native toolCall execution error');
+                  return {
+                    id: callId,
+                    name: toolName,
+                    response: {
+                      ok: false,
+                      error: toolErr.message || 'Tool execution failed',
+                    },
+                  };
+                }
+              })
+            )
+              .then((functionResponses) => {
+                if (ws.readyState === WebSocket.OPEN && !sessionState.isClosing) {
+                  ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+                }
+              })
+              .catch((err) => {
+                logger.warn({ sid, err: err.message }, '[GeminiLive] Failed sending toolResponse');
+              });
             return;
           }
 
@@ -962,6 +1362,7 @@ export class GeminiLiveSessionService {
             sessionState.firstAudioSentForTurn = false;
             sessionState.turnStartedAt = 0;
             sessionState.eosTimestamp = 0;
+            sessionState.executedToolForTurn = false;
           }
         });
 
@@ -1036,6 +1437,12 @@ export class GeminiLiveSessionService {
         clearSuppressTimer();
         if (expiryTimer) clearTimeout(expiryTimer);
         if (expiryWarnTimer) clearTimeout(expiryWarnTimer);
+        for (const [, pending] of sessionState.pendingToolVerifications.entries()) {
+          clearTimeout(pending.timer);
+          pending.resolve({ ok: false, message: 'Voice session closed before verification.' });
+        }
+        sessionState.pendingToolVerifications.clear();
+        sessionState.pendingConfirmationAction = null;
         sessionState.queuedUpstreamFrames = [];
 
         if (sessionState.upstreamWs) {
@@ -1077,6 +1484,8 @@ export class GeminiLiveSessionService {
           const nextVoiceId = normalizeVoiceAgentId(payload.voiceAgentId);
           const voiceChanged = nextVoiceId !== sessionState.voiceAgentId;
           sessionState.voiceAgentId = nextVoiceId;
+          if (payload.userName) sessionState.userName = String(payload.userName).trim();
+          if (Number.isFinite(payload.localHour)) sessionState.localHour = payload.localHour;
           sessionState.history = Array.isArray(payload.history) ? payload.history.slice(-10) : [];
           sessionState.interviewContext =
             payload.interviewContext && typeof payload.interviewContext === 'object'
@@ -1103,6 +1512,50 @@ export class GeminiLiveSessionService {
               voiceAgentId: sessionState.voiceAgentId,
             });
           }
+          return;
+        }
+
+        if (payload.type === 'context_update' && payload.activeContext && typeof payload.activeContext === 'object') {
+          const ctx = { ...payload.activeContext };
+          if (ctx.screenData && typeof ctx.screenData === 'object') {
+            ctx.screenData = { ...ctx.screenData };
+            if (typeof ctx.screenData.visibleText === 'string' && ctx.screenData.visibleText.length > 900) {
+              ctx.screenData.visibleText = ctx.screenData.visibleText.slice(0, 900);
+            }
+            if (Array.isArray(ctx.screenData.visibleJobs) && ctx.screenData.visibleJobs.length > 8) {
+              ctx.screenData.visibleJobs = ctx.screenData.visibleJobs.slice(0, 8);
+            }
+          }
+          sessionState.activeContext = ctx;
+          return;
+        }
+
+        if (payload.type === 'screen_snapshot_response' && payload.requestId) {
+          const pendingSnap = sessionState.pendingScreenSnapshots.get(payload.requestId);
+          if (pendingSnap) {
+            sessionState.pendingScreenSnapshots.delete(payload.requestId);
+            clearTimeout(pendingSnap.timer);
+            pendingSnap.resolve(payload.snapshot || sessionState.activeContext || null);
+          }
+          return;
+        }
+
+        if (payload.type === 'tool_verification') {
+          const callId = payload.toolCallId;
+          if (callId && sessionState.pendingToolVerifications.has(callId)) {
+            const pending = sessionState.pendingToolVerifications.get(callId);
+            sessionState.pendingToolVerifications.delete(callId);
+            clearTimeout(pending.timer);
+            pending.resolve({
+              ok: Boolean(payload.ok),
+              message: payload.message || '',
+              results: payload.results || null,
+            });
+          }
+          logger.info(
+            { sid, toolCallId: callId, ok: payload.ok, message: payload.message },
+            '[GeminiLive] Client action verification'
+          );
           return;
         }
 
@@ -1171,6 +1624,15 @@ export class GeminiLiveSessionService {
           sessionState.turnStartedAt = Date.now();
           sessionState.eosTimestamp = sessionState.turnStartedAt;
 
+          const hour = Number.isFinite(payload.localHour)
+            ? payload.localHour
+            : Number.isFinite(sessionState.localHour)
+            ? sessionState.localHour
+            : new Date().getHours();
+          const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+          const firstName = String(payload.userName || sessionState.userName || '').trim().split(/\s+/)[0];
+          const langHint = payload.preferredLanguage || sessionState.currentLanguage || 'english';
+
           sendToUpstream({
             clientContent: {
               turns: [
@@ -1178,7 +1640,7 @@ export class GeminiLiveSessionService {
                   role: 'user',
                   parts: [
                     {
-                      text: 'Greet the student warmly in one concise, friendly spoken sentence as Skillio and ask what they would like to learn or practice.',
+                      text: `Greet ${firstName || 'the user'} naturally in ONE short spoken sentence as Skillo using "${timeGreeting}${firstName ? `, ${firstName}` : ''}!" in ${langHint === 'english' ? 'natural English or light Hinglish' : langHint}. Sound calm and friendly, avoid "Sir" or formal fillers, and ask how you can help today.`,
                     },
                   ],
                 },

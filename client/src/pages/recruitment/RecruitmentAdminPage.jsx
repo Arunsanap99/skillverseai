@@ -257,14 +257,6 @@ export default function RecruitmentAdminPage() {
               <Sparkles className="w-3.5 h-3.5 text-indigo-500" /> Auto-Find Logos
             </Button>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleTriggerScan('hiredoor')}
-              className="h-8 gap-1.5 text-xs border-emerald-500/35 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
-            >
-              <Play className="w-3.5 h-3.5 text-emerald-500" /> Scan HireDoor
-            </Button>
-            <Button
               size="sm"
               onClick={() => handleTabChange('scanner')}
               className="h-8 gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
@@ -517,7 +509,6 @@ export default function RecruitmentAdminPage() {
             }
             onScanAll={() => handleTriggerScan('all')}
             onScanSource={(src) => {
-              if (src.id === 'hiredoor') return handleTriggerScan('hiredoor');
               if (src.category === 'ATS Provider') return handleTriggerScan('ats', { atsProvider: src.id });
               return handleTriggerScan('platform', { platform: src.id });
             }}

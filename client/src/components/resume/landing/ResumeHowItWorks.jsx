@@ -42,7 +42,7 @@ const StepIllustration = ({ type }) => {
           <div className="mt-1 h-1 w-5 rounded bg-[#5064F5]/50" />
           <div className="h-1 w-full rounded bg-slate-200" />
           <div className="h-1 w-3/4 rounded bg-slate-200" />
-          <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#5064F5] text-white flex items-center justify-center shadow">
+          <span className="absolute top-0 right-0 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shadow">
             <Check className="w-2.5 h-2.5" strokeWidth={3} />
           </span>
         </div>
@@ -56,7 +56,7 @@ const StepIllustration = ({ type }) => {
         {[User, Briefcase, GraduationCap].map((Icon, idx) => (
           <div key={idx} className="flex items-center gap-1.5">
             <div className="w-4 h-4 rounded bg-[#5064F5]/15 flex items-center justify-center shrink-0">
-              <Icon className="w-2.5 h-2.5 text-[#5064F5]" />
+              <Icon className="w-2.5 h-2.5 text-purple-primary" />
             </div>
             <div className="flex-1 h-2 rounded bg-slate-200 dark:bg-[#2A3750]" />
           </div>
@@ -99,11 +99,11 @@ const StepIllustration = ({ type }) => {
           <div className="h-1 w-6 rounded bg-slate-300" />
           <div className="h-1 w-full rounded bg-slate-200" />
         </div>
-        <div className="py-0.5 rounded bg-rose-500 text-white text-[8px] font-extrabold text-center tracking-wider">
+        <div className="py-0.5 rounded bg-rose-700 text-white text-[8px] font-extrabold text-center tracking-wider">
           PDF
         </div>
         <div className="h-1 w-3/4 rounded bg-slate-200" />
-        <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#5064F5] text-white flex items-center justify-center shadow-md border-2 border-white dark:border-[#161D2E]">
+        <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center shadow-md border-2 border-white dark:border-[#161D2E]">
           <Download className="w-3 h-3" strokeWidth={2.5} />
         </span>
       </div>
@@ -115,7 +115,7 @@ export const ResumeHowItWorks = () => {
   return (
     <section
       id="how-to-build"
-      className="py-12 sm:py-16 bg-[#F5F7FB] dark:bg-[#0E1422] relative"
+      className="py-12 sm:py-16 bg-app-bg relative"
     >
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
         {/* Centered Serif Heading matching Reference Image */}
@@ -138,7 +138,7 @@ export const ResumeHowItWorks = () => {
                 className="relative w-full h-full rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/50 p-4 sm:p-5 flex items-center gap-3.5 shadow-2xs transition-colors"
               >
                 {/* Top-Left Numbered Pill */}
-                <span className="absolute -top-2.5 left-3.5 w-6 h-6 rounded-md bg-[#5064F5] text-white text-xs font-bold flex items-center justify-center shadow-md">
+                <span className="absolute -top-2.5 left-3.5 w-6 h-6 rounded-md bg-primary text-white text-xs font-bold flex items-center justify-center shadow-md">
                   {item.num}
                 </span>
 
@@ -150,7 +150,7 @@ export const ResumeHowItWorks = () => {
                   <h3 className="text-[13.5px] font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
                     {item.title}
                   </h3>
-                  <p className="text-[11.5px] text-[#64748B] dark:text-[#A8B5CA] leading-relaxed">
+                  <p className="text-[11.5px] text-app-muted leading-relaxed">
                     {item.description}
                   </p>
                 </div>
@@ -160,7 +160,7 @@ export const ResumeHowItWorks = () => {
               {idx < STEPS.length - 1 && (
                 <div
                   aria-hidden="true"
-                  className="hidden lg:flex items-center justify-center -mr-5 ml-1 text-[#64748B] dark:text-[#A8B5CA] z-10 shrink-0"
+                  className="hidden lg:flex items-center justify-center -mr-5 ml-1 text-app-muted z-10 shrink-0"
                 >
                   <ArrowRight className="w-4 h-4 opacity-70" />
                 </div>

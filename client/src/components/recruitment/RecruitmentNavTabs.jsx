@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid,
   Briefcase,
@@ -23,11 +23,21 @@ const TABS = [
 ];
 
 export const RecruitmentNavTabs = () => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   return (
     <nav
       aria-label="Recruitment navigation"
-      className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-6 border-b border-slate-200 dark:border-[#24324E] scrollbar-none"
+      className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 xl:mb-6 xl:border-b border-app-border"
     >
+      <select
+        aria-label="Recruitment section"
+        value={TABS.find((tab) => tab.end ? pathname === tab.to : pathname.startsWith(tab.to))?.to || TABS[0].to}
+        onChange={(event) => navigate(event.target.value)}
+        className="xl:hidden w-full px-3 h-11 rounded-lg border border-app-border text-app-text bg-app-card"
+      >
+        {TABS.map((tab) => <option key={tab.to} value={tab.to}>{tab.label}</option>)}
+      </select>
       {TABS.map((tab) => {
         const Icon = tab.icon;
         return (
@@ -36,9 +46,9 @@ export const RecruitmentNavTabs = () => {
             to={tab.to}
             end={Boolean(tab.end)}
             className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 ${
+              `hidden xl:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 ${
                 isActive
-                  ? 'bg-indigo-600 text-white dark:bg-[#5064F5] dark:text-[#F4F6FC] shadow-xs'
+                  ? 'bg-primary text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-white'
               }`
             }

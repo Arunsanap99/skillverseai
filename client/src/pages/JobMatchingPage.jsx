@@ -1,32 +1,26 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import * as Popover from '@radix-ui/react-popover';
 import { motion } from 'framer-motion';
 import {
   Briefcase,
   Search,
-  Sparkles,
   ExternalLink,
-  CheckCircle2,
   Bookmark,
   Bell,
   SlidersHorizontal,
+  MoreHorizontal,
   Upload,
   RotateCcw,
-  Star,
-  Zap,
-  Layers,
-  FileText,
-  ArrowRight,
   BarChart3,
   X,
   AlertCircle,
-  Cpu,
   Mail,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
+import { useSkillioCapabilities, registerScreenDataProvider, unregisterScreenDataProvider } from '../services/skillioCapabilityRegistry';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { CompanyAvatar } from '../components/recruitment/CompanyAvatar';
-import { AiChipIllustration, ResumeMatchIllustration } from '../components/job-matching/HeroIllustrations';
 import { jobMatchingApi } from '../services/jobMatchingService';
 import { MatchAnalysisDrawer } from '../components/job-matching/MatchAnalysisDrawer';
 import { ProfilePreferencesModal } from '../components/job-matching/ProfilePreferencesModal';
@@ -66,16 +60,16 @@ const APP_STATUSES = [
 ];
 
 const SCORE_COLORS = (score) => {
-  if (score >= 75) return 'text-emerald-500 dark:text-emerald-400';
-  if (score >= 60) return 'text-indigo-500 dark:text-indigo-400';
-  return 'text-amber-500 dark:text-amber-400';
+  if (score >= 70) return 'text-emerald-700 dark:text-emerald-400';
+  if (score >= 60) return 'text-indigo-700 dark:text-indigo-400';
+  return 'text-amber-700 dark:text-amber-400';
 };
 
 const ELIGIBILITY_STYLES = {
-  Eligible: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
-  'Potentially Eligible': 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/25',
-  Ineligible: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25',
-  'Insufficient Information': 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/25',
+  Eligible: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400',
+  'Potentially Eligible': 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
+  Ineligible: 'bg-rose-500/10 text-rose-800 dark:text-rose-400',
+  'Insufficient Information': 'bg-slate-500/10 text-slate-800 dark:text-slate-300',
 };
 
 export const JobMatchingPage = () => {
@@ -83,7 +77,12 @@ export const JobMatchingPage = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [section, setSection] = useState('recommended');
 
+  const [searchText, setSearchText] = useState('');
   const [nlQuery, setNlQuery] = useState('');
+  const applySearch = (text) => {
+    setSearchText(text);
+    setNlQuery(text.trim());
+  };
   const [workMode, setWorkMode] = useState('');
   const [experienceLevel, setExperienceLevel] = useState('');
   const [industry, setIndustry] = useState('');
@@ -108,12 +107,59 @@ export const JobMatchingPage = () => {
   const [gmailStatus, setGmailStatus] = useState(null);
   const [draftApp, setDraftApp] = useState(null);
   const [notifications, setNotifications] = useState([]);
-  const [showNotifs, setShowNotifs] = useState(false);
 
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
   const requestSeqRef = useRef(0);
+
+  useEffect(() => {
+    registerScreenDataProvider('job_matching', () => ({
+      totalMatches: data?.totalMatches || 0,
+      visibleJobs: (data?.matches || []).slice(0, 12).map((m) => ({
+        id: m.job?.jobId || m.job?.id,
+        title: m.job?.title,
+        company: m.job?.companyName || m.job?.company,
+        location: m.job?.location,
+        workMode: m.job?.workMode,
+        matchScore: m.matchScore,
+      })),
+    }));
+    return () => unregisterScreenDataProvider('job_matching');
+  }, [data]);
+
+  useSkillioCapabilities('job_matching', {
+    searchJobs: ({ query, filters: f = {} }) => {
+      if (query !== undefined) applySearch(query || '');
+      if (f.workMode) setWorkMode(f.workMode);
+      if (f.experience) setExperienceLevel(f.experience);
+      if (f.location) setLocationFilter(f.location);
+      return true;
+    },
+    applyFilter: (f = {}) => {
+      if (f.workMode) setWorkMode(f.workMode);
+      if (f.experience) setExperienceLevel(f.experience);
+      return true;
+    },
+    clearFilters: () => {
+      applySearch('');
+      setWorkMode('');
+      setExperienceLevel('');
+      setIndustry('');
+      setMinMatchScore('');
+      setLocationFilter('');
+      setCompanyFilter('');
+      setVisaOnly(false);
+      return true;
+    },
+    view_analysis: () => {
+      if (data?.matches?.length > 0) {
+        setSelectedMatch(data.matches[0]);
+        return true;
+      }
+      return false;
+    },
+  });
 
   const loadAll = useCallback(async () => {
     const reqId = ++requestSeqRef.current;
@@ -148,7 +194,6 @@ export const JobMatchingPage = () => {
       if (reqId !== requestSeqRef.current) return;
       const msg = err?.message || 'Could not load AI job matches. Please try again.';
       setErrorMsg(msg);
-      toast.error(msg);
     } finally {
       if (reqId === requestSeqRef.current) setLoading(false);
     }
@@ -184,8 +229,8 @@ export const JobMatchingPage = () => {
 
   const visibleMatches = useMemo(() => {
     const all = data.matches || [];
-    if (section === 'best') return all.filter((m) => m.matchScore >= 75);
-    if (section === 'potential') return all.filter((m) => m.matchScore >= 60 && m.matchScore < 75);
+    if (section === 'best') return all.filter((m) => m.matchScore >= 70);
+    if (section === 'potential') return all.filter((m) => m.matchScore >= 60 && m.matchScore < 70);
     if (section === 'latest') {
       return [...all].sort((a, b) => new Date(b.job.postedAt).getTime() - new Date(a.job.postedAt).getTime());
     }
@@ -324,8 +369,8 @@ export const JobMatchingPage = () => {
           ...prev,
           totalMatches: nextMatches.length,
           stats: {
-            excellentCount: nextMatches.filter((m) => m.matchScore >= 90).length,
-            strongCount: nextMatches.filter((m) => m.matchScore >= 75 && m.matchScore < 90).length,
+            excellentCount: nextMatches.filter((m) => m.matchScore >= 85).length,
+            strongCount: nextMatches.filter((m) => m.matchScore >= 70 && m.matchScore < 85).length,
             eligibleCount: nextMatches.filter((m) => m.eligibilityStatus === 'Eligible').length,
           },
           matches: nextMatches,
@@ -338,7 +383,7 @@ export const JobMatchingPage = () => {
   };
 
   const clearFilters = () => {
-    setNlQuery('');
+    applySearch('');
     setWorkMode('');
     setExperienceLevel('');
     setIndustry('');
@@ -354,43 +399,24 @@ export const JobMatchingPage = () => {
   );
   const profileCompletion = data.candidate?.profileCompletion ?? 0;
   const hasSkills = (data.candidate?.skills || []).length > 0;
-  const hasPrefs =
-    (data.preferences?.preferredRoles || []).length > 0 ||
-    (data.preferences?.workModes || []).length > 0 ||
-    (data.preferences?.preferredLocations || []).length > 0;
-  const isReady = profileCompletion >= 40 && hasSkills;
+  const needsProfile = data.requiresVerifiedResume || !hasSkills;
 
   return (
-    <div className="max-w-[1440px] mx-auto w-full space-y-3 pb-10">
-      {/* Top Header */}
-      <Card className="px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-[0_0_14px_rgba(99,102,241,0.3)] shrink-0">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-sm sm:text-base font-black tracking-tight text-slate-900 dark:text-[#F4F6FC]">
-              AI Job Matching &amp; Career Intelligence
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6]">
-              Explainable eligibility, semantic skill matching &amp; gap roadmaps powered by Recruitment Portal jobs
-            </p>
-          </div>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight">Job matching</h1>
+          <p className="mt-1 text-sm text-app-muted">Find roles that fit your skills and see what to learn next.</p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowNotifs((v) => !v)}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <Bell className="w-3.5 h-3.5" />
-              <span>Alerts ({unreadNotifs})</span>
-            </Button>
-            {showNotifs && (
-              <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xl p-3 z-40 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <Button variant="outline" size="sm" className="h-9">
+                <Bell className="w-4 h-4" /> Alerts ({unreadNotifs})
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content align="start" sideOffset={8} collisionPadding={12} className="w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-app-border bg-app-card text-app-text shadow-lg p-4 z-50 space-y-2">
                 <p className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">Job Match Alerts</p>
                 {notifications.length === 0 ? (
                   <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] py-3 text-center">No new alerts yet.</p>
@@ -415,199 +441,88 @@ export const JobMatchingPage = () => {
                     ))}
                   </div>
                 )}
-              </div>
-            )}
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleResetPersonalization}
-            className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-slate-200 dark:border-[#24324E] bg-white/80 dark:bg-[#151E35] hover:border-indigo-500/50 transition-all"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Signals</span>
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleClearSession}
-            className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-rose-500/30 text-rose-600 dark:text-rose-400 bg-white/80 dark:bg-[#151E35] hover:bg-rose-500/10 transition-all"
-          >
-            <X className="w-3.5 h-3.5" />
-            <span>Clear</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => setProfileModalOpen(true)}
-            className="h-9 px-4 gap-1.5 text-xs rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-0 shadow-[0_4px_14px_rgba(99,102,241,0.35)] transition-all"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Resume &amp; Preferences ({profileCompletion}%)</span>
-          </Button>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+          <Popover.Root>
+            <Popover.Trigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Matching options">
+                <MoreHorizontal className="w-5 h-5" />
+              </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="z-50 grid gap-1 rounded-xl border border-app-border bg-app-card shadow-lg p-2">
+                <Popover.Close asChild>
+                  <Button variant="ghost" onClick={handleResetPersonalization} className="justify-start">
+                    <RotateCcw className="w-4 h-4" /> Reset personalization
+                  </Button>
+                </Popover.Close>
+                <Popover.Close asChild>
+                  <Button variant="ghost" onClick={handleClearSession} className="justify-start text-rose-700 dark:text-rose-400">
+                    <X className="w-4 h-4" /> Clear matching profile
+                  </Button>
+                </Popover.Close>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+          {!needsProfile && (
+            <Button onClick={() => setProfileModalOpen(true)}>
+              <span className="hidden sm:inline">Resume &amp; preferences ({profileCompletion}%)</span>
+              <span className="sm:hidden">Edit profile</span>
+            </Button>
+          )}
         </div>
-      </Card>
-
-      {/* Full-Width Hero Banner (150-170px desktop height) */}
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className="rounded-2xl border border-indigo-500/35 bg-[radial-gradient(ellipse_at_85%_50%,rgba(99,102,241,0.34),transparent_55%),radial-gradient(ellipse_at_12%_50%,rgba(59,130,246,0.22),transparent_50%),linear-gradient(90deg,#12193E_0%,#192050_50%,#2B1A54_100%)] px-5 py-3.5 sm:px-6 lg:h-[164px] flex items-center text-white shadow-xl"
-      >
-        <div className="w-full grid grid-cols-1 lg:grid-cols-[auto_1fr_auto_auto] gap-4 sm:gap-5 items-center">
-          <div className="hidden sm:flex justify-center">
-            <ResumeMatchIllustration />
-          </div>
-
-          <div className="space-y-1.5 min-w-0">
-            <h2 className="text-lg sm:text-xl font-extrabold tracking-tight">
-              Get AI-Powered Job Matches
-            </h2>
-            <p className="text-xs text-indigo-100/80 max-w-xl leading-relaxed">
-              Upload your resume or complete your profile to receive personalized job recommendations, skill gap analysis, and a tailored career roadmap.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-900 hover:bg-slate-100 shadow-sm transition-colors cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{uploadingResume ? 'Analyzing...' : 'Upload Resume'}</span>
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
-                  className="hidden"
-                  disabled={uploadingResume}
-                  onChange={handleDirectResumeUpload}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => setProfileModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white shadow-sm transition-colors cursor-pointer"
-              >
-                <span>Update Profile ({profileCompletion}%)</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 text-xs">
-            {[
-              { label: 'Resume Analyzed', ok: profileCompletion > 0 },
-              { label: 'Skills Extracted', ok: hasSkills },
-              { label: 'Preferences Set', ok: hasPrefs },
-              { label: 'Ready for Matching', ok: isReady },
-            ].map((item) => (
-              <div key={item.label} className="flex items-center gap-2">
-                <CheckCircle2
-                  className={`w-3.5 h-3.5 shrink-0 ${item.ok ? 'text-emerald-400' : 'text-slate-400'}`}
-                />
-                <span className={item.ok ? 'text-white font-medium' : 'text-indigo-200/70'}>
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="hidden md:flex justify-center">
-            <AiChipIllustration />
-          </div>
-        </div>
-      </motion.div>
-
-      {/* 5 Statistics Cards (Consistent 84px height + subtle accent gradients) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        {[
-          {
-            label: 'Active Jobs Analyzed',
-            val: data.totalActiveJobs,
-            icon: Briefcase,
-            cardBg: 'bg-gradient-to-br from-blue-500/10 via-transparent to-transparent border-blue-500/20',
-            iconClass: 'bg-blue-500/20 text-blue-400 border-blue-400/30',
-          },
-          {
-            label: 'Excellent Matches (90%+)',
-            val: data.stats?.excellentCount || 0,
-            icon: Star,
-            cardBg: 'bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent border-emerald-500/20',
-            iconClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-400/30',
-          },
-          {
-            label: 'Strong Matches (75%–89%)',
-            val: data.stats?.strongCount || 0,
-            icon: Zap,
-            cardBg: 'bg-gradient-to-br from-indigo-500/10 via-transparent to-transparent border-indigo-500/20',
-            iconClass: 'bg-indigo-500/20 text-indigo-400 border-indigo-400/30',
-          },
-          {
-            label: 'Saved Jobs',
-            val: savedApps.length,
-            icon: Bookmark,
-            cardBg: 'bg-gradient-to-br from-purple-500/10 via-transparent to-transparent border-purple-500/20',
-            iconClass: 'bg-purple-500/20 text-purple-400 border-purple-400/30',
-          },
-          {
-            label: 'Tracked Applications',
-            val: applications.length,
-            icon: Layers,
-            cardBg: 'bg-gradient-to-br from-violet-500/10 via-transparent to-transparent border-violet-500/20',
-            iconClass: 'bg-violet-500/20 text-violet-400 border-violet-400/30',
-          },
-        ].map((st) => {
-          const StIcon = st.icon;
-          return (
-            <Card key={st.label} className={`px-4 h-[84px] flex items-center gap-3.5 ${st.cardBg}`}>
-              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${st.iconClass}`}>
-                <StIcon className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-2xl font-black font-mono text-slate-900 dark:text-[#F4F6FC] leading-none">
-                  {st.val}
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-snug mt-1">{st.label}</p>
-              </div>
-            </Card>
-          );
-        })}
       </div>
+
+      {needsProfile && !loading && !errorMsg && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+          <div className="flex-1 min-w-[min(100%,16rem)]">
+            <h2 className="font-semibold">Set up your matching profile</h2>
+            <p className="mt-1 text-sm text-app-muted">Upload a resume or add your skills to get personalized matches.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex min-h-11 sm:min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white bg-primary hover:bg-indigo-700 cursor-pointer focus-within:ring-2 focus-within:ring-indigo-400">
+              <Upload className="w-4 h-4" />
+              {uploadingResume ? 'Analyzing...' : 'Upload resume'}
+              <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" className="sr-only" disabled={uploadingResume} onChange={handleDirectResumeUpload} />
+            </label>
+            <Button variant="outline" onClick={() => setProfileModalOpen(true)} className="h-10">
+              Edit profile ({profileCompletion}%)
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* Natural-Language Search & Filters */}
       <Card className="p-4 space-y-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            loadAll();
+            if (searchText.trim() === nlQuery) loadAll();
+            else applySearch(searchText);
           }}
-          className="flex flex-col sm:flex-row gap-2.5"
+          className="flex items-center gap-2"
         >
-          <div className="relative flex-1">
-            <Sparkles className="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <div className="min-w-0 flex-1">
             <Input
-              value={nlQuery}
-              onChange={(e) => setNlQuery(e.target.value)}
-              placeholder='Ask AI: "Find remote React developer jobs for freshers requiring JavaScript and MongoDB"'
-              className="pl-10 text-xs h-10"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              aria-label="Search jobs"
+              placeholder="Role or skill"
+              leftIcon={<Search className="w-4 h-4" />}
+              className="h-11"
             />
           </div>
-          <Button
-            type="submit"
-            size="sm"
-            className="h-10 px-5 text-xs gap-1.5 shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-0"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>AI Search</span>
-          </Button>
+          <Button type="submit" className="h-11 px-4 text-sm">Search</Button>
         </form>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+          <div className={`${showMoreFilters ? 'grid' : 'hidden'} w-full grid-cols-2 sm:w-auto sm:flex sm:flex-wrap gap-2`}>
             <select
               value={workMode}
               onChange={(e) => setWorkMode(e.target.value)}
               aria-label="Work Mode"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+              className="min-w-0 h-9 px-2 rounded-lg border border-app-border bg-app-card text-[13px] text-app-text"
             >
               <option value="">All Work Modes</option>
               <option value="remote">Remote</option>
@@ -619,9 +534,9 @@ export const JobMatchingPage = () => {
               value={experienceLevel}
               onChange={(e) => setExperienceLevel(e.target.value)}
               aria-label="Experience Level"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+              className="min-w-0 h-9 px-2 rounded-lg border border-app-border bg-app-card text-[13px] text-app-text"
             >
-              <option value="">All Experience Levels</option>
+              <option value="">All levels</option>
               <option value="fresher">Fresher</option>
               <option value="internship">Internship</option>
               <option value="junior">Junior</option>
@@ -633,7 +548,7 @@ export const JobMatchingPage = () => {
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
               aria-label="Industry"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+              className="min-w-0 h-9 px-2 rounded-lg border border-app-border bg-app-card text-[13px] text-app-text"
             >
               <option value="">All Industries</option>
               <option value="engineering">Engineering</option>
@@ -646,10 +561,10 @@ export const JobMatchingPage = () => {
               value={minMatchScore}
               onChange={(e) => setMinMatchScore(e.target.value)}
               aria-label="Minimum Match Percentage"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+              className="min-w-0 h-9 px-2 rounded-lg border border-app-border bg-app-card text-[13px] text-app-text"
             >
               <option value="">Any Match %</option>
-              <option value="75">75%+ Strong</option>
+              <option value="70">70%+ Strong</option>
               <option value="60">60%+ Potential</option>
               <option value="40">40%+ Growth</option>
             </select>
@@ -658,7 +573,7 @@ export const JobMatchingPage = () => {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort By"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs"
+              className="min-w-0 h-9 px-2 rounded-lg border border-app-border bg-app-card text-[13px] text-app-text"
             >
               <option value="matchScore">Sort: Match Score</option>
               <option value="latest">Sort: Latest</option>
@@ -666,7 +581,7 @@ export const JobMatchingPage = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-row-reverse sm:flex-row items-center gap-2">
             {hasActiveFilters && (
               <button
                 type="button"
@@ -680,10 +595,12 @@ export const JobMatchingPage = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowMoreFilters((v) => !v)}
-              className="h-8 gap-1.5 text-xs"
+              aria-expanded={showMoreFilters}
+              className="h-9 gap-1.5 text-xs"
             >
               <SlidersHorizontal className="w-3 h-3" />
-              <span>More Filters</span>
+              <span className="sm:hidden">{showMoreFilters ? 'Hide filters' : 'Filters & sorting'}</span>
+              <span className="hidden sm:inline">{showMoreFilters ? 'Fewer filters' : 'More filters'}</span>
             </Button>
           </div>
         </div>
@@ -693,13 +610,15 @@ export const JobMatchingPage = () => {
             <Input
               value={locationFilter}
               onChange={(e) => setLocationFilter(e.target.value)}
-              placeholder="Filter by location (e.g. Bengaluru, USA)"
+              aria-label="Filter by location"
+              placeholder="Location"
               className="h-8 text-xs"
             />
             <Input
               value={companyFilter}
               onChange={(e) => setCompanyFilter(e.target.value)}
-              placeholder="Filter by company (e.g. Razorpay, Zoho)"
+              aria-label="Filter by company"
+              placeholder="Company"
               className="h-8 text-xs"
             />
             <label className="flex items-center gap-2 px-3 h-8 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs cursor-pointer">
@@ -715,28 +634,49 @@ export const JobMatchingPage = () => {
         )}
       </Card>
 
-      {/* Wrapping Category Tabs (No Horizontal Scrolling) */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 px-1">
+        {[
+          ['Active jobs', data.totalActiveJobs],
+          ['Excellent (85%+)', data.stats?.excellentCount],
+          ['Strong (70–84%)', data.stats?.strongCount],
+          ['Saved jobs', savedApps.length],
+          ['Tracked', applications.length],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-baseline gap-1.5">
+            <dt className="text-[13px] text-app-muted">{label}</dt>
+            <dd className="text-sm font-semibold tabular-nums">{value ?? 0}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <select
+        aria-label="Match category"
+        value={section}
+        onChange={(event) => setSection(event.target.value)}
+        className="xl:hidden w-full px-3 h-11 rounded-lg border border-app-border text-sm font-medium bg-app-card text-app-text"
+      >
+        {SECTIONS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      <nav aria-label="Match categories" className="hidden xl:flex gap-1 overflow-x-auto border-b border-app-border">
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             type="button"
             onClick={() => setSection(s.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-              section === s.id
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                : 'bg-white dark:bg-[#11182B] border-slate-200 dark:border-[#24324E] text-slate-600 dark:text-[#B4BFD6] hover:border-indigo-500/40'
-            }`}
+            aria-pressed={section === s.id}
+            className={`shrink-0 px-2.5 pt-2 pb-3 text-[13px] font-medium border-b-2 transition-colors ${section === s.id
+              ? 'text-purple-primary border-current'
+              : 'text-app-muted hover:text-app-text border-transparent'}`}
           >
             {s.label}
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* Error State */}
       {errorMsg && (
-        <Card className="p-4 border-rose-500/30 bg-rose-500/5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400">
+        <Card role="alert" className="p-4 border-rose-500/30 bg-rose-500/5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-rose-700 dark:text-rose-400">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -810,7 +750,7 @@ export const JobMatchingPage = () => {
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">Application Tracker</h2>
               {staleFollowUps.length > 0 && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                   {staleFollowUps.length} follow-up recommended
                 </span>
               )}
@@ -834,7 +774,7 @@ export const JobMatchingPage = () => {
                             {app.jobTitle || app.jobId}
                           </p>
                           {isStale && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">
                               Stale
                             </span>
                           )}
@@ -948,19 +888,13 @@ export const JobMatchingPage = () => {
             </Card>
           ))}
         </div>
-      ) : visibleMatches.length === 0 ? (
+      ) : errorMsg || (needsProfile && !visibleMatches.length) ? null : visibleMatches.length === 0 ? (
         <Card className="p-10 text-center space-y-3">
           <Briefcase className="w-9 h-9 text-slate-400 mx-auto" />
           <p className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">
-            {data.requiresVerifiedResume || !hasSkills
-              ? 'Upload a valid resume to unlock AI job matches'
-              : 'No Suitable Jobs Found'}
+            No matching jobs
           </p>
-          <p className="text-xs text-slate-500 dark:text-[#B4BFD6] max-w-md mx-auto">
-            {data.requiresVerifiedResume || !hasSkills
-              ? 'Upload a valid PDF, DOCX, or TXT resume to verify your skills before generating match percentages.'
-              : 'No active jobs in this category match your verified profile. Try clearing filters or building in-demand skills with DSA Practice, Guided Projects, and Study Assistant.'}
-          </p>
+          <p className="text-sm text-app-muted">Try a different category or adjust your filters.</p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {hasActiveFilters && (
               <Button variant="outline" size="sm" onClick={clearFilters}>
@@ -973,8 +907,21 @@ export const JobMatchingPage = () => {
           </div>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-app-border overflow-hidden rounded-xl border border-app-border bg-app-card">
           {visibleMatches.map((m, idx) => {
+            const isBlockedSocial = (u = '') => /(?:whatsapp\.com|wa\.me|t\.me|telegram\.|discord\.)/i.test(String(u));
+            const isAggregatorUrl = (u = '') => /(?:remotive\.com|arbeitnow\.com|remoteok\.com|himalayas\.app|weworkremotely\.com)/i.test(String(u));
+            const urlCandidates = [
+              m.job.directApplyUrl,
+              m.job.originalApplyUrl,
+              m.job.companyApplyUrl,
+              m.job.careersUrl,
+              m.job.officialWebsite,
+              m.job.applicationUrl,
+              m.job.applyUrl,
+              m.job.sourceUrl,
+            ].filter((u) => u && /^https?:\/\//i.test(u) && !isBlockedSocial(u));
+            const safeApplyUrl = urlCandidates.find((u) => !isAggregatorUrl(u)) || urlCandidates[0] || '';
             const eligStyle = ELIGIBILITY_STYLES[m.eligibilityStatus] || ELIGIBILITY_STYLES['Insufficient Information'];
             return (
               <motion.div
@@ -983,31 +930,31 @@ export const JobMatchingPage = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16, delay: Math.min(idx * 0.03, 0.2) }}
               >
-                <Card className="p-4 hover:border-indigo-500/45 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <Card className="p-4 sm:px-6 sm:py-5 border-0 rounded-none shadow-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.65fr)_minmax(0,1fr)_auto] items-center gap-4 xl:gap-6">
                   {/* Job Identity & Metadata */}
-                  <div className="flex items-start gap-3.5 min-w-0 lg:w-[34%]">
+                  <div className="flex items-start gap-3.5 min-w-0 [overflow-wrap:anywhere]">
                     <CompanyAvatar name={m.job.company} logoUrl={m.job.companyLogo} size="md" />
                     <div className="min-w-0 space-y-1.5">
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC] leading-snug">
+                      <h3 className="text-base font-semibold tracking-tight text-app-text leading-snug">
                         {m.job.title}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">
+                      <p className="text-[13px] text-app-muted">
                         {m.job.company} · {m.job.location}
                       </p>
-                      <div className="flex flex-wrap gap-1.5 text-[10px] font-medium">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E] capitalize">
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-app-muted">
+                        <span className="capitalize">
                           {m.job.employmentType}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E] capitalize">
+                        <span className="capitalize">
                           {m.job.workMode}
                         </span>
                         {m.job.minExperience !== null && (
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] border border-slate-200 dark:border-[#24324E]">
+                          <span>
                             {m.job.minExperience === 0 ? 'Fresher (0–1 yrs)' : `${m.job.minExperience}+ yrs`}
                           </span>
                         )}
                         {m.job.salaryText && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                             {m.job.salaryText}
                           </span>
                         )}
@@ -1016,54 +963,33 @@ export const JobMatchingPage = () => {
                   </div>
 
                   {/* Match Percentage & Eligibility */}
-                  <div className="flex lg:flex-col items-center justify-between gap-1.5 shrink-0 lg:w-[15%]">
-                    <span className={`text-2xl font-black font-mono leading-none ${SCORE_COLORS(m.matchScore)}`}>
+                  <div className="flex flex-wrap md:flex-col items-center md:items-start gap-x-3 gap-y-1 min-w-0">
+                    <span className={`text-xl font-semibold tabular-nums leading-tight ${SCORE_COLORS(m.matchScore)}`}>
                       {m.matchScore}%
                     </span>
-                    <div className="flex flex-wrap items-center justify-center gap-1">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium text-app-muted">
                         {m.matchBand}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${eligStyle}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${eligStyle}`}>
                         {m.eligibilityStatus}
                       </span>
                     </div>
                   </div>
 
                   {/* Matched & Missing Skills */}
-                  <div className="space-y-1.5 min-w-0 lg:flex-1">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mr-0.5">
-                        Matched Skills:
-                      </span>
-                      {m.matchedSkills.slice(0, 4).map((s) => (
-                        <span
-                          key={s}
-                          className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20"
-                        >
-                          {s}
-                        </span>
-                      ))}
-                      {m.matchedSkills.length === 0 && (
-                        <span className="text-[10px] text-slate-400">Add skills to profile</span>
-                      )}
-                    </div>
-                    {m.missingMandatorySkills.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mr-0.5">
-                          Missing Skills:
-                        </span>
-                        {m.missingMandatorySkills.slice(0, 3).map((s) => (
-                          <span
-                            key={s}
-                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20"
-                          >
-                            {s}
-                          </span>
-                        ))}
-                      </div>
+                  <div className="space-y-1.5 min-w-0 [overflow-wrap:anywhere]">
+                    <p className="text-[13px]">
+                      <span className="mr-2 font-medium text-emerald-700 dark:text-emerald-400">Matched</span>
+                      {m.matchedSkills?.slice(0, 4).join(', ') || 'Add skills to your profile'}
+                    </p>
+                    {m.missingMandatorySkills?.length > 0 && (
+                      <p className="text-[13px]">
+                        <span className="mr-2 font-medium text-amber-800 dark:text-amber-300">Missing</span>
+                        {m.missingMandatorySkills.slice(0, 3).join(', ')}
+                      </p>
                     )}
-                    <p className="text-[10px] text-slate-500 dark:text-[#94A3B8] truncate">
+                    <p className="text-xs leading-5 text-app-muted">
                       {m.resumeOptimization?.suggestedSkillsToAdd?.length > 0
                         ? `AI Suggestion: Learn & add ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')} (+${m.resumeOptimization.projectedBoostPct || 0}% potential match)`
                         : m.reasons?.[0] || 'Strong role & skill alignment'}
@@ -1071,13 +997,13 @@ export const JobMatchingPage = () => {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 shrink-0 justify-end">
+                  <div className="grid grid-cols-[2rem_2rem_1fr_1fr] sm:flex items-center gap-1 sm:gap-2 md:justify-end">
                     <button
                       type="button"
                       onClick={() => handleDismissJob(m)}
                       title="Dismiss job"
                       aria-label={`Dismiss ${m.job.title}`}
-                      className="h-8 w-8 rounded-lg border border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-rose-500 hover:border-rose-500/40 flex items-center justify-center cursor-pointer"
+                      className="h-9 w-8 sm:w-9 rounded-lg text-app-muted hover:text-rose-600 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1086,10 +1012,10 @@ export const JobMatchingPage = () => {
                       onClick={() => handleTrackApplication(m, 'Saved')}
                       title="Save job"
                       aria-label={`Save ${m.job.title}`}
-                      className={`h-8 w-8 rounded-lg border flex items-center justify-center cursor-pointer ${
+                      className={`h-9 w-8 sm:w-9 rounded-lg flex items-center justify-center cursor-pointer ${
                         savedSet.has(m.jobId)
-                          ? 'border-indigo-500 bg-indigo-500/10 text-indigo-500'
-                          : 'border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-indigo-500'
+                          ? 'bg-app-hover text-purple-primary'
+                          : 'text-app-muted hover:bg-app-hover hover:text-purple-primary'
                       }`}
                     >
                       <Bookmark className="w-3.5 h-3.5" />
@@ -1098,35 +1024,30 @@ export const JobMatchingPage = () => {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        setSelectedMatch(m);
+                        setSelectedMatch({ ...m, job: { ...m.job, applicationUrl: safeApplyUrl } });
                         jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => {});
                       }}
-                      className="h-9 px-3.5 gap-1.5 text-xs rounded-xl border-slate-200 dark:border-[#24324E] bg-white/80 dark:bg-[#151E35] hover:border-indigo-500/50 transition-all"
+                      className="min-w-0 px-1 sm:px-3 h-11 sm:h-9"
                     >
-                      <BarChart3 className="w-3.5 h-3.5" />
-                      <span>View Analysis</span>
+                      <BarChart3 className="hidden sm:block w-4 h-4" />
+                      <span>Analysis</span>
                     </Button>
-                    {m.job.applicationUrl ? (
-                      <a
-                        href={m.job.applicationUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          if (!m.job.originalApplyUrl && /hiredoor\.in/i.test(m.job.applicationUrl)) {
-                            toast.info('HireDoor subscription or login may be required on HireDoor.');
-                          }
-                        }}
-                        title={m.job.applicationUrlStatus === 'verified' ? 'Verified company application link' : 'Open job listing'}
-                        className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-[0_4px_14px_rgba(99,102,241,0.3)] transition-all"
-                      >
-                        <span>Apply Now</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    ) : (
-                      <span className="inline-flex items-center h-9 px-3 rounded-xl text-[11px] font-medium border border-slate-200 dark:border-[#24324E] text-slate-400">
-                        Application Link Unavailable
-                      </span>
-                    )}
+                    {safeApplyUrl ? (
+                          <a
+                            href={safeApplyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={m.job.applicationUrlStatus === 'verified' || !isAggregatorUrl(safeApplyUrl) ? 'Verified company application link' : 'Open job listing'}
+                            className="inline-flex items-center justify-center gap-1.5 h-11 sm:h-9 px-1 sm:px-4 rounded-lg text-[13px] font-semibold bg-primary hover:bg-indigo-700 text-white"
+                          >
+                          <span>Apply</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center text-center text-xs font-medium text-app-muted">
+                          Link unavailable
+                        </span>
+                      )}
                   </div>
                 </Card>
               </motion.div>

@@ -1,5 +1,7 @@
 import React, { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useDashboardStore } from '../../stores/useDashboardStore';
 import { Navbar } from './Navbar';
 import { AndroidBottomNav } from './AndroidBottomNav';
 import { ErrorBoundary } from '../common/ErrorBoundary';
@@ -8,6 +10,10 @@ import { FloatingAIAssistant } from '../ai-assistant/FloatingAIAssistant';
 
 export const AppLayout = () => {
   const location = useLocation();
+  const uid = useAuthStore((state) => state.user?.id || state.user?.uid);
+  const initPlan = useDashboardStore((state) => state.initRealtime);
+  React.useEffect(() => initPlan(uid), [initPlan, uid]);
+  const [assistantSlot, setAssistantSlot] = React.useState(null);
   const isResumeBuilder = location.pathname.startsWith('/app/career/resume-builder');
   const isStudyAssistant = location.pathname.startsWith('/app/learning/study-assistant');
   const isCodingPlatform = location.pathname.startsWith('/app/learning/dsa-platform');
@@ -29,23 +35,20 @@ export const AppLayout = () => {
     isDashboard;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-[#0B1222] text-slate-900 dark:text-[#F4F6FC] flex flex-col relative selection:bg-[#536DFE]/25 selection:text-white font-sans antialiased transition-colors duration-150 print:bg-white print:min-h-0 print:block">
-      {/* Subtle ambient lighting mesh */}
-      <div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(99,102,241,0.06),transparent)] dark:bg-none no-print print:hidden" />
-
+    <div className="min-h-screen overflow-x-clip bg-app-bg text-app-text flex flex-col relative font-sans antialiased print:bg-white print:min-h-0 print:block">
       {/* Top Navigation Header - Sticky to stay pinned at top of viewport during scroll */}
-      <div className="sticky top-0 z-50 w-full no-print print:hidden">
-        <Navbar />
+      <div className="sticky top-0 z-40 w-full no-print print:hidden">
+        <Navbar assistantRef={setAssistantSlot} />
       </div>
 
       {/* Main Content Area */}
       <main
         className={
           isResumeBuilder
-            ? `flex-1 px-3 py-2 ${hideAndroidBottomNav ? 'pb-4' : 'pb-24'} sm:px-5 sm:py-3 lg:px-6 lg:py-3 lg:pb-3 w-full max-w-[1920px] mx-auto relative z-10 print:p-0 print:m-0 print:max-w-none print:w-full print:block`
+            ? `flex-1 px-3 py-2 ${hideAndroidBottomNav ? 'pb-4' : 'pb-24'} sm:px-5 sm:py-3 ${hideAndroidBottomNav ? '' : 'sm:pb-24'} lg:px-6 lg:py-3 lg:pb-3 w-full max-w-[1920px] mx-auto relative print:p-0 print:m-0 print:max-w-none print:w-full print:block`
             : isWideLayout
-              ? `flex-1 p-3 ${hideAndroidBottomNav ? 'pb-4' : 'pb-24'} sm:p-5 lg:p-6 w-full max-w-[1920px] mx-auto relative z-10 print:p-0 print:m-0 print:max-w-none print:w-full print:block`
-              : `flex-1 p-4 ${hideAndroidBottomNav ? 'pb-6' : 'pb-24'} sm:p-6 lg:p-8 max-w-7xl w-full mx-auto relative z-10 print:p-0 print:m-0 print:max-w-none print:w-full print:block`
+              ? `flex-1 p-3 ${hideAndroidBottomNav ? 'pb-4' : 'pb-24'} sm:p-5 ${hideAndroidBottomNav ? '' : 'sm:pb-24'} lg:p-6 w-full ${isDashboard ? 'max-w-[1740px] lg:px-[3vw] lg:py-[clamp(12px,5svh-20px,32px)]' : 'max-w-[1920px]'} mx-auto relative print:p-0 print:m-0 print:max-w-none print:w-full print:block`
+              : `flex-1 p-4 ${hideAndroidBottomNav ? 'pb-6' : 'pb-24'} sm:p-6 sm:pb-24 lg:p-8 max-w-7xl w-full mx-auto relative print:p-0 print:m-0 print:max-w-none print:w-full print:block`
         }
       >
         <ErrorBoundary>
@@ -58,8 +61,8 @@ export const AppLayout = () => {
       {/* Android Material 3 Bottom Navigation Bar (< lg screens only; desktop unchanged) */}
       <AndroidBottomNav hidden={hideAndroidBottomNav} />
 
-      {/* Floating AI Placement Assistant (excluded from Resume Builder & Communication Coach) */}
-      {!isResumeBuilder && !isCommunicationCoach && <FloatingAIAssistant />}
+      {/* Floating AI Placement Assistant (persists across all /app routes including Resume Builder) */}
+      <FloatingAIAssistant assistantSlot={assistantSlot} />
     </div>
   );
 };

@@ -23,7 +23,11 @@ export function verifyApplicationUrl(url = '') {
   }
   const u = new URL(String(url));
   const host = u.hostname.toLowerCase();
-  if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(host) || /example\.com$/i.test(host)) {
+  if (
+    /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(host) ||
+    /example\.com$/i.test(host) ||
+    /(whatsapp\.com|wa\.me|t\.me|telegram\.|discord\.|instagram\.com|youtube\.com|youtu\.be|facebook\.com|twitter\.com|x\.com)/i.test(host)
+  ) {
     return { applicationUrl: '', applicationUrlStatus: 'unavailable' };
   }
   const isDirectAtsOrCompany =
@@ -115,11 +119,16 @@ export class JobIntelligenceService {
   static async normalizeJob(job) {
     const jobId = String(job?.id || job?.jobId || '').trim();
     if (!jobId) return null;
-    const contentSeed = `v2|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}`;
+    const contentSeed = `v3|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}|${job.directApplyUrl || ''}|${job.originalApplyUrl || ''}|${job.careersUrl || ''}|${job.officialWebsite || ''}|${job.applyUrl || ''}`;
     const contentHash = crypto.createHash('sha1').update(contentSeed).digest('hex');
 
     const cached = await jobMatchingDb.getDoc(JM_COLLECTIONS.jobIntelligence, jobId);
-    if (cached && cached.contentHash === contentHash && Array.isArray(cached.embedding)) {
+    if (
+      cached &&
+      cached.contentHash === contentHash &&
+      Array.isArray(cached.embedding) &&
+      (!cached.applicationUrl || verifyApplicationUrl(cached.applicationUrl).applicationUrl)
+    ) {
       return cached;
     }
 
@@ -136,15 +145,37 @@ export class JobIntelligenceService {
     const embedText = `${job.title || ''} ${job.company || ''} ${mandatorySkills.join(' ')} ${preferredSkills.join(' ')} ${String(job.description || '').slice(0, 1200)}`;
     const emb = await generateTextEmbedding(embedText);
 
-    const rawApplyUrl =
-      job.directApplyUrl ||
-      job.originalApplyUrl ||
-      job.companyApplyUrl ||
-      job.applyUrl ||
-      job.sourceUrl ||
-      job.applicationUrl ||
-      '';
-    const { applicationUrl, applicationUrlStatus } = verifyApplicationUrl(rawApplyUrl);
+    // Priority 1: Verified company/ATS URLs (directApplyUrl, originalApplyUrl, companyApplyUrl, applyUrl if non-aggregator, careersUrl, officialWebsite)
+    // Priority 2: Aggregator/HireDoor fallback (applyUrl, sourceUrl, applicationUrl) — never WhatsApp/social links
+    const candidates = [
+      job.directApplyUrl,
+      job.originalApplyUrl,
+      job.companyApplyUrl,
+      job.applyUrl,
+      job.careersUrl,
+      job.officialWebsite,
+      job.sourceUrl,
+      job.applicationUrl,
+    ].filter(Boolean);
+    let applicationUrl = '';
+    let applicationUrlStatus = 'unavailable';
+    let firstAggregatorFallback = null;
+    for (const c of candidates) {
+      const checked = verifyApplicationUrl(c);
+      if (!checked.applicationUrl) continue;
+      if (checked.applicationUrlStatus === 'verified') {
+        applicationUrl = checked.applicationUrl;
+        applicationUrlStatus = checked.applicationUrlStatus;
+        break;
+      }
+      if (!firstAggregatorFallback) {
+        firstAggregatorFallback = checked;
+      }
+    }
+    if (!applicationUrl && firstAggregatorFallback) {
+      applicationUrl = firstAggregatorFallback.applicationUrl;
+      applicationUrlStatus = firstAggregatorFallback.applicationUrlStatus;
+    }
     const normalized = {
       id: jobId,
       jobId,
@@ -202,15 +233,15 @@ export class JobIntelligenceService {
 
     const seenFingerprints = new Set();
     const results = [];
-const HARD_INVALID_REASONS = new Set([
-  'accessibility_or_nav_link',
-  'marketing_or_culture_heading',
-  'concatenated_marketing_copy',
-  'fabricated_placeholder_description',
-  'fraudulent_listing_signal',
-  'non_job_url_path',
-  'bare_career_landing_page',
-]);
+    const HARD_INVALID_REASONS = new Set([
+      'accessibility_or_nav_link',
+      'marketing_or_culture_heading',
+      'concatenated_marketing_copy',
+      'fabricated_placeholder_description',
+      'fraudulent_listing_signal',
+      'non_job_url_path',
+      'bare_career_landing_page',
+    ]);
 
     for (const job of rawJobs) {
       const jid = job?.id || job?.jobId;

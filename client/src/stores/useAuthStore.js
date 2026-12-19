@@ -383,7 +383,7 @@ export const useAuthStore = create((set, get) => ({
    * One-Click Demo Mode Sign-In
    */
   loginAsDemo: (role = 'student') => {
-    const validRoles = ['student', 'faculty', 'recruiter'];
+    const validRoles = ['student', 'admin'];
     const safeRole = validRoles.includes(role) ? role : 'student';
     const demoUser = getDemoUser(safeRole);
 

@@ -176,11 +176,6 @@ export default function JobDetailsPage() {
                           href={directUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={() => {
-                            if (!job.originalApplyUrl && /hiredoor\.in/i.test(directUrl)) {
-                              toast.info('HireDoor subscription or login may be required on HireDoor.');
-                            }
-                          }}
                         >
                           <Button className="gap-1.5">
                             Apply Now <ExternalLink className="w-4 h-4" />

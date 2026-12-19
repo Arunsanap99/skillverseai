@@ -1,69 +1,60 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 export const BrandLogo = ({ size = 'md', showText = true, className = '' }) => {
-  const sizeMap = {
-    xs: { icon: 'w-6 h-6', svg: 24, text: 'text-[11px]', sub: 'text-[8px]' },
-    sm: { icon: 'w-7 h-7', svg: 28, text: 'text-xs', sub: 'text-[9px]' },
-    md: { icon: 'w-8 h-8', svg: 32, text: 'text-sm', sub: 'text-[10px]' },
-    lg: { icon: 'w-10 h-10', svg: 40, text: 'text-base', sub: 'text-[11px]' },
-  };
+  const uid = useId().replace(/:/g, '');
+  const gradId = `sv-brand-${uid}`;
 
-  const current = sizeMap[size] || sizeMap.md;
+  const sizes = {
+    xs: { icon: 'w-6 h-6', text: 'text-sm' },
+    sm: { icon: 'w-7 h-7', text: 'text-base' },
+    nav: { icon: 'w-7 h-7 sm:w-8 sm:h-8', text: 'text-[17px] max-[339px]:text-sm' },
+    md: { icon: 'w-8 h-8 sm:w-9 sm:h-9', text: 'text-lg' },
+    lg: { icon: 'w-10 h-10', text: 'text-xl' },
+  };
+  const current = sizes[size] || sizes.md;
 
   return (
-    <div className={`flex items-center gap-2.5 select-none ${className}`}>
-      {/* High-Tech Vector Logo Icon */}
-      <div className={`relative ${current.icon} flex-shrink-0 flex items-center justify-center rounded-xl bg-gradient-to-tr from-[#059669] via-[#10B981] to-[#34D399] shadow-md shadow-emerald-500/20`}>
-        <svg
-          viewBox="0 0 32 32"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-5 h-5 text-white"
-        >
-          {/* Mortarboard Graduation Cap Geometric Crest */}
-          <path
-            d="M16 5L3 11.5L16 18L29 11.5L16 5Z"
-            fill="currentColor"
-            fillOpacity="0.95"
-          />
-          {/* Cap Lower Base / Horizon */}
-          <path
-            d="M8 14.5V20.5C8 23.5 11.5 26.5 16 26.5C20.5 26.5 24 23.5 24 20.5V14.5L16 18.5L8 14.5Z"
-            fill="currentColor"
-            fillOpacity="0.75"
-          />
-          {/* Neural AI Spark Diamond at the Center */}
-          <path
-            d="M16 11L17.5 13.5L20 15L17.5 16.5L16 19L14.5 16.5L12 15L14.5 13.5L16 11Z"
-            fill="#FDE047"
-          />
-          {/* Tassel Node */}
-          <path
-            d="M27 12.5V18.5C27 19.3 26.3 20 25.5 20C24.7 20 24 19.3 24 18.5V13"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
+    <div className={`inline-flex items-center gap-2 select-none ${className}`}>
+      <svg
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className={`${current.icon} shrink-0 drop-shadow-sm`}
+      >
+        <defs>
+          <linearGradient id={gradId} x1="6" y1="58" x2="58" y2="6" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#6D28D9" />
+            <stop offset="52%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#14F1D9" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="2"
+          y="2"
+          width="60"
+          height="60"
+          rx="15"
+          fill={`url(#${gradId})`}
+        />
+        <path
+          d="M32 16.5C33.4 25.5 38.5 30.6 47.5 32C38.5 33.4 33.4 38.5 32 47.5C30.6 38.5 25.5 33.4 16.5 32C25.5 30.6 30.6 25.5 32 16.5Z"
+          stroke="#FFFFFF"
+          strokeWidth="4.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M44 16.5V23.5M40.5 20H47.5" stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round" />
+        <circle cx="19" cy="45.5" r="2.6" fill="#FFFFFF" />
+      </svg>
 
-      {/* Brand Typography */}
       {showText && (
-        <div className="flex flex-col min-w-0 leading-none">
-          <div className="flex items-center gap-1">
-            <span className={`font-extrabold tracking-tight text-app-text ${current.text}`}>
-              SkillVerse
-            </span>
-            <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-300 text-xs">
-              AI
-            </span>
-          </div>
-          <span className={`text-emerald-400/80 font-medium tracking-tight mt-1 truncate ${current.sub}`}>
-            Career & Placement
-          </span>
-        </div>
+        <span className={`leading-none tracking-[-0.035em] text-app-text font-bold whitespace-nowrap ${current.text}`}>
+          SkillVerse<span className={`text-purple-primary font-semibold ${size === 'nav' ? 'hidden sm:inline' : ''}`}> AI</span>
+        </span>
       )}
     </div>
   );
 };
 
+export default BrandLogo;

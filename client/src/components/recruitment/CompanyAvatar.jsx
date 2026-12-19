@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 
 const FALLBACK_PALETTE = [
   '#4F46E5',
-  '#0EA5E9',
-  '#10B981',
-  '#F59E0B',
-  '#EC4899',
-  '#8B5CF6',
-  '#14B8A6',
-  '#F97316',
+  '#0369A1',
+  '#047857',
+  '#92400E',
+  '#475569',
+  '#6D28D9',
+  '#0F766E',
+  '#C2410C',
 ];
 
 export const getDeterministicBrandColor = (name = '') => {
@@ -27,7 +27,7 @@ export const CompanyAvatar = ({
   size = 'md',
   className = '',
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState(null);
   const cleanName = String(name || 'C').trim();
   const initial = cleanName.charAt(0).toUpperCase() || 'C';
   const bg = primaryColor || getDeterministicBrandColor(cleanName);
@@ -38,7 +38,7 @@ export const CompanyAvatar = ({
     lg: 'w-16 h-16 text-2xl rounded-2xl',
   }[size] || 'w-11 h-11 text-base rounded-xl';
 
-  if (logoUrl && !imgFailed) {
+  if (logoUrl && failedUrl !== logoUrl) {
     return (
       <div
         className={`${sizeClasses} shrink-0 overflow-hidden border border-slate-200 dark:border-[#24324E] bg-white flex items-center justify-center p-1.5 ${className}`}
@@ -47,7 +47,7 @@ export const CompanyAvatar = ({
           src={logoUrl}
           alt={`${cleanName} logo`}
           loading="lazy"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedUrl(logoUrl)}
           className="w-full h-full object-contain"
         />
       </div>

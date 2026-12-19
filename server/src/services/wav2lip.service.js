@@ -88,6 +88,11 @@ export const streamGeminiVoiceToLiveTalking = async ({
     const isWav = audioBuffer.length >= 4 && audioBuffer.subarray(0, 4).toString('ascii') === 'RIFF';
     const ext = isWav ? 'wav' : 'mp3';
     const mime = isWav ? 'audio/wav' : 'audio/mpeg';
+    let durationMs = 0;
+    if (isWav && audioBuffer.length > 44) {
+      const byteRate = audioBuffer.readUInt32LE(28) || 48000;
+      durationMs = Math.round(((audioBuffer.length - 44) / byteRate) * 1000);
+    }
 
     const form = new FormData();
     form.append('sessionid', String(sessionid));
@@ -111,6 +116,7 @@ export const streamGeminiVoiceToLiveTalking = async ({
         code: 0,
         mode: 'synced_clean_audio',
         audioBytes: audioBuffer.length,
+        durationMs,
         ext,
         mimeType: mime,
         audioBase64: audioBuffer.toString('base64'),

@@ -53,13 +53,15 @@ api.interceptors.response.use(
     const rawData = error.response?.data;
     const errorData = (rawData && typeof rawData === 'object' ? rawData.error || rawData : null) || null;
     const fallbackByStatus =
-      status === 503
-        ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
-        : status === 502
-          ? 'The selected AI provider could not complete this request. Try switching providers or using Auto Router.'
-          : status >= 500
-            ? 'The server ran into a temporary issue. Please try again in a moment.'
-            : 'Unable to reach SkillVerse server. Check your connection and try again.';
+      error.code === 'ECONNABORTED'
+        ? 'Request timed out waiting for SkillVerse server. Please try again.'
+        : status === 503
+          ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
+          : status === 502
+            ? 'The selected AI provider could not complete this request. Try switching providers or using Auto Router.'
+            : status >= 500
+              ? 'The server ran into a temporary issue. Please try again in a moment.'
+              : 'Unable to reach SkillVerse server. Check your connection and try again.';
 
     const message = errorData?.message || fallbackByStatus;
 

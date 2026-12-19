@@ -1,5 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../services/skillioCapabilityRegistry';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Input } from '../components/ui/Input';
@@ -108,6 +113,26 @@ export const PlacementDashboardPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDrive, setSelectedDrive] = useState(null);
 
+  useEffect(() => {
+    registerScreenDataProvider('placement_dashboard', () => ({
+      drivesCount: drives.length,
+      searchQuery,
+      drives: drives.map((d) => ({ company: d.company, role: d.role, status: d.status, applied: d.applied })),
+    }));
+    return () => unregisterScreenDataProvider('placement_dashboard');
+  }, [drives, searchQuery]);
+
+  useSkillioCapabilities('placement_dashboard', {
+    search_drives: (q) => {
+      setSearchQuery(String(q || ''));
+      return true;
+    },
+    clearFilters: () => {
+      setSearchQuery('');
+      return true;
+    },
+  });
+
   const studentCgpa = profile?.cgpa || 8.4;
   const studentBranch = profile?.branch || 'Computer Science';
   const studentBacklogs = 0;
@@ -140,7 +165,7 @@ export const PlacementDashboardPage = () => {
       prev.map((d) => (d.id === driveId ? { ...d, applied: true, applicationStatus: 'Eligible & Registered' } : d))
     );
     setSelectedDrive(null);
-    toast.success('Successfully registered for campus placement drive!');
+    toast.success('Practice registration added.');
   };
 
   const filteredDrives = drives.filter(
@@ -153,8 +178,8 @@ export const PlacementDashboardPage = () => {
     <div className="space-y-6 pb-16 animate-in fade-in duration-200">
       {/* Page Header */}
       <PageHeader
-        title="Campus Placement Drive Dashboard"
-        subtitle="Tier-1 company recruitment drives, deterministic eligibility gates, and multi-round interview tracking."
+        title="Campus placements"
+        subtitle="Explore sample drives and eligibility. Practice registrations last until you leave this page."
       >
         <div className="flex items-center gap-2">
           <Badge variant="brand" size="md">
@@ -164,65 +189,56 @@ export const PlacementDashboardPage = () => {
       </PageHeader>
 
       {/* Institutional Placement Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 border-y border-app-border py-5">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-app-muted text-[13px] font-medium">
             <span>Highest Offer</span>
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <TrendingUp className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           </div>
-          <div className="text-2xl font-bold text-emerald-400">₹52 LPA</div>
-          <span className="text-[11px] text-app-muted">International / Tier-1</span>
-        </Card>
+          <div className="text-xl sm:text-2xl font-semibold text-app-text">₹52 LPA</div>
+          <span className="block text-xs leading-5 text-app-muted">International / Tier-1</span>
+        </div>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-app-muted text-[13px] font-medium">
             <span>Average CTC</span>
-            <Award className="w-4 h-4 text-indigo-400" />
+            <Award className="w-4 h-4 text-indigo-700 dark:text-indigo-400" />
           </div>
-          <div className="text-2xl font-bold text-app-text">₹18.4 LPA</div>
-          <span className="text-[11px] text-indigo-400">Engineering batch average</span>
-        </Card>
+          <div className="text-xl sm:text-2xl font-semibold text-app-text">₹18.4 LPA</div>
+          <span className="block text-xs leading-5 text-app-muted">Engineering batch</span>
+        </div>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-app-muted text-[13px] font-medium">
             <span>Placement Rate</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           </div>
-          <div className="text-2xl font-bold text-app-text">92.6%</div>
-          <span className="text-[11px] text-emerald-400">420/453 Students Placed</span>
-        </Card>
+          <div className="text-xl sm:text-2xl font-semibold text-app-text">92.6%</div>
+          <span className="block text-xs leading-5 text-app-muted">420 of 453 placed</span>
+        </div>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between text-app-muted text-xs mb-1">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-app-muted text-[13px] font-medium">
             <span>Upcoming Drives</span>
-            <Calendar className="w-4 h-4 text-amber-400" />
+            <Calendar className="w-4 h-4 text-amber-700 dark:text-amber-400" />
           </div>
-          <div className="text-2xl font-bold text-amber-400">14</div>
-          <span className="text-[11px] text-app-muted">Scheduled this semester</span>
-        </Card>
+          <div className="text-xl sm:text-2xl font-semibold text-app-text">14</div>
+          <span className="block text-xs leading-5 text-app-muted">Scheduled this semester</span>
+        </div>
       </div>
 
-      {/* Student Standing Banner */}
-      <Card className="p-4 bg-app-navbar/80 border-emerald-500/20">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-app-text">Your Placement Standing:</span>
-            <span className="text-emerald-400 font-semibold">CGPA: {studentCgpa}</span>
-            <span className="text-app-muted">•</span>
-            <span className="text-slate-300">Branch: {studentBranch}</span>
-            <span className="text-app-muted">•</span>
-            <span className="text-slate-300">Backlogs: {studentBacklogs}</span>
-          </div>
-          <div className="text-emerald-400 font-semibold">
-            ✓ Deterministic rule evaluation active
-          </div>
-        </div>
-      </Card>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-app-muted">
+        <h2 className="w-full md:w-auto font-semibold text-app-text">Your eligibility details</h2>
+        <span>CGPA {studentCgpa}</span>
+        <span>{studentBranch}</span>
+        <span>{studentBacklogs} backlogs</span>
+      </div>
 
       {/* Search Bar */}
       <div className="max-w-md">
         <Input
-          placeholder="Filter by company or role..."
+          aria-label="Filter by company or role"
+          placeholder="Company or role"
           leftIcon={<Search className="w-4 h-4" />}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -251,10 +267,10 @@ export const PlacementDashboardPage = () => {
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-app-muted">
                     <span className="flex items-center gap-1 font-semibold text-app-text">
-                      <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <Building2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       {drive.company}
                     </span>
-                    <span className="font-bold text-emerald-400">
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">
                       Package: {drive.ctcLpa}
                     </span>
                     <span className="flex items-center gap-1">
@@ -270,20 +286,20 @@ export const PlacementDashboardPage = () => {
                   {/* Eligibility Criteria Tags */}
                   <div className="flex flex-wrap items-center gap-2 text-[11px] pt-1">
                     <span className="text-app-muted">Gate Criteria:</span>
-                    <span className="px-2 py-0.5 rounded bg-app-navbar border border-app-border text-slate-300">
+                    <span className="px-2 py-1 rounded-md bg-app-input text-app-muted">
                       Min CGPA: {drive.minCgpa}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-app-navbar border border-app-border text-slate-300">
+                    <span className="px-2 py-1 rounded-md bg-app-input text-app-muted">
                       Backlogs Allowed: {drive.maxBacklogs}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-app-navbar border border-app-border text-slate-300">
+                    <span className="px-2 py-1 rounded-md bg-app-input text-app-muted">
                       Branches: {drive.eligibleBranches.join(', ')}
                     </span>
                   </div>
 
                   {/* Ineligibility alerts if any */}
                   {!isEligible && (
-                    <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+                    <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{reasons.join(' • ')}</span>
                     </div>
@@ -300,7 +316,7 @@ export const PlacementDashboardPage = () => {
                           key={idx}
                           className="px-2.5 py-1 rounded-md bg-app-navbar border border-app-border text-app-muted flex items-center gap-1.5"
                         >
-                          <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] flex items-center justify-center font-bold">
+                          <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[10px] flex items-center justify-center font-bold">
                             {idx + 1}
                           </span>
                           {round.name} ({round.date})
@@ -314,13 +330,13 @@ export const PlacementDashboardPage = () => {
                 <div className="flex lg:flex-col items-center lg:items-end justify-between gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-app-border">
                   <div className="text-right hidden lg:block text-xs">
                     <div className="text-app-muted">Current Status</div>
-                    <div className="font-semibold text-emerald-400">{drive.applicationStatus}</div>
+                    <div className="font-semibold text-emerald-700 dark:text-emerald-400">{drive.applicationStatus}</div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     {drive.applied ? (
                       <Button variant="secondary" size="sm" disabled>
-                        <CheckCircle2 className="w-4 h-4 mr-1 text-emerald-400" />
+                        <CheckCircle2 className="w-4 h-4 mr-1 text-emerald-700 dark:text-emerald-400" />
                         Registered
                       </Button>
                     ) : (
@@ -344,14 +360,14 @@ export const PlacementDashboardPage = () => {
 
       {/* Registration Confirmation Modal */}
       {selectedDrive && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in">
-          <Card className="w-full max-w-md p-6 space-y-4">
+        <div className="fixed inset-0 !mt-0 z-[1100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+          <Card className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto p-4 sm:p-6 space-y-4">
             <div className="flex items-start justify-between border-b border-app-border pb-3">
               <div>
                 <h3 className="text-base font-bold text-app-text">Register for Campus Drive</h3>
                 <p className="text-xs text-app-muted">{selectedDrive.company} — {selectedDrive.role}</p>
               </div>
-              <button onClick={() => setSelectedDrive(null)} className="text-app-muted p-1">
+              <button aria-label="Close registration" onClick={() => setSelectedDrive(null)} className="text-app-muted p-1">
                 ✕
               </button>
             </div>
@@ -359,23 +375,23 @@ export const PlacementDashboardPage = () => {
             <div className="space-y-3 text-xs">
               <div className="p-3 bg-app-navbar rounded-xl border border-app-border space-y-1.5">
                 <div className="font-semibold text-app-text">Verified Eligibility Status:</div>
-                <div className="text-emerald-400 font-bold">✓ Criteria Passed (CGPA: {studentCgpa}, Branch: {studentBranch})</div>
+                <div className="text-emerald-700 dark:text-emerald-400 font-bold">✓ Criteria Passed (CGPA: {studentCgpa}, Branch: {studentBranch})</div>
                 <div className="text-app-muted">Package Offered: {selectedDrive.ctcLpa}</div>
                 <div className="text-app-muted">Assessment Date: {selectedDrive.driveDate}</div>
               </div>
 
               <p className="text-app-muted leading-relaxed">
-                By registering, your academic records, resume, and verified DSA performance will be submitted to the Placement Cell and {selectedDrive.company} recruitment coordinators.
+                This is a practice registration for {selectedDrive.company}. Your details stay on this page.
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <Button variant="ghost" size="sm" onClick={() => setSelectedDrive(null)}>
                 Cancel
               </Button>
               <Button variant="primary" size="sm" onClick={() => handleRegister(selectedDrive.id)}>
                 <Send className="w-3.5 h-3.5 mr-1" />
-                Confirm Registration
+                Confirm practice
               </Button>
             </div>
           </Card>

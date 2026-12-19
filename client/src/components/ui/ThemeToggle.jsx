@@ -9,20 +9,20 @@ export const THEME_OPTIONS = [
 ];
 
 export const ThemeToggle = ({ className = '' }) => {
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, setTheme } = useTheme();
 
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      className={`p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors cursor-pointer focus:outline-none flex items-center justify-center ${className}`}
+      className={`w-9 h-9 rounded-lg text-app-muted hover:text-app-text hover:bg-app-hover transition-colors cursor-pointer flex items-center justify-center ${className}`}
     >
       {isDark ? (
-        <Sun className="w-5 h-5 text-amber-400 hover:text-amber-300 transition-colors" />
+        <Sun className="w-[18px] h-[18px]" />
       ) : (
-        <Moon className="w-5 h-5 text-slate-400 hover:text-slate-200 transition-colors" />
+        <Moon className="w-[18px] h-[18px]" />
       )}
     </button>
   );

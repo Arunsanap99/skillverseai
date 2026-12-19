@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react';
 import { Toaster } from 'sonner';
-import { usePreferencesStore, applyThemeToDocument } from '../stores/usePreferencesStore';
+import { applyThemeToDocument } from '../stores/usePreferencesStore';
+import { useTheme } from '../hooks/useTheme';
 import { useAuthStore } from '../stores/useAuthStore';
 
 export const Providers = ({ children }) => {
-  const { theme } = usePreferencesStore();
+  const { theme, isDark } = useTheme();
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export const Providers = ({ children }) => {
         position="top-right"
         richColors
         closeButton
-        theme={theme === 'light' ? 'light' : 'dark'}
+        theme={isDark ? 'dark' : 'light'}
       />
     </>
   );

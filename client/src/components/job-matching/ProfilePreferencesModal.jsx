@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { X, Upload, FileText, Sparkles, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -12,6 +13,7 @@ export const ProfilePreferencesModal = ({
   initialPreferences,
   onSaved,
 }) => {
+  const opener = React.useRef(null);
   const [tab, setTab] = useState('profile'); // 'profile' | 'preferences'
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -199,19 +201,22 @@ export const ProfilePreferencesModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Candidate Profile and Preferences"
-    >
-      <div className="w-full max-w-2xl max-h-[90vh] rounded-2xl bg-white dark:bg-[#11182B] border border-slate-200 dark:border-[#24324E] flex flex-col shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between">
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[1100] bg-slate-950/60" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => { opener.current = document.activeElement; }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            opener.current?.focus();
+          }}
+          className="fixed inset-0 m-auto z-[1101] w-[calc(100%-1.5rem)] max-w-2xl h-fit max-h-[calc(100dvh-2rem)] rounded-2xl bg-app-card text-app-text flex flex-col shadow-xl overflow-hidden"
+        >
+        <div className="px-4 py-2 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-500" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">
-              Candidate Intelligence &amp; Preferences
-            </h2>
+            <Sparkles className="w-4 h-4 text-purple-primary" />
+            <Dialog.Title className="text-lg font-semibold tracking-tight">Resume &amp; preferences</Dialog.Title>
           </div>
           <button
             type="button"
@@ -223,7 +228,7 @@ export const ProfilePreferencesModal = ({
           </button>
         </div>
 
-        <div className="px-5 pt-3 flex gap-2 border-b border-slate-200 dark:border-[#24324E]">
+        <div className="px-3 sm:px-5 pt-2 flex gap-2 border-b border-slate-200 dark:border-[#24324E]">
           {[
             { id: 'profile', label: 'Resume & Skills' },
             { id: 'preferences', label: 'Job Preferences' },
@@ -243,14 +248,14 @@ export const ProfilePreferencesModal = ({
           ))}
         </div>
 
-        <form onSubmit={handleSaveAll} className="flex-1 overflow-y-auto p-5 space-y-4">
+        <form id="match-profile" onSubmit={handleSaveAll} className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {tab === 'profile' ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-xs font-semibold text-indigo-600 dark:text-[#8DA2FF] cursor-pointer">
+                <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/10 text-xs font-semibold text-indigo-600 dark:text-[#8DA2FF] cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500">
                   {parsing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                   <span>Upload PDF / DOCX</span>
-                  <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" className="hidden" onChange={handleFileUpload} />
+                  <input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" className="sr-only" onChange={handleFileUpload} />
                 </label>
 
                 <button
@@ -265,10 +270,8 @@ export const ProfilePreferencesModal = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Verified Skills (comma-separated)
-                </label>
                 <Input
+                  label="Verified Skills (comma-separated)"
                   value={skillsText}
                   onChange={(e) => setSkillsText(e.target.value)}
                   placeholder="React, Node.js, JavaScript, MongoDB, SQL..."
@@ -278,8 +281,8 @@ export const ProfilePreferencesModal = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Target / Current Role</label>
                   <Input
+                    label="Target / Current Role"
                     value={currentRole}
                     onChange={(e) => setCurrentRole(e.target.value)}
                     placeholder="Frontend Developer"
@@ -287,8 +290,8 @@ export const ProfilePreferencesModal = ({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Years of Experience</label>
                   <Input
+                    label="Years of Experience"
                     type="number"
                     min={0}
                     max={40}
@@ -299,8 +302,8 @@ export const ProfilePreferencesModal = ({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Projects Built</label>
                   <Input
+                    label="Projects Built"
                     type="number"
                     min={0}
                     max={20}
@@ -312,8 +315,8 @@ export const ProfilePreferencesModal = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Professional Summary</label>
-                <textarea
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200" htmlFor="match-summary">Professional Summary</label>
+                <textarea id="match-summary"
                   rows={3}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
@@ -325,8 +328,8 @@ export const ProfilePreferencesModal = ({
           ) : (
             <>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Preferred Roles</label>
                 <Input
+                  label="Preferred Roles"
                   value={preferredRolesText}
                   onChange={(e) => setPreferredRolesText(e.target.value)}
                   placeholder="Full Stack Developer, Software Engineer, React Developer"
@@ -334,8 +337,8 @@ export const ProfilePreferencesModal = ({
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">Preferred Locations</label>
                 <Input
+                  label="Preferred Locations"
                   value={preferredLocationsText}
                   onChange={(e) => setPreferredLocationsText(e.target.value)}
                   placeholder="Bengaluru, Pune, Hyderabad, Remote"
@@ -403,17 +406,18 @@ export const ProfilePreferencesModal = ({
             </>
           )}
 
-          <div className="pt-3 border-t border-slate-200 dark:border-[#24324E] flex justify-end gap-2">
+        </form>
+        <div className="shrink-0 p-3 sm:p-5 border-t border-app-border flex justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={saving} className="gap-1.5">
+            <Button type="submit" form="match-profile" size="sm" disabled={saving || parsing} className="gap-1.5">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
               <span>Confirm &amp; Match Jobs</span>
             </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };

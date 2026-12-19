@@ -526,7 +526,7 @@ export const HelpSupportPage = () => {
                     >
                       <option value="DSA & Coding">DSA & Coding Sandbox</option>
                       <option value="Communication Coach">Communication Coach</option>
-                      <option value="AI Study Assistant">AI Study Assistant (RAG)</option>
+                      <option value="Study Studio">Study Studio (RAG)</option>
                       <option value="AI Career Advisor">AI Career Advisor</option>
                       <option value="Campus Placement">Campus Placement Drives</option>
                       <option value="Account & Security">Account & Security</option>

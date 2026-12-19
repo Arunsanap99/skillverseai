@@ -59,7 +59,7 @@ const MORE_APPS = [
   { name: 'Aptitude Tests', desc: '105+ topics', path: '/app/placement/aptitude', icon: Brain },
   { name: 'Mock Interviews', desc: 'AI live rooms', path: '/app/career/mock-interviews', icon: Target },
   { name: 'SkillVerse Speak', desc: 'English speaking AI', path: '/app/learning/communication-coach', icon: MessageCircle },
-  { name: 'Study Assistant', desc: 'PDF Q&A & notes', path: '/app/learning/study-assistant', icon: BookOpen },
+  { name: 'Study Studio', desc: 'PDF Q&A & notes', path: '/app/learning/study-assistant', icon: BookOpen },
   { name: 'Job Matching', desc: 'Role fit radar', path: '/app/career/job-matching', icon: Briefcase },
   { name: 'Projects', desc: 'Guided builds', path: '/app/career/project-workspace', icon: Wrench },
   { name: 'Portfolio', desc: 'Public showcase', path: '/app/career/portfolio-builder', icon: Globe },
@@ -101,7 +101,7 @@ export const AndroidBottomNav = ({ hidden = false }) => {
     <>
       <nav
         aria-label="Android Bottom Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 no-print print:hidden bg-white/95 dark:bg-[#101628]/95 backdrop-blur-md border-t border-[#DCE3EE] dark:border-[#34435E] shadow-[0_-4px_20px_rgba(15,23,42,0.06)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom,0px)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 no-print print:hidden bg-app-navbar backdrop-blur-xl border-t border-app-border pb-[env(safe-area-inset-bottom,0px)]"
       >
         <div className="grid grid-cols-5 h-16 px-1.5 items-center max-w-xl mx-auto">
           {PRIMARY_TABS.map((tab) => {
@@ -114,14 +114,14 @@ export const AndroidBottomNav = ({ hidden = false }) => {
                 type="button"
                 onClick={() => navigate(tab.path)}
                 aria-current={active ? 'page' : undefined}
-                className="flex flex-col items-center justify-center gap-1 h-full cursor-pointer select-none active:scale-95 transition-transform focus:outline-none"
+                className="flex flex-col items-center justify-center gap-1 h-full cursor-pointer select-none transition-colors focus-visible:outline-offset-[-3px]"
               >
                 <span
                   className={cn(
                     'flex items-center justify-center w-14 h-7 rounded-full transition-all duration-150',
                     active
-                      ? 'bg-[#5064F5]/16 dark:bg-[#748BFF]/22 text-[#5064F5] dark:text-[#93A3FF]'
-                      : 'text-[#64748B] dark:text-[#9AA8C2]'
+                      ? 'bg-app-hover text-purple-primary'
+                      : 'text-app-muted'
                   )}
                 >
                   <Icon className="w-[18px] h-[18px]" strokeWidth={active ? 2.4 : 2} />
@@ -130,8 +130,8 @@ export const AndroidBottomNav = ({ hidden = false }) => {
                   className={cn(
                     'text-[11px] leading-none tracking-tight',
                     active
-                      ? 'font-bold text-[#0F172A] dark:text-[#F8FAFC]'
-                      : 'font-medium text-[#64748B] dark:text-[#9AA8C2]'
+                      ? 'font-semibold text-purple-primary'
+                      : 'font-medium text-app-muted'
                   )}
                 >
                   {tab.label}
@@ -145,14 +145,14 @@ export const AndroidBottomNav = ({ hidden = false }) => {
             onClick={() => setSheetOpen((prev) => !prev)}
             aria-expanded={sheetOpen}
             aria-label="Open all apps drawer"
-            className="flex flex-col items-center justify-center gap-1 h-full cursor-pointer select-none active:scale-95 transition-transform focus:outline-none"
+            className="flex flex-col items-center justify-center gap-1 h-full cursor-pointer select-none transition-colors focus-visible:outline-offset-[-3px]"
           >
             <span
               className={cn(
                 'flex items-center justify-center w-14 h-7 rounded-full transition-all duration-150',
                 sheetOpen || !isActivePrimary
-                  ? 'bg-[#5064F5]/16 dark:bg-[#748BFF]/22 text-[#5064F5] dark:text-[#93A3FF]'
-                  : 'text-[#64748B] dark:text-[#9AA8C2]'
+                  ? 'bg-app-hover text-purple-primary'
+                  : 'text-app-muted'
               )}
             >
               <LayoutGrid className="w-[18px] h-[18px]" strokeWidth={sheetOpen || !isActivePrimary ? 2.4 : 2} />
@@ -161,8 +161,8 @@ export const AndroidBottomNav = ({ hidden = false }) => {
               className={cn(
                 'text-[11px] leading-none tracking-tight',
                 sheetOpen || !isActivePrimary
-                  ? 'font-bold text-[#0F172A] dark:text-[#F8FAFC]'
-                  : 'font-medium text-[#64748B] dark:text-[#9AA8C2]'
+                  ? 'font-semibold text-purple-primary'
+                  : 'font-medium text-app-muted'
               )}
             >
               More
@@ -191,7 +191,7 @@ export const AndroidBottomNav = ({ hidden = false }) => {
                 <div className="w-9 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mb-3" />
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <h2 className="text-base font-semibold text-purple-primary">
                       Workspaces
                     </h2>
                     <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">

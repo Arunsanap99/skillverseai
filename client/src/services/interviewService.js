@@ -167,6 +167,33 @@ export const interviewService = {
     }
   },
 
+  _speechPrefetchMap: new Map(),
+
+  prefetchSpeechAudio(text, voice = 'alloy', geminiVoice = null) {
+    const clean = String(text || '').trim();
+    if (!clean) return null;
+    const key = `${voice || ''}:${geminiVoice || ''}:${clean.slice(0, 1500)}`;
+    if (this._speechPrefetchMap.has(key)) return this._speechPrefetchMap.get(key);
+    const p = this.getSpeechAudio(clean, voice, geminiVoice).catch(() => null);
+    this._speechPrefetchMap.set(key, p);
+    if (this._speechPrefetchMap.size > 6) {
+      const oldestKey = this._speechPrefetchMap.keys().next().value;
+      this._speechPrefetchMap.delete(oldestKey);
+    }
+    return p;
+  },
+
+  consumePrefetchedSpeechAudio(text, voice = 'alloy', geminiVoice = null) {
+    const clean = String(text || '').trim();
+    const key = `${voice || ''}:${geminiVoice || ''}:${clean.slice(0, 1500)}`;
+    const p = this._speechPrefetchMap.get(key);
+    if (p) {
+      this._speechPrefetchMap.delete(key);
+      return p;
+    }
+    return null;
+  },
+
   /**
    * Fetch natural speech audio from Fish Audio TTS (with fast 2.2s timeout + 60s circuit-breaker cooldown)
    */
@@ -174,7 +201,7 @@ export const interviewService = {
     if (this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil && !env.fishAudio.apiKey) {
       return null;
     }
-    const fetchWithTimeout = async (url, options, timeoutMs = 12000) => {
+    const fetchWithTimeout = async (url, options, timeoutMs = 25000) => {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
       try {
@@ -311,7 +338,9 @@ export const interviewService = {
     pc.ontrack = (evt) => {
       if (evt.track) {
         remoteStream.addTrack(evt.track);
-        onStream?.(remoteStream);
+        if (remoteStream.getVideoTracks().length > 0) {
+          onStream?.(remoteStream);
+        }
       }
     };
     const offer = await pc.createOffer();
@@ -377,33 +406,50 @@ export const interviewService = {
       window.addEventListener('beforeunload', cleanupSession);
     }
     try {
-      const highBitrateSdp = sdp.includes('b=AS:')
+      let highBitrateSdp = sdp.includes('b=AS:')
         ? sdp
-        : sdp.replace(/(m=video [^\r\n]+\r\n(?:c=[^\r\n]+\r\n)?)/, '$1b=AS:2500\r\n');
+        : sdp.replace(/(m=video [^\r\n]+\r\n(?:c=[^\r\n]+\r\n)?)/, '$1b=AS:5000\r\n');
+      if (!highBitrateSdp.includes('x-google-min-bitrate')) {
+        highBitrateSdp = highBitrateSdp.replace(
+          /(a=fmtp:\d+ [^\r\n]+)/g,
+          '$1;x-google-min-bitrate=3000;x-google-start-bitrate=4000;x-google-max-bitrate=6000'
+        );
+      }
       await pc.setRemoteDescription(new RTCSessionDescription({ type, sdp: highBitrateSdp }));
     } catch (sdpErr) {
       cleanupSession();
       throw sdpErr;
     }
-    if (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+    if (
+      (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') ||
+      remoteStream.getVideoTracks().length === 0
+    ) {
       await new Promise((resolve) => {
-        const iceTimer = setTimeout(() => {
-          pc.removeEventListener('iceconnectionstatechange', onIce);
-          resolve();
-        }, 4000);
-        const onIce = () => {
-          if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        const checkReady = () => {
+          const iceOk = pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed';
+          const trackOk = remoteStream.getVideoTracks().length > 0;
+          if (iceOk && trackOk) {
             clearTimeout(iceTimer);
-            pc.removeEventListener('iceconnectionstatechange', onIce);
-            resolve();
+            pc.removeEventListener('iceconnectionstatechange', checkReady);
+            pc.removeEventListener('track', checkReady);
+            // Allow 80ms for initial H.264 keyframe delivery before greeting starts
+            setTimeout(resolve, 80);
           } else if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
             clearTimeout(iceTimer);
-            pc.removeEventListener('iceconnectionstatechange', onIce);
+            pc.removeEventListener('iceconnectionstatechange', checkReady);
+            pc.removeEventListener('track', checkReady);
             cleanupSession();
             resolve();
           }
         };
-        pc.addEventListener('iceconnectionstatechange', onIce);
+        const iceTimer = setTimeout(() => {
+          pc.removeEventListener('iceconnectionstatechange', checkReady);
+          pc.removeEventListener('track', checkReady);
+          resolve();
+        }, 4500);
+        pc.addEventListener('iceconnectionstatechange', checkReady);
+        pc.addEventListener('track', checkReady);
+        checkReady();
       });
     }
     return {

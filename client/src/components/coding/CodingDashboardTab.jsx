@@ -38,11 +38,11 @@ const CURATED_TRACKS = [
     count: 75,
     icon: Compass,
     accentColor: '#10B981',
-    badgeClasses: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    badgeClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-emerald-500/30',
-    iconBoxClasses: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
+    iconBoxClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-500/20',
     titleClasses: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
     gradient: 'from-emerald-500/10 via-transparent to-transparent',
   },
   {
@@ -57,7 +57,7 @@ const CURATED_TRACKS = [
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-indigo-500/30',
     iconBoxClasses: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20',
     titleClasses: 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
     gradient: 'from-indigo-500/10 via-transparent to-transparent',
   },
   {
@@ -68,11 +68,11 @@ const CURATED_TRACKS = [
     count: 100,
     icon: Trophy,
     accentColor: '#F59E0B',
-    badgeClasses: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    badgeClasses: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-amber-500/30',
-    iconBoxClasses: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
+    iconBoxClasses: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border border-amber-500/20',
     titleClasses: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-amber-600 dark:group-hover:text-amber-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-amber-600 dark:group-hover:text-amber-400',
     gradient: 'from-amber-500/10 via-transparent to-transparent',
   },
   {
@@ -87,7 +87,7 @@ const CURATED_TRACKS = [
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-purple-500/30',
     iconBoxClasses: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20',
     titleClasses: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-purple-600 dark:group-hover:text-purple-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-purple-600 dark:group-hover:text-purple-400',
     gradient: 'from-purple-500/10 via-transparent to-transparent',
   },
   {
@@ -98,11 +98,11 @@ const CURATED_TRACKS = [
     count: 45,
     icon: Zap,
     accentColor: '#06B6D4',
-    badgeClasses: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25',
+    badgeClasses: 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 border-cyan-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-cyan-500/30',
-    iconBoxClasses: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20',
+    iconBoxClasses: 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 border border-cyan-500/20',
     titleClasses: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
     gradient: 'from-cyan-500/10 via-transparent to-transparent',
   },
   {
@@ -113,11 +113,11 @@ const CURATED_TRACKS = [
     count: 55,
     icon: GitBranch,
     accentColor: '#10B981',
-    badgeClasses: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    badgeClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-emerald-500/30',
-    iconBoxClasses: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
+    iconBoxClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-500/20',
     titleClasses: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-slate-500 dark:text-[#B4BFD6] group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
+    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
     gradient: 'from-emerald-500/10 via-transparent to-transparent',
   },
 ];
@@ -500,7 +500,7 @@ export const CodingDashboardTab = () => {
         {/* Hub Header Bar */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#24324E] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 text-[#5064F5] dark:text-[#748BFF] flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
+            <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 text-purple-primary flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
               <Code2 className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -508,11 +508,11 @@ export const CodingDashboardTab = () => {
                 <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
                   Problem Solving Progress
                 </h3>
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#5064F5]/10 text-[#5064F5] dark:text-[#748BFF] border border-[#5064F5]/25 whitespace-nowrap shrink-0">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#5064F5]/10 text-purple-primary border border-[#5064F5]/25 whitespace-nowrap shrink-0">
                   {stats.percent}% completed
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">
+              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
                 {(problems.length || 3392).toLocaleString()} authentic LeetCode problems indexed &amp; curated for FAANG interviews
               </p>
             </div>
@@ -529,7 +529,7 @@ export const CodingDashboardTab = () => {
                   subtitle: `Complete archive of ${stats.solved} solved algorithmic interview challenges across FAANG & top tech`,
                 })
               }
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#5064F5]/10 hover:bg-[#5064F5]/15 border border-[#5064F5]/30 text-[#5064F5] dark:text-[#748BFF] text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs group whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#5064F5]/10 hover:bg-[#5064F5]/15 border border-[#5064F5]/30 text-purple-primary text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs group whitespace-nowrap"
               title="Click to view all solved problems list"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -609,10 +609,10 @@ export const CodingDashboardTab = () => {
                   <span className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-slate-900 dark:text-[#F4F6FC] leading-none group-hover/gauge:text-emerald-600 dark:group-hover/gauge:text-emerald-400 transition-colors">
                     {stats.solved}
                   </span>
-                  <span className="text-xs font-mono text-slate-400 dark:text-[#77869D] font-medium mt-1">
+                  <span className="text-xs font-mono text-app-muted font-medium mt-1">
                     /{stats.total} Solved
                   </span>
-                  <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                  <span className="text-[10px] font-mono font-bold text-emerald-800 dark:text-emerald-400 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                     {stats.percent}% rate
                   </span>
                 </div>
@@ -630,22 +630,22 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.easy.solved} of ${stats.easy.total} solved Easy problems`,
                     })
                   }
-                  className="group/row p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Easy problems"
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#00B8A3]" />
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-[#00B8A3] transition-colors">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-teal-800 dark:group-hover/row:text-teal-300 transition-colors">
                         Easy
                       </span>
                     </div>
                     <div className="flex items-center gap-2 font-mono">
                       <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
                         {stats.easy.solved}
-                        <span className="text-slate-400 dark:text-[#77869D] font-normal ml-0.5">/{stats.easy.total}</span>
+                        <span className="text-app-muted font-normal ml-0.5">/{stats.easy.total}</span>
                       </span>
-                      <span className="text-[10px] font-bold text-[#00B8A3] bg-[#00B8A3]/10 px-1.5 py-0.5 rounded border border-[#00B8A3]/25">
+                      <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-[#00B8A3]/10 px-1.5 py-0.5 rounded border border-[#00B8A3]/25">
                         {((stats.easy.solved / stats.easy.total) * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -673,22 +673,22 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.medium.solved} of ${stats.medium.total} solved Medium problems`,
                     })
                   }
-                  className="group/row p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Medium problems"
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-[#FFB800] transition-colors">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-amber-800 dark:group-hover/row:text-amber-300 transition-colors">
                         Medium
                       </span>
                     </div>
                     <div className="flex items-center gap-2 font-mono">
                       <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
                         {stats.medium.solved}
-                        <span className="text-slate-400 dark:text-[#77869D] font-normal ml-0.5">/{stats.medium.total}</span>
+                        <span className="text-app-muted font-normal ml-0.5">/{stats.medium.total}</span>
                       </span>
-                      <span className="text-[10px] font-bold text-[#FFB800] bg-[#FFB800]/10 px-1.5 py-0.5 rounded border border-[#FFB800]/25">
+                      <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-[#FFB800]/10 px-1.5 py-0.5 rounded border border-[#FFB800]/25">
                         {((stats.medium.solved / stats.medium.total) * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -716,22 +716,22 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.hard.solved} of ${stats.hard.total} solved Hard problems`,
                     })
                   }
-                  className="group/row p-2 -mx-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Hard problems"
                 >
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FF385C]" />
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-[#FF385C] transition-colors">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-rose-800 dark:group-hover/row:text-rose-300 transition-colors">
                         Hard
                       </span>
                     </div>
                     <div className="flex items-center gap-2 font-mono">
                       <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
                         {stats.hard.solved}
-                        <span className="text-slate-400 dark:text-[#77869D] font-normal ml-0.5">/{stats.hard.total}</span>
+                        <span className="text-app-muted font-normal ml-0.5">/{stats.hard.total}</span>
                       </span>
-                      <span className="text-[10px] font-bold text-[#FF385C] bg-[#FF385C]/10 px-1.5 py-0.5 rounded border border-[#FF385C]/25">
+                      <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300 bg-[#FF385C]/10 px-1.5 py-0.5 rounded border border-[#FF385C]/25">
                         {((stats.hard.solved / stats.hard.total) * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -752,13 +752,13 @@ export const CodingDashboardTab = () => {
             </div>
 
             {/* Micro Summary Footer */}
-            <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-slate-500 dark:text-[#B4BFD6] font-mono">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-app-muted font-mono">
               <span className="flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Completion Rate: <strong className="text-slate-900 dark:text-[#F4F6FC]">{stats.percent}%</strong></span>
               </span>
               <span className="text-[11px]">
-                Daily Target: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">3 / day</strong>
+                Daily Target: <strong className="text-emerald-800 dark:text-emerald-400 font-bold">3 / day</strong>
               </span>
             </div>
           </div>
@@ -768,27 +768,27 @@ export const CodingDashboardTab = () => {
             {/* Tile 1: Active Streak */}
             <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs hover:border-amber-500/40 hover:shadow-xs transition-all flex flex-col justify-between min-w-0">
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] truncate">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
                   Active Streak
                 </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 flex items-center justify-center shrink-0">
                   <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 fill-amber-500/25" />
                 </div>
               </div>
               <div className="my-2">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {realStreak.current} <span className="text-[11px] sm:text-xs font-sans font-medium text-slate-400">Days</span>
+                  {realStreak.current} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Days</span>
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-mono mt-0.5 font-medium truncate">
+                <div className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-400 font-mono mt-0.5 font-medium truncate">
                   Best: {realStreak.best} {realStreak.best === 1 ? 'day' : 'days'}
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-slate-500 dark:text-[#B4BFD6]">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-app-muted">
                 <span className="truncate">Status</span>
                 {realStreak.current > 0 ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">Active</span>
+                  <span className="text-emerald-800 dark:text-emerald-400 font-bold shrink-0">Active</span>
                 ) : (
-                  <span className="text-slate-400 dark:text-[#77869D] font-normal shrink-0">Start</span>
+                  <span className="text-app-muted font-normal shrink-0">Start</span>
                 )}
               </div>
             </div>
@@ -803,16 +803,16 @@ export const CodingDashboardTab = () => {
               title="Click to view daily challenge"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] truncate">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
                   Daily Goal
                 </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#5064F5]/10 border border-[#5064F5]/20 text-[#5064F5] dark:text-[#748BFF] flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#5064F5]/10 border border-[#5064F5]/20 text-purple-primary flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                   <Target className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </div>
               </div>
               <div className="my-2">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {Math.min(todaySolvedCount, 3)}/3 <span className="text-[11px] sm:text-xs font-sans font-medium text-slate-400">Today</span>
+                  {Math.min(todaySolvedCount, 3)}/3 <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Today</span>
                 </div>
                 <div className="flex items-center gap-1 mt-1 min-w-0">
                   <span
@@ -843,10 +843,10 @@ export const CodingDashboardTab = () => {
                     className={cn(
                       'text-[10px] sm:text-[11px] font-mono font-bold ml-0.5 truncate',
                       todaySolvedCount >= 3
-                        ? 'text-emerald-600 dark:text-emerald-400'
+                        ? 'text-emerald-800 dark:text-emerald-400'
                         : todaySolvedCount > 0
-                        ? 'text-[#5064F5] dark:text-[#748BFF]'
-                        : 'text-slate-400 dark:text-[#77869D] font-normal'
+                        ? 'text-purple-primary'
+                        : 'text-app-muted font-normal'
                     )}
                   >
                     {todaySolvedCount >= 3
@@ -857,7 +857,7 @@ export const CodingDashboardTab = () => {
                   </span>
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-[#5064F5] dark:text-[#748BFF]">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-purple-primary">
                 <span className="truncate">Daily target</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </div>
@@ -876,22 +876,22 @@ export const CodingDashboardTab = () => {
               title="Click to view starred problems"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] truncate">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
                   Revision
                 </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                   <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </div>
               </div>
               <div className="my-2">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {bookmarkedCount} <span className="text-[11px] sm:text-xs font-sans font-medium text-slate-400">Saved</span>
+                  {bookmarkedCount} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Saved</span>
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono mt-0.5 truncate">
+                <div className="text-[10px] sm:text-[11px] text-app-muted font-mono mt-0.5 truncate">
                   Starred items
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-amber-600 dark:text-amber-400 group-hover:text-amber-500">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-amber-800 dark:text-amber-400 group-hover:text-amber-500">
                 <span className="truncate">Open list</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </div>
@@ -910,22 +910,22 @@ export const CodingDashboardTab = () => {
               title="Click to view in-progress problems"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-[#B4BFD6] truncate">
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
                   Drafts
                 </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-800 dark:text-cyan-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
                   <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </div>
               </div>
               <div className="my-2">
                 <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {stats.attempting} <span className="text-[11px] sm:text-xs font-sans font-medium text-slate-400">Active</span>
+                  {stats.attempting} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Active</span>
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono mt-0.5 truncate">
+                <div className="text-[10px] sm:text-[11px] text-app-muted font-mono mt-0.5 truncate">
                   In progress
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 group-hover:text-cyan-500">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-cyan-800 dark:text-cyan-400 group-hover:text-cyan-700 dark:group-hover:text-cyan-300">
                 <span className="truncate">Resume</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
               </div>
@@ -938,14 +938,14 @@ export const CodingDashboardTab = () => {
       <div className="space-y-3.5 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-[#5064F5] dark:text-[#748BFF] flex-shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-purple-primary flex-shrink-0">
               <Compass className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
                 Curated Technical Tracks
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">
+              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
                 FAANG-pattern curated problem lists designed for high-yield algorithmic interview prep.
               </p>
             </div>
@@ -955,7 +955,7 @@ export const CodingDashboardTab = () => {
             onClick={handlePickRandomProblem}
             className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#1A2540] border border-slate-200/90 dark:border-[#24324E] text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-[#5064F5] dark:hover:text-[#748BFF] transition-all cursor-pointer shadow-2xs self-start sm:self-auto whitespace-nowrap"
           >
-            <Shuffle className="w-3.5 h-3.5 text-[#5064F5] dark:text-[#748BFF]" />
+            <Shuffle className="w-3.5 h-3.5 text-purple-primary" />
             <span>Pick Random Problem</span>
           </button>
         </div>
@@ -1041,14 +1041,14 @@ export const CodingDashboardTab = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-2 border-b border-slate-100 dark:border-[#24324E] relative z-10">
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-[#5064F5] dark:text-[#748BFF] flex-shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-purple-primary flex-shrink-0">
               <Flame className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
                 365-Day Submission Heatmap
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">
+              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
                 Yearly submission frequency and streak records
               </p>
             </div>
@@ -1056,9 +1056,9 @@ export const CodingDashboardTab = () => {
 
           <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono flex-wrap self-start sm:self-auto">
             <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-white dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] shadow-2xs font-bold whitespace-nowrap">
-              Active Days: <strong className="text-emerald-600 dark:text-emerald-400 font-extrabold">{activeDays}</strong>
+              Active Days: <strong className="text-emerald-800 dark:text-emerald-400 font-extrabold">{activeDays}</strong>
             </div>
-            <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
+            <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-400 font-bold flex items-center gap-1.5 shadow-2xs whitespace-nowrap">
               <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/30" />
               <span>Streak: <strong>{maxStreak}d</strong></span>
             </div>
@@ -1077,7 +1077,7 @@ export const CodingDashboardTab = () => {
         <div className="relative overflow-x-auto no-scrollbar pt-2 pb-1 z-10">
           <div className="inline-block min-w-[960px] w-full">
             {/* Mathematically Aligned Month Labels Row (Alings with 53 Week Columns) */}
-            <div className="relative h-5 mb-2 ml-[2.625rem] font-mono text-xs text-slate-500 dark:text-[#B4BFD6] font-medium">
+            <div className="relative h-5 mb-2 ml-[2.625rem] font-mono text-xs text-app-muted font-medium">
               {monthLabels.map((m, idx) => (
                 <span
                   key={idx}
@@ -1092,7 +1092,7 @@ export const CodingDashboardTab = () => {
             {/* Days Rows (GitHub/LeetCode Cadence: Mon, Wed, Fri) */}
             <div className="flex gap-2.5 items-start">
               {/* Day Labels on Left */}
-              <div className="flex flex-col gap-1 text-[10px] text-slate-400 dark:text-[#77869D] font-mono w-8 text-right pr-2 pt-[1px] font-medium select-none">
+              <div className="flex flex-col gap-1 text-[10px] text-app-muted font-mono w-8 text-right pr-2 pt-[1px] font-medium select-none">
                 <span className="h-[12px] sm:h-[13px] opacity-0">Sun</span>
                 <span className="h-[12px] sm:h-[13px] leading-[12px] sm:leading-[13px]">Mon</span>
                 <span className="h-[12px] sm:h-[13px] opacity-0">Tue</span>
@@ -1143,25 +1143,25 @@ export const CodingDashboardTab = () => {
               <div className="font-mono">
                 {hoveredDay ? (
                   <span>
-                    <strong className="text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                    <strong className="text-emerald-800 dark:text-emerald-400 font-bold text-sm">
                       {hoveredDay.count} problems solved
                     </strong>{' '}
                     on <span className="font-semibold">{hoveredDay.date}</span>
                   </span>
                 ) : (
-                  <span className="text-slate-500 dark:text-[#B4BFD6]">
+                  <span className="text-app-muted">
                     <strong className="text-slate-900 dark:text-[#F4F6FC] font-bold">{totalSubmissions}</strong> total submissions in {selectedYear}
                   </span>
                 )}
               </div>
 
               <div className="flex items-center gap-2 font-mono text-xs">
-                <span className="text-slate-500 dark:text-[#B4BFD6]">Less</span>
+                <span className="text-app-muted">Less</span>
                 <div className="w-3 h-3 rounded-[3px] bg-slate-200/60 dark:bg-[#151E35] border border-slate-300/40 dark:border-[#24324E]" />
                 <div className="w-3 h-3 rounded-[3px] bg-emerald-500/40" />
                 <div className="w-3 h-3 rounded-[3px] bg-emerald-500/75" />
                 <div className="w-3 h-3 rounded-[3px] bg-emerald-400" />
-                <span className="text-slate-500 dark:text-[#B4BFD6]">More</span>
+                <span className="text-app-muted">More</span>
               </div>
             </div>
           </div>
@@ -1181,19 +1181,19 @@ export const CodingDashboardTab = () => {
             <div className="space-y-3.5 sm:space-y-4 relative z-10">
               <div className="flex items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#24324E]">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-[#5064F5] dark:text-[#748BFF] shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-purple-primary shrink-0">
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight truncate">
                       Curated Daily Challenge
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5 truncate">
+                    <p className="text-[11px] sm:text-xs text-app-muted mt-0.5 truncate">
                       Selected algorithmic interview problem for daily momentum
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5064F5] dark:text-[#748BFF] bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg shadow-2xs whitespace-nowrap shrink-0">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg shadow-2xs whitespace-nowrap shrink-0">
                   Daily Pick
                 </span>
               </div>
@@ -1206,13 +1206,13 @@ export const CodingDashboardTab = () => {
                       nextRecommended.difficulty === 'Hard'
                         ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
                         : nextRecommended.difficulty === 'Medium'
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                        ? 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/25'
+                        : 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/25'
                     )}
                   >
                     {nextRecommended.difficulty}
                   </span>
-                  <span className="text-[11px] sm:text-xs font-mono text-slate-500 dark:text-[#B4BFD6] font-semibold">
+                  <span className="text-[11px] sm:text-xs font-mono text-app-muted font-semibold">
                     {nextRecommended.acceptanceRate || '59.9%'} acceptance rate
                   </span>
                 </div>
@@ -1221,12 +1221,12 @@ export const CodingDashboardTab = () => {
                   #{nextRecommended.id}. {nextRecommended.title}
                 </h4>
 
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#B4BFD6] pt-1 flex-wrap">
-                  <span className="text-[10.5px] sm:text-[11px] font-medium text-slate-400 dark:text-[#77869D] font-mono">Patterns:</span>
+                <div className="flex items-center gap-1.5 text-xs text-app-muted pt-1 flex-wrap">
+                  <span className="text-[10.5px] sm:text-[11px] font-medium text-app-muted font-mono">Patterns:</span>
                   {['Hash Table', 'Two Pointers', 'Math'].map((pattern, idx) => (
                     <span
                       key={idx}
-                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] text-[#64748B] dark:text-[#A8B5CA] border border-slate-200/90 dark:border-[#24324E]"
+                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] text-app-muted border border-slate-200/90 dark:border-[#24324E]"
                     >
                       {pattern}
                     </span>
@@ -1264,7 +1264,7 @@ export const CodingDashboardTab = () => {
               >
                 {solvedMap[nextRecommended.id] ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />
                     <span>Solved ✓</span>
                   </>
                 ) : attemptingMap[nextRecommended.id] ? (
@@ -1290,19 +1290,19 @@ export const CodingDashboardTab = () => {
           <div className="space-y-3.5 sm:space-y-4 relative z-10">
             <div className="flex items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#24324E]">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-[#5064F5] dark:text-[#748BFF] shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 flex items-center justify-center text-purple-primary shrink-0">
                   <Award className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight truncate">
                     Weekly Velocity Sprint
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5 truncate">
+                  <p className="text-[11px] sm:text-xs text-app-muted mt-0.5 truncate">
                     Consistency across 7-day milestones
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-[#5064F5] dark:text-[#748BFF] bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg whitespace-nowrap shrink-0">
+              <span className="text-[10px] font-mono font-bold text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg whitespace-nowrap shrink-0">
                 {weeklyMilestones.daysActiveThisWeek}/{weeklyMilestones.weekTarget} target
               </span>
             </div>
@@ -1318,19 +1318,19 @@ export const CodingDashboardTab = () => {
                       ? 'bg-emerald-500/10 dark:bg-emerald-500/[0.08] border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                       : slot.status === 'today'
                       ? slot.count > 0
-                        ? 'bg-[#5064F5]/15 dark:bg-[#5064F5]/[0.14] border-[#5064F5]/40 text-[#5064F5] dark:text-[#748BFF]'
-                        : 'bg-[#5064F5]/10 dark:bg-[#5064F5]/[0.08] border-[#5064F5]/35 text-[#5064F5] dark:text-[#748BFF]'
-                      : 'bg-slate-100/70 dark:bg-[#151E35] border-slate-200/60 dark:border-[#24324E] text-slate-400'
+                        ? 'bg-[#5064F5]/15 dark:bg-[#5064F5]/[0.14] border-[#5064F5]/40 text-purple-primary'
+                        : 'bg-[#5064F5]/10 dark:bg-[#5064F5]/[0.08] border-[#5064F5]/35 text-purple-primary'
+                      : 'bg-slate-100/70 dark:bg-[#151E35] border-slate-200/60 dark:border-[#24324E] text-app-muted'
                   )}
                   title={`${slot.date}: ${slot.count} solved`}
                 >
                   <span className="text-[9.5px] sm:text-[10px] font-mono font-semibold uppercase">{slot.day}</span>
                   <div className="my-1 sm:my-1.5">
                     {slot.status === 'done' ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />
                     ) : slot.status === 'today' ? (
                       slot.count > 0 ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#5064F5] dark:text-[#748BFF]" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-purple-primary" />
                       ) : (
                         <span className="w-3 h-3 rounded-full border-2 border-[#5064F5] border-t-transparent animate-spin inline-block" />
                       )
@@ -1346,10 +1346,10 @@ export const CodingDashboardTab = () => {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-slate-500 dark:text-[#B4BFD6] font-mono mt-4 relative z-10">
+          <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-app-muted font-mono mt-4 relative z-10">
             <span>
               Pace:{' '}
-              <strong className="text-emerald-600 dark:text-emerald-400 font-bold">
+              <strong className="text-emerald-800 dark:text-emerald-400 font-bold">
                 {weeklyMilestones.daysActiveThisWeek === 0
                   ? '0% · Start Sprint'
                   : `${weeklyMilestones.pacePercent}% On Track`}

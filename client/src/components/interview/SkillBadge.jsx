@@ -238,7 +238,7 @@ export const SkillBadge = ({
   if (removable) {
     return (
       <span
-        className={`group inline-flex items-center gap-1.5 font-semibold border transition-[background-color,border-color,box-shadow,transform] duration-[180ms] motion-reduce:transition-none ${sizeCls} ${visual.selected}`}
+        className={`group inline-flex items-center gap-1.5 font-semibold border transition-[background-color,border-color,box-shadow,transform] duration-200 motion-reduce:transition-none ${sizeCls} ${visual.selected}`}
       >
         <Icon className={`w-3.5 h-3.5 shrink-0 ${visual.iconColor}`} aria-hidden="true" />
         <span>{skill}</span>
@@ -263,7 +263,7 @@ export const SkillBadge = ({
       disabled={disabled}
       title={title || skill}
       onClick={onClick}
-      className={`group inline-flex items-center gap-1.5 font-medium border transition-[background-color,border-color,color,box-shadow,transform] duration-[180ms] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${sizeCls} ${
+      className={`group inline-flex items-center gap-1.5 font-medium border transition-[background-color,border-color,color,box-shadow,transform] duration-200 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${sizeCls} ${
         selected
           ? `${visual.selected} duration-200 cursor-pointer shadow-xs`
           : disabled
@@ -275,7 +275,7 @@ export const SkillBadge = ({
         <Check className={`w-3.5 h-3.5 stroke-[2.5] shrink-0 ${visual.iconColor}`} aria-hidden="true" />
       ) : (
         <Icon
-          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-[180ms] group-hover:scale-110 motion-reduce:transition-none ${
+          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110 motion-reduce:transition-none ${
             disabled ? 'text-slate-400' : visual.iconColor
           }`}
           aria-hidden="true"

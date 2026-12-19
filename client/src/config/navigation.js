@@ -66,7 +66,7 @@ export const NAVIGATION_GROUPS = [
       },
       {
         id: 'study-assistant',
-        name: 'AI Study Assistant',
+        name: 'Study Studio',
         path: '/app/learning/study-assistant',
         icon: BookOpen,
         badge: 'RAG',

@@ -4,6 +4,22 @@ import { extractJobsFromXmlFeed } from '../jobExtractor.service.js';
 import { makeCompanyId } from '../security.js';
 import { scrapeVerifiedCareerPages } from './careerPageScraper.service.js';
 import { scrapeHireDoorJobs } from './hiredoor.service.js';
+import { scrapeLinkedInJobs } from './linkedin.service.js';
+import { scrapeInternshalaJobs } from './internshala.service.js';
+import { scrapeWellfoundJobs } from './wellfound.service.js';
+import { scrapeRemoteCoJobs } from './remoteCo.service.js';
+import { scrapeBuiltInJobs } from './builtin.service.js';
+import { scrapeUnstopJobs } from './unstop.service.js';
+import { scrapeFounditJobs } from './foundit.service.js';
+import { scrapeDare2CompeteJobs } from './dare2compete.service.js';
+import { scrapeGeeksforGeeksJobs } from './geeksforgeeks.service.js';
+import { scrapePrepInstaJobs } from './prepinsta.service.js';
+import { scrapeTechGigJobs } from './techgig.service.js';
+import { scrapeCodeChefJobs } from './codechef.service.js';
+import { scrapeCodeforcesJobs } from './codeforces.service.js';
+import { scrapeHirectJobs } from './hirect.service.js';
+import { searchOttaJobs } from './otta.service.js';
+import { searchYCombinatorJobs } from './ycombinator.service.js';
 import { ACCESS_STATUS, UNIVERSAL_SOURCE_REGISTRY } from './sourceRegistry.js';
 
 export const GLOBAL_PLATFORM_REGISTRY = UNIVERSAL_SOURCE_REGISTRY;
@@ -99,14 +115,94 @@ export const fetchJobsFromPlatform = async (platformId, options = {}) => {
     throw new Error(meta.disabledReason || `Platform ${meta.name} (${meta.accessStatus}) requires credentials or authorization before enabling.`);
   }
 
-  if (id === 'hiredoor') {
-    const res = await scrapeHireDoorJobs({ maxJobs: options.maxJobs || 50 });
-    return res?.jobs || [];
-  }
-
   if (id === 'company_careers_chromium') {
     const res = await scrapeVerifiedCareerPages({ limit: options.limit || 8 });
     return res?.jobs || [];
+  }
+
+  if (id === 'hiredoor') {
+    const res = await scrapeHireDoorJobs({ maxJobs: options.limit || 50, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'linkedin') {
+    const res = await scrapeLinkedInJobs({ maxJobs: options.limit || 30, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'internshala') {
+    const res = await scrapeInternshalaJobs({ maxJobs: options.limit || 30, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'wellfound') {
+    const res = await scrapeWellfoundJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'remote_co') {
+    const res = await scrapeRemoteCoJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'builtin') {
+    const res = await scrapeBuiltInJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'unstop') {
+    const res = await scrapeUnstopJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'foundit') {
+    const res = await scrapeFounditJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'dare2compete') {
+    const res = await scrapeDare2CompeteJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'geeksforgeeks') {
+    const res = await scrapeGeeksforGeeksJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'prepinsta') {
+    const res = await scrapePrepInstaJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'techgig') {
+    const res = await scrapeTechGigJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'codechef') {
+    const res = await scrapeCodeChefJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'codeforces') {
+    const res = await scrapeCodeforcesJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'hirect') {
+    const res = await scrapeHirectJobs({ maxJobs: options.limit || 20, headless: true });
+    return res?.jobs || [];
+  }
+
+  if (id === 'otta') {
+    const res = await searchOttaJobs({ query: options.query || 'software', location: options.location || 'Remote', limit: options.limit || 20 });
+    return res || [];
+  }
+
+  if (id === 'ycombinator') {
+    const res = await searchYCombinatorJobs({ query: options.query || 'software', location: options.location || 'Remote', limit: options.limit || 20 });
+    return res || [];
   }
 
   if (id === 'remotive') {

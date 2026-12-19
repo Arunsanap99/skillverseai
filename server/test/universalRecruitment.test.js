@@ -31,7 +31,7 @@ test('Universal Source Registry: covers 55+ sources with accurate access statuse
   const byId = new Map(catalog.map((s) => [s.id, s]));
 
   for (const requiredId of [
-    'hiredoor', 'naukri', 'linkedin', 'unstop', 'internshala', 'indeed',
+    'naukri', 'linkedin', 'unstop', 'internshala', 'indeed',
     'remotive', 'remoteok', 'arbeitnow', 'himalayas', 'himalayas_search',
     'jobicy', 'weworkremotely', 'workingnomads', 'themuse', 'hackernews',
     'adzuna', 'jooble', 'jsearch', 'theirstack', 'serpapi', 'searchapi', 'careerjet', 'reed',
@@ -42,6 +42,11 @@ test('Universal Source Registry: covers 55+ sources with accurate access statuse
   assert.equal(byId.get('naukri').enabled, false);
   assert.equal(byId.get('naukri').accessStatus, 'Permission Required');
   assert.equal(byId.get('himalayas').enabled, true);
+  // HireDoor is now a chromium-authorized scraper that extracts direct company career URLs
+  const hiredoor = byId.get('hiredoor');
+  assert.ok(hiredoor, 'HireDoor chromium scraper must exist in registry');
+  assert.equal(hiredoor.collectionMethod, 'chromium_authorized');
+  assert.equal(hiredoor.category, 'Authorized Chromium');
 
   const creds = validateConfiguredCredentials();
   assert.ok(creds.length >= 12);

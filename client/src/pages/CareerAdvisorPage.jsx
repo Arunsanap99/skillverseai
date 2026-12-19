@@ -23,6 +23,11 @@ import { AddToRoadmapModal } from '../components/career/AddToRoadmapModal';
 import { useCareerAdvisorStore } from '../stores/useCareerAdvisorStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { cn } from '../utils/cn';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../services/skillioCapabilityRegistry';
 
 export const CareerAdvisorPage = () => {
   const {
@@ -37,6 +42,29 @@ export const CareerAdvisorPage = () => {
   useEffect(() => {
     initCareerAdvisor(authUser?.uid || authUser?.id);
   }, [authUser?.uid, authUser?.id, initCareerAdvisor]);
+
+  useEffect(() => {
+    registerScreenDataProvider('career_advisor', () => ({
+      activeTab,
+      primaryRole: careerPreferences?.targetRoles?.[0] || 'Software Development Engineer (SDE-1)',
+    }));
+    return () => unregisterScreenDataProvider('career_advisor');
+  }, [activeTab, careerPreferences]);
+
+  useSkillioCapabilities('career_advisor', {
+    select_tab: (tab) => {
+      const q = String(tab || '').trim().toLowerCase();
+      const valid = ['prompt-studio', 'recommendations', 'comparison', 'action-plan', 'coach', 'profile'];
+      const match = valid.find((t) => t === q || t.includes(q));
+      if (!match) return false;
+      setActiveTab(match);
+      return true;
+    },
+    edit_preferences: () => {
+      openEditPreferences();
+      return true;
+    },
+  });
 
   const tabs = [
     { id: 'prompt-studio', label: 'Advisor Studio', icon: Sparkles },

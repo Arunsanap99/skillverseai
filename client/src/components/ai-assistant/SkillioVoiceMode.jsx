@@ -675,7 +675,7 @@ function useVoiceOrbRenderer(canvasRef, { cssSize, restR }) {
   };
 }
 
-export const MinimizedVoiceOrb = ({ onRestore }) => {
+export const MinimizedVoiceOrb = ({ onRestore, statusText = 'Listening' }) => {
   const miniCanvasRef = useRef(null);
   useVoiceOrbRenderer(miniCanvasRef, { cssSize: 48, restR: 16 });
 
@@ -683,8 +683,8 @@ export const MinimizedVoiceOrb = ({ onRestore }) => {
     <button
       type="button"
       onClick={onRestore}
-      aria-label="Restore voice agent"
-      title="Tap to restore voice mode"
+      aria-label={`Restore voice agent (${statusText})`}
+      title={`${statusText} — Tap to restore voice mode`}
       className="pointer-events-auto relative w-12 h-12 rounded-full flex items-center justify-center bg-white/85 dark:bg-[#161D2E]/85 backdrop-blur-md border border-[#DCE3EE] dark:border-[#303C50] shadow-[0_8px_24px_-4px_rgba(15,23,42,0.22)] dark:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.72)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
     >
       <canvas
@@ -703,6 +703,8 @@ export const SkillioVoiceMode = ({
   activeContext,
   modelPreference = 'auto',
   onSwitchModelPreference,
+  pendingConfirmation = false,
+  isExecutingAction = false,
 }) => {
   const [showVoiceMenu, setShowVoiceMenu] = useState(false);
 
@@ -790,24 +792,34 @@ export const SkillioVoiceMode = ({
     }
   };
 
-  // Hide unnecessary Thinking, Listening, Speaking, and user speaking labels; keep only essential system states
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const statusLabel =
-    voiceState === 'connecting'
-      ? 'Connecting...'
-      : voiceState === 'reconnecting'
-        ? 'Reconnecting...'
-        : voiceState === 'error'
-          ? 'Unavailable'
-          : isMicMuted
-            ? 'Muted'
-            : null;
+    isOffline || voiceState === 'error'
+      ? 'Offline'
+      : voiceState === 'connecting'
+        ? 'Connecting...'
+        : voiceState === 'reconnecting'
+          ? 'Reconnecting'
+          : isExecutingAction
+            ? 'Executing'
+            : pendingConfirmation
+              ? 'Awaiting Confirmation'
+              : voiceState === 'thinking'
+                ? 'Understanding'
+                : voiceState === 'speaking'
+                  ? 'Speaking'
+                  : isMicMuted
+                    ? 'Muted'
+                    : 'Listening';
 
   const statusDotClass =
-    voiceState === 'error'
+    isOffline || voiceState === 'error'
       ? 'bg-rose-500'
-      : voiceState === 'connecting' || voiceState === 'reconnecting'
+      : voiceState === 'connecting' || voiceState === 'reconnecting' || pendingConfirmation
         ? 'bg-amber-500'
-        : 'bg-rose-400';
+        : isExecutingAction || voiceState === 'speaking'
+          ? 'bg-cyan-400'
+          : 'bg-emerald-400';
 
   const currentAgent = VOICE_AGENTS.find((v) => v.id === voiceAgentId) || VOICE_AGENTS[0];
 

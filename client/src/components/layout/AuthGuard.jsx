@@ -3,8 +3,16 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
 
 export const AuthGuard = ({ children, allowedRoles }) => {
-  const { isAuthenticated, user } = useAuthStore();
+  const { authInitialized, isAuthenticated, user } = useAuthStore();
   const location = useLocation();
+
+  if (!authInitialized) {
+    return (
+      <div role="status" className="min-h-screen grid place-items-center bg-app-bg text-sm text-app-muted">
+        Loading your workspace…
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;

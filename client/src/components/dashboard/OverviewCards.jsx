@@ -68,7 +68,7 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="grid grid-cols-1 min-[440px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
       {cards.map((card) => {
         const Icon = card.icon;
 
@@ -77,10 +77,10 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
             key={card.id}
             variant="interactive"
             onClick={() => navigate(card.to)}
-            className="p-3.5 sm:p-5 space-y-2.5 sm:space-y-3"
+            className="h-full flex flex-col justify-between p-4 sm:p-5 space-y-2.5 sm:space-y-3"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-[#B4BFD6] truncate">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-[#B4BFD6] leading-snug">
                 {card.label}
               </span>
               <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center shrink-0">
@@ -88,15 +88,15 @@ export const OverviewCards = ({ metrics = {}, milestones = [] }) => {
               </span>
             </div>
 
-            <div className="text-xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
+            <div className="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
               {card.value}
             </div>
 
             <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-[#24324E]">
-              <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate">
+              <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] leading-snug">
                 {card.detail}
               </div>
-              <span className={`inline-block text-[9px] sm:text-[10px] font-medium font-mono px-1.5 sm:px-2 py-0.5 rounded border truncate max-w-full ${card.badgeClass}`}>
+              <span className={`inline-block text-[10px] font-medium font-mono px-2 py-0.5 rounded border max-w-full ${card.badgeClass}`}>
                 {card.badge}
               </span>
             </div>

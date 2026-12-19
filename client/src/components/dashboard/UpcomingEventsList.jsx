@@ -10,7 +10,6 @@ import {
   Bell,
   ArrowRight,
 } from 'lucide-react';
-import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
 import { cn } from '../../utils/cn';
 
@@ -24,28 +23,23 @@ export const UpcomingEventsList = ({ events = [], onToggleReminder }) => {
   const navigate = useNavigate();
 
   return (
-    <Card className="p-5 space-y-3.5 border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs dashboard-card-hover">
-      <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-[#24324E]">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <Calendar className="w-3.5 h-3.5" />
-          </div>
-          <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">Placement Calendar</h3>
-        </div>
+    <section className="space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[17px] font-semibold tracking-tight">Placement calendar</h2>
 
         <button
           type="button"
           onClick={() => navigate('/app/placement/dashboard')}
           className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
         >
-          <span>All Drives</span>
+          <span>All drives</span>
           <ArrowRight className="w-3 h-3" />
         </button>
       </div>
 
       <div className="space-y-2.5">
         {events.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 dark:text-[#77869D]">
+          <div className="py-4 text-sm text-app-muted">
             No upcoming events scheduled.
           </div>
         ) : (
@@ -56,7 +50,7 @@ export const UpcomingEventsList = ({ events = [], onToggleReminder }) => {
             return (
               <div
                 key={ev.id}
-                className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-slate-600 hover:-translate-y-[2px] hover:shadow-xs transition-all duration-200 ease-out space-y-2 shadow-2xs"
+                className="border-b border-app-border py-3 space-y-2"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -112,7 +106,7 @@ export const UpcomingEventsList = ({ events = [], onToggleReminder }) => {
           })
         )}
       </div>
-    </Card>
+    </section>
   );
 };
 

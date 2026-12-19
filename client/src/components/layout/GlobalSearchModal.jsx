@@ -70,7 +70,7 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-white dark:bg-[#161E32] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl shadow-2xl overflow-hidden transition-colors"
+        className="w-full max-w-xl max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white dark:bg-[#161E32] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl shadow-2xl transition-colors"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -82,7 +82,8 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pages, modules, tools... (e.g. Resume, DSA, Mock Interview)"
+            aria-label="Search pages and tools"
+            placeholder="Search SkillVerse"
             className="flex-1 min-w-0 bg-transparent text-sm text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#8B98B0] focus:outline-none"
           />
           {query && (

@@ -8,27 +8,30 @@ export const Badge = ({
   className,
   ...props
 }) => {
-  const baseStyles = 'inline-flex items-center font-medium rounded-md select-none';
+  const baseStyles = 'inline-flex max-w-full items-center gap-1 border font-medium rounded-md select-none';
 
   const sizeStyles = {
     sm: 'text-[11px] px-2 py-0.5',
     md: 'text-xs px-2.5 py-0.5',
   };
 
+  const brand = 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20';
+  const success = 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20';
+  const warning = 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20';
+  const error = 'bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/20';
+  const neutral = 'bg-app-input text-app-muted border-app-border';
   const variantStyles = {
-    brand: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-    success: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-    warning: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
-    error: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-    secondary: 'bg-slate-100 dark:bg-[#1B243C] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10',
-    outline: 'border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 bg-transparent',
-    purple: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20',
-    neutral: 'bg-slate-100 dark:bg-[#1B243C] text-slate-600 dark:text-[#B4BFD6] border border-slate-200 dark:border-white/10',
+    brand, purple: brand, indigo: brand,
+    success, emerald: success,
+    warning, amber: warning,
+    error, rose: error, destructive: error,
+    neutral, secondary: neutral,
+    outline: 'border-app-border text-app-text bg-transparent',
   };
 
   return (
     <span
-      className={cn(baseStyles, sizeStyles[size], variantStyles[variant], className)}
+      className={cn(baseStyles, sizeStyles[size], variantStyles[variant] || neutral, className)}
       {...props}
     >
       {children}

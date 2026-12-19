@@ -1059,8 +1059,8 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
     bumpTimer(7500, false);
     totalTimer = setTimeout(() => {
       if (pcmChunks.length > 0) finishSuccess();
-      else done(new Error('Gemini Live TTS exceeded 30s ceiling'));
-    }, 30000);
+      else done(new Error('Gemini Live TTS exceeded 16s ceiling'));
+    }, 16000);
 
     ws.on('open', () => {
       ws.send(
@@ -1118,7 +1118,7 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
                 onPcmChunk(chunkBuf, 24000);
               } catch (_) {}
             }
-            bumpTimer(2500, true);
+            bumpTimer(900, true);
           }
         }
         if (msg?.serverContent?.turnComplete || msg?.serverContent?.generationComplete) {

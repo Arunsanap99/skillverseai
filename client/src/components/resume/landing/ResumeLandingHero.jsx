@@ -121,7 +121,7 @@ const HERO_FONTS = [
 const HERO_FONT_SIZES = [14, 15, 16, 18];
 
 const HERO_ACCENT_SWATCHES = [
-  { hex: '#5064F5', label: 'SkillVerse Blue' },
+  { hex: '#4F46E5', label: 'SkillVerse Indigo' },
   { hex: '#10B981', label: 'Emerald' },
   { hex: '#0284C7', label: 'Ocean Blue' },
   { hex: '#7C3AED', label: 'Violet' },
@@ -145,7 +145,7 @@ export const ResumeLandingHero = () => {
   const [fontSizePx, setFontSizePx] = useState(16);
   const [alignment, setAlignment] = useState('left');
   const [boldFormat, setBoldFormat] = useState(true);
-  const [accentColor, setAccentColor] = useState('#5064F5');
+  const [accentColor, setAccentColor] = useState('#4F46E5');
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
 
   const [phraseIdx, setPhraseIdx] = useState(0);
@@ -218,7 +218,7 @@ export const ResumeLandingHero = () => {
   };
 
   return (
-    <section className="relative pt-8 sm:pt-12 lg:pt-14 pb-16 sm:pb-20 overflow-hidden bg-[#F5F7FB] dark:bg-[#0E1422]">
+    <section className="relative pt-8 sm:pt-12 lg:pt-14 pb-16 sm:pb-20 overflow-hidden bg-app-bg">
       {/* Top Radial Blue Ambient Lighting */}
       <div
         aria-hidden="true"
@@ -290,11 +290,11 @@ export const ResumeLandingHero = () => {
               }}
               className="group inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/55 text-[11px] sm:text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] shadow-2xs transition-all select-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5064F5]/30"
             >
-              <span className="w-5 h-5 rounded-lg bg-[#5064F5]/12 dark:bg-[#5064F5]/22 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
+              <span className="w-5 h-5 rounded-lg bg-[#5064F5]/12 dark:bg-[#5064F5]/22 text-purple-primary flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105">
                 <FileText className="w-3 h-3" aria-hidden="true" />
               </span>
               <span className="tracking-tight">AI Resume &amp; ATS Builder</span>
-              <span className="px-1.5 py-0.5 rounded-md bg-[#5064F5]/10 dark:bg-[#5064F5]/20 text-[10px] font-bold text-[#5064F5] dark:text-[#748BFF]">
+              <span className="px-1.5 py-0.5 rounded-md bg-[#5064F5]/10 dark:bg-[#5064F5]/20 text-[10px] font-bold text-purple-primary">
                 95+ ATS
               </span>
             </motion.button>
@@ -307,7 +307,7 @@ export const ResumeLandingHero = () => {
               <span className="block">Build a resume that</span>
               <span
                 aria-live="polite"
-                className="block min-h-[1.15em] text-[#5064F5] dark:text-[#748BFF] whitespace-nowrap"
+                className="block min-h-[1.15em] text-purple-primary whitespace-nowrap"
               >
                 <span>{typedText}</span>
                 <motion.span
@@ -320,7 +320,7 @@ export const ResumeLandingHero = () => {
             </h1>
 
             {/* Concise Outcome-Focused Subheading */}
-            <p className="text-[13px] sm:text-[15.5px] text-[#64748B] dark:text-[#B4BFD6] max-w-xl leading-[1.6]">
+            <p className="text-[13px] sm:text-[15.5px] text-app-muted max-w-xl leading-[1.6]">
               Create an ATS-ready resume in minutes with smart AI phrasing, recruiter-tested templates, and instant live editing.
             </p>
 
@@ -332,7 +332,7 @@ export const ResumeLandingHero = () => {
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.15 }}
                 onClick={handleStartBuilding}
-                className="group inline-flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-5 rounded-xl bg-[#5064F5] hover:bg-[#4356E0] text-white text-[11px] sm:text-sm font-semibold shadow-sm hover:shadow-[0_8px_20px_rgba(80,100,245,0.34)] transition-all cursor-pointer whitespace-nowrap"
+                className="group inline-flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-5 rounded-xl bg-primary hover:bg-[#4356E0] text-white text-[11px] sm:text-sm font-semibold shadow-sm hover:shadow-[0_8px_20px_rgba(80,100,245,0.34)] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 <span>Build Resume</span>
@@ -347,7 +347,7 @@ export const ResumeLandingHero = () => {
                 onClick={handleExploreTemplates}
                 className="inline-flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/60 hover:bg-slate-50 dark:hover:bg-[#1B243C] text-[#0F172A] dark:text-[#F4F6FC] text-[11px] sm:text-sm font-medium sm:font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
               >
-                <Layers className="w-3 h-3 sm:w-4 sm:h-4 text-[#5064F5] dark:text-[#748BFF] shrink-0" aria-hidden="true" />
+                <Layers className="w-3 h-3 sm:w-4 sm:h-4 text-purple-primary shrink-0" aria-hidden="true" />
                 <span>Templates</span>
               </motion.button>
 
@@ -357,7 +357,7 @@ export const ResumeLandingHero = () => {
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.15 }}
                 onClick={handleMyResumes}
-                className="inline-flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/60 hover:bg-[#5064F5]/[0.05] dark:hover:bg-[#1B243C] text-[#5064F5] dark:text-[#748BFF] text-[11px] sm:text-sm font-medium sm:font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1 sm:gap-2 h-9 sm:h-11 px-2.5 sm:px-4 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5]/60 hover:bg-[#5064F5]/[0.05] dark:hover:bg-[#1B243C] text-purple-primary text-[11px] sm:text-sm font-medium sm:font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
               >
                 <FolderOpen className="w-3 h-3 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
                 <span>My Resumes</span>
@@ -365,21 +365,21 @@ export const ResumeLandingHero = () => {
             </div>
 
             {/* Compact Trust Highlights — Single Row on Mobile & Desktop */}
-            <div className="pt-1 sm:pt-2 flex flex-wrap items-center justify-start gap-1.5 sm:gap-x-6 sm:gap-y-2.5 text-[11px] sm:text-xs text-[#64748B] dark:text-[#B4BFD6]">
+            <div className="pt-1 sm:pt-2 flex flex-wrap items-center justify-start gap-1.5 sm:gap-x-6 sm:gap-y-2.5 text-[11px] sm:text-xs text-app-muted">
               <div className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1 sm:p-0 rounded-lg sm:rounded-none bg-white sm:bg-transparent dark:bg-[#161D2E] sm:dark:bg-transparent border border-[#DCE3EE] sm:border-0 dark:border-[#303C50]">
-                <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-[#5064F5] dark:text-[#748BFF] shrink-0" aria-hidden="true" />
+                <Zap className="w-3 h-3 sm:w-4 sm:h-4 text-purple-primary shrink-0" aria-hidden="true" />
                 <span className="leading-tight font-medium whitespace-nowrap">
                   AI Bullet Writer
                 </span>
               </div>
               <div className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1 sm:p-0 rounded-lg sm:rounded-none bg-white sm:bg-transparent dark:bg-[#161D2E] sm:dark:bg-transparent border border-[#DCE3EE] sm:border-0 dark:border-[#303C50]">
-                <LayoutGrid className="w-3 h-3 sm:w-4 sm:h-4 text-[#5064F5] dark:text-[#748BFF] shrink-0" aria-hidden="true" />
+                <LayoutGrid className="w-3 h-3 sm:w-4 sm:h-4 text-purple-primary shrink-0" aria-hidden="true" />
                 <span className="leading-tight font-medium whitespace-nowrap">
                   ATS-Friendly
                 </span>
               </div>
               <div className="inline-flex items-center gap-1 sm:gap-1.5 px-2 py-1 sm:p-0 rounded-lg sm:rounded-none bg-white sm:bg-transparent dark:bg-[#161D2E] sm:dark:bg-transparent border border-[#DCE3EE] sm:border-0 dark:border-[#303C50]">
-                <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4 text-[#5064F5] dark:text-[#748BFF] shrink-0" aria-hidden="true" />
+                <ShieldCheck className="w-3 h-3 sm:w-4 sm:h-4 text-purple-primary shrink-0" aria-hidden="true" />
                 <span className="leading-tight font-medium whitespace-nowrap">
                   Live Editor
                 </span>
@@ -387,14 +387,14 @@ export const ResumeLandingHero = () => {
             </div>
 
             {/* Social Proof Strip */}
-            <div className="pt-0.5 flex items-center justify-start gap-2.5 text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+            <div className="pt-0.5 flex items-center justify-start gap-2.5 text-[11px] text-app-muted">
               <div className="flex -space-x-1.5" aria-hidden="true">
                 <img src="/avatars/arjun-mehta.jpg" alt="" className="w-5 h-5 rounded-full object-cover ring-2 ring-[#F5F7FB] dark:ring-[#0E1422]" />
                 <img src="/avatars/priya-sharma.jpg" alt="" className="w-5 h-5 rounded-full object-cover ring-2 ring-[#F5F7FB] dark:ring-[#0E1422]" />
                 <img src="/avatars/rohan-verma.jpg" alt="" className="w-5 h-5 rounded-full object-cover ring-2 ring-[#F5F7FB] dark:ring-[#0E1422]" />
               </div>
               <span>
-                Trusted by <strong className="font-semibold text-[#0F172A] dark:text-[#F4F6FC]">12,000+</strong> students &bull; <strong className="font-semibold text-[#5064F5] dark:text-[#748BFF]">4.9&#9733;</strong>
+                Trusted by <strong className="font-semibold text-[#0F172A] dark:text-[#F4F6FC]">12,000+</strong> students &bull; <strong className="font-semibold text-purple-primary">4.9&#9733;</strong>
               </span>
             </div>
           </motion.div>
@@ -420,8 +420,8 @@ export const ResumeLandingHero = () => {
                     className={cn(
                       'px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer border whitespace-nowrap',
                       isActive
-                        ? 'bg-[#5064F5] text-white border-[#5064F5] shadow-sm'
-                        : 'bg-white dark:bg-[#161D2E] text-[#64748B] dark:text-[#B4BFD6] border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/50 hover:text-[#0F172A] dark:hover:text-[#F4F6FC]'
+                        ? 'bg-primary text-white border-[#5064F5] shadow-sm'
+                        : 'bg-white dark:bg-[#161D2E] text-app-muted border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/50 hover:text-[#0F172A] dark:hover:text-[#F4F6FC]'
                     )}
                   >
                     {item.tab}
@@ -644,7 +644,7 @@ export const ResumeLandingHero = () => {
               <div className="relative z-20 -mt-5 mx-auto w-fit max-w-full px-3 py-2 rounded-xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-[0_14px_34px_rgba(15,23,42,0.28)] flex flex-wrap items-center justify-center gap-2">
                 {/* Font Family Selector */}
                 <div className="flex items-center gap-1.5 px-2 h-8 rounded-lg bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]">
-                  <span className="text-[11px] font-bold text-[#5064F5] select-none">TT</span>
+                  <span className="text-[11px] font-bold text-purple-primary select-none">TT</span>
                   <select
                     aria-label="Preview font family"
                     value={fontName}
@@ -691,8 +691,8 @@ export const ResumeLandingHero = () => {
                       className={cn(
                         'w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer',
                         alignment === id
-                          ? 'bg-[#5064F5] text-white shadow-2xs'
-                          : 'text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                          ? 'bg-primary text-white shadow-2xs'
+                          : 'text-app-muted hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
                       )}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -710,8 +710,8 @@ export const ResumeLandingHero = () => {
                   className={cn(
                     'w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer',
                     boldFormat
-                      ? 'bg-[#5064F5]/15 border-[#5064F5]/50 text-[#5064F5]'
-                      : 'bg-slate-100 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+                      ? 'bg-[#5064F5]/15 border-[#5064F5]/50 text-purple-primary'
+                      : 'bg-slate-100 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-app-muted'
                   )}
                 >
                   <Bold className="w-3.5 h-3.5" />
@@ -735,7 +735,7 @@ export const ResumeLandingHero = () => {
                       style={{ backgroundColor: accentColor }}
                       className="w-4 h-4 rounded-[4px] border border-white/25 shrink-0"
                     />
-                    <ChevronDown className="w-3 h-3 text-[#64748B] dark:text-[#A8B5CA]" />
+                    <ChevronDown className="w-3 h-3 text-app-muted" />
                   </button>
 
                   {colorMenuOpen && (

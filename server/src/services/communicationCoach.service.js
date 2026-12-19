@@ -667,9 +667,12 @@ export class CommunicationCoachService {
         );
         hydratedSessions.add(uid);
         const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        chatMap.clear();
+        // Merge with in-memory sessions so freshly created chats that are still
+        // flushing to Firestore are not dropped.
         for (const item of items) chatMap.set(item.id, item);
-        return items;
+        return Array.from(chatMap.values()).sort((a, b) =>
+          String(b.updatedAt).localeCompare(String(a.updatedAt))
+        );
       } catch (err) {
         handleFirestoreError(err, uid, 'Failed to list sessions');
       }

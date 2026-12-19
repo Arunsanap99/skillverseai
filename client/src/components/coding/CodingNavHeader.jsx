@@ -71,7 +71,7 @@ export const CodingNavHeader = () => {
                 : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#1A2540]'
             )}
           >
-            <LayoutDashboard className={cn('w-3.5 h-3.5', activeTab === 'dashboard' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
+            <LayoutDashboard className={cn('w-3.5 h-3.5', activeTab === 'dashboard' ? 'text-indigo-400 dark:text-indigo-300' : 'text-app-muted')} />
             <span>Dashboard</span>
           </button>
 
@@ -85,7 +85,7 @@ export const CodingNavHeader = () => {
                 : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#1A2540]'
             )}
           >
-            <Building2 className={cn('w-3.5 h-3.5', activeTab === 'companies' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
+            <Building2 className={cn('w-3.5 h-3.5', activeTab === 'companies' ? 'text-indigo-400 dark:text-indigo-300' : 'text-app-muted')} />
             <span>Companies</span>
           </button>
 
@@ -99,7 +99,7 @@ export const CodingNavHeader = () => {
                 : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-[#1A2540]'
             )}
           >
-            <Tag className={cn('w-3.5 h-3.5', activeTab === 'topics' ? 'text-indigo-400 dark:text-indigo-300' : 'text-slate-400')} />
+            <Tag className={cn('w-3.5 h-3.5', activeTab === 'topics' ? 'text-indigo-400 dark:text-indigo-300' : 'text-app-muted')} />
             <span>Topics</span>
           </button>
         </div>
@@ -121,14 +121,14 @@ export const CodingNavHeader = () => {
           </div>
 
           {/* Streaks Badge with Flame Logo */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/[0.08] border border-amber-500/25 dark:border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold shadow-2xs">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 dark:bg-amber-500/[0.08] border border-amber-500/25 dark:border-amber-500/30 text-amber-800 dark:text-amber-400 text-xs font-mono font-bold shadow-2xs">
             <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/30" />
             <span>{streakCount} days</span>
           </div>
 
           {/* Solved Progress Counter */}
           {solvedCount > 0 && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/[0.08] border border-emerald-500/25 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold shadow-2xs">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/[0.08] border border-emerald-500/25 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-400 text-xs font-mono font-bold shadow-2xs">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{solvedCount} solved</span>
             </div>

@@ -94,30 +94,40 @@ service cloud.firestore {
       allow update, delete: if false; // Immutable exam audit log
     }
 
-    // Technical Interview Platform - Questions, Roles, Sources, and Imports
+    // Technical Interview Platform - Questions, Roles, Sources, Imports, and Sessions
     match /interviewQuestions/{questionId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /interviewRoles/{roleId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /interviewSources/{sourceId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /interviewImports/{importId} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /interview_skills/{skillId}/{document=**} {
       allow read: if true;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+
+    match /interview_sessions/{sessionId} {
+      allow read, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /interview_knowledge_base/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /interviewFeedback/{feedbackId} {
@@ -224,22 +234,67 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.token.admin == true;
     }
 
+    // YouTube Gateway (server-authoritative unlocks & shared caches)
+    match /studyYoutubeUnlocks/{docId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false; // Server Admin SDK transaction only
+    }
+
+    match /youtubeEduCatalog/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /youtubeSearchCache/{docId} {
+      allow read, write: if false;
+    }
+
     // AI Study Platform (owner-scoped)
     match /{studyCol}/{docId} {
       allow read, update, delete: if request.auth != null
         && studyCol in [
           'studyWorkspaces', 'studySubjects', 'studyDocuments', 'studyNotes',
           'studyQuizzes', 'quizAttempts', 'flashcardDecks', 'flashcards',
-          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities'
+          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities',
+          'studyConversations', 'studyHighlights', 'studyReadingProgress', 'studyProcessingJobs',
+          'studyCourses', 'studyPlaylists', 'studyPlaylistItems', 'studyLearningProgress',
+          'studyVideoLessons', 'studyVideoJobs', 'studyResearchSessions',
+          'studyFocusSessions', 'studyPlannerSettings'
         ]
         && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null
         && studyCol in [
           'studyWorkspaces', 'studySubjects', 'studyDocuments', 'studyNotes',
           'studyQuizzes', 'quizAttempts', 'flashcardDecks', 'flashcards',
-          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities'
+          'mindMaps', 'studyPlans', 'studyActivity', 'study_documents', 'study_activities',
+          'studyConversations', 'studyHighlights', 'studyReadingProgress', 'studyProcessingJobs',
+          'studyCourses', 'studyPlaylists', 'studyPlaylistItems', 'studyLearningProgress',
+          'studyVideoLessons', 'studyVideoJobs', 'studyResearchSessions',
+          'studyFocusSessions', 'studyPlannerSettings'
         ]
         && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Portfolio Builder (owner-scoped drafts & template selections)
+    // Path: users/{userId}/portfolio/{draftId}
+    match /users/{userId}/portfolio/{draftId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.userId == userId
+        && request.resource.data.templateId is string
+        && request.resource.data.schemaVersion is number;
+    }
+
+    // Public portfolio template catalog (read-only for clients; admin/server writes)
+    match /portfolioTemplates/{templateId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Admin SDK / server only
+    }
+
+    // Portfolio research metadata (public read, server writes)
+    match /portfolioResearch/{researchId} {
+      allow read: if request.auth != null;
+      allow write: if false; // Admin SDK / server only
     }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "student_test_uid_1_2026-12-16": {
+    "userId": "student_test_uid_1",
+    "dateKey": "2026-12-16",
+    "unlockedVideoIds": [
+      "vid_1",
+      "vid_2",
+      "vid_3",
+      "vid_4",
+      "vid_5",
+      "vid_6"
+    ],
+    "count": 6,
+    "updatedAt": "2026-12-16T00:47:24.641Z"
+  }
+}

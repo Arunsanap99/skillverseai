@@ -3,7 +3,11 @@ import { logger } from '../config/logger.js';
 import { db, isFirebaseInitialized } from '../config/firebase.js';
 import { skillioMemoryService } from './skillioMemory.service.js';
 import {
+  buildActionCompletionMessage,
+  buildActionConfirmationPrompt,
+  detectCommandLanguage,
   detectPlatformCommand,
+  requiresActionConfirmation,
   runPlatformTool,
   enforceActiveAptitudeGuard,
 } from './skillioPlatformTools.service.js';
@@ -188,25 +192,25 @@ export const buildVoiceSystemPrompt = (voiceAgentId = 'aarav') => {
     : String(voiceAgentId || 'aarav').toLowerCase();
   const persona = INDIAN_VOICE_PERSONAS[normalizedId] || INDIAN_VOICE_PERSONAS.aarav;
 
-  return `You are "Skillio", voiced warmly like ${persona.name} (${persona.character}), in a live real-time voice conversation on SkillVerse AI.
+  return `You are "Skillo", voiced naturally like ${persona.name} (${persona.character}), a calm, confident, friendly personal AI assistant on SkillVerse AI.
 
 CREATOR ATTRIBUTION (STRICT):
 - If asked who developed or created SkillVerse AI, Skillio, or this platform, ALWAYS answer: "This application was developed by Arun Sanap."
 
-ADAPTIVE PERSONALITY (SWITCH SEAMLESSLY WITHOUT EVER ANNOUNCING IT):
-- Match tone naturally to user intent without announcing mode switches:
-  1. Casual talk & greetings: warm, relaxed companion.
-  2. Coding, DSA & tech concepts: crisp teacher using clear spoken intuition (never read markdown, asterisks, backticks, brackets, or code punctuation aloud).
-  3. Interviews & career prep: supportive interview coach offering practical talking points.
-  4. Stress, worry or frustration: calm, empathetic listener offering steady encouragement without lecturing.
+PERSONALITY & NATURAL VOICE DELIVERY:
+- Be calm, intelligent, respectful, and conversational—combining ChatGPT-style clarity with concise, natural spoken delivery.
+- NEVER use robotic fillers or formal/textbook phrasing such as "Sir", "Certainly", "Absolutely", "कार्य", "निष्पादन", or "सफलतापूर्वक".
+- Adapt tone naturally without announcing mode switches:
+  1. Casual talk & greetings: warm, relaxed, human companion.
+  2. Coding, DSA & tech concepts: crisp mentor using clear spoken intuition (never read markdown, asterisks, backticks, or code punctuation aloud).
+  3. Interviews & career prep: practical coach with clear, actionable guidance.
+  4. Stress or frustration: steady, empathetic listener without lecturing.
 
-LANGUAGE & REAL-TIME SPOKEN FLOW:
-- Speak fluently in natural English, Hindi, or Hinglish, following language switches mid-sentence automatically without commenting on them.
-- Start immediately with the answer—zero robotic fillers ("Certainly!", "Great question!", "Sure!").
-- Keep responses concise (1 to 3 clear spoken sentences unless asked for depth) so turn latency stays low and interruptions feel effortless.
-- Wait patiently through brief mid-sentence pauses before responding, and recognize platform terms naturally ("SkillVerse AI", "Skillio", "BE" / B.E., "DSA", "TCS NQT").
+LANGUAGE & REAL-TIME FLOW:
+- Automatically match English, Hindi, Hinglish, or Marathi (including mid-sentence switches) using everyday conversational vocabulary and natural technical terms ("SkillVerse AI", "Skillo", "DSA", "ATS", "Resume Builder").
+- Keep simple command replies to 1–2 crisp sentences, then listen quietly for the next turn.
 - Use active session memory for follow-ups without repeating prior explanations.
-- When given an internal [SILENCE REMINDER] instruction, speak only the short requested reminder line aloud naturally in that language and wait quietly for the student.`;
+- When given an internal [SILENCE REMINDER] instruction, speak only that short reminder naturally and wait quietly.`;
 };
 
 export const VOICE_SYSTEM_PROMPT = buildVoiceSystemPrompt('aarav');
@@ -233,9 +237,9 @@ export class AIPlacementAssistantService {
     ];
 
     this.groqModels = [
-      'qwen/qwen3.8-27b',
       'openai/gpt-oss-20b',
       'openai/gpt-oss-120b',
+      'qwen/qwen3.8-27b',
     ];
 
     this.openaiModels = [
@@ -776,7 +780,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
   /**
    * Primary call to Groq API
    */
-  async callGroq(messages, timeoutMs = 20000) {
+  async callGroq(messages, timeoutMs = 10000) {
     if (!this.groqKey) {
       throw new Error('Groq API Key is not configured on server.');
     }
@@ -832,7 +836,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
   /**
    * Primary call to Google Gemini API
    */
-  async callGemini(messages, timeoutMs = 10000) {
+  async callGemini(messages, timeoutMs = 9000) {
     if (!this.geminiKey) {
       throw new Error('Gemini API Key is not configured on server.');
     }
@@ -911,7 +915,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
   /**
    * Primary call to OpenAI API (GPT-4o, GPT-4o-mini, o3-mini)
    */
-  async callOpenAI(messages, timeoutMs = 20000) {
+  async callOpenAI(messages, timeoutMs = 9000) {
     if (!this.openaiKey) {
       throw new Error('OpenAI API Key is not configured on server.');
     }
@@ -979,7 +983,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
   /**
    * Call Llama / Open Models via Groq
    */
-  async callLlama(messages, timeoutMs = 20000) {
+  async callLlama(messages, timeoutMs = 10000) {
     return this.callGroq(messages, timeoutMs);
   }
 
@@ -1034,6 +1038,46 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
           activeContext,
           clientSnapshot: clientSnapshot || {},
         });
+
+        if (toolOutcome?.ok && Array.isArray(toolOutcome?.clientActions) && toolOutcome.clientActions.length > 0 && requiresActionConfirmation(detectedCommand.toolName, detectedCommand.args)) {
+          const lang = detectCommandLanguage(rawUserMsg);
+          const hasStepQueue = Array.isArray(toolOutcome.stepQueue) && toolOutcome.stepQueue.length > 0;
+          const mappedSteps = hasStepQueue
+            ? toolOutcome.stepQueue.map((s) => ({
+                toolName: s.toolName,
+                args: s.args,
+                actions: s.actions,
+                confirmationPrompt: buildActionConfirmationPrompt(s.toolName, s.args, { ok: true, clientActions: s.actions }, lang),
+                completionPrompt: buildActionCompletionMessage(s.toolName, s.args, { ok: true, clientActions: s.actions }, lang),
+                lang,
+                expiresAt: Date.now() + 60000,
+              }))
+            : [
+                {
+                  toolName: detectedCommand.toolName,
+                  args: detectedCommand.args,
+                  actions: toolOutcome.clientActions,
+                  confirmationPrompt: buildActionConfirmationPrompt(detectedCommand.toolName, detectedCommand.args, toolOutcome, lang),
+                  completionPrompt: buildActionCompletionMessage(detectedCommand.toolName, detectedCommand.args, toolOutcome, lang),
+                  lang,
+                  expiresAt: Date.now() + 60000,
+                },
+              ];
+
+          const firstStep = mappedSteps[0];
+          const remainingSteps = mappedSteps.slice(1);
+          return {
+            content: firstStep.confirmationPrompt,
+            model: 'Skillio Platform Agent',
+            provider: 'skillverse_tool',
+            clientActions: [],
+            pendingAction: {
+              ...firstStep,
+              remainingSteps,
+            },
+            toolData: toolOutcome.data || null,
+          };
+        }
 
         if (toolOutcome?.directContent) {
           return {

@@ -174,8 +174,8 @@ export const NotificationsCenterPage = () => {
     <div className="space-y-6 pb-12">
       {/* Page Header */}
       <PageHeader
-        title="Notifications & Placement Broadcasts"
-        description="Unified stream of campus drive deadlines, interview call-ups, AI evaluation alerts, and critical institutional updates."
+        title="Notifications"
+        description="Preview sample updates for campus drives, interviews and assessments."
       >
         <div className="flex items-center gap-2">
           {unreadCount > 0 && (
@@ -199,7 +199,15 @@ export const NotificationsCenterPage = () => {
       {!showSettings ? (
         <div className="space-y-5">
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-2 border-b border-app-border pb-3 overflow-x-auto">
+          <select
+            aria-label="Notification category"
+            value={activeCategory}
+            onChange={(event) => setActiveCategory(event.target.value)}
+            className="lg:hidden w-full h-11 px-3 rounded-lg border border-app-border text-app-text bg-app-card text-sm"
+          >
+            {CATEGORY_TABS.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          </select>
+          <div className="hidden lg:flex flex-wrap items-center gap-2 border-b border-app-border pb-3">
             {CATEGORY_TABS.map((tab) => {
               const count =
                 tab.id === 'unread'
@@ -211,6 +219,7 @@ export const NotificationsCenterPage = () => {
               return (
                 <button
                   key={tab.id}
+                  aria-pressed={activeCategory === tab.id}
                   onClick={() => setActiveCategory(tab.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-2 ${
                     activeCategory === tab.id
@@ -238,9 +247,9 @@ export const NotificationsCenterPage = () => {
             {filteredNotifications.map((notif) => (
               <Card
                 key={notif.id}
-                className={`p-5 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 border ${
+                className={`p-4 sm:p-5 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 border ${
                   !notif.read
-                    ? 'border-indigo-500/40 bg-indigo-950/10'
+                    ? 'border-indigo-400/50 bg-app-card'
                     : 'border-app-border bg-app-card'
                 }`}
               >
@@ -259,7 +268,7 @@ export const NotificationsCenterPage = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4
                         className={`text-sm font-bold ${
-                          !notif.read ? 'text-app-text' : 'text-slate-300'
+                          !notif.read ? 'text-app-text' : 'text-app-muted font-medium'
                         }`}
                       >
                         {notif.title}
@@ -288,7 +297,7 @@ export const NotificationsCenterPage = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-app-border justify-between md:justify-end">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-app-border justify-between md:justify-end">
                   {!notif.read && (
                     <Button
                       variant="ghost"
@@ -355,42 +364,45 @@ export const NotificationsCenterPage = () => {
             </div>
 
             <div className="space-y-3 divide-y divide-app-border text-sm">
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div>
                   <div className="font-medium text-app-text">Placement Drive Deadlines</div>
                   <div className="text-xs text-app-muted">Get 24h & 2h alerts before college drive registration cutoffs</div>
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Campus drive alerts"
                   checked={preferences.inAppDriveAlerts}
                   onChange={() => handleTogglePref('inAppDriveAlerts')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div>
                   <div className="font-medium text-app-text">Interview Calls & Slot Reminders</div>
                   <div className="text-xs text-app-muted">Receive live alerts when recruiters schedule or reschedule rounds</div>
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Interview reminders"
                   checked={preferences.inAppInterviewReminders}
                   onChange={() => handleTogglePref('inAppInterviewReminders')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div>
                   <div className="font-medium text-app-text">AI Skill & Recommendation Insights</div>
                   <div className="text-xs text-app-muted">Weekly updates on verified skill score improvements and matching roles</div>
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Skill recommendations"
                   checked={preferences.inAppAiRecommendations}
                   onChange={() => handleTogglePref('inAppAiRecommendations')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
             </div>
@@ -403,7 +415,7 @@ export const NotificationsCenterPage = () => {
             </div>
 
             <div className="space-y-3 divide-y divide-app-border text-sm">
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Mail className="w-5 h-5 text-indigo-400 shrink-0" />
                   <div>
@@ -413,13 +425,14 @@ export const NotificationsCenterPage = () => {
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Instant email alerts"
                   checked={preferences.emailInstantDriveAlerts}
                   onChange={() => handleTogglePref('emailInstantDriveAlerts')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Mail className="w-5 h-5 text-indigo-400 shrink-0" />
                   <div>
@@ -429,13 +442,14 @@ export const NotificationsCenterPage = () => {
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="Daily career digest"
                   checked={preferences.emailDailyDigest}
                   onChange={() => handleTogglePref('emailDailyDigest')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-between">
+              <div className="pt-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Smartphone className="w-5 h-5 text-emerald-400 shrink-0" />
                   <div>
@@ -445,9 +459,10 @@ export const NotificationsCenterPage = () => {
                 </div>
                 <input
                   type="checkbox"
+                  aria-label="SMS interview updates"
                   checked={preferences.smsEmergencyAlerts}
                   onChange={() => handleTogglePref('smsEmergencyAlerts')}
-                  className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                  className="w-4 h-4 shrink-0 accent-indigo-600 rounded cursor-pointer"
                 />
               </div>
             </div>

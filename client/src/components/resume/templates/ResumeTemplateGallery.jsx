@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -18,6 +18,11 @@ import { CustomTemplateModal } from './CustomTemplateModal';
 import { RoleStartersSection } from '../RoleStartersSection';
 import { useResumeStore } from '../../../stores/useResumeStore';
 import { hasResumeUserContent } from '../../../services/resumeService';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../../../services/skillioCapabilityRegistry';
 import { triggerPdfExport } from '../../../utils/pdfExport';
 import { cn } from '../../../utils/cn';
 
@@ -1131,8 +1136,13 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
       createNewResume('My Resume');
     }
     applyTemplate(templateId, accentColor, customDesign);
-    setViewMode('editor');
-    navigate('/app/career/resume-builder/edit');
+    if (!isDetailsStepComplete) {
+      setViewMode('form');
+      navigate('/app/career/resume-builder/create');
+    } else {
+      setViewMode('editor');
+      navigate('/app/career/resume-builder/edit');
+    }
   };
 
   const handleStepNavigate = (step) => {
@@ -1158,6 +1168,76 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
       setTimeout(() => triggerPdfExport(resume), 250);
     }
   };
+
+  const findTemplateByNameOrId = (query) => {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return filteredTemplates[0] || TEMPLATE_CATALOG[0] || null;
+    return (
+      filteredTemplates.find((t) => t.id.toLowerCase() === q || t.name.toLowerCase() === q) ||
+      filteredTemplates.find((t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q)) ||
+      TEMPLATE_CATALOG.find((t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q)) ||
+      null
+    );
+  };
+
+  useSkillioCapabilities('resume_templates', {
+    preview_template: (payload) => {
+      const target = findTemplateByNameOrId(typeof payload === 'string' ? payload : payload?.template || payload?.name);
+      if (!target) return false;
+      handleOpenPreview(target.id, target.defaultAccentColor);
+      return true;
+    },
+    select_template: (payload) => {
+      const q = typeof payload === 'string' ? payload : payload?.template || payload?.name;
+      if (!q && previewTemplateId) {
+        const currentPreview = findTemplateByNameOrId(previewTemplateId);
+        handleSelectTemplate(previewTemplateId, previewAccentColor || currentPreview?.defaultAccentColor);
+        return true;
+      }
+      const target = findTemplateByNameOrId(q);
+      if (!target) return false;
+      handleSelectTemplate(target.id, target.defaultAccentColor);
+      return true;
+    },
+    use_template: (payload) => {
+      const q = typeof payload === 'string' ? payload : payload?.template || payload?.name;
+      if (previewTemplateId && !q) {
+        const currentPreview = findTemplateByNameOrId(previewTemplateId);
+        handleSelectTemplate(previewTemplateId, previewAccentColor || currentPreview?.defaultAccentColor);
+        return true;
+      }
+      const target = findTemplateByNameOrId(q);
+      if (!target) return false;
+      handleSelectTemplate(target.id, target.defaultAccentColor);
+      return true;
+    },
+    close_preview: () => {
+      setPreviewTemplateId(null);
+      return true;
+    },
+    filter_category: (cat) => {
+      if (cat) setSelectedCategory(String(cat));
+      return true;
+    },
+    search_templates: (q) => {
+      setSearchQuery(String(q || ''));
+      return true;
+    },
+  });
+
+  useEffect(() => {
+    registerScreenDataProvider('resume_templates', () => ({
+      view: 'templates',
+      selectedCategory,
+      previewTemplateId,
+      visibleTemplates: filteredTemplates.slice(0, 24).map((t) => ({
+        id: t.id,
+        name: t.name,
+        category: t.category,
+      })),
+    }));
+    return () => unregisterScreenDataProvider('resume_templates');
+  }, [selectedCategory, previewTemplateId, filteredTemplates]);
 
   return (
     <div className="w-full min-h-full bg-[#F5F7FB] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">

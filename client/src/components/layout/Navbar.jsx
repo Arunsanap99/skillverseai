@@ -26,6 +26,7 @@ import {
 import { UserMenu } from './UserMenu';
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { BrandLogo } from '../common/BrandLogo';
 import { useClickOutside } from '../../hooks/useClickOutside';
 
 const NAV_ITEMS = [
@@ -102,29 +103,32 @@ const NAV_ITEMS = [
   },
   {
     id: 'study',
-    label: 'Study Assistant',
+    label: 'Study Studio',
     icon: BookOpen,
     path: '/app/learning/study-assistant',
   },
 ];
 
-export const Navbar = () => {
+export const Navbar = ({ assistantRef }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const navRef = useRef(null);
 
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const closeTimeoutRef = useRef(null);
 
-  useClickOutside(navRef, () => {
+  const navRef = useClickOutside(() => {
     setActiveDropdown(null);
   });
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if (e.key === 'Escape') {
+        setActiveDropdown(null);
+        setMobileMenuOpen(false);
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchModalOpen(true);
       }
@@ -139,6 +143,7 @@ export const Navbar = () => {
   }, [location.pathname]);
 
   const handleMouseEnter = (id) => {
+    if (!window.matchMedia('(hover: hover)').matches) return;
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
     setActiveDropdown(id);
   };
@@ -163,29 +168,13 @@ export const Navbar = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full h-14 bg-white/95 dark:bg-[#101628]/95 backdrop-blur-2xl border-b border-slate-200/90 dark:border-[#34435E] px-2 sm:px-6 flex items-center justify-between gap-1 text-slate-900 dark:text-[#EDEDED] select-none transition-colors shadow-2xs">
-        {/* Left: Modern Tech Brand Identity */}
-        <div className="flex items-center gap-2 sm:gap-6 min-w-0 shrink-0">
-          <Link
-            to="/app/dashboard"
-            className="flex items-center gap-1.5 sm:gap-2.5 group focus:outline-none"
-          >
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-[0_0_12px_rgba(99,102,241,0.35)] group-hover:scale-105 transition-transform duration-200 shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-white" />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                SkillVerse
-              </span>
-              <span className="hidden min-[370px]:inline-block text-[10px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                AI
-              </span>
-            </div>
-          </Link>
-        </div>
+      <header className="w-full h-14 bg-app-navbar backdrop-blur-lg border-b border-app-border px-2 sm:px-5 xl:px-8 flex items-center justify-between gap-2 text-app-text select-none">
+        <Link to="/app/dashboard" aria-label="SkillVerse AI dashboard" className="flex items-center shrink-0">
+          <BrandLogo size="nav" />
+        </Link>
 
-        {/* Center: Clean Desktop Navigation */}
-        <nav ref={navRef} className="hidden lg:flex items-center gap-1">
+        {/* Desktop navigation */}
+        <nav ref={navRef} aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
           {NAV_ITEMS.map((nav) => {
             const isActive = isNavActive(nav);
             const isOpen = activeDropdown === nav.id;
@@ -194,11 +183,12 @@ export const Navbar = () => {
               return (
                 <Link
                   key={nav.id}
+                  aria-current={isActive ? 'page' : undefined}
                   to={nav.path}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`relative px-2 xl:px-3 h-14 inline-flex items-center text-[13px] xl:text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-slate-100 dark:bg-white/[0.08] text-indigo-600 dark:text-white border border-slate-200/80 dark:border-[#34435E] shadow-2xs'
-                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-[#23314D]'
+                      ? 'text-purple-primary after:absolute after:bottom-0 after:inset-x-2 after:h-0.5 after:rounded-full after:bg-purple-primary'
+                      : 'text-app-muted hover:text-app-text'
                   }`}
                 >
                   {nav.label}
@@ -215,27 +205,32 @@ export const Navbar = () => {
               >
                 <button
                   type="button"
-                  onClick={() => setActiveDropdown(isOpen ? null : nav.id)}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all focus:outline-none cursor-pointer ${
-                    isActive || isOpen
-                      ? 'bg-slate-100 dark:bg-white/[0.08] text-indigo-600 dark:text-white border border-slate-200/80 dark:border-[#34435E] shadow-2xs'
-                      : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-[#23314D]'
+                  aria-expanded={isOpen}
+                  onClick={(event) => {
+                    if (event.detail === 0 || !window.matchMedia('(hover: hover)').matches) {
+                      setActiveDropdown(isOpen ? null : nav.id);
+                    } else {
+                      handleMouseEnter(nav.id);
+                    }
+                  }}
+                  className={`gap-1 relative px-2 xl:px-3 h-14 inline-flex items-center text-[13px] xl:text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-purple-primary after:absolute after:bottom-0 after:inset-x-2 after:h-0.5 after:rounded-full after:bg-purple-primary'
+                      : isOpen ? 'text-purple-primary' : 'text-app-muted hover:text-app-text'
                   }`}
                 >
                   <span>{nav.label}</span>
-                  {nav.id !== 'placement-prep' && (
-                    <ChevronDown
+                  <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform duration-150 ${
                         isOpen ? 'rotate-180 text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500'
                       }`}
-                    />
-                  )}
+                  />
                 </button>
 
                 {/* Minimalist Dropdown Menu */}
                 {isOpen && (
                   <div
-                    className="absolute left-0 mt-1.5 w-56 rounded-xl border border-slate-200 dark:border-[#34435E] bg-white/95 dark:bg-[#161E32]/95 backdrop-blur-xl shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute left-0 mt-1.5 w-60 rounded-xl border border-app-border bg-app-card shadow-xl shadow-slate-950/10 dark:shadow-black/30 p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
                     onMouseEnter={() => handleMouseEnter(nav.id)}
                     onMouseLeave={handleMouseLeave}
                   >
@@ -255,9 +250,9 @@ export const Navbar = () => {
                             }`}
                           >
                             {SubIcon && (
-                              <SubIcon className="w-3.5 h-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
+                              <SubIcon className="w-4 h-4 shrink-0 text-app-muted" />
                             )}
-                            <span className="text-xs truncate">
+                            <span className="text-[13px] font-medium">
                               {sub.name}
                             </span>
                           </Link>
@@ -272,34 +267,34 @@ export const Navbar = () => {
         </nav>
 
         {/* Right Section: Search Trigger, Theme Toggle, Notifications, User Menu */}
-        <div className="flex items-center gap-0.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-0.5 max-[339px]:gap-0 sm:gap-1.5 shrink-0">
           {/* Quick Search Shortcut */}
           <button
             type="button"
             onClick={() => setSearchModalOpen(true)}
             aria-label="Search"
-            className="flex items-center justify-center sm:justify-between w-8 h-8 sm:h-auto sm:w-44 md:w-52 px-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100/80 dark:bg-[#1B243C] hover:bg-slate-200/70 dark:hover:bg-[#23314D] border border-slate-200/90 dark:border-[#34435E] text-xs text-slate-500 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white transition-all group focus:outline-none cursor-pointer shadow-2xs shrink-0"
+            className="flex items-center justify-center gap-3 w-9 h-9 rounded-lg text-[13px] text-app-muted hover:bg-app-hover hover:text-app-text transition-colors min-[1200px]:w-44 min-[1200px]:px-3 min-[1200px]:justify-between min-[1200px]:bg-app-input min-[1200px]:border min-[1200px]:border-app-border"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-900 dark:group-hover:text-white shrink-0 transition-colors" />
-              <span className="hidden sm:inline truncate">Quick search...</span>
+              <Search className="w-4 h-4" />
+              <span className="hidden min-[1200px]:inline">Search</span>
             </div>
-            <kbd className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-[#34435E]">
-              ⌘K
+            <kbd className="hidden min-[1200px]:inline-block text-[11px] font-sans px-1.5 py-0.5 rounded bg-app-card border border-app-border">
+              {/Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
             </kbd>
           </button>
 
           {/* Theme Toggle Button */}
-          <ThemeToggle />
+          <div ref={assistantRef} className="flex items-center" />
+          <ThemeToggle className="max-[389px]:hidden" />
 
           {/* Clean Notification Bell Icon with Dot */}
           <Link
             to="/app/system/notifications"
-            className="relative p-1.5 sm:p-2 rounded-xl text-slate-500 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23314D] transition-colors"
+            className="relative w-9 h-9 flex items-center justify-center rounded-lg text-app-muted hover:text-app-text hover:bg-app-hover transition-colors"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
           </Link>
 
           <div className="w-[1px] h-3.5 bg-slate-200 dark:bg-white/[0.1] mx-0.5 hidden sm:block" />
@@ -312,7 +307,7 @@ export const Navbar = () => {
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle Navigation Menu"
-            className="lg:hidden p-1 sm:p-1.5 rounded-lg text-slate-500 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23314D] transition-colors sm:ml-1 cursor-pointer"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 dark:text-[#8B949E] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23314D] transition-colors sm:ml-1 cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

@@ -15,6 +15,7 @@ import {
   School,
   Sparkles,
 } from 'lucide-react';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -22,7 +23,7 @@ import { toast } from 'sonner';
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading, registerUser, loginWithGoogle } = useAuthStore();
+  const { authInitialized, isAuthenticated, isLoading, registerUser, loginWithGoogle } = useAuthStore();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -35,10 +36,10 @@ export const RegisterPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
+    if (authInitialized && isAuthenticated && !isLoading) {
       navigate('/app/dashboard', { replace: true });
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [authInitialized, isAuthenticated, isLoading, navigate]);
 
   const mapRegisterError = (err) => {
     if (!err) return 'Registration failed. Please check your information.';
@@ -114,82 +115,76 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0E1422] text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 selection:bg-indigo-500/30 selection:text-white relative overflow-hidden">
-      {/* Subtle Background Grid & Ambient Blur */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#1f293d0f_1px,transparent_1px),linear-gradient(to_bottom,#1f293d0f_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-indigo-600/10 via-emerald-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
+    <div className="min-h-screen bg-app-bg text-app-text flex flex-col justify-center pt-16 pb-10 px-4 sm:px-6 relative">
+      <ThemeToggle className="absolute top-3 right-4 sm:top-5 sm:right-6" />
 
-      {/* Brand Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-lg text-center mb-6 relative z-10 space-y-2">
         <Link to="/" className="inline-block hover:opacity-95 transition-opacity">
           <BrandLogo size="lg" />
         </Link>
-        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          Create Your SkillVerse Account
-        </h2>
-        <p className="text-xs text-[#A8B5CA]">
-          Join verified engineering students, educators, and recruiters on the placement platform.
+        <h1 className="text-2xl sm:text-3xl font-bold text-app-text tracking-tight">
+          Create your account
+        </h1>
+        <p className="text-sm leading-relaxed text-app-muted">
+          Choose your role to personalize your workspace.
         </p>
       </div>
 
       <div className="sm:mx-auto sm:w-full sm:max-w-lg relative z-10">
-        <div className="bg-[#161D2E]/95 border border-[#303C50] rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-          {/* Top Edge Gradient Accent */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-teal-400 to-emerald-400" />
-
+        <div className="bg-app-card border border-app-border rounded-2xl p-5 sm:p-8 shadow-sm">
           {/* Role Selector Bento Grid */}
           <div className="mb-5 space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
+            <label className="block text-sm font-medium text-app-text">
               Select Your Account Type
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
+                aria-pressed={role === 'student'}
                 onClick={() => setRole('student')}
-                className={`p-3 rounded-xl border text-center transition-all ${
+                className={`px-1 py-3 rounded-xl border text-center transition-all ${
                   role === 'student'
-                    ? 'border-indigo-500 bg-indigo-500/15 text-white shadow-sm'
-                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
+                    ? 'border-indigo-500 bg-indigo-500/10 text-purple-primary'
+                    : 'border-app-border bg-app-input text-app-muted hover:border-indigo-400'
                 }`}
               >
-                <GraduationCap className="w-5 h-5 mx-auto mb-1 text-indigo-400" />
+                <GraduationCap className="w-5 h-5 mx-auto mb-1" />
                 <div className="text-xs font-bold">Student</div>
-                <div className="text-[10px] text-slate-500">Learner & Candidate</div>
               </button>
 
               <button
                 type="button"
+                aria-pressed={role === 'faculty'}
                 onClick={() => setRole('faculty')}
-                className={`p-3 rounded-xl border text-center transition-all ${
+                className={`px-1 py-3 rounded-xl border text-center transition-all ${
                   role === 'faculty'
-                    ? 'border-teal-500 bg-teal-500/15 text-white shadow-sm'
-                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
+                    ? 'border-indigo-500 bg-indigo-500/10 text-purple-primary'
+                    : 'border-app-border bg-app-input text-app-muted hover:border-indigo-400'
                 }`}
               >
-                <School className="w-5 h-5 mx-auto mb-1 text-teal-400" />
+                <School className="w-5 h-5 mx-auto mb-1" />
                 <div className="text-xs font-bold">Faculty</div>
-                <div className="text-[10px] text-slate-500">Mentor & Advisor</div>
               </button>
 
               <button
                 type="button"
+                aria-pressed={role === 'recruiter'}
                 onClick={() => setRole('recruiter')}
-                className={`p-3 rounded-xl border text-center transition-all ${
+                className={`px-1 py-3 rounded-xl border text-center transition-all ${
                   role === 'recruiter'
-                    ? 'border-emerald-500 bg-emerald-500/15 text-white shadow-sm'
-                    : 'border-[#303C50] bg-[#1B2436] text-[#A8B5CA] hover:border-slate-700'
+                    ? 'border-indigo-500 bg-indigo-500/10 text-purple-primary'
+                    : 'border-app-border bg-app-input text-app-muted hover:border-indigo-400'
                 }`}
               >
-                <Building2 className="w-5 h-5 mx-auto mb-1 text-emerald-400" />
+                <Building2 className="w-5 h-5 mx-auto mb-1" />
                 <div className="text-xs font-bold">Recruiter</div>
-                <div className="text-[10px] text-slate-500">Hiring & Drives</div>
               </button>
             </div>
           </div>
 
           {/* Error Banner */}
           {errorMessage && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-start gap-2.5 text-xs text-rose-400 animate-in fade-in duration-150">
+            <div className="mb-5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300 animate-in fade-in duration-150">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div className="leading-relaxed flex-1">{errorMessage}</div>
             </div>
@@ -198,11 +193,11 @@ export const RegisterPage = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Full Name Field */}
             <div className="space-y-1.5">
-              <label htmlFor="reg-name" className="block text-xs font-semibold text-slate-300">
+              <label htmlFor="reg-name" className="block text-sm font-medium text-app-text">
                 Full Name
               </label>
               <div className="relative flex items-center">
-                <div className="absolute left-3 text-slate-500 pointer-events-none flex items-center">
+                <div className="absolute left-3 text-app-muted pointer-events-none flex items-center">
                   <User className="w-4 h-4" />
                 </div>
                 <input
@@ -213,18 +208,18 @@ export const RegisterPage = () => {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-app-input border border-app-border rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-app-text placeholder:text-app-muted transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
             </div>
 
             {/* Email Field */}
             <div className="space-y-1.5">
-              <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-300">
+              <label htmlFor="reg-email" className="block text-sm font-medium text-app-text">
                 College or Work Email
               </label>
               <div className="relative flex items-center">
-                <div className="absolute left-3 text-slate-500 pointer-events-none flex items-center">
+                <div className="absolute left-3 text-app-muted pointer-events-none flex items-center">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
@@ -235,7 +230,7 @@ export const RegisterPage = () => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-app-input border border-app-border rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-app-text placeholder:text-app-muted transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -243,11 +238,11 @@ export const RegisterPage = () => {
             {/* Password & Confirm Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="reg-password" className="block text-sm font-medium text-app-text">
                   Password
                 </label>
                 <div className="relative flex items-center">
-                  <div className="absolute left-3 text-slate-500 pointer-events-none flex items-center">
+                  <div className="absolute left-3 text-app-muted pointer-events-none flex items-center">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -258,12 +253,13 @@ export const RegisterPage = () => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-app-input border border-app-border rounded-xl pl-10 pr-10 py-2.5 text-base sm:text-sm text-app-text placeholder:text-app-muted transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 text-slate-500 hover:text-slate-300 p-0.5"
+                    className="absolute right-3 text-app-muted hover:text-app-text p-0.5"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -271,11 +267,11 @@ export const RegisterPage = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="reg-confirm-password" className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="reg-confirm-password" className="block text-sm font-medium text-app-text">
                   Confirm Password
                 </label>
                 <div className="relative flex items-center">
-                  <div className="absolute left-3 text-slate-500 pointer-events-none flex items-center">
+                  <div className="absolute left-3 text-app-muted pointer-events-none flex items-center">
                     <Lock className="w-4 h-4" />
                   </div>
                   <input
@@ -286,7 +282,7 @@ export const RegisterPage = () => {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-[#1B2436] border border-[#303C50] rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-200 placeholder-slate-600 transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-app-input border border-app-border rounded-xl pl-10 pr-4 py-2.5 text-base sm:text-sm text-app-text placeholder:text-app-muted transition-all focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   />
                 </div>
               </div>
@@ -299,11 +295,11 @@ export const RegisterPage = () => {
                 type="checkbox"
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded border-[#303C50] bg-[#1B2436] text-indigo-600 focus:ring-indigo-500/40 cursor-pointer"
+                className="w-4 h-4 mt-0.5 rounded border-app-border bg-app-input text-indigo-600 focus:ring-indigo-500/40 cursor-pointer"
               />
-              <label htmlFor="agree-terms" className="ml-2 block text-xs text-[#A8B5CA] select-none leading-relaxed">
+              <label htmlFor="agree-terms" className="ml-2 block text-xs text-app-muted select-none leading-relaxed">
                 I agree to the{' '}
-                <a href="#terms" className="text-indigo-400 hover:underline">
+                <a href="#terms" className="text-purple-primary hover:underline">
                   Terms of Service
                 </a>{' '}
                 and understand that placement metrics are verified deterministically.
@@ -315,8 +311,7 @@ export const RegisterPage = () => {
               type="submit"
               variant="primary"
               isLoading={isSubmitting}
-              className="w-full justify-center py-2.5 text-xs font-bold shadow-lg shadow-indigo-600/20"
-              glow
+              className="w-full justify-center py-2.5 text-xs font-bold"
             >
               Create {role === 'student' ? 'Student' : role === 'faculty' ? 'Faculty' : 'Recruiter'} Account
               <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -326,10 +321,10 @@ export const RegisterPage = () => {
           {/* Social Divider */}
           <div className="mt-5 relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#303C50]" />
+              <div className="w-full border-t border-app-border" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="px-2 bg-[#161D2E] text-slate-500 font-medium">Or register with</span>
+              <span className="px-2 bg-app-card text-app-muted font-medium">Or register with</span>
             </div>
           </div>
 
@@ -339,7 +334,7 @@ export const RegisterPage = () => {
               type="button"
               onClick={handleGoogleSignUp}
               disabled={isSubmitting}
-              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-[#303C50] bg-[#1B2436] hover:bg-[#222E45] text-slate-200 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-app-border bg-app-input hover:bg-app-hover text-app-text text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path
@@ -365,9 +360,9 @@ export const RegisterPage = () => {
         </div>
 
         {/* Link to Login */}
-        <p className="mt-6 text-center text-xs text-[#A8B5CA]">
+        <p className="mt-6 text-center text-xs text-app-muted">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-indigo-400 hover:text-indigo-300 hover:underline">
+          <Link to="/login" className="font-semibold text-purple-primary hover:underline">
             Sign In to Account
           </Link>
         </p>

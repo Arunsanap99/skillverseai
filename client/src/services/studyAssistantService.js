@@ -6,7 +6,7 @@
  * and AI-assisted study workflows (Chat, Notes, Flashcards, Quizzes).
  */
 
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import {
   doc,
   collection,
@@ -20,13 +20,596 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { api } from './api';
+import { env } from '../config/env';
+import { useAuthStore } from '../stores/useAuthStore';
 
 const STORAGE_PREFIX = 'skillverse_study_docs_';
 const ACTIVITY_PREFIX = 'skillverse_study_activity_';
-const GLOBAL_DOCS_KEY = 'skillverse_study_docs_latest';
 
 // Session memory map for active object URLs
 const sessionFileUrls = new Map();
+
+// ─── Study Studio Phase 1 Authenticated Backend APIs ───────────────────────────
+export const studyStudioApi = {
+  getDashboard: async () => {
+    const res = await api.get('/study/dashboard');
+    return res?.data || {};
+  },
+  getSubjects: async () => {
+    const res = await api.get('/study/subjects');
+    return res?.data?.subjects || [];
+  },
+  createSubject: async (payload) => {
+    const res = await api.post('/study/subjects', payload);
+    return res?.data?.subject;
+  },
+  updateSubject: async (id, patch) => {
+    const res = await api.patch(`/study/subjects/${id}`, patch);
+    return res?.data?.subject;
+  },
+  deleteSubject: async (id) => {
+    const res = await api.delete(`/study/subjects/${id}`);
+    return res?.data;
+  },
+  getWorkspaces: async () => {
+    const res = await api.get('/study/workspaces');
+    return res?.data?.workspaces || [];
+  },
+  createWorkspace: async (payload) => {
+    const res = await api.post('/study/workspaces', payload);
+    return res?.data?.workspace;
+  },
+  updateWorkspace: async (id, patch) => {
+    const res = await api.patch(`/study/workspaces/${id}`, patch);
+    return res?.data?.workspace;
+  },
+  deleteWorkspace: async (id) => {
+    const res = await api.delete(`/study/workspaces/${id}`);
+    return res?.data;
+  },
+  getDocuments: async () => {
+    const res = await api.get('/study/documents');
+    return res?.data?.documents || [];
+  },
+  getDocument: async (docId) => {
+    const res = await api.get(`/study/documents/${docId}`);
+    return res?.data?.document;
+  },
+  uploadDocument: async (file, meta = {}, onUploadProgress, signal) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (meta.subjectId) fd.append('subjectId', meta.subjectId);
+    if (meta.subject) fd.append('subject', meta.subject);
+    if (meta.workspaceId) fd.append('workspaceId', meta.workspaceId);
+    if (meta.workspaceName) fd.append('workspaceName', meta.workspaceName);
+    const res = await api.post('/study/documents/upload', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+      signal,
+      timeout: 60000,
+    });
+    return res?.data;
+  },
+  getJobStatus: async (jobId) => {
+    const res = await api.get(`/study/jobs/${jobId}`);
+    return res?.data?.job;
+  },
+  updateDocument: async (docId, patch) => {
+    const res = await api.patch(`/study/documents/${docId}`, patch);
+    return res?.data?.document;
+  },
+  deleteDocument: async (docId) => {
+    const res = await api.delete(`/study/documents/${docId}`);
+    await deletePdfBlob(docId).catch(() => { });
+    return res?.data;
+  },
+  fetchFileBlobUrl: async (docId, preview = false) => {
+    const res = await api.get(`/study/documents/${docId}/file${preview ? '?preview=true' : ''}`, {
+      responseType: 'blob',
+      timeout: 60000,
+    });
+    const blob = res instanceof Blob ? res : res?.data;
+    return URL.createObjectURL(blob);
+  },
+  fetchFileBytes: async (docId, preview = false) => {
+    if (!preview) {
+      try {
+        const cachedBlob = await getPdfBlob(docId);
+        if (cachedBlob) {
+          const buf = await cachedBlob.arrayBuffer();
+          if (buf.byteLength > 100) return new Uint8Array(buf);
+        }
+      } catch (_) { }
+    }
+    const res = await api.get(`/study/documents/${docId}/file${preview ? '?preview=true' : ''}`, {
+      responseType: 'arraybuffer',
+      timeout: 60000,
+    });
+    const buf = res instanceof ArrayBuffer ? res : res?.data;
+    const bytes = new Uint8Array(buf);
+    if (!preview && bytes.byteLength > 100) {
+      savePdfBlob(docId, new Blob([bytes], { type: 'application/pdf' })).catch(() => { });
+    }
+    return bytes;
+  },
+  getHighlights: async (documentId = '') => {
+    const res = await api.get(`/study/highlights${documentId ? `?documentId=${encodeURIComponent(documentId)}` : ''}`);
+    return res?.data?.highlights || [];
+  },
+  createHighlight: async (payload) => {
+    const res = await api.post('/study/highlights', payload);
+    return res?.data?.highlight;
+  },
+  updateHighlight: async (id, patch) => {
+    const res = await api.patch(`/study/highlights/${id}`, patch);
+    return res?.data?.highlight;
+  },
+  deleteHighlight: async (id) => {
+    const res = await api.delete(`/study/highlights/${id}`);
+    return res?.data;
+  },
+  getReadingProgress: async (docId) => {
+    const res = await api.get(`/study/reading-progress/${docId}`);
+    return res?.data?.progress || { documentId: docId, lastPage: 1, studySeconds: 0 };
+  },
+  saveReadingProgress: async (payload) => {
+    const res = await api.post('/study/reading-progress', payload);
+    return res?.data?.progress;
+  },
+  getNotes: async () => {
+    const res = await api.get('/study/notes');
+    return res?.data?.notes || [];
+  },
+  createNote: async (payload) => {
+    const res = await api.post('/study/notes', payload);
+    return res?.data?.note;
+  },
+  updateNote: async (id, patch) => {
+    const res = await api.patch(`/study/notes/${id}`, patch);
+    return res?.data?.note;
+  },
+  deleteNote: async (id) => {
+    const res = await api.delete(`/study/notes/${id}`);
+    return res?.data;
+  },
+  generateNotesAI: async (payload) => {
+    const res = await api.post('/study/generate-notes', payload, { timeout: 60000 });
+    return res?.data;
+  },
+  streamGenerateNotesAI: async (payload, { onProgress, onChunk, signal } = {}) => {
+    const token = await auth?.currentUser?.getIdToken?.().catch(() => '');
+    const base = (api?.defaults?.baseURL || '/api/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/study/generate-notes/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      const fallback = await api.post('/study/generate-notes', payload, { timeout: 60000 });
+      return fallback?.data;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let finalData = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+      for (const block of parts) {
+        const lines = block.split('\n');
+        let ev = 'message';
+        let dataStr = '';
+        for (const l of lines) {
+          if (l.startsWith('event:')) ev = l.slice(6).trim();
+          else if (l.startsWith('data:')) dataStr += l.slice(5).trim();
+        }
+        if (!dataStr) continue;
+        try {
+          const parsed = JSON.parse(dataStr);
+          if (ev === 'progress') onProgress?.(parsed.stage || '', parsed.detail || '');
+          else if (ev === 'chunk') onChunk?.(parsed.delta || '');
+          else if (ev === 'done') finalData = parsed;
+          else if (ev === 'error') throw new Error(parsed.message || 'Streaming failed');
+        } catch (e) {
+          if (ev === 'error') throw e;
+        }
+      }
+    }
+    return finalData;
+  },
+  transformNoteAI: async (payload) => {
+    const res = await api.post('/study/notes/transform', payload, { timeout: 60000 });
+    return res?.data;
+  },
+  exportNotesPdf: async ({ title = 'Study Notes', content = '', style = 'printed', printedStyle = 'Classic Academic', handwritingStyle = 'Neat Student Pen', formatLabel = '', subject = 'General' }) => {
+    const res = await api.post('/study/notes/export-pdf', { title, content, style, printedStyle, handwritingStyle, formatLabel, subject }, { responseType: 'blob', timeout: 120000 });
+    const blob = res instanceof Blob ? res : res?.data;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${String(title || 'study_notes').replace(/[^a-zA-Z0-9._-]/g, '_') || 'study_notes'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return true;
+  },
+  synthesizeNoteAudio: async ({ text = '', language = 'English', voiceId = '' }) => {
+    const res = await api.post('/study/notes/tts', { text, language, voiceId }, { responseType: 'blob', timeout: 60000 });
+    const blob = res instanceof Blob ? res : res?.data;
+    return URL.createObjectURL(blob);
+  },
+  getConversations: async () => {
+    const res = await api.get('/study/conversations');
+    return res?.data?.conversations || [];
+  },
+  saveConversation: async (payload) => {
+    const res = await api.post('/study/conversations', payload);
+    return res?.data?.conversation;
+  },
+  deleteConversation: async (id) => {
+    const res = await api.delete(`/study/conversations/${id}`);
+    return res?.data;
+  },
+  askTutor: async (payload, signal) => {
+    const res = await api.post('/study/chat', payload, { signal, timeout: 60000 });
+    return res?.data;
+  },
+  askTutorStream: async (payload, { onMeta, onChunk, onDone, onError } = {}, signal) => {
+    const headers = { 'Content-Type': 'application/json' };
+    try {
+      const token = useAuthStore.getState()?.token;
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      } else if (typeof sessionStorage !== 'undefined') {
+        const demoRole = sessionStorage.getItem('skillverse_demo_role');
+        if (demoRole && import.meta.env.DEV) {
+          headers.Authorization = `Bearer demo-${demoRole}-local`;
+        }
+      }
+    } catch (_) { }
+
+    const base = String(env.api.baseURL || '/api/v1').replace(/\/$/, '');
+    const response = await fetch(`${base}/study/chat/stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal,
+    });
+
+    if (!response.ok || !response.body) {
+      let msg = `Stream request failed (HTTP ${response.status})`;
+      try {
+        const errJson = await response.json();
+        msg = errJson?.error?.message || msg;
+      } catch (_) { }
+      throw new Error(msg);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let currentEvent = 'message';
+    let finalDone = null;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.trim()) {
+          currentEvent = 'message';
+          continue;
+        }
+        if (line.startsWith('event:')) {
+          currentEvent = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          const rawData = line.slice(5).trim();
+          if (!rawData) continue;
+          try {
+            const parsed = JSON.parse(rawData);
+            if (currentEvent === 'meta') onMeta?.(parsed);
+            else if (currentEvent === 'chunk') onChunk?.(parsed.delta || '');
+            else if (currentEvent === 'done') {
+              finalDone = parsed;
+              onDone?.(parsed);
+            } else if (currentEvent === 'error') {
+              onError?.(parsed);
+            }
+          } catch (_) { }
+        }
+      }
+    }
+    return finalDone;
+  },
+  // Phase 2: Courses
+  getCourses: async () => {
+    const res = await api.get('/study/courses');
+    return res?.data?.courses || [];
+  },
+  generateCourse: async (payload) => {
+    const res = await api.post('/study/courses/generate', payload, { timeout: 60000 });
+    return res?.data?.course;
+  },
+  getCourse: async (id) => {
+    const res = await api.get(`/study/courses/${id}`);
+    return res?.data?.course;
+  },
+  updateCourse: async (id, patch) => {
+    const res = await api.patch(`/study/courses/${id}`, patch);
+    return res?.data?.course;
+  },
+  regenerateLesson: async (courseId, lessonId) => {
+    const res = await api.post(`/study/courses/${courseId}/lessons/${lessonId}/regenerate`, {}, { timeout: 60000 });
+    return res?.data?.course;
+  },
+  deleteCourse: async (id) => {
+    const res = await api.delete(`/study/courses/${id}`);
+    return res?.data;
+  },
+  // Phase 2: Quizzes
+  getQuizzes: async () => {
+    const res = await api.get('/study/quizzes');
+    return res?.data || { quizzes: [], attempts: [] };
+  },
+  generateQuiz: async (payload, signal) => {
+    const res = await api.post('/study/quizzes/generate', payload, { signal, timeout: 90000 });
+    return res?.data?.quiz;
+  },
+  getQuiz: async (id) => {
+    const res = await api.get(`/study/quizzes/${id}`);
+    return res?.data?.quiz;
+  },
+  submitQuizAttempt: async (id, payload) => {
+    const res = await api.post(`/study/quizzes/${id}/attempt`, payload);
+    return res?.data?.attempt;
+  },
+  // Phase 2: Flashcards
+  getFlashcardDecks: async () => {
+    const res = await api.get('/study/flashcards/decks');
+    return res?.data?.decks || [];
+  },
+  generateFlashcards: async (payload, signal) => {
+    const res = await api.post('/study/flashcards/generate', payload, { signal, timeout: 90000 });
+    return res?.data?.deck;
+  },
+  updateFlashcardDeck: async (deckId, patch) => {
+    const res = await api.patch(`/study/flashcards/decks/${deckId}`, patch);
+    return res?.data?.deck;
+  },
+  duplicateFlashcardDeck: async (deckId) => {
+    const res = await api.post(`/study/flashcards/decks/${deckId}/duplicate`);
+    return res?.data?.deck;
+  },
+  updateFlashcard: async (deckId, cardId, patch) => {
+    const res = await api.patch(`/study/flashcards/decks/${deckId}/cards/${cardId}`, patch);
+    return res?.data?.deck;
+  },
+  regenerateFlashcard: async (deckId, cardId) => {
+    const res = await api.post(`/study/flashcards/decks/${deckId}/cards/${cardId}/regenerate`, {}, { timeout: 60000 });
+    return res?.data?.deck;
+  },
+  deleteFlashcard: async (deckId, cardId) => {
+    const res = await api.delete(`/study/flashcards/decks/${deckId}/cards/${cardId}`);
+    return res?.data?.deck;
+  },
+  assistFlashcardAi: async (payload) => {
+    const res = await api.post('/study/flashcards/ai-assist', payload, { timeout: 45000 });
+    return res?.data;
+  },
+  synthesizeFlashcardTts: async ({ text, language = 'English', voiceId = 'gemini:Kore' }) => {
+    const res = await api.post(
+      '/study/flashcards/tts',
+      { text, language, voiceId },
+      { responseType: 'blob', timeout: 45000 }
+    );
+    return URL.createObjectURL(res);
+  },
+  convertDeckToQuiz: async (deckId) => {
+    const res = await api.post(`/study/flashcards/decks/${deckId}/to-quiz`, {}, { timeout: 60000 });
+    return res?.data?.quiz;
+  },
+  reviewFlashcard: async (deckId, cardId, outcome, opts = {}) => {
+    const res = await api.post(`/study/flashcards/decks/${deckId}/review`, { cardId, outcome, ...opts });
+    return res?.data?.deck;
+  },
+  undoFlashcardReview: async (deckId) => {
+    const res = await api.post(`/study/flashcards/decks/${deckId}/undo`);
+    return res?.data?.deck;
+  },
+  createDeckFromQuizMistakes: async (payload) => {
+    const res = await api.post('/study/flashcards/from-quiz-mistakes', payload);
+    return res?.data?.deck;
+  },
+  deleteFlashcardDeck: async (deckId) => {
+    const res = await api.delete(`/study/flashcards/decks/${deckId}`);
+    return res?.data;
+  },
+  // Phase 2: Video Learning & YouTube
+  getPlaylists: async () => {
+    const res = await api.get('/study/playlists');
+    return res?.data?.playlists || [];
+  },
+  generateAiPlaylist: async (courseId) => {
+    const res = await api.post('/study/playlists/ai/generate', { courseId });
+    return res?.data?.playlist;
+  },
+  searchYouTube: async ({
+    q,
+    topic = '',
+    chapterContext = '',
+    keywords = [],
+    level = '',
+    language = 'English',
+    duration = 'any',
+    maxResults = 8,
+  }) => {
+    const params = new URLSearchParams({
+      q: q || topic,
+      language,
+      duration,
+      maxResults: String(maxResults),
+    });
+    if (topic) params.set('topic', topic);
+    if (chapterContext) params.set('chapterContext', chapterContext);
+    if (level) params.set('level', level);
+    const kwStr = Array.isArray(keywords) ? keywords.join(',') : String(keywords || '');
+    if (kwStr) params.set('keywords', kwStr);
+    const res = await api.get(`/study/youtube/search?${params.toString()}`);
+    return res?.data?.videos || [];
+  },
+  saveYouTubeVideo: async (payload) => {
+    const res = await api.post('/study/playlists/youtube/save', payload);
+    return res?.data?.playlist;
+  },
+  updatePlaylistItem: async (playlistId, itemId, patch) => {
+    const res = await api.patch(`/study/playlists/${playlistId}/items/${itemId}`, patch);
+    return res?.data?.playlist;
+  },
+  summarizeVideo: async (payload) => {
+    const res = await api.post('/study/videos/summary', payload, { timeout: 45000 });
+    return res?.data;
+  },
+  askVideoAi: async (payload) => {
+    const res = await api.post('/study/videos/ask', payload, { timeout: 45000 });
+    return res?.data;
+  },
+  // Phase 2: Learning Tracker
+  getTracker: async () => {
+    const res = await api.get('/study/tracker');
+    return res?.data || {};
+  },
+  // Phase 3: AI Whiteboard Teacher & Video Course
+  getWhiteboardVoices: async () => {
+    const res = await api.get('/study/whiteboard/voices');
+    return res?.data?.voices || [];
+  },
+  getVideoLessonsAndJobs: async () => {
+    const res = await api.get('/study/videos');
+    return res?.data || { lessons: [], jobs: [] };
+  },
+  generateWhiteboardVideo: async (payload) => {
+    const res = await api.post('/study/whiteboard/generate', payload);
+    const mainJob = res?.data?.job;
+    if (!mainJob) return null;
+    return {
+      ...mainJob,
+      subJob: res?.data?.subJob || null,
+      jobs: Array.isArray(res?.data?.jobs) && res.data.jobs.length ? res.data.jobs : [mainJob],
+    };
+  },
+  generateVideoCourse: async (payload) => {
+    const res = await api.post('/study/whiteboard/generate-course', payload, { timeout: 60000 });
+    return res?.data;
+  },
+  controlVideoJob: async (jobId, action) => {
+    const res = await api.post(`/study/whiteboard/jobs/${jobId}/${action}`);
+    return res?.data?.job;
+  },
+  regenerateVideoChapter: async (lessonId, chapterIndex, renderPreset) => {
+    const res = await api.post(`/study/whiteboard/lessons/${lessonId}/chapters/${chapterIndex}/regenerate`, { renderPreset }, { timeout: 120000 });
+    return res?.data?.lesson;
+  },
+  updateVideoProgress: async (lessonId, patch) => {
+    const res = await api.patch(`/study/videos/${lessonId}/progress`, patch);
+    return res?.data?.lesson;
+  },
+  deleteVideoLesson: async (lessonId) => {
+    const res = await api.delete(`/study/videos/${lessonId}`);
+    return res?.data;
+  },
+  fetchAuthorizedVideoBlobUrl: async (lessonId, kind = 'stream') => {
+    const res = await api.get(`/study/videos/${lessonId}/${kind}`, {
+      responseType: 'blob',
+      timeout: 120000,
+    });
+    const blob = res instanceof Blob ? res : res?.data;
+    return URL.createObjectURL(blob);
+  },
+  // Phase 3: Deep Research
+  getResearchSessions: async () => {
+    const res = await api.get('/study/research');
+    return res?.data?.sessions || [];
+  },
+  runDeepResearch: async (payload) => {
+    const res = await api.post('/study/research', payload, { timeout: 60000 });
+    return res?.data?.session;
+  },
+  deleteResearchSession: async (id) => {
+    const res = await api.delete(`/study/research/${id}`);
+    return res?.data;
+  },
+  // Phase 3 & Upgraded Intelligent Study Planner
+  getStudyPlans: async () => {
+    const res = await api.get('/study/plans');
+    return res?.data?.plans || [];
+  },
+  getStudyPlannerStats: async () => {
+    const res = await api.get('/study/plans/stats');
+    return res?.data || {};
+  },
+  previewStudyPlan: async (payload) => {
+    const res = await api.post('/study/plans/preview', payload);
+    return res?.data?.plan;
+  },
+  saveStudyPlan: async (plan) => {
+    const res = await api.post('/study/plans', plan);
+    return res?.data?.plan;
+  },
+  generateStudyPlan: async (payload) => {
+    const res = await api.post('/study/plans/generate', payload);
+    return res?.data?.plan;
+  },
+  updateStudyPlan: async (planId, patch) => {
+    const res = await api.patch(`/study/plans/${planId}`, patch);
+    return res?.data?.plan;
+  },
+  addStudyPlanTask: async (planId, taskPayload) => {
+    const res = await api.post(`/study/plans/${planId}/tasks`, taskPayload);
+    return res?.data;
+  },
+  updateStudyPlanTask: async (planId, taskId, patch) => {
+    const res = await api.patch(`/study/plans/${planId}/tasks/${taskId}`, patch);
+    return res?.data?.plan;
+  },
+  deleteStudyPlanTask: async (planId, taskId) => {
+    const res = await api.delete(`/study/plans/${planId}/tasks/${taskId}`);
+    return res?.data?.plan;
+  },
+  rescheduleStudyPlan: async (planId, { mode = 'balanced', apply = true } = {}) => {
+    const res = await api.post(`/study/plans/${planId}/reschedule`, { mode, apply });
+    return res?.data;
+  },
+  undoStudyPlanReschedule: async (planId) => {
+    const res = await api.post(`/study/plans/${planId}/undo-reschedule`);
+    return res?.data?.plan;
+  },
+  logFocusSession: async (payload) => {
+    const res = await api.post('/study/planner/focus', payload);
+    return res?.data?.session;
+  },
+  askStudyPlannerMentor: async (payload) => {
+    const res = await api.post('/study/planner/mentor', payload);
+    return res?.data;
+  },
+  extractSyllabusOcr: async (base64Data, mimeType = 'image/png') => {
+    const res = await api.post('/study/plans/extract-syllabus-ocr', { base64Data, mimeType });
+    return res?.data;
+  },
+  deleteStudyPlan: async (planId) => {
+    const res = await api.delete(`/study/plans/${planId}`);
+    return res?.data;
+  },
+};
 
 // Native IndexedDB for full-size PDF blobs (bypasses localStorage 5MB quota and Firestore 1MB limit)
 const DB_NAME = 'SkillVerseStudyDB';
@@ -84,6 +667,22 @@ export const getPdfBlob = async (docId) => {
   } catch (err) {
     console.warn('Failed to get PDF blob from IndexedDB:', err);
     return null;
+  }
+};
+
+export const deletePdfBlob = async (docId) => {
+  try {
+    const idb = await openBlobDB();
+    if (!idb) return false;
+    return new Promise((resolve) => {
+      const tx = idb.transaction(BLOB_STORE, 'readwrite');
+      const store = tx.objectStore(BLOB_STORE);
+      store.delete(docId);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (_) {
+    return false;
   }
 };
 

@@ -21,6 +21,15 @@ export const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const devMemoryStore = new Map(); // userId -> Map<memoryId, MemoryRecord>
 const devTombstoneStore = new Map(); // userId -> Set<keyHash>
 const devUserMemorySettings = new Map(); // userId -> { enabled: boolean }
+const MEMORY_CACHE_TTL_MS = 60_000;
+const userMemoriesCache = new Map(); // userId -> { ts: number, memories: Array }
+const memoryEnabledCache = new Map(); // userId -> { ts: number, enabled: boolean }
+
+const invalidateMemoryCaches = (userId) => {
+  if (!userId) return;
+  userMemoriesCache.delete(userId);
+  memoryEnabledCache.delete(userId);
+};
 
 /**
  * Normalizes memory content to create a stable key / hash for deduplication & deletion suppression
@@ -47,17 +56,29 @@ export class SkillioMemoryService {
    */
   async isMemoryEnabled(userId) {
     if (!userId) return false;
+    if (String(userId).startsWith('guest_')) return false;
+    const cached = memoryEnabledCache.get(userId);
+    if (cached && Date.now() - cached.ts < MEMORY_CACHE_TTL_MS) {
+      return cached.enabled;
+    }
     if (this.isDbReady) {
       try {
-        const doc = await db.collection('users').doc(userId).collection('memory_settings').doc('config').get();
+        const doc = await Promise.race([
+          db.collection('users').doc(userId).collection('memory_settings').doc('config').get(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Firestore memory_settings timeout')), 1200)),
+        ]);
         if (doc.exists) {
-          return doc.data()?.enabled !== false;
+          const enabled = doc.data()?.enabled !== false;
+          memoryEnabledCache.set(userId, { ts: Date.now(), enabled });
+          return enabled;
         }
       } catch (err) {
         console.warn('[SkillioMemory] Error fetching memory settings:', err?.message);
       }
     }
-    return devUserMemorySettings.get(userId)?.enabled !== false;
+    const enabled = devUserMemorySettings.get(userId)?.enabled !== false;
+    memoryEnabledCache.set(userId, { ts: Date.now(), enabled });
+    return enabled;
   }
 
   /**
@@ -65,6 +86,7 @@ export class SkillioMemoryService {
    */
   async setMemoryEnabled(userId, enabled = true) {
     if (!userId) return;
+    invalidateMemoryCaches(userId);
     if (this.isDbReady) {
       try {
         await db.collection('users').doc(userId).collection('memory_settings').doc('config').set(
@@ -87,16 +109,27 @@ export class SkillioMemoryService {
   async getUserMemories(userId) {
     if (!userId) return [];
     const now = Date.now();
+    if (!String(userId).startsWith('guest_')) {
+      const cached = userMemoriesCache.get(userId);
+      if (cached && now - cached.ts < MEMORY_CACHE_TTL_MS) {
+        return cached.memories;
+      }
+    }
     const activeMemories = [];
 
-    if (this.isDbReady) {
+    if (this.isDbReady && !String(userId).startsWith('guest_')) {
       try {
-        const snapshot = await db
-          .collection('users')
-          .doc(userId)
-          .collection('memories')
-          .where('status', '==', 'active')
-          .get();
+        const snapshot = await Promise.race([
+          db
+            .collection('users')
+            .doc(userId)
+            .collection('memories')
+            .where('status', '==', 'active')
+            .get(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Firestore memories timeout after 2500ms')), 2500)
+          ),
+        ]);
 
         const expiredBatch = [];
 
@@ -124,7 +157,9 @@ export class SkillioMemoryService {
           Promise.all(expiredBatch).catch(() => {});
         }
 
-        return activeMemories.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+        const sorted = activeMemories.sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+        userMemoriesCache.set(userId, { ts: Date.now(), memories: sorted });
+        return sorted;
       } catch (err) {
         console.warn('[SkillioMemory] Firestore retrieval error, falling back to local store:', err?.message);
       }
@@ -154,6 +189,7 @@ export class SkillioMemoryService {
    */
   async saveMemory(userId, memoryPayload) {
     if (!userId || !memoryPayload?.content?.trim()) return null;
+    invalidateMemoryCaches(userId);
 
     const enabled = await this.isMemoryEnabled(userId);
     if (!enabled) return null;
@@ -256,6 +292,7 @@ export class SkillioMemoryService {
    */
   async deleteMemory(userId, memoryId) {
     if (!userId || !memoryId) return false;
+    invalidateMemoryCaches(userId);
 
     // Retrieve memory first to capture its key fingerprint for tombstone
     let targetKeyHash = null;
@@ -290,6 +327,7 @@ export class SkillioMemoryService {
    */
   async clearAllMemories(userId) {
     if (!userId) return false;
+    invalidateMemoryCaches(userId);
 
     if (this.isDbReady) {
       try {
@@ -450,12 +488,12 @@ export class SkillioMemoryService {
    * Limits token overhead by selecting top 3-4 most relevant active items
    */
   async getRelevantMemoryContext(userId, currentMessage = '') {
-    if (!userId) return '';
-    const enabled = await this.isMemoryEnabled(userId);
-    if (!enabled) return '';
-
-    const memories = await this.getUserMemories(userId);
-    if (!memories || memories.length === 0) return '';
+    if (!userId || String(userId).startsWith('guest_')) return '';
+    const [enabled, memories] = await Promise.all([
+      this.isMemoryEnabled(userId),
+      this.getUserMemories(userId),
+    ]);
+    if (!enabled || !memories || memories.length === 0) return '';
 
     const queryLower = (currentMessage || '').toLowerCase();
 

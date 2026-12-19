@@ -16,6 +16,7 @@ import { UploadResumeModal } from '../components/resume/UploadResumeModal';
 import { StartResumeModal } from '../components/resume/StartResumeModal';
 import { useResumeStore } from '../stores/useResumeStore';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useSkillioCapabilities } from '../services/skillioCapabilityRegistry';
 import { cn } from '../utils/cn';
 
 export const ResumeBuilderPage = () => {
@@ -31,6 +32,33 @@ export const ResumeBuilderPage = () => {
   useEffect(() => {
     initResume(authUser?.uid || authUser?.id);
   }, [authUser?.uid, authUser?.id, initResume]);
+
+  useSkillioCapabilities('resume_builder', {
+    open_templates: () => {
+      setViewMode('templates');
+      navigate('/app/career/resume-builder/templates');
+      return true;
+    },
+    open_personal_info: () => {
+      setViewMode('form');
+      navigate('/app/career/resume-builder/create');
+      return true;
+    },
+    open_my_resumes: () => {
+      setViewMode('dashboard');
+      navigate('/app/career/resume-builder/my-resumes');
+      return true;
+    },
+    check_ats: () => {
+      setViewMode('analyzer');
+      navigate('/app/career/resume-builder/analyzer');
+      return true;
+    },
+    open_preview: () => {
+      setViewMode('editor');
+      return true;
+    },
+  });
 
   // Synchronize URL route with viewMode & enforce step gating
   useEffect(() => {

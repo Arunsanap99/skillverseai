@@ -16,8 +16,11 @@ const PRIVATE_HOST_PATTERNS = [
   /\.internal$/i,
 ];
 
+const BLOCKED_SOCIAL_HOST_RX = /(?:^|\.)(whatsapp\.com|wa\.me|t\.me|telegram\.me|telegram\.org|discord\.gg|discord\.com)$/i;
+
 /**
- * Validate external HTTP/HTTPS URLs and block SSRF targets (localhost, link-local, RFC1918, metadata IPs).
+ * Validate external HTTP/HTTPS URLs and block SSRF targets (localhost, link-local, RFC1918, metadata IPs)
+ * as well as WhatsApp/Telegram/Discord social channel links.
  */
 export const isSafeExternalUrl = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
@@ -26,6 +29,7 @@ export const isSafeExternalUrl = (rawUrl) => {
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
     const host = parsed.hostname.toLowerCase();
     if (!host) return false;
+    if (BLOCKED_SOCIAL_HOST_RX.test(host)) return false;
     if (PRIVATE_HOST_PATTERNS.some((rx) => rx.test(host))) return false;
     if (net.isIP(host)) {
       if (host.startsWith('127.') || host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('169.254.')) {

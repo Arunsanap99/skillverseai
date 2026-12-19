@@ -1,0 +1,111 @@
+import { runWithBrowserContext } from '../browserManager.service.js';
+
+class FounditChromiumService {
+  constructor() {
+    this.sourceId = 'foundit';
+    this.baseUrl = 'https://www.foundit.in';
+    this.searchUrl = 'https://www.foundit.in/jobs';
+  }
+
+  async searchJobs(keywords = [], location = '', options = {}) {
+    return await runWithBrowserContext({
+      sourceId: this.sourceId,
+      headless: options.headless !== false,
+      persistSession: false,
+      async fn(context) {
+        const page = await context.newPage();
+        
+        try {
+          const searchQuery = keywords.join('-');
+          const url = `${this.searchUrl}/${encodeURIComponent(searchQuery)}-jobs-in-${encodeURIComponent(location || 'india')}`;
+          
+          await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+          await page.waitForSelector('.jobCard, .srp-jobtuple-wrapper', { timeout: 15000 }).catch(() => {});
+          
+          const jobs = await page.evaluate(() => {
+            const results = [];
+            const cards = document.querySelectorAll('.jobCard, .srp-jobtuple-wrapper');
+            
+            cards.forEach(card => {
+              try {
+                const titleEl = card.querySelector('.jobTitle, .title a');
+                const companyEl = card.querySelector('.companyName, .company a');
+                const locationEl = card.querySelector('.jobLocation, .location');
+                const linkEl = card.querySelector('a[href*="/jobs/"]') || card.querySelector('.title a');
+                
+                if (titleEl && companyEl && linkEl) {
+                  const title = titleEl.textContent?.trim();
+                  const company = companyEl.textContent?.trim();
+                  const location = locationEl?.textContent?.trim() || '';
+                  const jobUrl = linkEl.href;
+                  
+                  results.push({ title, company, location, jobUrl, source: 'foundit' });
+                }
+              } catch (e) {}
+            });
+            
+            return results;
+          });
+          
+          const detailedJobs = [];
+          for (const job of jobs.slice(0, options.limit || 20)) {
+            const detail = await this.getJobDetails(page, job.jobUrl, job);
+            if (detail) detailedJobs.push(detail);
+          }
+          
+          return detailedJobs;
+        } finally {
+          await page.close();
+        }
+      }
+    });
+  }
+
+  async getJobDetails(page, jobUrl, baseJob) {
+    try {
+      await page.goto(jobUrl, { waitUntil: 'networkidle', timeout: 20000 });
+      await page.waitForSelector('.apply-button, a[href*="apply"]', { timeout: 10000 }).catch(() => {});
+      
+      const detail = await page.evaluate(() => {
+        const applyBtn = document.querySelector('.apply-button') || document.querySelector('a[href*="apply"]');
+        const externalLink = applyBtn?.href || '';
+        
+        const descEl = document.querySelector('.job-description, .description');
+        const description = descEl?.textContent?.trim() || '';
+        
+        return { externalLink, description };
+      });
+      
+      const companyUrl = this.extractCompanyCareerUrl(detail.externalLink);
+      
+      return {
+        ...baseJob,
+        applyUrl: companyUrl || detail.externalLink,
+        description: detail.description,
+        sourceUrl: jobUrl,
+        isDirectCompanyUrl: !!companyUrl
+      };
+    } catch (e) {
+      return { ...baseJob, applyUrl: jobUrl, sourceUrl: jobUrl, isDirectCompanyUrl: false };
+    }
+  }
+
+  extractCompanyCareerUrl(url) {
+    if (!url) return null;
+    try {
+      const u = new URL(url);
+      const blockedDomains = ['foundit.in', 'monster.com', 'linkedin.com', 'indeed.com', 'glassdoor.com', 'ziprecruiter.com', 'lever.co', 'greenhouse.io'];
+      if (blockedDomains.some(d => u.hostname.includes(d))) return null;
+      return url;
+    } catch {
+      return null;
+    }
+  }
+}
+
+export const scrapeFounditJobs = async (options = {}) => {
+  const service = new FounditChromiumService();
+  return { jobs: await service.searchJobs(options.keywords || ['software'], options.location || '', options) };
+};
+
+export default new FounditChromiumService();

@@ -113,7 +113,7 @@ export function AutomationLogsTab({
                     <Clock className="w-4 h-4 text-indigo-500" /> Cron Scheduler Configuration
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Configure daily job &amp; HireDoor scans for auto-sync companies.
+                    Configure daily job scans for auto-sync companies.
                   </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">

@@ -1,266 +1,150 @@
-/**
- * SkillVerse AI — Real-time Dashboard Service
- *
- * Aggregates real user progress across Firebase (coding_progress, aptitudeAttempts,
- * dashboards), saved recruitment opportunities, and user-created tasks/events.
- * Never seeds fabricated metrics, fake tasks, or dummy events.
- */
+import { db, auth } from './firebase';
+import { doc, onSnapshot, setDoc, collection } from 'firebase/firestore';
+import { loadCachedUserProgress, progressKey } from './codingPlatformService';
+import { formatLocalDate } from '../utils/dateUtils';
 
-import { db, rtdb, auth } from './firebase';
-import { doc, onSnapshot, setDoc, getDoc, collection, getDocs } from 'firebase/firestore';
-import { ref, set as setRtdb } from 'firebase/database';
-import { recruitmentService } from './recruitmentService';
+const planKey = (uid) => `skillverse_realtime_dashboard_v2_${uid}`;
+const attemptsKey = (uid) => `skillverse_dashboard_attempts_${uid}`;
+const signedIn = (uid) => uid && auth.currentUser?.uid === uid && !sessionStorage.getItem('skillverse_demo_role');
 
-const getStorageKey = (userId) => {
-  const uid = userId || auth.currentUser?.uid || sessionStorage.getItem('skillverse_demo_role') || 'guest_student';
-  return `skillverse_realtime_dashboard_v2_${uid}`;
-};
-
-const EMPTY_WEEKLY_ANALYTICS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => ({
-  day,
-  studyHours: 0,
-  dsaProblems: 0,
-  assessmentScore: 0,
-}));
-
-export const getInitialDashboardData = () => ({
-  version: 2,
-  lastUpdated: new Date().toISOString(),
-  streak: {
-    current: 0,
-    lastActiveDate: new Date().toISOString().split('T')[0],
-  },
-  metrics: {
-    dsaSolved: 0,
-    easySolved: 0,
-    mediumSolved: 0,
-    hardSolved: 0,
-    assessmentAvgScore: 0,
-    benchmarksPassed: 0,
-    activeApplications: 0,
-    shortlistedApplications: 0,
-  },
-  tasks: [],
-  milestones: [
-    {
-      id: 'milestone-dsa',
-      title: 'DSA Mastery',
-      status: 'upcoming',
-      progress: 0,
-      topicsCovered: '0 Problems Solved',
-      icon: 'Binary',
-    },
-    {
-      id: 'milestone-aptitude',
-      title: 'Aptitude & Reasoning',
-      status: 'upcoming',
-      progress: 0,
-      topicsCovered: '0 Tests Completed',
-      icon: 'Globe',
-    },
-    {
-      id: 'milestone-recruitment',
-      title: 'Career & Applications',
-      status: 'upcoming',
-      progress: 0,
-      topicsCovered: '0 Saved Roles',
-      icon: 'Building2',
-    },
-  ],
-  analytics: EMPTY_WEEKLY_ANALYTICS,
-  activities: [],
-  events: [],
-});
-
-export const loadCachedDashboardData = (userId = null) => {
+function read(key, fallback) {
   try {
-    const raw = localStorage.getItem(getStorageKey(userId));
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.version === 2) return parsed;
-    }
-  } catch (err) {
-    console.warn('Failed to parse local dashboard cache:', err);
-  }
-  return null;
-};
-
-export const saveCachedDashboardData = (data, userId = null) => {
-  try {
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(data));
-  } catch (err) {
-    console.warn('Failed to save to local dashboard cache:', err);
-  }
-};
-
-/**
- * Compute real metrics from Firestore coding_progress, aptitudeAttempts, and saved recruitment jobs.
- */
-export const hydrateRealDashboardData = async (userId, currentData) => {
-  const uid = userId || auth.currentUser?.uid;
-  const base = currentData || loadCachedDashboardData(uid) || getInitialDashboardData();
-
-  let dsaSolved = base.metrics?.dsaSolved || 0;
-  let easySolved = base.metrics?.easySolved || 0;
-  let mediumSolved = base.metrics?.mediumSolved || 0;
-  let hardSolved = base.metrics?.hardSolved || 0;
-  let assessmentAvgScore = base.metrics?.assessmentAvgScore || 0;
-  let benchmarksPassed = base.metrics?.benchmarksPassed || 0;
-  let activeApplications = base.metrics?.activeApplications || 0;
-  const recentActivities = [...(base.activities || [])];
-
-  try {
-    const saved = await recruitmentService.getSavedJobs();
-    if (Array.isArray(saved)) {
-      activeApplications = saved.length;
-    }
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
   } catch {
-    // keep existing
+    return fallback;
   }
+}
 
-  if (uid && !String(uid).startsWith('usr_') && !String(uid).startsWith('guest')) {
-    try {
-      const codingSnap = await getDoc(doc(db, 'coding_progress', uid));
-      if (codingSnap.exists()) {
-        const cData = codingSnap.data() || {};
-        const solvedList = Array.isArray(cData.solvedIds) ? cData.solvedIds : Array.isArray(cData.solved) ? cData.solved : [];
-        dsaSolved = Number(cData.totalSolved ?? solvedList.length ?? dsaSolved);
-        easySolved = Number(cData.easySolved ?? easySolved);
-        mediumSolved = Number(cData.mediumSolved ?? mediumSolved);
-        hardSolved = Number(cData.hardSolved ?? hardSolved);
-      }
-    } catch {
-      // Firestore unavailable or rules restricted
-    }
-
-    try {
-      const attSnap = await getDocs(collection(db, 'users', uid, 'aptitudeAttempts'));
-      if (!attSnap.empty) {
-        const scores = [];
-        attSnap.forEach((d) => {
-          const v = d.data();
-          const pct = Number(v?.percentage ?? v?.scorePercent ?? v?.score);
-          if (!Number.isNaN(pct)) scores.push(pct);
-        });
-        if (scores.length > 0) {
-          benchmarksPassed = scores.length;
-          assessmentAvgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-        }
-      }
-    } catch {
-      // Firestore unavailable
-    }
+function save(key, data) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
   }
+}
 
-  const dsaPct = Math.min(100, Math.round((dsaSolved / 150) * 100));
-  const aptPct = Math.min(100, Math.round((benchmarksPassed / 10) * 100));
-  const recPct = Math.min(100, Math.round((activeApplications / 10) * 100));
-
-  const next = {
-    ...base,
-    version: 2,
-    lastUpdated: new Date().toISOString(),
-    metrics: {
-      ...base.metrics,
-      dsaSolved,
-      easySolved,
-      mediumSolved,
-      hardSolved,
-      assessmentAvgScore,
-      benchmarksPassed,
-      activeApplications,
-    },
-    milestones: [
-      {
-        id: 'milestone-dsa',
-        title: 'DSA Mastery',
-        status: dsaPct >= 100 ? 'completed' : dsaSolved > 0 ? 'in-progress' : 'upcoming',
-        progress: dsaPct,
-        topicsCovered: `${dsaSolved} Problems Solved`,
-        icon: 'Binary',
-      },
-      {
-        id: 'milestone-aptitude',
-        title: 'Aptitude & Reasoning',
-        status: aptPct >= 100 ? 'completed' : benchmarksPassed > 0 ? 'in-progress' : 'upcoming',
-        progress: aptPct,
-        topicsCovered: `${benchmarksPassed} Tests Completed`,
-        icon: 'Globe',
-      },
-      {
-        id: 'milestone-recruitment',
-        title: 'Career & Applications',
-        status: recPct >= 100 ? 'completed' : activeApplications > 0 ? 'in-progress' : 'upcoming',
-        progress: recPct,
-        topicsCovered: `${activeApplications} Saved Roles`,
-        icon: 'Building2',
-      },
-    ],
-    activities: recentActivities,
+// Persist only editable plan data. Practice totals come from the underlying records.
+export function getPlan(data = {}) {
+  const { tasks = [], milestones = [], events = [], lastUpdated = '' } = data;
+  return {
+    version: 2, tasks, events, lastUpdated,
+    milestones: milestones.filter(({ id }) =>
+      !['milestone-dsa', 'milestone-aptitude', 'milestone-recruitment'].includes(id)),
   };
+}
 
-  saveCachedDashboardData(next, uid);
-  return next;
-};
+export const loadCachedDashboardData = (uid) => getPlan(read(planKey(uid), {}));
 
-export const subscribeToRealtimeDashboard = (userId, onUpdate) => {
-  const uid = userId || auth.currentUser?.uid || 'guest_student';
-
-  const cached = loadCachedDashboardData(uid);
-  const initial = cached || getInitialDashboardData();
-  if (!cached) saveCachedDashboardData(initial, uid);
-  onUpdate(initial);
-
-  hydrateRealDashboardData(uid, initial).then((hydrated) => {
-    onUpdate(hydrated);
-  });
-
-  let unsubscribeFirestore = null;
-  try {
-    const docRef = doc(db, 'dashboards', uid);
-    unsubscribeFirestore = onSnapshot(
-      docRef,
-      (snapshot) => {
-        if (snapshot.exists()) {
-          const cloudData = { ...getInitialDashboardData(), ...snapshot.data(), version: 2 };
-          saveCachedDashboardData(cloudData, uid);
-          onUpdate(cloudData);
-        }
-      },
-      () => {}
-    );
-  } catch {
-    // Silent fallback
+export function subscribeToRealtimeDashboard(uid, update) {
+  const reload = (e) => {
+    if (e.key === planKey(uid)) update(loadCachedDashboardData(uid));
+  };
+  window.addEventListener('storage', reload);
+  let stop;
+  if (signedIn(uid)) {
+    stop = onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: true }, (snapshot) => {
+      const remote = snapshot.data()?.dashboardPlan;
+      const local = loadCachedDashboardData(uid);
+      const synced = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
+      if (remote && remote.lastUpdated >= local.lastUpdated) {
+        const plan = getPlan(remote);
+        if (remote.lastUpdated !== local.lastUpdated) save(planKey(uid), plan);
+        update({ ...plan, syncStatus: synced ? 'Synced' : 'Local' });
+      } else {
+        update({ syncStatus: synced && !local.lastUpdated ? 'Synced' : 'Local' });
+      }
+    }, () => update({ syncStatus: 'Local' }));
   }
-
   return () => {
-    if (typeof unsubscribeFirestore === 'function') {
-      unsubscribeFirestore();
-    }
+    stop?.();
+    window.removeEventListener('storage', reload);
   };
-};
+}
 
-export const syncDashboardData = async (userId, updatedData) => {
-  const uid = userId || auth.currentUser?.uid || 'guest_student';
-  const payload = {
-    ...updatedData,
-    version: 2,
-    lastUpdated: new Date().toISOString(),
+export function syncDashboardData(uid, state, update) {
+  if (!uid) return;
+  const plan = { ...getPlan(state), lastUpdated: new Date().toISOString() };
+  const cached = save(planKey(uid), plan);
+  const fallback = cached ? 'Local' : 'Unsaved';
+  update({ lastUpdated: plan.lastUpdated, syncStatus: fallback });
+  if (signedIn(uid)) {
+    setDoc(doc(db, 'users', uid), { dashboardPlan: plan }, { merge: true })
+      .catch(() => update({ syncStatus: fallback }));
+  }
+}
+
+function summarizeAttempt({ submittedAt, percentage, scorePercent, correctCount, totalQuestions }) {
+  const score = percentage ?? scorePercent ?? (totalQuestions ? correctCount * 100 / totalQuestions : null);
+  return {
+    submittedAt: submittedAt?.toDate?.() ?? submittedAt,
+    score: score != null && Number.isFinite(Number(score)) ? Number(score) : null,
   };
+}
 
-  saveCachedDashboardData(payload, uid);
+// Demo tests have no Firestore user. Keep just the date and score for this role.
+export function recordDemoAttempt(result) {
+  const role = sessionStorage.getItem('skillverse_demo_role');
+  if (!role) return false;
+  const key = attemptsKey(`usr_${role}_alpha`);
+  save(key, [summarizeAttempt({ ...result, submittedAt: new Date().toISOString() }), ...read(key, [])]);
+  return true;
+}
 
-  try {
-    const docRef = doc(db, 'dashboards', uid);
-    await setDoc(docRef, payload, { merge: true });
-  } catch {
-    try {
-      const rtdbRef = ref(rtdb, `dashboards/${uid}`);
-      await setRtdb(rtdbRef, payload);
-    } catch {
-      // Persisted in UID-scoped local cache
-    }
+export function subscribeToPractice(uid, update) {
+  const load = () => update({ coding: loadCachedUserProgress(uid), attempts: read(attemptsKey(uid), []) });
+  load();
+  if (!signedIn(uid)) {
+    const onStorage = ({ key }) => {
+      if (key === progressKey(uid) || key === attemptsKey(uid)) load();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }
 
-  return payload;
-};
+  const offline = () => update({ partial: true });
+  const stopCoding = onSnapshot(doc(db, 'coding_progress', uid), (snap) => {
+    if (snap.exists() || !snap.metadata.fromCache) update({ coding: snap.data() || {} });
+  }, offline);
+  const stopTests = onSnapshot(collection(db, 'users', uid, 'aptitudeAttempts'), (snap) => {
+    if (snap.empty && snap.metadata.fromCache) return;
+    const attempts = snap.docs.map((item) => summarizeAttempt(item.data()));
+    save(attemptsKey(uid), attempts);
+    update({ attempts });
+  }, offline);
+  return () => { stopCoding(); stopTests(); };
+}
+
+export function practiceStats({ coding = {}, attempts = [] }, tasks, today) {
+  const days = {};
+  const record = (value, type) => {
+    if (!value) return;
+    const date = new Date(/^\d{4}-\d\d-\d\d$/.test(value) ? value + 'T12:00:00' : value);
+    if (Number.isNaN(date.getTime())) return;
+    const key = formatLocalDate(date);
+    if (key > today) return;
+    const day = days[key] ??= { problems: 0, tests: 0, tasks: 0, total: 0 };
+    day[type]++;
+    day.total++;
+  };
+
+  const solved = coding.solved ?? coding.solvedIds;
+  if (solved && !Array.isArray(solved)) Object.values(solved).forEach((date) => record(date, 'problems'));
+  attempts.forEach((attempt) => record(attempt.submittedAt, 'tests'));
+  tasks.forEach((task) => { if (task.completed) record(task.completedAt, 'tasks'); });
+
+  const cursor = new Date(today + 'T12:00:00');
+  if (!days[today]) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (days[formatLocalDate(cursor)]) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  const scores = attempts.map((a) => a.score).filter(Number.isFinite);
+  return {
+    days, streak,
+    solved: solved ? Object.keys(solved).length : Number(coding.totalSolved || 0),
+    tests: attempts.length,
+    average: scores.length ? Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length) : null,
+  };
+}

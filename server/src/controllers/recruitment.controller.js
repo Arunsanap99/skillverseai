@@ -58,6 +58,7 @@ import {
   setSourceEnabled,
   testPlatformSource,
 } from '../services/recruitment/sources/globalSources.service.js';
+import { resolveDirectApplyUrl, classifyApplicationUrl } from '../services/recruitment/directApplyResolver.service.js';
 import { isSafeExternalUrl } from '../services/recruitment/security.js';
 import { researchCompany } from '../services/recruitment/companyResearch.service.js';
 
@@ -87,7 +88,7 @@ const isGenericCareersLanding = (url = '') => {
   }
 };
 
-const enrichJobWithCompanyLinks = (job, comp) => {
+const enrichJobWithCompanyLinks = async (job, comp) => {
   if (!job) return job;
   const c = comp || {};
   const specificEmployerUrls = [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].filter(
@@ -100,16 +101,41 @@ const enrichJobWithCompanyLinks = (job, comp) => {
     (preferCareersOverGatedSource ? c.careersUrl : job.applyUrl) ||
     c.careersUrl ||
     '';
+
+  // Live resolve/validate the direct apply URL against verified company/ATS listings
+  const resolved = await resolveDirectApplyUrl(
+    {
+      companyName: job.companyName || c.name || '',
+      companyId: job.companyId || c.companyId || '',
+      title: job.title || '',
+      officialDomain: c.officialDomain || c.domain || '',
+      sourceApplyUrl: job.sourceApplyUrl || job.applyUrl || '',
+      applyUrl: bestDirect || job.applyUrl || '',
+      originalApplyUrl: job.originalApplyUrl || '',
+      directApplyUrl: job.directApplyUrl || '',
+      atsRequisitionId: job.atsRequisitionId || '',
+      requiresSourceLogin: Boolean(job.requiresSourceLogin),
+    },
+    [],
+    { checkLiveRedirect: false }
+  );
+
+  const directApplyUrl = resolved.directApplyUrl || bestDirect || '';
+  const applicationType = resolved.applicationType || classifyApplicationUrl(directApplyUrl, c.officialDomain || c.domain || '');
+
   const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
   const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
   return {
     ...job,
-    originalApplyUrl: specificEmployerUrls[0] || '',
-    directApplyUrl: bestDirect,
+    originalApplyUrl: specificEmployerUrls[0] || resolved.originalApplyUrl || '',
+    directApplyUrl,
+    applyUrl: directApplyUrl,
+    applicationType,
     careersUrl: job.careersUrl || c.careersUrl || '',
     officialWebsite: job.officialWebsite || c.officialWebsite || '',
     companyEmails,
     companyPhones,
+    applyUrlVerifiedAt: resolved.applyUrlVerifiedAt || job.applyUrlVerifiedAt || '',
   };
 };
 
@@ -122,7 +148,7 @@ export const listRecruitmentJobs = async (req, res) => {
     listAllCompaniesRaw().catch(() => []),
   ]);
   const compMap = new Map(companies.map((c) => [c.companyId, c]));
-  const items = (data?.items || data?.jobs || []).map((j) => enrichJobWithCompanyLinks(j, compMap.get(j.companyId)));
+  const items = await Promise.all((data?.items || data?.jobs || []).map((j) => enrichJobWithCompanyLinks(j, compMap.get(j.companyId))));
   return res.status(200).json({
     success: true,
     data: { ...data, ...(data?.items ? { items } : {}), ...(data?.jobs ? { jobs: items } : {}) },
@@ -134,7 +160,7 @@ export const getRecruitmentJobDetail = async (req, res) => {
   if (!job) {
     return res.status(404).json({ success: false, error: { message: 'Job not found' } });
   }
-  const enrichedJob = enrichJobWithCompanyLinks(job, company);
+  const enrichedJob = await enrichJobWithCompanyLinks(job, company);
   const match = req.user?.uid ? await computeStudentJobMatch({ uid: req.user.uid, job: enrichedJob }) : null;
   return res.status(200).json({ success: true, data: { job: enrichedJob, company, match } });
 };

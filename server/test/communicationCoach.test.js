@@ -44,9 +44,20 @@ test('CommunicationCoachService processes turn, corrects grammar, and tracks ada
 });
 
 test('CommunicationCoachService manages sessions, memories, and voice settings', async () => {
+  const created = await CommunicationCoachService.processChatTurn(TEST_UID, {
+    message: 'I am preparing for backend engineering interviews.',
+    topic: 'Interview Prep',
+    history: [],
+  });
+  assert.ok(created.sessionId, 'Setup turn should create a session');
+
   const sessions = await CommunicationCoachService.listSessions(TEST_UID);
   assert.ok(sessions.length >= 1);
-  const sid = sessions[0].id;
+  assert.ok(
+    sessions.some((s) => s.id === created.sessionId),
+    'listSessions should include the session created in this test'
+  );
+  const sid = created.sessionId;
 
   const mem = await CommunicationCoachService.addMemory(TEST_UID, {
     fact: 'Preparing for backend engineering interviews',

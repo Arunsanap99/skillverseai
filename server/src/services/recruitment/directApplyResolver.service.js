@@ -8,9 +8,18 @@ const AGGREGATOR_DOMAINS = new Set([
   'adzuna.in', 'adzuna.com', 'jooble.org', 'careerjet.co.in', 'simplyhired.com', 'talent.com',
 ]);
 
+const NON_APPLY_SOCIAL_HOSTS = new Set([
+  'whatsapp.com', 'www.whatsapp.com', 'chat.whatsapp.com', 'wa.me',
+  't.me', 'telegram.me', 'telegram.org', 'discord.gg', 'discord.com',
+  'instagram.com', 'youtube.com', 'youtu.be', 'facebook.com', 'twitter.com', 'x.com',
+]);
+
 export const classifyApplicationUrl = (url = '', officialDomain = '') => {
   if (!url || !isSafeExternalUrl(url)) return 'aggregator_source';
   const host = normalizeDomain(url);
+  if (NON_APPLY_SOCIAL_HOSTS.has(host) || /(whatsapp|telegram|discord)/i.test(host)) {
+    return 'aggregator_source';
+  }
   if (detectAtsFromUrl(url)) return 'ats_board';
   const cleanOfficial = normalizeDomain(officialDomain);
   if (cleanOfficial && (host === cleanOfficial || host.endsWith(`.${cleanOfficial}`))) {

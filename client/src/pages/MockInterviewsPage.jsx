@@ -1,6 +1,15 @@
 import React, { useEffect } from 'react';
 import { CalendarDays, X } from 'lucide-react';
 import { useInterviewStore } from '../stores/useInterviewStore';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+  getRegisteredHandler,
+} from '../services/skillioCapabilityRegistry';
+import { PRIMARY_ROLES } from '../data/interviewCatalogData';
+import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas';
+import { normalizeDurationValue } from '../components/interview/InterviewConfigPrimitives';
 import { InterviewDashboard } from '../components/interview/InterviewDashboard';
 import { InterviewTypeSelection } from '../components/interview/InterviewTypeSelection';
 import { InterviewConfiguration } from '../components/interview/InterviewConfiguration';
@@ -27,6 +36,199 @@ import {
  */
 export const MockInterviewsPage = () => {
   const { stage, config, fetchInitialData } = useInterviewStore();
+
+  useEffect(() => {
+    registerScreenDataProvider('mock_interview', () => {
+      const state = useInterviewStore.getState();
+      return {
+        stage: state.stage,
+        dashboardTab: state.dashboardTab,
+        track: state.config?.track,
+        role: state.config?.roleTitle || state.config?.role,
+        selectedTechnologies: state.config?.selectedTechnologies || [],
+        interviewer: state.config?.interviewerName || state.config?.interviewerId,
+        duration: state.config?.duration,
+        difficulty: state.config?.difficulty,
+        language: state.config?.language,
+        codingRound: Boolean(state.config?.codingRound),
+        adaptiveFollowUps: state.config?.adaptiveFollowUps !== false,
+        questionCount: state.config?.questionCount,
+        historyCount: Array.isArray(state.history) ? state.history.length : 0,
+        activeSessionId: state.activeSession?.interviewId || null,
+      };
+    });
+    return () => unregisterScreenDataProvider('mock_interview');
+  }, []);
+
+  useSkillioCapabilities('mock_interview', {
+    start_interview: async () => {
+      const st = useInterviewStore.getState();
+      if (st.stage === 'dashboard') {
+        useInterviewStore.setState({ stage: 'type-select' });
+        return true;
+      }
+      if (st.stage === 'type-select') {
+        useInterviewStore.setState({ stage: 'configure' });
+        return true;
+      }
+      if (st.stage === 'configure') {
+        useInterviewStore.setState({ stage: 'interviewer-select' });
+        return true;
+      }
+      if (st.stage === 'interviewer-select') {
+        useInterviewStore.setState({ stage: 'device-check' });
+        return true;
+      }
+      if (st.stage === 'device-check') {
+        await st.startInterviewSession();
+        return true;
+      }
+      return st.stage === 'room';
+    },
+    configure_interview: () => {
+      useInterviewStore.setState({ stage: 'configure' });
+      return true;
+    },
+    next_step: async () => {
+      const st = useInterviewStore.getState();
+      const order = ['dashboard', 'type-select', 'configure', 'interviewer-select', 'device-check'];
+      const idx = order.indexOf(st.stage);
+      if (idx >= 0 && idx < order.length - 1) {
+        useInterviewStore.setState({ stage: order[idx + 1] });
+        return true;
+      }
+      if (st.stage === 'device-check') {
+        await st.startInterviewSession();
+        return true;
+      }
+      return false;
+    },
+    select_interview_type: (rawType) => {
+      const q = String(rawType || '').trim().toLowerCase();
+      let track = 'role';
+      if (q.includes('skill')) track = 'skill';
+      else if (q.includes('core') || q.includes('subject') || q.includes('cs')) track = 'core';
+      else if (q.includes('resume')) track = 'resume';
+      else if (q.includes('hr') || q.includes('behavior')) track = 'hr';
+      useInterviewStore.getState().selectInterviewType(track);
+      return true;
+    },
+    select_role: (rawRole) => {
+      const q = String(rawRole || '').trim().toLowerCase();
+      if (!q) return false;
+      const st = useInterviewStore.getState();
+      const allRoles = [...(Array.isArray(st.roles) ? st.roles : []), ...PRIMARY_ROLES];
+      const match =
+        allRoles.find((r) => String(r.name || r.title || r.id || '').toLowerCase() === q) ||
+        allRoles.find((r) => String(r.name || r.title || r.id || '').toLowerCase().includes(q));
+      if (!match) return false;
+      const roleName = match.name || match.title || rawRole;
+      const roleId = match.id || roleName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      st.updateConfig({
+        track: 'role',
+        role: roleId,
+        roleTitle: roleName,
+        sectorId: match.sectorId || match.sector || st.config?.sectorId,
+        skillsInitialized: false,
+      });
+      if (st.stage === 'dashboard' || st.stage === 'type-select') {
+        useInterviewStore.setState({ stage: 'configure' });
+      }
+      return true;
+    },
+    select_skills: (rawSkills) => {
+      const st = useInterviewStore.getState();
+      const list = Array.isArray(rawSkills)
+        ? rawSkills.map((s) => String(s).trim()).filter(Boolean)
+        : String(rawSkills || '')
+            .split(/[,;&]|\band\b/i)
+            .map((s) => s.trim())
+            .filter(Boolean);
+      if (list.length === 0) return false;
+      st.updateConfig({ selectedTechnologies: list, skillsInitialized: true });
+      return true;
+    },
+    select_interviewer: (rawName) => {
+      const q = String(rawName || '').trim().toLowerCase();
+      if (!q) return false;
+      const match =
+        INTERVIEWER_PERSONAS.find((p) => p.id.toLowerCase() === q || p.name.toLowerCase() === q) ||
+        INTERVIEWER_PERSONAS.find((p) => p.name.toLowerCase().includes(q) || p.role.toLowerCase().includes(q));
+      if (!match) return false;
+      useInterviewStore.getState().updateConfig({
+        interviewerId: match.id,
+        interviewerName: match.name,
+        interviewerPersona: match.id,
+      });
+      return true;
+    },
+    set_duration: (rawMins) => {
+      const num = parseInt(String(rawMins || '').replace(/[^\d]/g, ''), 10);
+      if (!num || Number.isNaN(num)) return false;
+      const valid = normalizeDurationValue(num);
+      useInterviewStore.getState().updateConfig({ duration: valid });
+      return true;
+    },
+    set_difficulty: (rawDiff) => {
+      const q = String(rawDiff || '').trim().toLowerCase();
+      const val = q.includes('easy') || q.includes('basic')
+        ? 'Easy'
+        : q.includes('hard') || q.includes('difficult') || q.includes('adv')
+          ? 'Difficult'
+          : 'Medium';
+      useInterviewStore.getState().updateConfig({ difficulty: val });
+      return true;
+    },
+    set_interview_language: (rawLang) => {
+      const q = String(rawLang || '').trim().toLowerCase();
+      const val = q.includes('hindi') ? 'Hindi' : q.includes('marathi') ? 'Marathi' : 'English';
+      useInterviewStore.getState().updateConfig({ language: val, conversationLanguage: val });
+      return true;
+    },
+    toggle_coding_round: (rawVal) => {
+      const st = useInterviewStore.getState();
+      const s = String(rawVal ?? '').trim().toLowerCase();
+      const next =
+        s === 'true' || s === 'on' || s === 'enable' || s === 'yes'
+          ? true
+          : s === 'false' || s === 'off' || s === 'disable' || s === 'no'
+            ? false
+            : !st.config?.codingRound;
+      st.updateConfig({ codingRound: next });
+      return true;
+    },
+    toggle_follow_ups: (rawVal) => {
+      const st = useInterviewStore.getState();
+      const s = String(rawVal ?? '').trim().toLowerCase();
+      const current = st.config?.adaptiveFollowUps !== false;
+      const next =
+        s === 'true' || s === 'on' || s === 'enable' || s === 'yes'
+          ? true
+          : s === 'false' || s === 'off' || s === 'disable' || s === 'no'
+            ? false
+            : !current;
+      st.updateConfig({ adaptiveFollowUps: next });
+      return true;
+    },
+    pause_interview: () => {
+      const roomFn = getRegisteredHandler('pause_interview_room');
+      return roomFn ? roomFn() : false;
+    },
+    resume_interview: () => {
+      const roomFn = getRegisteredHandler('resume_interview_room');
+      return roomFn ? roomFn() : false;
+    },
+    end_interview: async () => {
+      const roomFn = getRegisteredHandler('end_interview_room');
+      if (roomFn) return roomFn();
+      const st = useInterviewStore.getState();
+      if (st.stage === 'room' && st.activeSession) {
+        await st.finishInterview(60);
+        return true;
+      }
+      return false;
+    },
+  });
 
   useEffect(() => {
     fetchInitialData();

@@ -65,6 +65,19 @@ export const JobCard = ({
     if (!u || !/^https?:\/\//i.test(u)) return false;
     try {
       const parsed = new URL(u);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      // Block known aggregator / job-board intermediary hosts
+      const AGGREGATOR_HOSTS = new Set([
+        'hiredoor.in', 'hiredoor.io', 'naukri.com', 'linkedin.com', 'in.linkedin.com',
+        'indeed.com', 'in.indeed.com', 'internshala.com', 'unstop.com', 'foundit.in',
+        'shine.com', 'timesjobs.com', 'glassdoor.com', 'remotive.com', 'remoteok.com',
+        'arbeitnow.com', 'himalayas.app', 'jobicy.com', 'weworkremotely.com', 'adzuna.in',
+        'adzuna.com', 'jooble.org', 'careerjet.co.in', 'simplyhired.com', 'talent.com',
+        'facebook.com', 'twitter.com', 'x.com', 'instagram.com', 'youtube.com', 'youtu.be',
+        'whatsapp.com', 'wa.me', 't.me', 'telegram.me', 'discord.gg', 'discord.com',
+        'play.google.com', 'apps.apple.com',
+      ]);
+      if (AGGREGATOR_HOSTS.has(host)) return false;
       if ((!parsed.pathname || parsed.pathname === '/') && !parsed.search) return false;
       if (
         /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:company\/)?(?:careers?|jobs?|join-us|openings?|work-with-us)\/?$/i.test(
@@ -263,11 +276,6 @@ export const JobCard = ({
               href={directApplyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => {
-                if (!job.originalApplyUrl && /hiredoor\.in/i.test(directApplyUrl)) {
-                  toast.info('HireDoor subscription or login may be required on HireDoor.');
-                }
-              }}
               className="inline-flex"
             >
               <Button size="sm" className="h-9 sm:h-7 px-3.5 sm:px-3 text-xs sm:text-[11px] gap-1.5 sm:gap-1 bg-indigo-600 hover:bg-indigo-500 dark:bg-[#5064F5] dark:hover:bg-[#748BFF] text-white rounded-lg">

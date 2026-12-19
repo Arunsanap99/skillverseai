@@ -31,7 +31,7 @@ export const ResumeTemplatesPreview = () => {
   };
 
   return (
-    <div className="bg-[#F5F7FB] dark:bg-[#0E1422]">
+    <div className="bg-app-bg">
       {/* ── SECTION 3: TEMPLATE SHOWCASE ("Find your perfect template") ── */}
       <section
         id="templates-preview"
@@ -39,8 +39,8 @@ export const ResumeTemplatesPreview = () => {
       >
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
           <div className="mb-8 sm:mb-10 space-y-2">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#A8B5CA]">
-              <FileText className="w-3.5 h-3.5 text-[#5064F5]" />
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-app-muted">
+              <FileText className="w-3.5 h-3.5 text-purple-primary" />
               <span>Resume Builder</span>
             </div>
             <h2
@@ -49,7 +49,7 @@ export const ResumeTemplatesPreview = () => {
             >
               Find your perfect template
             </h2>
-            <p className="text-sm text-[#64748B] dark:text-[#A8B5CA] leading-relaxed max-w-2xl">
+            <p className="text-sm text-app-muted leading-relaxed max-w-2xl">
               Choose from professionally designed, ATS-friendly resume templates tailored for tech careers and beyond.
             </p>
           </div>
@@ -79,9 +79,9 @@ export const ResumeTemplatesPreview = () => {
               }}
               className="inline-flex items-center gap-2 h-11 px-6 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] hover:border-[#5064F5] hover:bg-slate-50 dark:hover:bg-[#222E45] text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] shadow-2xs transition-colors cursor-pointer"
             >
-              <Layers className="w-4 h-4 text-[#5064F5]" />
+              <Layers className="w-4 h-4 text-purple-primary" />
               <span>Explore all templates</span>
-              <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA]" />
+              <ArrowRight className="w-4 h-4 text-app-muted" />
             </button>
           </div>
         </div>

@@ -22,75 +22,6 @@ export function resolveOfficialApplyUrlFromAtsJobs(hdJob, atsJobs = []) {
   return '';
 }
 
-export async function backfillHireDoorOriginalUrls({ maxVerify = 200 } = {}) {
-  const [allJobs, allCompanies] = await Promise.all([listAllJobsRaw(), listAllCompaniesRaw()]);
-  const hdJobs = allJobs.filter((j) => j.source === 'hiredoor');
-  const atsJobs = allJobs.filter((j) => j.source !== 'hiredoor' && j.applyUrl && !/hiredoor\.in/i.test(j.applyUrl));
-  const compMap = new Map(allCompanies.map((c) => [c.companyId, c]));
-
-  const unverifiedList = [];
-  const seenCompIds = new Set();
-  for (const j of hdJobs) {
-    if (seenCompIds.has(j.companyId)) continue;
-    seenCompIds.add(j.companyId);
-    const existing = compMap.get(j.companyId) || { companyId: j.companyId, name: j.companyName, domain: j.companyDomain || `${j.companyId}.com` };
-    if (!existing.lastVerifiedAt || (!existing.careersUrl && !existing.officialWebsite)) {
-      unverifiedList.push(existing);
-    }
-  }
-
-  let verifiedCount = 0;
-  const toVerify = unverifiedList.slice(0, maxVerify);
-  for (let i = 0; i < toVerify.length; i += 10) {
-    const batch = toVerify.slice(i, i + 10);
-    const results = await Promise.all(
-      batch.map((c) => verifyAndEnrichCompany(c).catch(() => c))
-    );
-    for (const res of results) {
-      if (res?.companyId) {
-        compMap.set(res.companyId, res);
-        verifiedCount += 1;
-      }
-    }
-  }
-
-  const updates = [];
-  for (const j of hdJobs) {
-    const comp = compMap.get(j.companyId) || {};
-    const atsResolved = resolveOfficialApplyUrlFromAtsJobs(j, atsJobs);
-    const officialFallback = comp.careersUrl || comp.officialWebsite || '';
-    const bestDirectUrl = atsResolved || (!/hiredoor\.in/i.test(j.originalApplyUrl || '') ? j.originalApplyUrl : '') || officialFallback;
-    const companyEmails = [...(comp.recruitmentEmails || []), ...(comp.publicEmails || [])].map((e) => e.email);
-    const companyPhones = (comp.publicPhoneNumbers || []).map((p) => p.display || p.phone);
-
-    if (bestDirectUrl) {
-      updates.push({
-        ...j,
-        originalApplyUrl: bestDirectUrl,
-        directApplyUrl: bestDirectUrl,
-        careersUrl: comp.careersUrl || j.careersUrl || '',
-        officialWebsite: comp.officialWebsite || j.officialWebsite || '',
-        companyEmails: companyEmails.length > 0 ? companyEmails : j.companyEmails || [],
-        companyPhones: companyPhones.length > 0 ? companyPhones : j.companyPhones || [],
-        officeAddresses: comp.officeAddresses || j.officeAddresses || [],
-        linkedinCompanyUrl: comp.linkedinCompanyUrl || j.linkedinCompanyUrl || '',
-        applicationType: atsResolved ? 'ats_board' : 'direct_employer',
-        requiresSourceLogin: Boolean(detailExt.hasLoginOrPremiumGate),
-        applyUrlVerifiedAt: new Date().toISOString(),
-      });
-    } else if (j.status !== 'hidden') {
-      updates.push({
-        ...j,
-        status: 'hidden',
-      });
-    }
-  }
-  if (updates.length > 0) {
-    await upsertJobsBatch(updates);
-  }
-  return { totalHireDoor: hdJobs.length, verifiedCompanies: verifiedCount, resolved: updates.length };
-}
-
 const CATEGORY_SLUGS = new Set([
   'remote',
   'freshers',
@@ -118,11 +49,20 @@ function parseHireDoorCard(href, rawText) {
   const lines = String(rawText || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l && l.length > 2 && l !== 'View' && !/^\d+$/.test(l) && !/^Free in /i.test(l) && !/^🌍/.test(l));
+    .filter((l) => l && l.length > 1);
 
-  if (lines.length < 2) return null;
-  const title = lines[0];
-  const companyName = lines[1];
+  if (lines.length < 3) return null;
+
+  // HireDoor card structure:
+  // Line 0: Company name (e.g., "Target")
+  // Line 1: Posted time (e.g., "9h ago")
+  // Line 2: Job title (e.g., "Apprentice – Technology")
+  // Line 3+: Employment type, work mode, experience, premium tag, salary, location, "Apply now"
+  
+  const companyName = lines[0];
+  const postedLine = lines[1];
+  const title = lines[2];
+
   if (!title || /create your account|sign in|log in/i.test(title)) return null;
 
   const joined = lines.join(' · ');
@@ -132,9 +72,23 @@ function parseHireDoorCard(href, rawText) {
   const experienceLevel =
     lower.includes('internship') ? 'internship' : lower.includes('fresher') || lower.includes('0–1') || lower.includes('0-1') ? 'fresher' : lower.includes('1–3') || lower.includes('1-3') ? 'junior' : 'experienced';
 
-  const postedLine = lines.find((l) => /\d+\s*[mhdw]\s*ago/i.test(l)) || '';
-  const salaryLine = lines.find((l) => /₹|\$|lpa|\/month/i.test(l)) || '';
-  const locationLine = lines[lines.length - 1] && !/not disclosed/i.test(lines[lines.length - 1]) ? lines[lines.length - 1] : 'India';
+  const salaryLine = lines.find((l) => /₹|\$|lpa|\/month|not disclosed/i.test(l)) || '';
+  
+  // Location is typically the last non-metadata line before "Apply now"
+  let location = 'India';
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (!CATEGORY_SLUGS.has(line.toLowerCase()) && 
+        !/\d+\s*[mhdw]\s*ago/i.test(line) && 
+        !/free in/i.test(line) &&
+        !/premium/i.test(line) &&
+        !/₹|\$|lpa|\/month|not disclosed/i.test(line) &&
+        !/apply now/i.test(line) &&
+        line !== title && line !== companyName && line !== postedLine) {
+      location = line;
+      break;
+    }
+  }
 
   return {
     slug: href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim(),
@@ -144,7 +98,7 @@ function parseHireDoorCard(href, rawText) {
     employmentType,
     workMode,
     experienceLevel,
-    location: locationLine,
+    location,
     salaryText: salaryLine || undefined,
     postedAt: parseRelativePostedAt(postedLine),
     description: lines.join('\n'),
@@ -222,7 +176,6 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       if (!navigated) continue;
       await page.waitForTimeout(2000);
 
-      // Handle dynamic content, infinite scroll, or "Load More" pagination
       let staleScrolls = 0;
       for (let step = 0; step < 12; step += 1) {
         if (shouldCancel?.()) break;
@@ -274,7 +227,6 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
     const extracted = [];
     const cardsToProcess = maxJobs > 0 ? rawCards.slice(0, maxJobs) : rawCards;
 
-    // Inspect up to 12 HireDoor detail pages while signed in for external company/apply links
     const detailExternalLinks = new Map();
     for (const card of cardsToProcess.slice(0, 12)) {
       const slug = card.href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
@@ -282,10 +234,21 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         await page.goto(`https://hiredoor.in${card.href}`, { waitUntil: 'domcontentloaded', timeout: 10000 });
         await page.waitForTimeout(700);
         const ext = await page.evaluate(() => {
+          // Find all external links on the page
           const links = Array.from(document.querySelectorAll('a[href^="http"]'))
             .map((a) => ({ href: a.href, text: (a.innerText || '').trim().toLowerCase() }))
-            .filter((l) => !/hiredoor\.in|linkedin\.com\/share|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me/i.test(l.href));
-          const applyLink = links.find((l) => /apply|career|website|visit|company/i.test(l.text)) || links[0];
+            .filter((l) => !/hiredoor\.in|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me/i.test(l.href));
+          
+          // Priority: Apply/Career/Website/Company links (exclude LinkedIn/social)
+          const applyLink = links.find((l) => /apply|career|website|visit|company\s*site|official\s*site/i.test(l.text)) || links[0];
+          
+          // Also check for buttons that might be apply links
+          const buttons = Array.from(document.querySelectorAll('button, a.btn, a.button'))
+            .map((b) => ({ text: (b.innerText || '').trim().toLowerCase(), onclick: b.getAttribute('onclick') || '', href: b.href || '' }))
+            .filter((b) => b.href && b.href.startsWith('http') && !/hiredoor\.in|linkedin\.com/i.test(b.href));
+          
+          const buttonLink = buttons.find((b) => /apply|career|website|visit|company/i.test(b.text)) || buttons[0];
+          
           const text = document.body?.innerText || '';
           const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
             /\/login|mode=signup|#pricing|upgrade to apply|unlock apply|sign in to apply/i.test(
@@ -294,8 +257,9 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
           );
           const emailMatch = text.match(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/);
           const phoneMatch = text.match(/(?:\+91[\s-]?\d{5}[\s-]?\d{5}|\+91[\s-]?\d{2,4}[\s-]?\d{6,8})/);
+          
           return {
-            externalUrl: applyLink?.href || '',
+            externalUrl: applyLink?.href || buttonLink?.href || '',
             hasLoginOrPremiumGate,
             email: emailMatch ? emailMatch[0] : '',
             phone: phoneMatch ? phoneMatch[0] : '',
@@ -318,14 +282,29 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       const companyId = makeCompanyId(parsed.companyName);
       const detailExt = detailExternalLinks.get(parsed.slug) || {};
 
-      let comp = companyMap.get(companyId) || existingCompMap.get(companyId) || {
-        companyId,
-        name: parsed.companyName,
-        domain: `${companyId}.com`,
-        officialWebsite: detailExt.externalUrl && isSafeExternalUrl(detailExt.externalUrl) ? new URL(detailExt.externalUrl).origin : '',
-        country: 'India',
-      };
-      if (!comp.lastVerifiedAt && verifiedThisRun < 15) {
+      // Only use existing company data if it actually matches this company
+      let comp = companyMap.get(companyId);
+      const existingComp = existingCompMap.get(companyId);
+      
+      // Verify the existing company actually matches (check domain/website)
+      const existingMatches = existingComp && (
+        (existingComp.officialWebsite && detailExt.externalUrl && 
+         new URL(existingComp.officialWebsite).origin === new URL(detailExt.externalUrl).origin) ||
+        (existingComp.name.toLowerCase().replace(/[^a-z0-9]/g, '') === companyId)
+      );
+      
+      if (!comp) {
+        comp = existingMatches ? existingComp : {
+          companyId,
+          name: parsed.companyName,
+          domain: `${companyId}.com`,
+          officialWebsite: detailExt.externalUrl && isSafeExternalUrl(detailExt.externalUrl) ? new URL(detailExt.externalUrl).origin : '',
+          country: 'India',
+        };
+      }
+      
+      // Only verify if we don't have cached data or if we have a new external URL to verify
+      if (!comp.lastVerifiedAt && verifiedThisRun < 15 && (detailExt.externalUrl || !existingMatches)) {
         comp = await verifyAndEnrichCompany(comp).catch(() => comp);
         verifiedThisRun += 1;
       }
@@ -351,8 +330,8 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       const officialFallback = comp.careersUrl || comp.officialWebsite || '';
       const resolvedOriginalUrl = atsResolved || detailUrl || officialFallback;
 
-      // Strict rule: never import a HireDoor job unless a verified direct company/ATS URL is found
-      if (!resolvedOriginalUrl || /hiredoor\.in/i.test(resolvedOriginalUrl)) {
+      // STRICT: Never save if the resolved URL is still an aggregator
+      if (!resolvedOriginalUrl || /hiredoor\.in|linkedin\.com/i.test(resolvedOriginalUrl)) {
         skippedUnverified += 1;
         continue;
       }

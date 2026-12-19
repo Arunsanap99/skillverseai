@@ -282,7 +282,7 @@ const MODES = [
       { icon: Target, text: 'Skill Assessment' },
     ],
     accent: {
-      eyebrow: 'text-cyan-600 dark:text-cyan-400',
+      eyebrow: 'text-cyan-800 dark:text-cyan-400',
       selectedBorder: 'border-cyan-600 dark:border-cyan-400 ring-1 ring-cyan-500/25 bg-cyan-50/40 dark:bg-[#192234]',
       hoverBorder: 'hover:border-cyan-400/75 dark:hover:border-cyan-400/65',
       tint: 'from-cyan-500/[0.06] via-transparent to-transparent dark:from-cyan-500/[0.12]',
@@ -299,7 +299,7 @@ const MODES = [
       { icon: Briefcase, text: 'Experience' },
     ],
     accent: {
-      eyebrow: 'text-amber-600 dark:text-amber-400',
+      eyebrow: 'text-amber-800 dark:text-amber-400',
       selectedBorder: 'border-amber-600 dark:border-amber-400 ring-1 ring-amber-500/25 bg-amber-50/40 dark:bg-[#192234]',
       hoverBorder: 'hover:border-amber-400/75 dark:hover:border-amber-400/65',
       tint: 'from-amber-500/[0.06] via-transparent to-transparent dark:from-amber-500/[0.12]',
@@ -346,9 +346,9 @@ const StatCard = ({ icon: Icon, value, label, accentClass, isPending = false }) 
   const animatedValue = useAnimatedCount(numericTarget);
 
   return (
-    <div className="rounded-[14px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#151C2C] hover:border-blue-400/70 dark:hover:border-[#526B99] p-4 flex items-center gap-3.5 transition-all duration-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0">
+    <div className="rounded-[14px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#151C2C] hover:border-blue-400/70 dark:hover:border-[#526B99] p-3 sm:p-4 flex items-center gap-2 sm:gap-3.5 transition-all duration-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none min-w-0">
       <div
-        className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${accentClass}`}
+        className={`hidden min-[370px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-xl border items-center justify-center shrink-0 ${accentClass}`}
         aria-hidden="true"
       >
         <Icon className="w-5 h-5" />
@@ -361,7 +361,7 @@ const StatCard = ({ icon: Icon, value, label, accentClass, isPending = false }) 
             animatedValue.toLocaleString()
           )}
         </div>
-        <div className="text-xs font-medium text-slate-500 dark:text-[#B4BFD6] truncate mt-0.5">
+        <div className="text-xs font-medium text-app-muted mt-0.5">
           {label}
         </div>
       </div>
@@ -542,7 +542,7 @@ export const InterviewDashboard = () => {
                 {/* Subtle Orbital Background Ring */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-4 rounded-full border border-blue-500/15 dark:border-[#6685FF]/20"
+                  className="pointer-events-none absolute inset-0 sm:-inset-4 rounded-full border border-blue-500/15 dark:border-[#6685FF]/20"
                 />
 
                 {/* Left Portrait Frame */}

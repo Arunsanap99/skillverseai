@@ -12,14 +12,19 @@ import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
 import { ref, onValue, set as setRtdb } from 'firebase/database';
 
 const LOCAL_STORAGE_KEY = 'skillverse_realtime_coding_problems_v4';
-const PROGRESS_STORAGE_KEY = 'skillverse_coding_user_progress_v4';
+function currentProgressId() {
+  const role = sessionStorage.getItem('skillverse_demo_role');
+  return role ? 'usr_' + role + '_alpha' : auth.currentUser?.uid || 'guest_student';
+}
+
+export const progressKey = (uid) => 'skillverse_coding_user_progress_v4_' + uid;
 
 /**
  * Load cached user progress (solved and bookmarked IDs)
  */
-export const loadCachedUserProgress = () => {
+export const loadCachedUserProgress = (uid = currentProgressId()) => {
   try {
-    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    const raw = localStorage.getItem(progressKey(uid));
     if (raw) return JSON.parse(raw);
   } catch (e) {
     console.warn('Failed to parse cached user progress:', e);
@@ -30,9 +35,9 @@ export const loadCachedUserProgress = () => {
 /**
  * Save user progress to local storage
  */
-export const saveCachedUserProgress = (progress) => {
+export const saveCachedUserProgress = (progress, uid = currentProgressId()) => {
   try {
-    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+    localStorage.setItem(progressKey(uid), JSON.stringify(progress));
   } catch (e) {
     console.warn('Failed to save cached user progress:', e);
   }
@@ -81,24 +86,27 @@ export const fetchAllLeetCodeProblems = async () => {
  * Subscribe to real-time user progress from Firebase
  */
 export const subscribeToRealtimeUserProgress = (userId, onUpdate) => {
-  if (!userId) {
-    userId = auth.currentUser?.uid || 'guest_student';
-  }
+  const authUid = auth?.currentUser?.uid || null;
+  const resolvedUid = userId || currentProgressId();
 
   // Provide initial cached progress immediately
-  const cached = loadCachedUserProgress();
+  const cached = loadCachedUserProgress(resolvedUid);
   onUpdate(cached);
+
+  if (!authUid || authUid !== resolvedUid) {
+    return () => {};
+  }
 
   let unsubscribeFirestore = null;
   try {
-    const docRef = doc(db, 'coding_progress', userId);
+    const docRef = doc(db, 'coding_progress', resolvedUid);
     unsubscribeFirestore = onSnapshot(
       docRef,
       (snapshot) => {
         if (snapshot.exists()) {
           const cloudData = snapshot.data();
           if (cloudData) {
-            saveCachedUserProgress(cloudData);
+            saveCachedUserProgress(cloudData, resolvedUid);
             onUpdate(cloudData);
           }
         }
@@ -122,11 +130,14 @@ export const subscribeToRealtimeUserProgress = (userId, onUpdate) => {
  * Sync user progress to Firebase cloud
  */
 export const syncUserProgressToCloud = async (userId, progress) => {
-  if (!userId) {
-    userId = auth.currentUser?.uid || 'guest_student';
-  }
+  const authUid = auth?.currentUser?.uid || null;
+  const resolvedUid = userId || currentProgressId();
 
-  saveCachedUserProgress(progress);
+  saveCachedUserProgress(progress, resolvedUid);
+
+  if (!authUid || authUid !== resolvedUid) {
+    return;
+  }
 
   const payload = {
     ...progress,
@@ -134,12 +145,12 @@ export const syncUserProgressToCloud = async (userId, progress) => {
   };
 
   try {
-    const docRef = doc(db, 'coding_progress', userId);
+    const docRef = doc(db, 'coding_progress', resolvedUid);
     // Replace doc so deleted keys (e.g. unsolving a problem) are properly purged
     await setDoc(docRef, payload);
   } catch (err) {
     try {
-      const rtdbRef = ref(rtdb, `coding_progress/${userId}`);
+      const rtdbRef = ref(rtdb, `coding_progress/${resolvedUid}`);
       await setRtdb(rtdbRef, payload);
     } catch (e) {
       // Local storage persists

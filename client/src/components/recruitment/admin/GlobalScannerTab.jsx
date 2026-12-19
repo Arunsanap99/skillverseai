@@ -53,10 +53,6 @@ export function GlobalScannerTab({
       onTriggerScan('platform', { platform: sourceMode.replace('platform:', '') });
       return;
     }
-    if (sourceMode === 'hiredoor') {
-      onTriggerScan('hiredoor');
-      return;
-    }
     if (alphabet !== 'All') {
       onTriggerScan('letter', { alphabet, postedWithin, experienceLevel });
       return;
@@ -142,7 +138,6 @@ export function GlobalScannerTab({
                 className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120] text-xs"
               >
                 <option value="all">All Authorized ATS Sources</option>
-                <option value="hiredoor">HireDoor (Chromium)</option>
                 <option value="ats:greenhouse">Greenhouse ATS</option>
                 <option value="ats:lever">Lever (Global &amp; EU)</option>
                 <option value="ats:ashby">Ashby ATS</option>

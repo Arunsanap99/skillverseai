@@ -1,150 +1,114 @@
 import React, { useState } from 'react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
-import { BarChart3, TrendingUp, Clock, Code2, Award } from 'lucide-react';
-import { Card } from '../ui/Card';
-import { cn } from '../../utils/cn';
+import { Flame } from 'lucide-react';
+import { formatLocalDate } from '../../utils/dateUtils';
 
-const CustomChartTooltip = ({ active, payload, label, mode }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white/95 dark:bg-[#11182B]/95 backdrop-blur-md p-3 shadow-xl text-xs space-y-1.5 z-50">
-        <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] border-b border-slate-100 dark:border-[#24324E] pb-1">{label}</p>
-        {payload.map((entry, index) => (
-          <div key={`item-${index}`} className="flex items-center justify-between gap-3 text-[11px]">
-            <div className="flex items-center gap-1.5">
-              <span
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-slate-500 dark:text-[#B4BFD6]">{entry.name}:</span>
-            </div>
-            <span className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-              {entry.value}
-              {mode === 'study' ? ' hrs' : mode === 'assessment' ? '%' : ' problems'}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
+const levels = [
+  'bg-slate-100 dark:bg-[#202c44]',
+  'bg-indigo-200 dark:bg-indigo-900',
+  'bg-indigo-300 dark:bg-indigo-700',
+  'bg-indigo-400 dark:bg-indigo-500',
+  'bg-indigo-600 dark:bg-indigo-300',
+];
+const filters = { total: 'All activity', problems: 'DSA problems', tests: 'Aptitude tests', tasks: 'Tasks' };
+const weekdays = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
+const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+function describe(day, metric) {
+  if (metric !== 'total') {
+    const count = day?.[metric] || 0;
+    return count + ' ' + (count === 1 ? metric.slice(0, -1) : metric);
   }
-  return null;
-};
+  if (!day?.total) return 'No activity';
+  return [['problems', 'problem'], ['tests', 'test'], ['tasks', 'task']]
+    .filter(([key]) => day[key])
+    .map(([key, label]) => `${day[key]} ${label}${day[key] === 1 ? '' : 's'}`).join(' · ');
+}
 
-export const ActivityAnalyticsChart = ({ data = [] }) => {
-  const [chartMode, setChartMode] = useState('all');
+export function ActivityAnalyticsChart({ days, streak, today }) {
+  const [metric, setMetric] = useState('total');
+  const [selected, setSelected] = useState(null);
+  const [hovered, setHovered] = useState(null);
+  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+
+  React.useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const resize = () => setNarrow(query.matches);
+    query.addEventListener('change', resize);
+    return () => query.removeEventListener('change', resize);
+  }, []);
+
+  const weeks = narrow ? 10 : 26;
+  const end = new Date(today + 'T12:00:00');
+  const length = 7 * (weeks - 1) + (end.getDay() || 7);
+  const dates = Array.from({ length }, (_, i) => {
+    const date = new Date(end);
+    date.setDate(end.getDate() - length + 1 + i);
+    return { date, key: formatLocalDate(date) };
+  });
+  const chosen = selected && selected >= dates[0].key && selected <= today ? selected : today;
+  const focus = hovered || chosen;
+  const active = dates.filter(({ key }) => days[key]?.[metric]).length;
+
+  function move(event, i) {
+    const step = { ArrowDown: 1, ArrowUp: -1, ArrowLeft: -7, ArrowRight: 7 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = Math.min(length - 1, Math.max(0, i + step));
+    setHovered(null);
+    setSelected(dates[next].key);
+    event.currentTarget.parentElement.children[next].focus();
+  }
 
   return (
-    <Card className="p-4 sm:p-5 rounded-2xl sm:rounded-xl space-y-4 border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs dashboard-card-hover">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#24324E]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <BarChart3 className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">Weekly Activity Velocity</h3>
-            <p className="text-xs text-slate-500 dark:text-[#B4BFD6]">Study hours and Monaco DSA problem consistency</p>
-          </div>
-        </div>
-
-        {/* Mode Selector Tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#151E35] p-1 rounded-xl border border-slate-200/90 dark:border-[#24324E] w-full sm:w-auto overflow-x-auto no-scrollbar">
-          {[
-            { id: 'all', label: 'Combined', icon: TrendingUp },
-            { id: 'study', label: 'Hours', icon: Clock },
-            { id: 'coding', label: 'DSA', icon: Code2 },
-            { id: 'assessment', label: 'Score %', icon: Award },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = chartMode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setChartMode(tab.id)}
-                className={cn(
-                  'flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0',
-                  isActive
-                    ? 'bg-indigo-600 text-white font-bold shadow-sm'
-                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-slate-900 dark:hover:text-white'
-                )}
-              >
-                <Icon className="w-3 h-3 shrink-0" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+    <section aria-label="Practice history" className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold tracking-tight">Practice activity</h2>
+        <select aria-label="Activity type" value={metric} onChange={(e) => setMetric(e.target.value)}
+          className="min-h-9 rounded-lg bg-app-input py-1.5 pl-2 pr-1 text-[13px] font-medium">
+          {Object.entries(filters).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-app-muted">
+        <span>{active ? `${active} active ${active === 1 ? 'day' : 'days'}` : 'No activity'} in the last {weeks} weeks</span>
+        {streak > 0 && <span className="inline-flex items-center gap-1 font-medium text-app-text">
+          <Flame aria-hidden="true" className="size-4 text-orange-500" /> {streak}-day streak
+        </span>}
       </div>
 
-      {/* Chart */}
-      <div className="w-full h-60 sm:h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          {chartMode === 'coding' ? (
-            <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" opacity={0.6} />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <YAxis tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <Tooltip content={<CustomChartTooltip mode="coding" />} />
-              <Bar dataKey="dsaProblems" name="DSA Problems" fill="#6366F1" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          ) : chartMode === 'assessment' ? (
-            <LineChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" opacity={0.6} />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <YAxis domain={[60, 100]} tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <Tooltip content={<CustomChartTooltip mode="assessment" />} />
-              <Line type="monotone" dataKey="assessmentScore" name="Benchmark %" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3, fill: '#10B981' }} />
-            </LineChart>
-          ) : chartMode === 'study' ? (
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="studyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#6366F1" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" opacity={0.6} />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <YAxis tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <Tooltip content={<CustomChartTooltip mode="study" />} />
-              <Area type="monotone" dataKey="studyHours" name="Study Hours" stroke="#6366F1" strokeWidth={2} fillOpacity={1} fill="url(#studyGrad)" />
-            </AreaChart>
-          ) : (
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorStudy" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366F1" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#6366F1" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="colorDsa" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10B981" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" opacity={0.6} />
-              <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <YAxis tick={{ fontSize: 11, fill: '#64748B' }} stroke="#334155" />
-              <Tooltip content={<CustomChartTooltip mode="all" />} />
-              <Area type="monotone" dataKey="studyHours" name="Study Hours" stroke="#6366F1" strokeWidth={2} fillOpacity={1} fill="url(#colorStudy)" />
-              <Area type="monotone" dataKey="dsaProblems" name="DSA Solves" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#colorDsa)" />
-            </AreaChart>
-          )}
-        </ResponsiveContainer>
+      <div className="mt-5 grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 text-[11px] text-app-muted sm:grid-cols-[2rem_minmax(0,1fr)] sm:text-xs">
+        <div aria-hidden="true" className="grid grid-rows-[repeat(7,1fr)] gap-1 pt-6">
+          {weekdays.map((label, i) => <span key={i} className="flex items-center leading-none">{label}</span>)}
+        </div>
+        <div>
+          <div aria-hidden="true" className="grid h-6 gap-1" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0,1fr))` }}>
+            {dates.filter((_, i) => i % 7 === 0).map(({ date, key }, i) => (
+              <span key={key}>{date.getDate() <= 7 && i < weeks - 1 ? date.toLocaleString(undefined, { month: 'short' }) : ''}</span>
+            ))}
+          </div>
+          <div className="grid grid-flow-col gap-1" role="group" aria-label="Daily activity. Use arrow keys to browse dates."
+            style={{ gridTemplateRows: 'repeat(7, 1fr)', gridTemplateColumns: `repeat(${weeks}, minmax(0,1fr))` }}
+            onPointerLeave={() => setHovered(null)}>
+            {dates.map(({ date, key }, i) => {
+              const count = days[key]?.[metric] || 0;
+              return (
+                <button type="button" data-compact="true" key={key} aria-label={shortDate.format(date) + ', ' + describe(days[key], metric)}
+                  tabIndex={chosen === key ? 0 : -1} aria-pressed={chosen === key}
+                  onPointerEnter={() => setHovered(key)} onKeyDown={(e) => move(e, i)}
+                  onClick={() => { setHovered(null); setSelected(key); }}
+                  className={`h-6 sm:h-[22px] rounded-[4px] ${levels[Math.min(count, 4)]} ${
+                    key === focus ? 'ring-2 ring-purple-primary ring-offset-1 ring-offset-app-card' : ''
+                  }`} />
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </Card>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-app-muted">
+        <p aria-live="polite"><strong className="mr-2 font-medium text-app-text">{focus === today ? 'Today' : shortDate.format(new Date(focus + 'T12:00:00'))}</strong>{describe(days[focus], metric)}</p>
+        <div className="flex items-center gap-1.5" aria-label="Each shade represents one more activity, up to four or more">
+          0 {levels.map((color) => <span key={color} className={color + ' size-3 rounded-[3px]'} />)} 4+
+        </div>
+      </div>
+    </section>
   );
-};
-
-export default ActivityAnalyticsChart;
+}

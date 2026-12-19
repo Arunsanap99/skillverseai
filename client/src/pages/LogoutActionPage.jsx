@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
+import { GlobalLoader } from '../components/common/GlobalLoader';
 
 export const LogoutActionPage = () => {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export const LogoutActionPage = () => {
 
   return (
     <div className="min-h-screen bg-app-bg flex flex-col items-center justify-center p-6 text-app-text">
-      <div className="w-8 h-8 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin mb-4" />
+      <GlobalLoader variant="page" className="mb-3" />
       <p className="text-sm text-app-muted font-medium">Signing out safely...</p>
     </div>
   );

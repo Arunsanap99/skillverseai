@@ -18,6 +18,11 @@ import {
 import { Card } from '../components/ui/Card';
 import { aptitudeService } from '../services/aptitudeService';
 import { LoadingState } from '../components/common/LoadingState';
+import {
+  useSkillioCapabilities,
+  registerScreenDataProvider,
+  unregisterScreenDataProvider,
+} from '../services/skillioCapabilityRegistry';
 
 const CATEGORY_ICONS = {
   quant: Calculator,
@@ -51,6 +56,32 @@ export const AptitudeDashboardPage = () => {
   const [categories, setCategories] = useState([]);
   const [companyStats, setCompanyStats] = useState({ testsCount: 25, questionsCount: 424 });
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    registerScreenDataProvider('aptitude', () => ({
+      categories: (categories || []).map((c) => c.title || c.name || c.id),
+      companyTestsCount: companyStats?.testsCount ?? 0,
+    }));
+    return () => unregisterScreenDataProvider('aptitude');
+  }, [categories, companyStats]);
+
+  useSkillioCapabilities('aptitude', {
+    open_category: (catName) => {
+      const q = String(catName || '').trim().toLowerCase();
+      const match = (categories || []).find(
+        (c) => String(c.id || '').toLowerCase() === q || String(c.title || c.name || '').toLowerCase().includes(q)
+      );
+      if (match) {
+        navigate(`/app/placement/aptitude/${match.id}`);
+        return true;
+      }
+      if (q.includes('quant')) { navigate('/app/placement/aptitude/quant'); return true; }
+      if (q.includes('logic')) { navigate('/app/placement/aptitude/logical'); return true; }
+      if (q.includes('verb')) { navigate('/app/placement/aptitude/verbal'); return true; }
+      if (q.includes('repeat')) { navigate('/app/placement/aptitude/most-repeated'); return true; }
+      return false;
+    },
+  });
 
   useEffect(() => {
     async function load() {

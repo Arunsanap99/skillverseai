@@ -1,320 +1,222 @@
-import React, { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Input } from '../components/ui/Input';
+/**
+ * SkillVerse AI — Portfolio Builder Hub (Phase 1)
+ *
+ * Entry point at /app/career/portfolio-builder.
+ * - Header: "Build a new portfolio" with subtitle.
+ * - Two primary CTAs: "Generate with AI" (amber) and "Open Visual Editor".
+ * - Category filter pills + live search.
+ * - Template gallery (cards with Live Preview / Use Template).
+ * - Templates switch live inside the editor — no dummy content.
+ */
+
+import React, { useMemo, useState, useEffect } from 'react';
 import { PageHeader } from '../components/ui/PageHeader';
-import { useStudentProfileStore } from '../stores/useStudentProfileStore';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { EmptyState } from '../components/ui/EmptyState';
+import { useAuthStore } from '../stores/useAuthStore';
+import { usePortfolioStore } from '../stores/usePortfolioStore';
+import { useSkillioCapabilities } from '../services/skillioCapabilityRegistry';
+import { portfolioService } from '../services/portfolioService';
+import { PORTFOLIO_CATEGORIES } from '../data/portfolioTemplates';
+import { TemplateGallery } from '../components/portfolio/TemplateGallery';
+import { AIPortfolioGenerator } from '../components/portfolio/ai/AIPortfolioGenerator';
+import { PortfolioEditorPage } from '../components/portfolio/editor/PortfolioEditorPage';
+import { PortfolioAnalytics } from '../components/portfolio/PortfolioAnalytics';
+import { Sparkles, Wand2, Plus, Monitor, Eye, Clock } from 'lucide-react';
+import { useSearchParams, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-  Globe,
-  Share2,
-  Eye,
-  Sliders,
-  CheckCircle2,
-  Lock,
-  Sparkles,
-  ExternalLink,
-  Copy,
-  Layers,
-  Palette,
-  Check,
-  Award,
-} from 'lucide-react';
+
+// Deterministic brief -> template suggestion (keyword based).
+const BRIEF_RULES = [
+  { match: /ai|ml|machine|data|research|model/i, ids: ['aiml-dark-premium', 'aiml-bento-metrics', 'aiml-editorial', 'aiml-model-card'] },
+  { match: /full.?stack|node|backend|api|system/i, ids: ['fullstack-split-aside', 'fullstack-timeline', 'fullstack-tabbed', 'fullstack-stack-split'] },
+  { match: /developer|code|programming|sde|software/i, ids: ['modern-developer-terminal', 'modern-developer-bento', 'modern-developer-masonry', 'terminal-ansi-retro'] },
+  { match: /design|ux|ui|creative|framer|visual/i, ids: ['creative-designer-fullbleed', 'creative-horizontal-scroll', 'creative-bento', 'creative-canvas-grid'] },
+  { match: /student|fresher|graduate|intern|first/i, ids: ['student-fresher-clean', 'student-fresher-timeline'] },
+  { match: /dark|neon|premium|night/i, ids: ['dark-premium-neon', 'dark-premium-aside', 'aiml-dark-premium'] },
+  { match: /editorial|magazine|writing|article|serif/i, ids: ['minimal-professional-editorial', 'editorial-magazine', 'editorial-full-bleed-quote', 'aiml-editorial'] },
+  { match: /interactive|motion|animate|command|particle/i, ids: ['interactive-particles', 'interactive-command'] },
+];
+
+const suggestTemplates = (brief) => {
+  const text = String(brief || '');
+  for (const rule of BRIEF_RULES) {
+    if (rule.match.test(text)) return rule.ids;
+  }
+  return ['minimal-professional-classic', 'modern-developer-terminal'];
+};
 
 export const PortfolioBuilderPage = () => {
-  const { profile } = useStudentProfileStore();
+  const user = useAuthStore((state) => state.user);
+  const isAuthenticated = Boolean(user);
 
-  const [slug, setSlug] = useState(profile?.portfolioSlug || 'alex-chen-dev');
-  const [isPublished, setIsPublished] = useState(profile?.portfolioPublished ?? true);
-  const [themeAccent, setThemeAccent] = useState('indigo'); // 'indigo' | 'emerald' | 'cyan' | 'purple'
-  const [sections, setSections] = useState({
-    hero: true,
-    skills: true,
-    projects: true,
-    experience: true,
-    certifications: true,
-    contact: true,
+  const [tab, setTab] = useState('hub'); // hub | ai | editor | analytics
+  const [category, setCategory] = useState('All');
+  const [query, setQuery] = useState('');
+  const [brief, setBrief] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  const implemented = useMemo(() => portfolioService.getImplemented(), []);
+  const [searchParams] = useSearchParams();
+  const { portfolioId } = useParams();
+  const editId = searchParams.get('edit') || portfolioId;
+  const { loadPortfolio, activePortfolioId } = usePortfolioStore();
+
+  useEffect(() => {
+    if (editId) {
+      loadPortfolio(editId).then(() => setTab('editor')).catch(() => {});
+    }
+  }, [editId, loadPortfolio]);
+
+  const handleSuggest = () => {
+    if (!brief.trim()) {
+      toast.error('Describe what you want (e.g. "AI/ML developer portfolio").');
+      return;
+    }
+    setAiLoading(true);
+    setTimeout(() => {
+      setSuggestions(suggestTemplates(brief));
+      setAiLoading(false);
+    }, 400);
+  };
+
+  const handlePreview = (template) => {
+    setTab('editor');
+    toast.success(`Template "${template.name}" selected — opening live editor.`);
+  };
+
+  const handleUse = (template) => {
+    setTab('editor');
+    toast.success(`Template "${template.name}" applied to the live editor.`);
+  };
+
+  useSkillioCapabilities('portfolio', {
+    toggle_publish: () => {
+      toast.info('Publishing is handled inside the live editor.');
+      return true;
+    },
+    copy_portfolio_link: () => {
+      toast.info('Public portfolio links are handled inside the live editor.');
+      return true;
+    },
   });
 
-  const portfolioUrl = `${window.location.origin}/p/${slug}`;
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(portfolioUrl);
-    toast.success('Public portfolio link copied to clipboard!');
-  };
-
-  const handleToggleSection = (key) => {
-    setSections((prev) => ({ ...prev, [key]: !prev[key] }));
-    toast.info(`Updated portfolio sections`);
-  };
-
-  const handlePublish = () => {
-    setIsPublished(!isPublished);
-    toast.success(
-      isPublished
-        ? 'Portfolio unpublished (Now private)'
-        : 'Portfolio published to public edge CDN!'
-    );
-  };
-
   return (
-    <div className="space-y-6 pb-16 animate-in fade-in duration-200">
-      {/* Page Header */}
+    <div className="space-y-6 pb-16">
       <PageHeader
-        title="Public Portfolio Builder"
-        subtitle="Curate an eye-catching, recruiter-ready developer website showcasing verified badges, DSA stats, and projects."
+        title="Build a new portfolio"
+        subtitle="Import your real profile, résumé, or GitHub data, generate copy with AI, then refine in the visual editor."
       >
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleCopyLink}>
-            <Copy className="w-3.5 h-3.5 mr-1" />
-            Copy Link
+          <Button onClick={() => setTab('ai')} className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 text-sm font-medium transition-colors">
+            <Sparkles className="h-4 w-4 mr-2" /> Generate with AI
           </Button>
-          <Button
-            variant={isPublished ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={handlePublish}
-          >
-            {isPublished ? (
-              <>
-                <Globe className="w-4 h-4 mr-1.5 text-slate-950" />
-                Live: Published
-              </>
-            ) : (
-              <>
-                <Lock className="w-4 h-4 mr-1.5 text-amber-400" />
-                Draft: Hidden
-              </>
-            )}
+          <Button onClick={() => setTab('editor')} className="flex items-center gap-2 rounded-lg border border-indigo-500 bg-indigo-50 text-indigo-700 px-3 py-2 text-sm font-medium hover:bg-indigo-100 transition-colors dark:border-indigo-400 dark:bg-indigo-950 dark:text-indigo-300">
+            <Monitor className="h-3.5 w-3.5" /> Open Visual Editor
           </Button>
+          {activePortfolioId && (
+            <Button
+              onClick={() => setTab('analytics')}
+              className="flex items-center gap-2 rounded-lg border border-app-border bg-app-card text-app-text px-3 py-2 text-sm font-medium hover:bg-app-hover transition-colors"
+            >
+              <Clock className="h-3.5 w-3.5" /> Analytics
+            </Button>
+          )}
         </div>
       </PageHeader>
 
-      {/* Main Grid: Customizer Sidebar + Live Preview Canvas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Controls Column (Span 4) */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Custom Slug & Domain Card */}
-          <Card className="p-5 space-y-4">
-            <h4 className="text-sm font-bold text-app-text flex items-center gap-2">
-              <Globe className="w-4 h-4 text-emerald-400" />
-              Public URL Slug
-            </h4>
-
-            <div className="space-y-2">
+      {tab === 'hub' ? (
+        <>
+          {/* AI generation entry */}
+          <Card className="space-y-3 p-4 sm:p-5">
+            <div className="flex items-center gap-2">
+              <Wand2 className="h-4 w-4 text-purple-primary" />
+              <h2 className="text-sm font-bold">Create portfolio with AI</h2>
+            </div>
+            <p className="text-xs text-app-muted">
+              Describe your focus and we will suggest matching templates, then open them in the live editor.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                label="Custom Slug"
-                value={slug}
-                onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                placeholder="your-name-dev"
+                value={brief}
+                onChange={(e) => setBrief(e.target.value)}
+                placeholder="e.g. Dark AI/ML developer portfolio with research projects"
+                className="flex-1"
+                onKeyDown={(e) => e.key === 'Enter' && handleSuggest()}
               />
-              <div className="text-[11px] text-app-muted truncate">
-                Preview URL: <span className="text-emerald-400">{portfolioUrl}</span>
+              <Button onClick={handleSuggest} isLoading={aiLoading}>
+                <Sparkles className="h-4 w-4" /> Suggest templates
+              </Button>
+            </div>
+            {suggestions.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {suggestions.map((id) => {
+                  const t = portfolioService.getTemplate(id);
+                  if (!t || !t.implemented) return null;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handlePreview(t)}
+                      className="flex items-center gap-1.5 rounded-lg border border-app-border px-2.5 py-1.5 text-xs font-medium hover:bg-app-hover transition-colors"
+                    >
+                      <span className={`h-2 w-2 rounded-full ${t.accent === 'dark' ? 'bg-slate-700' : 'bg-indigo-500'}`} />
+                      {t.name}
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </Card>
 
-          {/* Theme & Palette Customizer */}
-          <Card className="p-5 space-y-4">
-            <h4 className="text-sm font-bold text-app-text flex items-center gap-2">
-              <Palette className="w-4 h-4 text-indigo-400" />
-              Theme Accent
-            </h4>
+          {isAuthenticated && (
+            <Card className="space-y-3 p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <Plus className="h-4 w-4 text-indigo-600" />
+                <h2 className="text-sm font-bold">Start from a template</h2>
+              </div>
+              <p className="text-xs text-app-muted">
+                Browse the template gallery, preview live, then open your choice in the visual editor.
+              </p>
+            </Card>
+          )}
 
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'indigo', name: 'Electric Indigo', color: 'bg-indigo-500' },
-                { id: 'emerald', name: 'Obsidian Emerald', color: 'bg-emerald-500' },
-                { id: 'cyan', name: 'Cyber Cyan', color: 'bg-cyan-500' },
-                { id: 'purple', name: 'Royal Violet', color: 'bg-purple-500' },
-              ].map((accent) => (
-                <button
-                  key={accent.id}
-                  onClick={() => setThemeAccent(accent.id)}
-                  className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                    themeAccent === accent.id
-                      ? 'border-emerald-500 bg-emerald-500/10 text-app-text'
-                      : 'border-app-border bg-app-navbar text-app-muted hover:text-app-text'
-                  }`}
-                >
-                  <span className={`w-3 h-3 rounded-full ${accent.color}`} />
-                  {accent.name}
-                </button>
-              ))}
-            </div>
-          </Card>
-
-          {/* Section Visibility Toggles */}
-          <Card className="p-5 space-y-4">
-            <h4 className="text-sm font-bold text-app-text flex items-center gap-2">
-              <Layers className="w-4 h-4 text-emerald-400" />
-              Section Visibility
-            </h4>
-
-            <div className="space-y-2.5 text-xs">
-              {[
-                { key: 'hero', label: 'Hero Introduction & Avatar' },
-                { key: 'skills', label: 'Verified Competency Badges' },
-                { key: 'projects', label: 'Featured Engineering Projects' },
-                { key: 'experience', label: 'Work & Internship History' },
-                { key: 'certifications', label: 'Credentials & Licenses' },
-                { key: 'contact', label: 'Contact Points & Socials' },
-              ].map(({ key, label }) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between p-2 rounded-lg bg-app-navbar/60 hover:bg-app-navbar transition-colors"
-                >
-                  <span className="text-app-text">{label}</span>
-                  <input
-                    type="checkbox"
-                    checked={sections[key]}
-                    onChange={() => handleToggleSection(key)}
-                    className="w-4 h-4 rounded text-emerald-500 focus:ring-0 cursor-pointer"
-                  />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-
-        {/* Live Portfolio Preview Canvas (Span 8) */}
-        <div className="lg:col-span-8 space-y-4">
-          <div className="flex items-center justify-between text-xs text-app-muted px-1">
-            <span className="flex items-center gap-1 font-medium text-app-text">
-              <Eye className="w-3.5 h-3.5 text-emerald-400" />
-              Interactive Canvas Preview
-            </span>
-            <span className="text-[11px]">Rendered at 100% scale</span>
+          {/* Template gallery */}
+          <TemplateGallery
+            templates={implemented}
+            categories={PORTFOLIO_CATEGORIES}
+            query={query}
+            setQuery={setQuery}
+            category={category}
+            setCategory={setCategory}
+            selectedId={null}
+            onUseTemplate={handleUse}
+          />
+        </>
+      ) : tab === 'ai' ? (
+        <AIPortfolioGenerator
+          onApply={(data) => {
+            setTab('editor');
+            toast.success('Generated content loaded into the live editor.');
+          }}
+        />
+      ) : tab === 'analytics' ? (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Button variant="outline" size="sm" onClick={() => setTab('editor')}>
+              <Clock className="h-3 w-3 mr-1.5" /> Back to Editor
+            </Button>
           </div>
-
-          {/* Simulated Browser Frame */}
-          <div className="rounded-2xl border border-app-border bg-[#0B0F19] shadow-2xl overflow-hidden">
-            {/* Window Topbar */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-[#121826] border-b border-app-border/80">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
-              </div>
-              <div className="text-[11px] text-app-muted font-mono bg-black/40 px-3 py-1 rounded-md border border-white/5">
-                https://skillverse.dev/p/{slug}
-              </div>
-              <div className="w-8" />
-            </div>
-
-            {/* Portfolio Body */}
-            <div className="p-6 sm:p-8 space-y-8 max-h-[700px] overflow-y-auto">
-              {/* 1. Hero Section */}
-              {sections.hero && (
-                <div className="text-center space-y-3 pb-6 border-b border-white/5">
-                  <div className="w-20 h-20 rounded-full mx-auto bg-gradient-to-tr from-emerald-500 to-indigo-600 p-0.5 shadow-xl">
-                    <img
-                      src={profile?.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop'}
-                      alt={profile?.name || 'Candidate'}
-                      className="w-full h-full object-cover rounded-full"
-                    />
-                  </div>
-
-                  <h2 className="text-2xl font-extrabold text-white tracking-tight">
-                    {profile?.name || 'Alex Chen'}
-                  </h2>
-                  <p className="text-xs text-emerald-400 font-medium">
-                    {profile?.headline || 'Full Stack Engineer & AI Systems Architect'}
-                  </p>
-                  <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-                    {profile?.bio || 'Building resilient distributed web systems, real-time voice duplex AI agents, and high-concurrency microservices.'}
-                  </p>
-                </div>
-              )}
-
-              {/* 2. Verified Skills */}
-              {sections.skills && (
-                <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Verified Competencies
-                  </h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(profile?.skills || [
-                      { name: 'React', level: 'Master' },
-                      { name: 'Node.js', level: 'Advanced' },
-                      { name: 'TypeScript', level: 'Advanced' },
-                      { name: 'Tailwind CSS', level: 'Master' },
-                      { name: 'Docker', level: 'Intermediate' },
-                      { name: 'FastAPI', level: 'Advanced' },
-                    ]).map((s, i) => (
-                      <span
-                        key={i}
-                        className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium"
-                      >
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                        {s.name || s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 3. Featured Projects */}
-              {sections.projects && (
-                <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Featured Engineering Work
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {(profile?.projects || [
-                      {
-                        title: 'Distributed Edge Rate Limiter',
-                        description: 'Sub-millisecond sliding window token bucket proxy built on Redis & Go.',
-                        technologies: ['Go', 'Redis', 'Docker'],
-                      },
-                      {
-                        title: 'Real-Time Voice AI Agent',
-                        description: 'Ultra-low latency audio duplex room with LiveKit and multimodal Gemini.',
-                        technologies: ['React', 'WebRTC', 'Python'],
-                      },
-                    ]).map((proj, i) => (
-                      <div
-                        key={i}
-                        className="p-4 rounded-xl bg-[#141C2D] border border-white/5 space-y-2 hover:border-emerald-500/30 transition-colors"
-                      >
-                        <h4 className="text-sm font-bold text-white flex items-center justify-between">
-                          {proj.title}
-                          <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-                        </h4>
-                        <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                          {proj.description}
-                        </p>
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {(proj.technologies || []).map((t) => (
-                            <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-slate-300">
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 4. Contact Footer */}
-              {sections.contact && (
-                <div className="pt-6 border-t border-white/5 text-center text-xs text-slate-400 space-y-2">
-                  <div className="font-semibold text-white">Let’s connect and build together.</div>
-                  <div className="flex items-center justify-center gap-4 text-xs text-emerald-400">
-                    <span>{profile?.email || 'alex.chen@engineering.edu'}</span>
-                    <span>•</span>
-                    <span>{profile?.location || 'Bengaluru, India'}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <PortfolioAnalytics portfolioId={activePortfolioId} />
         </div>
-      </div>
+      ) : (
+        <PortfolioEditorPage />
+      )}
     </div>
   );
 };
 
 export default PortfolioBuilderPage;
-

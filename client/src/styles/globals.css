@@ -36,35 +36,36 @@ text.error-text {
 
 @layer base {
   :root {
-    --app-bg: #F8FAFC;
+    color-scheme: light;
+    --app-bg: #F5F7FB;
     --sidebar-bg: #FFFFFF;
     --navbar-bg: rgba(255, 255, 255, 0.90);
     --card-bg: #FFFFFF;
-    --primary-purple: #10B981;
-    --secondary-purple: #059669;
+    --primary-purple: #4F46E5;
+    --secondary-purple: #4338CA;
     --text-primary: #0F172A;
     --text-secondary: #475569;
-    --border-color: rgba(226, 232, 240, 0.9);
-    --hover-bg: rgba(16, 185, 129, 0.06);
+    --border-color: #E2E7EF;
+    --hover-bg: #EEF2FF;
     --input-bg: #F1F5F9;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: var(--app-bg);
+    --foreground: var(--text-primary);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
+    --primary: #4F46E5;
+    --primary-foreground: #FFFFFF;
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    --muted-foreground: var(--text-secondary);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
+    --border: var(--border-color);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --ring: var(--primary-purple);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -83,29 +84,30 @@ text.error-text {
 
   .dark {
     /* SkillVerse AI — Approved Midnight Navy Dark Theme */
+    color-scheme: dark;
     --app-bg: #0B1222;
     --sidebar-bg: #101628;
     --navbar-bg: rgba(16, 22, 40, 0.94);
     --card-bg: #11182B;
     --surface-secondary: #151E35;
-    --primary-purple: #536DFE;
+    --primary-purple: #96A8FF;
     --secondary-purple: #748BFF;
     --primary-accent: #748BFF;
     --primary-text: #F4F6FC;
     --secondary-text: #B4BFD6;
     --text-primary: #F4F6FC;
     --text-secondary: #B4BFD6;
-    --border-color: #24324E;
+    --border-color: #26334A;
     --hover-bg: #1A2540;
     --input-bg: #151E35;
     --background: #0B1222;
     --foreground: #F4F6FC;
-    --card: #161E32;
+    --card: var(--card-bg);
     --card-foreground: #F4F6FC;
-    --popover: #161E32;
+    --popover: var(--card-bg);
     --popover-foreground: #F4F6FC;
-    --primary: #536DFE;
-    --primary-foreground: #F4F6FC;
+    --primary: #4C4ECC;
+    --primary-foreground: #FFFFFF;
     --secondary: #1B243C;
     --secondary-foreground: #F4F6FC;
     --muted: #1B243C;
@@ -133,6 +135,16 @@ text.error-text {
 
   * {
     border-color: var(--border-color);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary-purple);
+    outline-offset: 3px;
+  }
+
+  :is(input, textarea, select) {
+    accent-color: var(--primary);
+    caret-color: var(--primary-purple);
   }
 
   body {
@@ -170,7 +182,7 @@ text.error-text {
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.4);
+  background: rgba(148, 163, 184, 0.55);
 }
 
 /* Glass & Glow System */
@@ -183,30 +195,6 @@ text.error-text {
 /* Shimmer & Clean Backgrounds */
 .bg-mesh-gradient {
   background-color: var(--app-bg);
-}
-
-@keyframes skillioSoftBreathe {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-
-  50% {
-    transform: translate3d(0, -1.5px, 0) scale(1.018);
-  }
-}
-
-.skillio-launcher-breathe {
-  box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(99, 102, 241, 0.16), 0 0 18px -4px rgba(59, 130, 246, 0.28);
-  will-change: transform;
-  animation: skillioSoftBreathe 3.4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skillio-launcher-breathe {
-    animation: none !important;
-    will-change: auto;
-  }
 }
 
 /* =========================================================================
@@ -761,36 +749,15 @@ text.error-text {
   }
 }
 
-/* Keep floating Skillio launcher clear of sticky mobile Continue bar without covering left-column step badges on desktop */
-body[data-interview-sticky-bar="true"] .skillio-fab-dock {
-  bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
-}
-@media (max-width: 1023px) {
-  body {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body[data-android-bottom-nav="true"] .skillio-fab-dock {
-    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  body[data-interview-room-active="true"] .skillio-fab-dock {
-    display: none !important;
-  }
-}
-@media (min-width: 768px) {
-  body[data-interview-sticky-bar="true"] .skillio-fab-dock {
-    bottom: 1.25rem;
-    right: 1.5rem;
-    left: auto;
-  }
+body[data-interview-room-active="true"] .skillio-fab-dock {
+  display: none;
 }
 
 /* Android & Mobile UI ergonomics: touch targets, readable text, card & option sizing */
 @media (max-width: 767px) {
   html,
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -799,12 +766,6 @@ body[data-interview-sticky-bar="true"] .skillio-fab-dock {
   textarea,
   select {
     font-size: 16px;
-  }
-
-  /* Ensure cards and containers never overflow narrow Android viewports */
-  [class*="rounded-xl"],
-  [class*="rounded-2xl"] {
-    max-width: 100%;
   }
 }
 

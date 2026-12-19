@@ -103,7 +103,7 @@ const STATUS_DOT_MAP = {
 };
 
 const STATE_LABEL_MAP = {
-  idle: 'Open Skillio assistant (Ctrl+K)',
+  idle: 'Open Skillio assistant (Ctrl+Shift+K)',
   listening: 'Skillio voice listening — click to open',
   processing: 'Skillio processing — click to open',
   speaking: 'Skillio speaking — click to open',
@@ -188,82 +188,26 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
     (buttonState === 'listening' && !isMicMuted) || buttonState === 'speaking';
   const dotClass = STATUS_DOT_MAP[buttonState] || STATUS_DOT_MAP.idle;
   const ariaLabel = STATE_LABEL_MAP[buttonState] || STATE_LABEL_MAP.idle;
-  const isLiveAudio = buttonState === 'listening' || buttonState === 'speaking';
 
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         {!isOpen && (
-          <motion.div
-            key="skillio-fab-wrapper"
-            initial={{ opacity: 0, y: 12, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.94, pointerEvents: 'none', transition: { duration: 0.15 } }}
-            className="skillio-fab-dock fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-40 select-none overflow-hidden rounded-xl"
-          >
+          <motion.div className="skillio-fab-dock flex">
             <motion.button
               type="button"
               onClick={onToggleOpen}
-              animate={
-                buttonState === 'idle'
-                  ? {
-                    y: [0, -1.5, 0],
-                    scale: [1, 1.012, 1],
-                    transition: {
-                      y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-                      scale: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-                    },
-                  }
-                  : {
-                    y: 0,
-                    scale: 1,
-                  }
-              }
-              whileHover={{ scale: 1.03, y: -2 }}
               whileTap={{ scale: 0.97 }}
-              className={`group relative h-10 pl-2 pr-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:from-indigo-500 hover:via-indigo-400 hover:to-violet-500 text-white border transition-all duration-200 cursor-pointer flex items-center gap-2 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#161D2E] ${buttonState === 'speaking'
-                ? 'border-indigo-300/60 shadow-[0_12px_32px_-6px_rgba(99,102,241,0.65),0_6px_16px_-4px_rgba(139,92,246,0.55)]'
-                : buttonState === 'disconnected'
-                  ? 'border-rose-400/50 opacity-90 shadow-[0_8px_20px_-6px_rgba(244,63,94,0.3)]'
-                  : 'border-white/20 dark:border-indigo-400/30 shadow-[0_8px_24px_-6px_rgba(99,102,241,0.45),0_4px_12px_-4px_rgba(139,92,246,0.35)] hover:shadow-[0_12px_30px_-6px_rgba(99,102,241,0.6),0_6px_18px_-4px_rgba(139,92,246,0.5)]'
-                }`}
+              className="relative h-9 w-9 sm:w-auto sm:px-3 flex items-center justify-center gap-2 rounded-lg text-purple-primary bg-app-hover hover:bg-indigo-500/15 transition-colors"
               title={ariaLabel}
               aria-label={ariaLabel}
               data-voice-state={buttonState}
             >
-              {/* GPU-composited warm specular sheen sweep */}
-              <motion.span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-[-22deg] opacity-0 group-hover:opacity-100"
-                animate={
-                  buttonState === 'speaking' || buttonState === 'processing'
-                    ? {
-                      x: ['-120%', '360%'],
-                      opacity: [0, 0.9, 0],
-                      transition: { duration: 2.2, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.8 },
-                    }
-                    : buttonState === 'idle'
-                      ? {
-                        x: ['-120%', '360%'],
-                        opacity: [0, 0.9, 0],
-                        transition: { duration: 2.0, repeat: Infinity, ease: 'easeInOut', repeatDelay: 0.7 },
-                      }
-                      : buttonState === 'idle'
-                        ? {
-                          x: ['-120%', '360%'],
-                          opacity: [0, 0.75, 0],
-                          transition: { duration: 1.75, repeat: Infinity, ease: 'easeInOut', repeatDelay: 4.5 },
-                        }
-                        : undefined
-                }
-              />
-
-              {/* Medallion with animated vector emblem, PCM waveform, or orbital spinner */}
-              <span className="relative w-7 h-7 rounded-lg bg-white/15 dark:bg-white/10 text-white border border-white/20 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
                 {buttonState === 'processing' && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-[2px] rounded-lg border-2 border-transparent border-t-white border-r-indigo-200/80 animate-spin"
+                    className="pointer-events-none absolute -inset-[2px] rounded-lg border-2 border-transparent border-t-current border-r-current animate-spin"
                   />
                 )}
 
@@ -275,7 +219,7 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
                         ref={(el) => {
                           barRefs.current[idx] = el;
                         }}
-                        className="w-[2px] h-3.5 rounded-full bg-white origin-center"
+                        className="w-[2px] h-3.5 rounded-full bg-current origin-center"
                         animate={
                           buttonState === 'listening'
                             ? {
@@ -303,37 +247,13 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
                     <SkillioBrandMark className="w-4 h-4" />
                   </motion.span>
                 ) : (
-                  <SkillioBrandMark className="w-4 h-4" animated />
+                  <SkillioBrandMark className="w-5 h-5" />
                 )}
               </span>
-
-              {/* Brand Label */}
-              <span className="relative text-xs font-semibold tracking-tight leading-none text-white">
-                Skillio
-              </span>
-
-              {/* Live status indicator with rhythmic GPU halo */}
-              <span className="relative flex items-center justify-center w-2.5 h-2.5 shrink-0" aria-hidden="true">
-                {(isLiveAudio || buttonState === 'idle') && (
-                  <motion.span
-                    className="absolute inset-0 rounded-full bg-emerald-400"
-                    animate={
-                      isLiveAudio
-                        ? {
-                          scale: [1, 1.9],
-                          opacity: [0.6, 0],
-                          transition: { duration: 1.35, repeat: Infinity, ease: 'easeOut' },
-                        }
-                        : {
-                          scale: [1, 1.75],
-                          opacity: [0.42, 0],
-                          transition: { duration: 2.6, repeat: Infinity, ease: 'easeOut' },
-                        }
-                    }
-                  />
-                )}
-                <span className={`relative w-1.5 h-1.5 rounded-full ${dotClass}`} />
-              </span>
+              <span className="hidden sm:inline text-[13px] font-semibold">Skillio</span>
+              {buttonState !== 'idle' && (
+                <span aria-hidden="true" className={`absolute top-1 right-1 h-1.5 w-1.5 rounded-full ${dotClass}`} />
+              )}
             </motion.button>
           </motion.div>
         )}

@@ -1,3 +1,4 @@
+import { recordDemoAttempt } from './dashboardService';
 import { api } from './api.js';
 import { db, auth } from './firebase.js';
 import { collection, doc, getDoc, getDocs, query, where, setDoc } from 'firebase/firestore';
@@ -534,6 +535,7 @@ export const aptitudeService = {
       });
       const data = unwrap(res);
       if (data) {
+        if (recordDemoAttempt(data)) return data;
         // Record attempt in Firestore under user profile if signed in
         try {
           const user = auth.currentUser;
@@ -664,7 +666,7 @@ export const aptitudeService = {
 
       // Record to Firestore under user subcollection if user is logged in
       try {
-        const user = auth.currentUser;
+        const user = recordDemoAttempt(localResult) ? null : auth.currentUser;
         if (user?.uid) {
           const attemptId = `attempt_${testId}_${Date.now()}`;
           await setDoc(doc(db, 'users', user.uid, 'aptitudeAttempts', attemptId), {

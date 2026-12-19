@@ -45,6 +45,7 @@ export const env = Object.freeze({
    */
   cloudinary: Object.freeze({
     cloudName: getEnvVar('VITE_CLOUDINARY_CLOUD_NAME', 'skillverse-cloud'),
+    uploadPreset: getEnvVar('VITE_CLOUDINARY_UPLOAD_PRESET', 'skillverse_unsigned_preset'),
   }),
 
   /**

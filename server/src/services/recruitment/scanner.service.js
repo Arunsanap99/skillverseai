@@ -4,7 +4,6 @@ import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { verifyAndEnrichCompany } from './companyVerification.service.js';
 import { seedCuratedEmployers } from './curatedEmployers.js';
 import { fetchJobsFromPlatform } from './sources/globalSources.service.js';
-import { backfillHireDoorOriginalUrls, scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import {
   chunkedBatchWrite,
   COLLECTIONS,
@@ -201,26 +200,6 @@ export const startRecruitmentScan = async ({
           scanState.failed += 1;
           await recordScanError({ scanId, source: platform, message: err.message, retryable: true });
         }
-      } else if (mode === 'hiredoor') {
-        scanState.total = 1;
-        try {
-          if (await waitIfPaused(scanState)) return;
-          scanState.apiCalls += 1;
-          const hdRes = await scrapeHireDoorJobs({
-            maxJobs: 0,
-            maxRetries: Math.min(2, Number(settings.maxRetries ?? 2)),
-            shouldCancel: () => scanState.status === 'cancelled',
-            onLog: (msg) => appendScanLog(scanState, msg),
-          });
-          scanState.inserted += hdRes.inserted || 0;
-          scanState.updated += hdRes.updated || 0;
-          scanState.duplicates += hdRes.duplicates || 0;
-          scanState.processed = 1;
-        } catch (err) {
-          scanState.failed += 1;
-          appendScanLog(scanState, `[Error] HireDoor: ${err.message}`);
-          await recordScanError({ scanId, source: 'hiredoor', message: err.message, retryable: true });
-        }
       } else {
         const companies = await listAllCompaniesRaw();
         const targets = companies
@@ -328,12 +307,6 @@ export const startRecruitmentScan = async ({
       }
 
       if (scanState.status !== 'cancelled') {
-        if (['all', 'ats', 'auto-sync', 'hiredoor'].includes(mode)) {
-          const bf = await backfillHireDoorOriginalUrls().catch(() => null);
-          if (bf?.resolved > 0) {
-            appendScanLog(scanState, `Backfilled ${bf.resolved} official company apply URLs for HireDoor jobs.`);
-          }
-        }
         scanState.status = 'completed';
         scanState.finishedAt = new Date().toISOString();
         scanState.durationMs = Date.now() - tStart;
@@ -416,13 +389,12 @@ export const initRecruitmentScheduler = async () => {
       // Trigger once per IST day within a 15-minute window of the configured cron time
       if (diffMins >= 0 && diffMins < 15 && lastScheduledIstDate !== ist.date) {
         lastScheduledIstDate = ist.date;
-        logger.info({ ist, cron: cfg.cron }, 'Starting scheduled daily recruitment scan (ATS companies + HireDoor)');
+        logger.info({ ist, cron: cfg.cron }, 'Starting scheduled daily recruitment scan (ATS companies)');
         await startRecruitmentScan({
           mode: 'all',
           postedWithin: cfg.defaultPostedWithin || '2d',
           experienceLevel: cfg.defaultExperienceLevel || 'fresher',
         });
-        await startRecruitmentScan({ mode: 'hiredoor' });
       }
       // Separate discovery & 7-day company verification worker 1 hour after the daily job scan
       const discoveryHour = (target.hour + 1) % 24;

@@ -45,3 +45,11 @@ Thumbs.db
 # Scratch & task files
 scratch/
 .system_generated/
+
+# AI Study Platform isolated Python environments, voice models, & generated study artifacts
+ai-study-env/
+ai-piper-env/
+ai-manim-env/
+server/tmp/study-*/
+server/storage/study-*/
+server/generated/study-*/

@@ -209,7 +209,7 @@ export default function RecruitmentOverviewPage() {
                 Find your next role by title, company, skill, or location
               </h2>
               <p className="text-xs sm:text-sm text-indigo-100/80 mt-0.5">
-                Direct career-page listings from Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Workday &amp; HireDoor.
+                Direct career-page listings from Greenhouse, Lever, Ashby, Workable, SmartRecruiters &amp; Workday.
               </p>
             </div>
 

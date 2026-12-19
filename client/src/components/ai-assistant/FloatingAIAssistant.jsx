@@ -1,7 +1,10 @@
+import { createPortal } from 'react-dom';
 import { voiceAgentEngine } from '../../services/voiceAgentEngine';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { resolveSkillioIntent, parseConfirmationReply } from '../../config/skillioActionRegistry';
+import { executeActionSequence, getPageContext, getFullScreenSnapshot } from '../../services/skillioActionEngine';
+import { subscribeScreenDataChanged } from '../../services/skillioCapabilityRegistry';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import katex from 'katex';
 import {
@@ -1031,12 +1034,12 @@ const FormattedMessage = ({ content, onRetry = null }) => {
   );
 };
 
-export const FloatingAIAssistant = () => {
+export const FloatingAIAssistant = ({ assistantSlot }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const handledActionMsgIdsRef = useRef(new Set());
 
-  const hideAssistant = location.pathname.startsWith('/app/career/resume-builder');
+  const hideAssistant = false;
 
   const {
     isOpen,
@@ -1107,7 +1110,8 @@ export const FloatingAIAssistant = () => {
   };
 
   const startVoiceCall = () => {
-    if (isVoiceCallActive) {
+    if (isVoiceCallActive || ['connecting', 'listening', 'thinking', 'speaking', 'user_speaking'].includes(voiceAgentEngine?.getState?.())) {
+      setIsVoiceCallActive(true);
       setIsVoiceMinimized(false);
       return;
     }
@@ -1123,27 +1127,31 @@ export const FloatingAIAssistant = () => {
     });
   };
 
-  useLayoutEffect(() => {
-    if (!isOpen || isMinimized || hideAssistant) {
+  // Keep active voice session alive across navigation, action execution, and minimization
+  useEffect(() => {
+    if (isVoiceCallActive && (!isOpen || isMinimized)) {
+      setIsVoiceMinimized(true);
+    }
+  }, [isOpen, isMinimized, isVoiceCallActive]);
+
+  // Only stop voice mode on explicit unmount (e.g. logout) or explicit session_stopped
+  useEffect(() => {
+    const unsubStopped = voiceAgentEngine?.on?.('session_stopped', () => {
       setIsVoiceCallActive(false);
       setIsVoiceMinimized(false);
-    }
+    });
     return () => {
+      if (typeof unsubStopped === 'function') unsubStopped();
       try {
         voiceAgentEngine?.stopSession?.();
       } catch (err) {
-        console.warn('[FloatingAIAssistant] Error during voice cleanup:', err);
+        console.warn('[FloatingAIAssistant] Error during voice unmount cleanup:', err);
       }
       const assistant = useAIAssistantStore.getState();
       if (assistant.isSpeaking) assistant.stopSpeaking();
       if (assistant.isListening) assistant.stopListening();
     };
-  }, [isOpen, isMinimized, hideAssistant, location.key]);
-
-  useLayoutEffect(() => {
-    setIsVoiceCallActive(false);
-    setIsVoiceMinimized(false);
-  }, [location.key]);
+  }, []);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -1275,11 +1283,125 @@ export const FloatingAIAssistant = () => {
         title: 'Aptitude Practice',
       });
     } else {
-      setActiveContext(null);
+      const pageCtx = getPageContext(location.pathname);
+      setActiveContext(pageCtx);
     }
+    // Keep active Gemini Live voice session synchronized with current route & capabilities
+    voiceAgentEngine?.sendContextUpdate?.(getPageContext(location.pathname));
   }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, setActiveContext]);
 
+  // Event-driven reactive screen awareness (data provider updates + <main> DOM mutations)
+  useEffect(() => {
+    let throttleTimer = null;
+    let lastHash = '';
+    const syncReactiveContext = () => {
+      if (throttleTimer) return;
+      throttleTimer = setTimeout(() => {
+        throttleTimer = null;
+        try {
+          const freshCtx = getPageContext(location.pathname);
+          const nextHash = `${freshCtx.route}|${freshCtx.screenData?.visibleText?.slice(0, 120) || ''}|${JSON.stringify(freshCtx.screenData?.registeredData || {}).slice(0, 240)}`;
+          if (nextHash !== lastHash) {
+            lastHash = nextHash;
+            setActiveContext(freshCtx);
+            voiceAgentEngine?.sendContextUpdate?.(freshCtx);
+          }
+        } catch {}
+      }, 400);
+    };
+
+    const unsubRegistry = subscribeScreenDataChanged(syncReactiveContext);
+    let observer = null;
+    const mainEl = typeof document !== 'undefined' ? document.querySelector('main') : null;
+    if (mainEl && typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(syncReactiveContext);
+      observer.observe(mainEl, { childList: true, subtree: true, characterData: false });
+    }
+    return () => {
+      if (throttleTimer) clearTimeout(throttleTimer);
+      if (typeof unsubRegistry === 'function') unsubRegistry();
+      if (observer) observer.disconnect();
+    };
+  }, [location.pathname, setActiveContext]);
+
   const [pendingSkillioAction, setPendingSkillioAction] = useState(null);
+  const [isExecutingAction, setIsExecutingAction] = useState(false);
+  const [liveVoiceStatus, setLiveVoiceStatus] = useState(() => voiceAgentEngine?.getState?.() || 'idle');
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine !== false : true));
+
+  useEffect(() => {
+    const unsubState = voiceAgentEngine?.on?.('state_change', ({ state }) => {
+      if (state) setLiveVoiceStatus(state);
+    });
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      if (typeof unsubState === 'function') unsubState();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const displayVoiceStatus = !isOnline || liveVoiceStatus === 'error'
+    ? 'Offline'
+    : liveVoiceStatus === 'reconnecting'
+      ? 'Reconnecting'
+      : liveVoiceStatus === 'connecting'
+        ? 'Connecting...'
+        : isExecutingAction
+          ? 'Executing'
+          : pendingSkillioAction
+            ? 'Awaiting Confirmation'
+            : liveVoiceStatus === 'thinking'
+              ? 'Understanding'
+              : liveVoiceStatus === 'speaking'
+                ? 'Speaking'
+                : 'Listening';
+
+  const getContextualSuggestions = (ctx, path = '') => {
+    const p = path || ctx?.route || '';
+    if (p.includes('/recruitment') || p.includes('/job-matching')) {
+      return [
+        { text: 'Show fresher jobs', desc: 'Filter 0–1 yr roles', Icon: Target },
+        { text: 'Show remote opportunities', desc: 'Filter remote jobs', Icon: GitBranch },
+        { text: 'Clear all filters', desc: 'Reset job search', Icon: Code2 },
+        { text: 'Open Job Matching', desc: 'AI match analysis', Icon: Calculator },
+      ];
+    }
+    if (p.includes('/dsa-platform')) {
+      return [
+        { text: 'Show easy coding problems', desc: 'Filter Easy DSA', Icon: Code2 },
+        { text: 'Select Python language', desc: 'Switch code editor', Icon: GitBranch },
+        { text: 'Run code', desc: 'Execute test cases', Icon: Target },
+        { text: 'Open Study Studio', desc: 'Notes & flashcards', Icon: Calculator },
+      ];
+    }
+    if (p.includes('/resume-builder')) {
+      return [
+        { text: 'Open resume templates', desc: 'Browse ATS layouts', Icon: Target },
+        { text: 'Select the first available template', desc: 'Apply template #1', Icon: Code2 },
+        { text: 'Check ATS score', desc: 'Open ATS analyzer', Icon: Calculator },
+        { text: 'Download resume PDF', desc: 'Export resume', Icon: GitBranch },
+      ];
+    }
+    if (p.includes('/study-assistant')) {
+      return [
+        { text: 'Generate study notes', desc: 'Summarize active PDF', Icon: Code2 },
+        { text: 'Generate flashcards', desc: 'Create revision cards', Icon: GitBranch },
+        { text: 'Start practice quiz', desc: 'Test your knowledge', Icon: Calculator },
+        { text: 'Open DSA Practice', desc: 'Switch to coding', Icon: Target },
+      ];
+    }
+    return [
+      { text: 'Open Jobs', desc: 'Explore verified roles', Icon: Target },
+      { text: 'Open DSA Practice', desc: 'Solve coding problems', Icon: Code2 },
+      { text: 'Open Resume Builder', desc: 'Templates & ATS check', Icon: GitBranch },
+      { text: 'Analyze placement readiness', desc: 'Cross-module audit', Icon: Calculator },
+    ];
+  };
+
   const lastExecutedNavRef = useRef({ route: '', ts: 0 });
 
   const speakSkillioResponse = useCallback((text) => {
@@ -1305,124 +1427,148 @@ export const FloatingAIAssistant = () => {
     return () => clearTimeout(timer);
   }, [pendingSkillioAction]);
 
-  // Execute authorized clientActions (navigate, select, fill/apply/next) from text & voice tools
+  // Execute authorized clientActions (navigate, search, filter, select_template, scroll, minimize, etc.) from text & voice tools
   const executeClientActions = useCallback(
-    (actions = [], { confirmed = false } = {}) => {
+    async (actions = [], { confirmed = false, toolCallId = null } = {}) => {
       if (!Array.isArray(actions) || actions.length === 0) return;
-      actions.forEach((act) => {
-        if (act?.type === 'navigate' && typeof act.route === 'string' && act.route.startsWith('/')) {
-          if (act.requiresConfirmation && !confirmed) {
+
+      const navActs = actions.filter((a) => a?.type === 'navigate' && a?.route);
+      if (navActs.length === 1 && actions.length === 1 && !navActs[0].requiresConfirmation) {
+        const now = Date.now();
+        if (lastExecutedNavRef.current.route === navActs[0].route && now - lastExecutedNavRef.current.ts < 800) {
+          return;
+        }
+      }
+
+      setIsExecutingAction(true);
+      let outcome;
+      try {
+        outcome = await executeActionSequence(actions, {
+          navigate,
+          confirmed,
+          minimizeAssistant: () => {
+            const voiceLive =
+              isVoiceCallActive ||
+              ['connecting', 'listening', 'thinking', 'speaking'].includes(voiceAgentEngine?.getState?.());
+            if (voiceLive) {
+              minimizeVoiceCall();
+              if (!isMinimized) toggleMinimize?.();
+            } else {
+              setIsOpen?.(false);
+            }
+          },
+          requestConfirmation: (act) => {
             setPendingSkillioAction(act);
-            const promptText = act.confirmationPrompt || `Sir, should I open ${act.label || act.route}?`;
+            const promptText = act.confirmationPrompt || `Should I proceed with ${act.label || act.type}?`;
             if (typeof appendVoiceTurn === 'function') {
               appendVoiceTurn('assistant', promptText);
             }
             speakSkillioResponse(promptText);
-            return;
-          }
-          const now = Date.now();
-          if (lastExecutedNavRef.current.route === act.route && now - lastExecutedNavRef.current.ts < 800) {
-            return;
-          }
-          lastExecutedNavRef.current = { route: act.route, ts: now };
-          setPendingSkillioAction(null);
-          if (location.pathname !== act.route) {
-            navigate(act.route);
-            setTimeout(() => {
-              const targetPath = act.route.split('?')[0];
-              const actualPath = window.location.pathname;
-              const verified = actualPath === targetPath;
-              console.info('[SkillioAction] navigate', { target: act.route, actual: actualPath, verified });
-              const resultText = verified
-                ? `Sir, ${act.label || targetPath} is open. What would you like to do next?`
-                : `Navigation to ${act.label || targetPath} failed. Still on ${actualPath}.`;
-              if (typeof appendVoiceTurn === 'function') {
-                appendVoiceTurn('assistant', resultText);
-              }
-              speakSkillioResponse(resultText);
-            }, 100);
-          }
-          return;
+          },
+        });
+      } finally {
+        setIsExecutingAction(false);
+      }
+
+      const firstFailed = outcome.results.find((r) => !r.ok);
+      const pending = outcome.results.find((r) => r.pendingConfirmation);
+
+      if (pending) {
+        voiceAgentEngine?.sendToolVerification?.({
+          toolCallId,
+          ok: true,
+          message: 'Awaiting user confirmation before executing sensitive action.',
+          results: outcome.results,
+        });
+        return;
+      }
+
+      if (!outcome.ok && firstFailed) {
+        const errMsg = firstFailed.error || 'Action could not be completed on this page.';
+        console.warn('[SkillioAction] execution failed', firstFailed);
+        voiceAgentEngine?.sendToolVerification?.({ toolCallId, ok: false, message: errMsg });
+        if (typeof appendVoiceTurn === 'function') {
+          appendVoiceTurn('assistant', errMsg);
         }
-        if (act?.type === 'select' && typeof act.label === 'string') {
-          const btns = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
-          const target = btns.find((el) => el.textContent?.trim().toLowerCase() === act.label.trim().toLowerCase());
-          if (target) target.click();
-          return;
-        }
-        if ((act?.type === 'fill' || act?.type === 'apply' || act?.type === 'next') && typeof act.label === 'string') {
-          if (!confirmed) {
-            setPendingSkillioAction(act);
-            return;
-          }
-          setPendingSkillioAction(null);
-          if (act.type === 'next' || act.type === 'apply') {
-            const btns = Array.from(document.querySelectorAll('button, a'));
-            const target = btns.find((el) => el.textContent?.trim().toLowerCase().includes(act.label.trim().toLowerCase()));
-            if (target) target.click();
-          }
-        }
-      });
+        return;
+      }
+
+      setPendingSkillioAction(null);
+      if (navActs.length === 1 && actions.length === 1 && outcome.ok) {
+        lastExecutedNavRef.current = { route: navActs[0].route, ts: Date.now() };
+      }
+      voiceAgentEngine?.sendToolVerification?.({ toolCallId, ok: true, results: outcome.results });
+      return outcome;
     },
-    [location.pathname, navigate]
+    [navigate, appendVoiceTurn, speakSkillioResponse]
   );
 
   useEffect(() => {
     const latest = messages[messages.length - 1];
-    if (!latest || latest.role !== 'assistant' || !Array.isArray(latest.clientActions) || latest.clientActions.length === 0) {
+    if (!latest || latest.role !== 'assistant') return;
+    if (handledActionMsgIdsRef.current.has(latest.id)) return;
+    if (latest.pendingAction) {
+      handledActionMsgIdsRef.current.add(latest.id);
+      setPendingSkillioAction(latest.pendingAction);
       return;
     }
-    if (handledActionMsgIdsRef.current.has(latest.id)) return;
-    handledActionMsgIdsRef.current.add(latest.id);
-    executeClientActions(latest.clientActions);
+    if (Array.isArray(latest.clientActions) && latest.clientActions.length > 0) {
+      handledActionMsgIdsRef.current.add(latest.id);
+      executeClientActions(latest.clientActions);
+    }
   }, [messages, executeClientActions]);
 
   useEffect(() => {
     const unsubAction = voiceAgentEngine?.on?.('platform_action', (payload) => {
       console.info('[SkillioPipeline] voice platform_action', payload);
-      executeClientActions(payload?.actions);
+      setPendingSkillioAction(null);
+      if (payload?.pendingAction && !payload?.actions?.length) {
+        setPendingSkillioAction(payload.pendingAction);
+        return;
+      }
+      executeClientActions(payload?.actions || [], {
+        confirmed: true,
+        toolCallId: payload?.toolCallId || null,
+      });
+    });
+    const unsubPending = voiceAgentEngine?.on?.('pending_confirmation', (payload) => {
+      console.info('[SkillioPipeline] voice pending_confirmation', payload);
+      if (payload?.actions?.length) {
+        setPendingSkillioAction({
+          type: payload.toolName || 'action',
+          label: payload.confirmationPrompt,
+          confirmationPrompt: payload.confirmationPrompt,
+          toolCallId: payload.toolCallId,
+          actions: payload.actions,
+        });
+      }
+    });
+    const unsubCancelled = voiceAgentEngine?.on?.('pending_confirmation_cancelled', () => {
+      setPendingSkillioAction(null);
     });
     const unsubTranscript = voiceAgentEngine?.on?.('user_transcript', (payload) => {
       if (payload && payload.isFinal === false) return;
       const spoken = typeof payload === 'string' ? payload : payload?.text || payload?.transcript || '';
       if (!spoken.trim()) return;
-      if (/^(?:hey\s+skill[io]o?,?\s*)?end\s+session\b/i.test(spoken.trim())) {
+      if (/^(?:hey\s+skill[io]o?,?\s*)?(?:end\s+session|stop\s+voice|exit\s+voice|band\s+karo\s+voice)\b/i.test(spoken.trim())) {
         setPendingSkillioAction(null);
         voiceAgentEngine?.stopSession?.();
         setIsVoiceCallActive?.(false);
         return;
       }
-      if (/\b(?:minimize|minimise)\b|मिनिमाइज/i.test(spoken)) {
-        minimizeVoiceCall();
-        return;
-      }
-      if (pendingSkillioAction) {
-        const reply = parseConfirmationReply(spoken);
-        if (reply === 'approve') {
-          executeClientActions([pendingSkillioAction], { confirmed: true });
-          return;
-        }
-        if (reply === 'cancel') {
-          setPendingSkillioAction(null);
-          return;
-        }
-      }
-      const intent = resolveSkillioIntent(spoken, location.pathname);
-      console.info('[SkillioPipeline] voice user_transcript', { spoken, intent });
-      if (intent?.actions?.length > 0) {
-        executeClientActions(intent.actions);
-      }
     });
     return () => {
       if (typeof unsubAction === 'function') unsubAction();
+      if (typeof unsubPending === 'function') unsubPending();
+      if (typeof unsubCancelled === 'function') unsubCancelled();
       if (typeof unsubTranscript === 'function') unsubTranscript();
     };
-  }, [executeClientActions, location.pathname, pendingSkillioAction]);
+  }, [executeClientActions]);
 
-  // Global keyboard shortcut listener (Cmd+K / Ctrl+K & Escape hierarchy)
+  // Reserve Ctrl+K for global search.
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         toggleOpen();
         return;
@@ -1443,6 +1589,7 @@ export const FloatingAIAssistant = () => {
 
   // Auto-scroll messages
   useEffect(() => {
+    if (messages.length === 1 && String(messages[0].id).startsWith('welcome_')) return;
     if (isOpen && !isMinimized && (!isVoiceCallActive || isVoiceMinimized)) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -1460,28 +1607,72 @@ export const FloatingAIAssistant = () => {
     }
   }, [isOpen, isMinimized, isVoiceCallActive, isVoiceMinimized]);
 
-  const handleSend = (modifier = null) => {
-    if (isLoading) return;
+  const handleSend = async (modifier = null) => {
     const text = inputVal;
+    const intent = resolveSkillioIntent(text, location.pathname);
+    if (isLoading) {
+      return;
+    }
     setInputVal('');
     if (inputRef.current) {
       inputRef.current.style.height = 'auto';
     }
     if (pendingSkillioAction && !modifier) {
       const reply = parseConfirmationReply(text);
-      if (reply === 'confirm') {
-        executeClientActions([pendingSkillioAction], { confirmed: true });
+      if (reply === 'approve' || reply === 'confirm') {
+        if (pendingSkillioAction.expiresAt && Date.now() > pendingSkillioAction.expiresAt) {
+          setPendingSkillioAction(null);
+          if (typeof appendVoiceTurn === 'function') {
+            appendVoiceTurn('user', text);
+            appendVoiceTurn('assistant', 'That confirmation expired. Please repeat your command.');
+          }
+          return;
+        }
+        const actionsToRun = Array.isArray(pendingSkillioAction.actions)
+          ? pendingSkillioAction.actions
+          : [pendingSkillioAction];
+        const remainingSteps = Array.isArray(pendingSkillioAction.remainingSteps)
+          ? pendingSkillioAction.remainingSteps
+          : [];
+        const completionMsg = pendingSkillioAction.completionPrompt || 'Done.';
+        // Clear pending action synchronously BEFORE executing so duplicate confirmations cannot repeat it
+        setPendingSkillioAction(null);
+        if (typeof appendVoiceTurn === 'function') {
+          appendVoiceTurn('user', text);
+        }
+        const execResult = await executeClientActions(actionsToRun, { confirmed: true });
+        if (execResult?.ok) {
+          await new Promise((r) => setTimeout(r, 220));
+          const afterSnap = getFullScreenSnapshot(window.location.pathname);
+          const visibleOpts = (afterSnap?.screenData?.visibleButtons || []).slice(0, 3).join(', ');
+          const pageDesc = `${completionMsg} Now on ${afterSnap?.title || 'this page'}${visibleOpts ? ` (visible: ${visibleOpts})` : ''}.`;
+          if (remainingSteps.length > 0) {
+            const nextStep = {
+              ...remainingSteps[0],
+              remainingSteps: remainingSteps.slice(1),
+              expiresAt: Date.now() + 60000,
+            };
+            setPendingSkillioAction(nextStep);
+            appendVoiceTurn?.('assistant', `${pageDesc} ${nextStep.confirmationPrompt}`);
+          } else {
+            appendVoiceTurn?.('assistant', `${pageDesc} What would you like to do next?`);
+          }
+        }
         return;
       }
       if (reply === 'cancel') {
         setPendingSkillioAction(null);
+        if (typeof appendVoiceTurn === 'function') {
+          appendVoiceTurn('user', text);
+          appendVoiceTurn('assistant', 'Okay, cancelled.');
+        }
         return;
       }
+      // Changed command or unrelated message invalidates any previous unapproved pending action
+      setPendingSkillioAction(null);
     }
-    const intent = resolveSkillioIntent(text, location.pathname);
-    if (intent?.actions?.length > 0) {
-      executeClientActions(intent.actions);
-    }
+    const needsFullScreen = true;
+    setActiveContext(needsFullScreen ? getFullScreenSnapshot(location.pathname) : getPageContext(location.pathname));
     sendMessage(text, modifier);
   };
 
@@ -1618,16 +1809,27 @@ export const FloatingAIAssistant = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* Compact Skillio Floating Launcher */}
-      <SkillioFloatingButton
-        isOpen={isOpen}
-        isChatLoading={isLoading}
-        onToggleOpen={toggleOpen}
-      />
+      {assistantSlot && createPortal(
+        isMinimized || (isVoiceCallActive && !isOpen) ? (
+          <div className="skillio-fab-dock" data-testid="skillo-minimized-orb">
+            <MinimizedVoiceOrb
+              statusText={displayVoiceStatus}
+              onRestore={() => {
+                if (!isOpen) toggleOpen();
+                else if (isMinimized) toggleMinimize();
+                restoreVoiceCall();
+              }}
+            />
+          </div>
+        ) : (
+          <SkillioFloatingButton isOpen={isOpen} isChatLoading={isLoading} onToggleOpen={toggleOpen} />
+        ),
+        assistantSlot
+      )}
 
       {/* Skillio Workspace Drawer */}
       <AnimatePresence>
-        {isOpen && (
+        {isOpen && !isMinimized && (
           <motion.div
             key="skillio-drawer"
             initial={{ opacity: 0, y: 14, scale: 0.95 }}
@@ -1640,20 +1842,18 @@ export const FloatingAIAssistant = () => {
             }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className={`fixed right-3 sm:right-5 bottom-3 sm:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out ${isMinimized
-              ? 'w-72 sm:w-80 h-[52px]'
-              : 'w-[calc(100vw-1.5rem)] sm:w-[480px] max-w-[calc(100vw-1.5rem)] h-[min(640px,calc(100vh-4.5rem))]'
-              }`}
+            className="fixed right-3 sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out w-[calc(100vw-1.5rem)] sm:w-[480px] max-w-[calc(100vw-1.5rem)] h-[min(640px,calc(100dvh-9.25rem))] lg:h-[min(640px,calc(100vh-4.5rem))]"
           >
             {/* Header Bar */}
             <div
-              className={`relative z-30 px-3.5 py-2.5 bg-slate-50/90 dark:bg-[#161D2E]/90 backdrop-blur-md border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+              className={`relative z-30 px-3 py-1 sm:py-2.5 bg-app-card border-b border-app-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between sm:gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
                 }`}
               onClick={isMinimized ? toggleMinimize : undefined}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                {isMinimized && (isVoiceCallActive || ['connecting', 'listening', 'thinking', 'speaking'].includes(voiceAgentEngine?.getState?.())) ? (
+                {isMinimized && (isVoiceCallActive || ['connecting', 'listening', 'thinking', 'speaking', 'reconnecting', 'error'].includes(voiceAgentEngine?.getState?.())) ? (
                   <MinimizedVoiceOrb
+                    statusText={displayVoiceStatus}
                     onRestore={() => {
                       toggleMinimize();
                       restoreVoiceCall();
@@ -1664,15 +1864,20 @@ export const FloatingAIAssistant = () => {
                     <SkillioBrandMark className="w-4 h-4" />
                   </div>
                 )}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                <div className="min-w-0 flex flex-1 sm:block items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
-                      Skillio
+                      Skillio AI
                     </h3>
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 shrink-0"
-                      title="Online"
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${!isOnline ? 'bg-rose-500' : 'bg-emerald-500 dark:bg-emerald-400'}`}
+                      title={isOnline ? 'Online' : 'Offline'}
                     />
+                    {(isVoiceCallActive || isExecutingAction || pendingSkillioAction) && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 truncate">
+                        {displayVoiceStatus}
+                      </span>
+                    )}
                   </div>
 
                   {!isMinimized && (
@@ -1689,7 +1894,7 @@ export const FloatingAIAssistant = () => {
                       >
                         <span>
                           {modelPreference === 'auto'
-                            ? 'Auto Router'
+                            ? 'Intelligent Assistant'
                             : modelPreference === 'gemini'
                               ? 'Gemini'
                               : modelPreference === 'openai'
@@ -1706,10 +1911,10 @@ export const FloatingAIAssistant = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -4, scale: 0.97 }}
                             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute left-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
+                            className="absolute right-0 sm:right-auto sm:left-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
                           >
                             {[
-                              { id: 'auto', label: 'Auto Router', hint: 'Balanced smart routing' },
+                              { id: 'auto', label: 'Intelligent Assistant', hint: 'Balanced smart routing' },
                               { id: 'gemini', label: 'Google Gemini', hint: 'Reasoning & diagrams' },
                               { id: 'openai', label: 'OpenAI (GPT-4o)', hint: 'Structured problem solving' },
                               { id: 'llama', label: 'Llama (Groq OSS)', hint: 'Ultra-low latency' },
@@ -1745,7 +1950,7 @@ export const FloatingAIAssistant = () => {
               </div>
 
               {/* Header Action Controls */}
-              <div className="flex items-center gap-1 text-slate-500 dark:text-[#B4BFD6] shrink-0">
+              <div className="flex justify-between sm:justify-end items-center gap-1 text-app-muted shrink-0 max-sm:[&>button]:min-w-8">
                 {!isMinimized && (
                   <>
                     <button
@@ -1853,6 +2058,8 @@ export const FloatingAIAssistant = () => {
                       activeContext={includeActiveContext ? activeContext : null}
                       modelPreference={modelPreference}
                       onSwitchModelPreference={(pref) => setModelPreference(pref)}
+                      pendingConfirmation={Boolean(pendingSkillioAction)}
+                      isExecutingAction={isExecutingAction}
                     />
                   </motion.div>
                 ) : (
@@ -1884,7 +2091,7 @@ export const FloatingAIAssistant = () => {
                             onChange={(e) => setIncludeActiveContext(e.target.checked)}
                             className="rounded accent-emerald-600 cursor-pointer"
                           />
-                          <span>Include context</span>
+                          <span>Page Awareness</span>
                         </label>
                       </div>
                     )}
@@ -2039,7 +2246,7 @@ export const FloatingAIAssistant = () => {
                               onClick={() => setModelPreference('auto')}
                               className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-medium transition-colors cursor-pointer"
                             >
-                              Auto Router
+                              Intelligent Assistant
                             </button>
                             <button
                               type="button"
@@ -2059,35 +2266,27 @@ export const FloatingAIAssistant = () => {
                         </div>
                       )}
 
-                      {/* Quick prompts on fresh conversation */}
                       {messages.length <= 1 && (
-                        <div className="pt-2 pb-1 space-y-2">
-                          <span className="text-xs text-slate-500 dark:text-[#B4BFD6] font-medium block px-0.5">
-                            Quick prompts
-                          </span>
-                          <div className="grid grid-cols-2 gap-2">
+                        <div className="pb-2 space-y-2">
+                          <h4 className="text-xs font-medium text-app-muted">Try a prompt</h4>
+                          <div className="flex flex-wrap items-center gap-2">
                             {[
-                              { text: 'Binary Search in Python', desc: 'Code and complexity', Icon: Code2 },
-                              { text: 'Aptitude: Profit and Loss', desc: 'Formulas and shortcuts', Icon: Calculator },
-                              { text: 'TCS NQT Preparation', desc: 'Topic breakdown', Icon: Target },
-                              { text: 'Explain Two Pointers', desc: 'Array technique', Icon: GitBranch },
-                            ].map(({ text, desc, Icon }, sIdx) => (
-                              <button
-                                key={sIdx}
+                              'Show me internships',
+                              'Help me prepare for an interview',
+                              'Open Two Sum',
+                              ...getContextualSuggestions(activeContext, location.pathname).slice(0, 1).map((s) => s.text),
+                            ].map((example, idx) => (
+                              <motion.button
+                                key={example}
                                 type="button"
-                                onClick={() => sendMessage(text)}
-                                className="text-left p-2.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-400/60 dark:hover:border-emerald-500/40 bg-slate-50/70 dark:bg-[#161D2E] hover:bg-slate-100/80 dark:hover:bg-[#171F2E] transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] cursor-pointer group flex items-start gap-2"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.2, delay: idx * 0.04 }}
+                                onClick={() => sendMessage(example)}
+                                className="px-3 py-2 rounded-lg border border-app-border bg-app-input hover:border-indigo-400 text-xs text-app-text transition-colors cursor-pointer"
                               >
-                                <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mt-0.5 shrink-0 transition-colors" strokeWidth={1.6} />
-                                <div className="min-w-0">
-                                  <div className="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 truncate transition-colors">
-                                    {text}
-                                  </div>
-                                  <div className="text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate mt-0.5">
-                                    {desc}
-                                  </div>
-                                </div>
-                              </button>
+                                {example}
+                              </motion.button>
                             ))}
                           </div>
                         </div>
@@ -2119,7 +2318,23 @@ export const FloatingAIAssistant = () => {
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
-                            onClick={() => executeClientActions([pendingSkillioAction], { confirmed: true })}
+                            onClick={async () => {
+                              if (!pendingSkillioAction) return;
+                              if (pendingSkillioAction.expiresAt && Date.now() > pendingSkillioAction.expiresAt) {
+                                setPendingSkillioAction(null);
+                                appendVoiceTurn?.('assistant', 'That confirmation expired. Please repeat your command.');
+                                return;
+                              }
+                              const actionsToRun = Array.isArray(pendingSkillioAction.actions)
+                                ? pendingSkillioAction.actions
+                                : [pendingSkillioAction];
+                              const completionMsg = pendingSkillioAction.completionPrompt || 'Done.';
+                              setPendingSkillioAction(null);
+                              const execResult = await executeClientActions(actionsToRun, { confirmed: true });
+                              if (execResult?.ok && typeof appendVoiceTurn === 'function') {
+                                appendVoiceTurn('assistant', completionMsg);
+                              }
+                            }}
                             className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors cursor-pointer"
                           >
                             Confirm
@@ -2160,7 +2375,7 @@ export const FloatingAIAssistant = () => {
                           placeholder={
                             isListening
                               ? 'Listening...'
-                              : 'Ask Skillio in English, Hindi, or Marathi'
+                              : 'Ask Skillio…'
                           }
                           className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-[12.5px] bg-transparent border-0 text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
                         />
@@ -2229,7 +2444,7 @@ export const FloatingAIAssistant = () => {
                             </button>
                           )}
                           <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-[#DCE3EE] dark:border-[#303C50] bg-slate-100/80 dark:bg-[#1B2436] text-slate-400 dark:text-[#77869D]">
-                            Ctrl+K
+                            Ctrl+Shift+K
                           </kbd>
                         </div>
                       </div>

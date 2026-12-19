@@ -1,6 +1,7 @@
 import { env } from '../config/env';
 import { api } from './api';
 import { auth } from './firebase';
+import { getFullScreenSnapshot } from './skillioActionEngine';
 
 /**
  * SkillVerse AI — Real-Time Google Gemini Live Conversational Voice Engine
@@ -622,6 +623,15 @@ class VoiceAgentEngine {
     activeContext,
     modelPreference = 'auto',
   } = {}) {
+    if (
+      ['connecting', 'listening', 'thinking', 'speaking', 'user_speaking'].includes(this.state) &&
+      this.ws &&
+      this.ws.readyState === WebSocket.OPEN
+    ) {
+      if (activeContext) this.sendContextUpdate(activeContext);
+      return { reused: true };
+    }
+
     this.stopSession();
 
     const attemptId = ++this.sessionAttemptId;
@@ -882,8 +892,8 @@ class VoiceAgentEngine {
     }
 
     if (this.inUtterance) {
-      // Allow natural mid-sentence breathing/thinking pauses (1.05s) without clipping trailing words
-      if (now - this.lastVocalRmsTime < 1050) {
+      // Allow crisp natural inter-word pauses (420ms) before committing end-of-speech
+      if (now - this.lastVocalRmsTime < 420) {
         sendFrame(base64);
         return;
       }
@@ -949,6 +959,8 @@ class VoiceAgentEngine {
             history: history.slice(-10),
             activeContext: this.activeContext,
             userId: auth?.currentUser?.uid || null,
+            userName: auth?.currentUser?.displayName || null,
+            localHour: new Date().getHours(),
           })
         );
 
@@ -988,7 +1000,12 @@ class VoiceAgentEngine {
             if (shouldGreet) {
               this.hasSentInitialGreet = true;
               try {
-                ws.send(JSON.stringify({ type: 'greet' }));
+                ws.send(JSON.stringify({
+                  type: 'greet',
+                  userName: auth?.currentUser?.displayName || null,
+                  localHour: new Date().getHours(),
+                  preferredLanguage: this.currentLanguage || 'english',
+                }));
               } catch {
                 this.clearPendingGreeting();
                 this.syncSilenceReminderTimer();
@@ -1039,6 +1056,16 @@ class VoiceAgentEngine {
 
     if (msg.type === 'platform_action') {
       this.emit('platform_action', msg);
+      return;
+    }
+
+    if (msg.type === 'pending_confirmation') {
+      this.emit('pending_confirmation', msg);
+      return;
+    }
+
+    if (msg.type === 'pending_confirmation_cancelled') {
+      this.emit('pending_confirmation_cancelled', msg);
       return;
     }
 
@@ -1144,6 +1171,20 @@ class VoiceAgentEngine {
         this.isPlayingAudio = false;
         this.setState('listening');
       }
+      return;
+    }
+
+    if (msg.type === 'request_screen_snapshot' && msg.requestId) {
+      try {
+        const snapshot = getFullScreenSnapshot();
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          this.ws.send(JSON.stringify({
+            type: 'screen_snapshot_response',
+            requestId: msg.requestId,
+            snapshot,
+          }));
+        }
+      } catch { }
       return;
     }
 
@@ -1485,6 +1526,26 @@ class VoiceAgentEngine {
 
     this.captureAnalyser = null;
     this.playbackAnalyser = null;
+  }
+
+  sendContextUpdate(activeContext) {
+    if (!activeContext || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this.ws.send(JSON.stringify({ type: 'context_update', activeContext }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  sendToolVerification(payload = {}) {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    try {
+      this.ws.send(JSON.stringify({ type: 'tool_verification', ...payload }));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   stopSession() {

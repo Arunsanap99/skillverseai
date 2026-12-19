@@ -20,7 +20,7 @@ const resources = {
         careerAdvisor: 'AI Career Advisor',
         roadmap: 'Learning Roadmap',
         dsaPlatform: 'DSA Coding Platform',
-        studyAssistant: 'AI Study Assistant',
+        studyAssistant: 'Study Studio',
         assessments: 'Skill Benchmark Tests',
         communicationCoach: 'Communication Coach',
         resumeBuilder: 'AI Resume Builder',

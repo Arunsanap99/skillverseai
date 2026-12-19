@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { GlobalLoader } from '../common/GlobalLoader';
 import { BookOpen, BrainCircuit, Layers, Network, Calendar, CheckCircle2, RotateCw, Loader2 } from 'lucide-react';
 import api from '../../services/api';
 import { Button } from '../ui/Button';
@@ -87,7 +88,7 @@ export const StudyToolsPanel = ({ defaultTopic = 'Database Normalization', conte
           className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#161D2E] text-sm text-slate-900 dark:text-white"
         />
         <Button onClick={runGenerate} disabled={loading} className="shrink-0">
-          {loading ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : null}
+          {loading ? <GlobalLoader variant="button" inline className="mr-1.5" /> : null}
           Generate
         </Button>
       </div>

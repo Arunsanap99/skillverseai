@@ -43,6 +43,9 @@ const MostRepeatedQuestionsPage = lazy(() => import('../pages/MostRepeatedQuesti
 const CompanyPlacementPage = lazy(() => import('../pages/CompanyPlacementPage'));
 const NotificationsCenterPage = lazy(() => import('../pages/NotificationsCenterPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
+const PortfolioManagementPage = lazy(() => import('../pages/PortfolioManagementPage'));
+const PublicPortfolioPage = lazy(() => import('../pages/PublicPortfolioPage'));
+const TemplateThumbnailRenderer = lazy(() => import('../pages/TemplateThumbnailRenderer'));
 
 // Helper component to preserve deep paths when redirecting legacy routes into /app/*
 const RedirectToApp = () => {
@@ -64,6 +67,18 @@ export const router = createBrowserRouter([
     element: withSuspense(LandingPage),
     errorElement: withSuspense(NotFoundPage),
   },
+  {
+    path: '/p/:slug',
+    element: withSuspense(PublicPortfolioPage, 'Loading portfolio...'),
+    errorElement: withSuspense(NotFoundPage),
+  },
+  {
+    path: '/__thumb__/:templateId',
+    element: <TemplateThumbnailRenderer />,
+    errorElement: withSuspense(NotFoundPage),
+  },
+
+  /* PROTECTED PORTAL ROUTES (Under /app) */
   {
     path: '/login',
     element: withSuspense(LoginPage, 'Loading secure sign in...'),
@@ -194,6 +209,14 @@ export const router = createBrowserRouter([
       {
         path: 'career/portfolio-builder',
         element: <PortfolioBuilderPage />,
+      },
+      {
+        path: 'career/portfolio-builder/editor/:portfolioId',
+        element: <PortfolioBuilderPage />,
+      },
+      {
+        path: 'portfolio/management',
+        element: <PortfolioManagementPage />,
       },
 
       /* PLACEMENT & RECRUITMENT MODULES */
