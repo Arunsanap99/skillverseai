@@ -152,7 +152,11 @@ const scheduleSaveSnapshot = () => {
         company_sources: Array.from(memoryStore.company_sources.values()),
         scan_history: Array.from(memoryStore.scan_history.values()).slice(-50),
         saved_jobs: Array.from(memoryStore.saved_jobs.values()),
-        recruitment_settings: Array.from(memoryStore.recruitment_settings.values()),
+        recruitment_settings: Array.from(memoryStore.recruitment_settings.values()).map((entry) => {
+          if (!entry || typeof entry !== 'object') return entry;
+          const { groqApiKey, scraperEmail, scraperPassword, ...safe } = entry;
+          return safe;
+        }),
       };
       fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
       fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(payload));

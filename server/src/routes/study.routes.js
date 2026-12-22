@@ -5,6 +5,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { logger } from '../config/logger.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { aiRateLimiter } from '../middleware/rateLimiter.js';
 import {
   ALLOWED_EXTENSIONS,
   callGeminiStudy,
@@ -108,6 +109,12 @@ import {
 
 const router = Router();
 router.use(authenticate);
+router.use((req, res, next) => {
+  if (req.method === 'POST' || req.path.includes('/stream')) {
+    return aiRateLimiter(req, res, next);
+  }
+  return next();
+});
 
 const upload = multer({
   storage: multer.memoryStorage(),

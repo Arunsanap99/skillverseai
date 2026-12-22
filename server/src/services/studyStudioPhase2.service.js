@@ -1,3 +1,4 @@
+import { recallExercises } from './studyRecall.service.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -337,6 +338,8 @@ export async function generateGroundedQuiz(uid, opts = {}) {
   const safeCount = Math.min(30, Math.max(1, Number(count) || 5));
   const ctx = await buildSourceContext(uid, {
     documentId,
+    noteId: opts.noteId,
+    selectedText: opts.selectedText,
     workspaceId,
     courseId,
     chapterId,
@@ -359,50 +362,56 @@ export async function generateGroundedQuiz(uid, opts = {}) {
 
   const userPrompt = `Topic: ${topic || ctx.sourceLabel}\nDifficulty: ${difficulty}\nAvailable Pages: ${ctx.sourcePages.join(', ') || '1'}\n${ctx.contextText ? `\nSource Content:\n${ctx.contextText}` : ''}`;
 
-  const raw = await callGeminiStudy(systemPrompt, userPrompt, 2800);
+  const raw = await callGeminiStudy(systemPrompt, userPrompt, Math.min(8000, Math.max(2800, safeCount * 300)), '', true);
   const parsed = extractJsonBlock(raw, true);
   const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.questions) ? parsed.questions : [];
 
   const seenStems = new Set();
   const validated = [];
-  for (const item of list) {
-    const qText = String(item?.question || '').trim();
-    const stemKey = qText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80);
-    if (!qText || seenStems.has(stemKey)) continue;
+  function validate(items) {
+    for (const item of items) {
+      const qText = String(item?.question || '').trim();
+      const stemKey = qText.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').slice(0, 80);
+      if (!qText || seenStems.has(stemKey)) continue;
 
-    const optsArr = Array.isArray(item?.options) ? item.options.map((o) => String(o || '').trim()).filter(Boolean) : [];
-    const uniqueOpts = Array.from(new Set(optsArr)).slice(0, 4);
-    if (uniqueOpts.length < 4) continue;
+      const optsArr = Array.isArray(item?.options) ? item.options.map((o) => String(o || '').trim()).filter(Boolean) : [];
+      const uniqueOpts = Array.from(new Set(optsArr)).slice(0, 4);
+      if (uniqueOpts.length < 4) continue;
 
-    let cIdx = Number(item?.correctIndex);
-    if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx >= uniqueOpts.length) {
-      if (item?.correctAnswer) {
-        const foundIdx = uniqueOpts.findIndex((o) => o.toLowerCase() === String(item.correctAnswer).trim().toLowerCase());
-        cIdx = foundIdx >= 0 ? foundIdx : 0;
-      } else {
-        cIdx = 0;
+      let cIdx = item?.correctIndex == null || item.correctIndex === '' ? NaN : Number(item.correctIndex);
+      if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx >= uniqueOpts.length) {
+        if (item?.correctAnswer) {
+          const foundIdx = uniqueOpts.findIndex((o) => o.toLowerCase() === String(item.correctAnswer).trim().toLowerCase());
+          if (foundIdx < 0) continue;
+          cIdx = foundIdx;
+        } else {
+          continue;
+        }
       }
+
+      seenStems.add(stemKey);
+      validated.push({
+        id: `q_${validated.length + 1}_${Math.random().toString(36).slice(2, 6)}`,
+        question: qText,
+        options: uniqueOpts,
+        correctIndex: cIdx,
+        explanation: String(item?.explanation || 'Review the referenced study section for full details.').trim(),
+        topic: String(item?.topic || topic || ctx.sourceLabel).trim(),
+        difficulty: String(item?.difficulty || difficulty).trim(),
+        sourcePages: Array.isArray(item?.sourcePages)
+          ? item.sourcePages.map(Number).filter((n) => Number.isFinite(n) && n > 0)
+          : ctx.sourcePages.slice(0, 2),
+      });
+      if (validated.length >= safeCount) break;
     }
 
-    seenStems.add(stemKey);
-    validated.push({
-      id: `q_${validated.length + 1}_${Math.random().toString(36).slice(2, 6)}`,
-      question: qText,
-      options: uniqueOpts,
-      correctIndex: cIdx,
-      explanation: String(item?.explanation || 'Review the referenced study section for full details.').trim(),
-      topic: String(item?.topic || topic || ctx.sourceLabel).trim(),
-      difficulty: String(item?.difficulty || difficulty).trim(),
-      sourcePages: Array.isArray(item?.sourcePages)
-        ? item.sourcePages.map(Number).filter((n) => Number.isFinite(n) && n > 0)
-        : ctx.sourcePages.slice(0, 2),
-    });
-    if (validated.length >= safeCount) break;
   }
-
+  validate(list);
+  const recall = validated.length === 0;
+  if (recall) validate(await recallExercises(ctx, topic, safeCount));
   if (validated.length === 0) {
-    throw Object.assign(new Error('Could not generate valid quiz questions from the selected source. Please retry.'), {
-      statusCode: 502,
+    throw Object.assign(new Error('Quiz generation is unavailable. Try a more specific topic or paste a longer passage in Smart Notes.'), {
+      statusCode: 422,
     });
   }
 
@@ -418,6 +427,7 @@ export async function generateGroundedQuiz(uid, opts = {}) {
     courseId,
     chapterId,
     grounded: ctx.hasGroundedContent,
+    recall,
     questions: validated,
     createdAt: new Date().toISOString(),
   });

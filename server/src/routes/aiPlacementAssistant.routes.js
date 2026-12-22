@@ -17,11 +17,13 @@ import {
   toggleAssistantMemory,
   extractAssistantMemories,
 } from '../controllers/aiPlacementAssistant.controller.js';
+import { authenticate } from '../middleware/authenticate.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import { aiRateLimiter } from '../middleware/rateLimiter.js';
 import { ToolExecuteSchema } from '../services/skillioPlatformTools.service.js';
 
 const router = Router();
+router.use(authenticate);
 router.use(aiRateLimiter);
 
 // 1. Generate AI Placement Assistant response (Gemini & Groq intelligent routing + platform tools)

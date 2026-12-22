@@ -497,13 +497,14 @@ function buildGeminiUserParts(userPrompt, imageBase64 = '') {
   return parts;
 }
 
-export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600, imageBase64 = '') {
+export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600, imageBase64 = '', json = false) {
   const geminiKey = (env.GEMINI_API_KEY || '').trim();
   if (geminiKey) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const studyModel = env.GEMINI_STUDY_MODEL || 'gemini-3.5-flash-lite';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(studyModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -512,6 +513,7 @@ export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts: buildGeminiUserParts(userPrompt, imageBase64) }],
           generationConfig: {
+            ...(json ? { responseMimeType: 'application/json' } : {}),
             temperature: 0.25,
             maxOutputTokens: maxTokens,
           },
@@ -521,6 +523,9 @@ export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600
         const data = await res.json();
         const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
         if (txt) return txt;
+        logger.warn({ model: studyModel }, 'Gemini study call returned empty text');
+      } else {
+        logger.warn({ model: studyModel, status: res.status }, 'Gemini study call failed with HTTP error');
       }
     } catch (err) {
       logger.warn({ err: err.message }, 'Gemini study call failed');
@@ -533,6 +538,7 @@ export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600
   if (groqKey) {
     try {
       const res = await fetch(`${env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1'}/chat/completions`, {
+        signal: AbortSignal.timeout(20000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
         body: JSON.stringify({
@@ -547,9 +553,15 @@ export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600
       });
       if (res.ok) {
         const data = await res.json();
-        return data?.choices?.[0]?.message?.content?.trim() || null;
+        const txt = data?.choices?.[0]?.message?.content?.trim() || null;
+        if (txt) return txt;
+        logger.warn({ model: env.GROQ_MODEL || 'llama-3.3-70b-versatile' }, 'Groq study call returned empty text');
+      } else {
+        logger.warn({ model: env.GROQ_MODEL || 'llama-3.3-70b-versatile', status: res.status }, 'Groq study call failed with HTTP error');
       }
-    } catch (_) {}
+    } catch (err) {
+      logger.warn({ err: err.message }, 'Groq study call failed');
+    }
   }
   return null;
 }

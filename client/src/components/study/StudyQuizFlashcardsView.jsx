@@ -300,7 +300,7 @@ export const StudyQuizFlashcardsView = ({
       setShuffledOrder(null);
       setSubTab('flashcards');
       await onRefresh?.();
-      toast.success(`Created ${deck?.cards?.length || fcCount} FSRS flashcards`);
+      toast.success(deck?.recall ? 'Recall cards ready. AI generation was unavailable.' : `Created ${deck?.cards?.length || fcCount} FSRS flashcards`);
     } catch (err) {
       if (err?.name === 'CanceledError' || err?.name === 'AbortError' || ac.signal.aborted) {
         setFcGenError('Generation cancelled.');
@@ -583,8 +583,7 @@ export const StudyQuizFlashcardsView = ({
       setSecondsLeft((qz.timerMinutes || 15) * 60);
       setStartMs(Date.now());
       setSubTab('quiz');
-      setSubTab('quiz');
-      toast.success('Quiz ready!');
+      toast.success(qz.recall ? 'Recall quiz ready. AI generation was unavailable.' : 'Quiz ready!');
       await onRefresh?.();
     } catch (err) {
       if (err?.name === 'CanceledError' || err?.name === 'AbortError' || ac.signal.aborted) {

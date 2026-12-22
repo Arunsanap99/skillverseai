@@ -1,3 +1,4 @@
+import { recallExercises } from './studyRecall.service.js';
 import {
   fsrs,
   generatorParameters,
@@ -252,22 +253,11 @@ export async function generateSmartFlashcards(uid, opts = {}) {
     webResearchContext ? `\nVerified Reference Research:\n${webResearchContext}` : '',
   ].filter(Boolean).join('\n');
 
-  let raw = await callGeminiStudy(systemPrompt, userPrompt, 4200);
-  let parsed = extractJsonBlock(raw, true);
-  let list = Array.isArray(parsed) ? parsed : [];
-  if (list.length === 0) {
-    // 1x clean retry in case of transient Gemini rate/spike
-    raw = await callGeminiStudy(
-      `Generate ${safeCount} non-duplicate flashcards on "${effectiveTopic}" in ${language}. Return ONLY a JSON array of [{"type":"concept","front":"...","back":"...","hint":"...","explanation":"..."}].`,
-      userPrompt.slice(0, 4000),
-      3200
-    );
-    parsed = extractJsonBlock(raw, true);
-    list = Array.isArray(parsed) ? parsed : [];
-  }
-  if (list.length === 0) {
-    throw Object.assign(new Error('Could not generate flashcards from the provided content.'), { statusCode: 502 });
-  }
+  const raw = await callGeminiStudy(systemPrompt, userPrompt, Math.min(8000, Math.max(4200, safeCount * 320)), '', true);
+  const parsed = extractJsonBlock(raw, true);
+  let list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.cards) ? parsed.cards : []);
+  const recall = !list.some(c => (c?.front || c?.question) && (c.back || c.correctAnswer != null || c.expectedOutput || c.explanation));
+  if (recall) list = await recallExercises(ctx, topic || videoTitle, safeCount, webResearchContext);
 
   const now = new Date();
   const nowIso = now.toISOString();
@@ -327,12 +317,13 @@ export async function generateSmartFlashcards(uid, opts = {}) {
   }
 
   if (cards.length === 0) {
-    throw Object.assign(new Error('Generated flashcards were empty or duplicate.'), { statusCode: 502 });
+    throw Object.assign(new Error('No usable cards found. Add a more specific topic or longer study notes.'), { statusCode: 422 });
   }
 
   const deckId = `deck_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const deck = await studyRepository.saveDoc('flashcardDecks', deckId, {
     userId: uid,
+    recall,
     title: effectiveTopic || `Flashcards: ${ctx.sourceLabel}`,
     subject: ctx.subject || 'General',
     language,
