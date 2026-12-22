@@ -135,7 +135,7 @@ export const AptitudeDashboardPage = () => {
 
   return (
     <div className="practice-page mx-auto max-w-7xl space-y-6 pb-16">
-      <header className="grid items-center gap-5 rounded-2xl border border-app-border bg-gradient-to-br from-indigo-500/[0.08] via-app-card to-app-card p-4 sm:p-6 xl:grid-cols-2">
+      <header className="grid items-center gap-5 rounded-2xl border border-app-border bg-gradient-to-br from-indigo-500/[0.08] via-app-card to-app-card p-4 sm:p-6 lg:grid-cols-2">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="text-xs font-medium text-app-muted mb-1.5">
             <span>Practice</span>
@@ -188,10 +188,11 @@ export const AptitudeDashboardPage = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4 lg:gap-5">
+        <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${categories.length === 3 ? 'lg:grid-cols-3' : categories.length === 4 ? 'xl:grid-cols-4' : ''}`}>
           {categories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.id] || ChartColumn;
             const style = CATEGORY_STYLES[cat.id] || DEFAULT_CATEGORY_STYLE;
+            const tags = cat.title === 'Data Interpretation' ? ['Tables', 'Bar charts', 'Pie charts', 'Caselets'] : style.tags;
             return (
               <Link
                 key={cat.id}
@@ -207,16 +208,16 @@ export const AptitudeDashboardPage = () => {
                   </span>
                 </div>
 
-                <div className="flex-1 space-y-1.5">
+                <div className="space-y-1.5">
                   <h3 className="text-lg font-semibold tracking-tight text-app-text">{cat.title}</h3>
                   <p className="text-sm leading-relaxed text-app-muted">
                     {cat.description}
                   </p>
                 </div>
 
-                {style.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {style.tags.map((tag) => (
+                {tags.length > 0 && (
+                  <div className="mt-auto flex flex-wrap gap-1.5">
+                    {tags.map((tag) => (
                       <span
                         key={tag}
                         className="rounded-md border border-app-border bg-app-input/70 px-2 py-0.5 text-[11px] font-medium text-app-muted"

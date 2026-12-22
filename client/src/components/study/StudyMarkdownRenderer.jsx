@@ -233,6 +233,8 @@ function renderInline(text, keyPrefix = '') {
       return (
         <React.Fragment key={key}>
           <a
+            data-raw-url
+            title={cleanUrl}
             href={cleanUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -478,10 +480,33 @@ function videoBlocks(blocks) {
   return result;
 }
 
+// Keep a recommendation and its separate explanation in the same list item.
+function groupResearchResults(blocks) {
+  const result = [];
+  for (const block of blocks) {
+    const list = result.at(-1);
+    const item = list?.type === 'ol' && list.items.at(-1);
+    if (item && /^(?:\*\*)?\[[^\]]+\]\(https?:\/\/|^\*\*[\w.-]+\/[\w.-]+\b/i.test(item.text)) {
+      if (block.type === 'paragraph' && !/<br\s*\/?>/i.test(item.text) &&
+          block.text.length <= 360 && !/^\[\d+\]/.test(block.text)) {
+        item.text += '<br>' + block.text;
+        continue;
+      }
+      if (block.type === 'ol' && Number(block.items[0].num) === Number(item.num) + 1 &&
+          /^(?:\*\*)?\[|^\*\*[\w.-]+\//.test(block.items[0].text)) {
+        list.items.push(...block.items);
+        continue;
+      }
+    }
+    result.push(block);
+  }
+  return result;
+}
+
 export const StudyMarkdownRenderer = ({ content = '', className = '', compact = false, renderList }) => {
   const blocks = useMemo(() => {
     const parsed = parseBlocks(content);
-    return className.includes('research-markdown') ? videoBlocks(parsed) : parsed;
+    return className.includes('research-markdown') ? groupResearchResults(videoBlocks(parsed)) : parsed;
   }, [content, className]);
 
   const baseSize = compact ? 'text-[13px] leading-relaxed font-normal' : 'text-[14.5px] leading-[1.72] font-normal';

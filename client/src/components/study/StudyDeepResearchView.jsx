@@ -152,7 +152,7 @@ function ResearchAnswer({ text, sources, onChoose, disabled }) {
     }
     return <StudyMarkdownRenderer key={index} className="research-markdown"
       content={makeCitationsClickable(part, sources)}
-      renderList={sources?.length ? list => renderResearchList(list, onChoose, disabled) : undefined} />;
+      renderList={list => renderResearchList(list, sources?.length ? onChoose : undefined, disabled)} />;
   });
 }
 
@@ -904,7 +904,7 @@ export const StudyDeepResearchView = ({
       {chatSites.length > 0 && <div className="flex flex-wrap gap-2 text-xs text-app-muted" role="status">
         {chatSites.filter(a => /^https?:\/\//i.test(a.url)).map(a => <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-app-border px-2 py-1"><Globe2 size={13}/>{a.url.split('/')[2]}</a>)}
       </div>}
-      {streamText ? <div className="study-chat-answer" aria-busy="true"><StudyMarkdownRenderer className="research-markdown" content={streamText} /></div> :
+      {streamText ? <div className="study-chat-answer" aria-busy="true"><StudyMarkdownRenderer className="research-markdown" content={streamText} renderList={list => renderResearchList(list)} /></div> :
         <div role="status" className="flex items-center gap-2 text-sm text-app-muted"><DeepResearchLogo animated size={22} /> {chatSites.at(-1)?.label || 'Thinking…'}</div>}
     </div>
   ) : greeting ? (

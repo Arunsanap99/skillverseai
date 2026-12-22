@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
 function ResearchChoices({ question, choices, onChoose, disabled }) {
   const group = useId();
@@ -22,24 +22,25 @@ function ResearchChoices({ question, choices, onChoose, disabled }) {
 
 function resultRow(item) {
   if (item.indent) return null;
-  const [first, ...lines] = item.text.split(/<br\s*\/?>/i);
+  const [first, ...lines] = item.text.split(/<br\s*\/?>/i).map(line => line.trim());
   const link = first.match(/^(?:\*\*)?\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)(?:\*\*)?/i);
-  if (!link || !URL.canParse(link[2])) return null;
-  const [, label, href] = link;
-  const url = new URL(href);
-  if (url.username || url.password) return null;
-  const repo = url.hostname === 'github.com' && url.pathname.match(/^\/([\w.-]+\/[\w.-]+)\/?$/);
-  const thumbnail = repo
-    ? 'https://opengraph.githubassets.com/1/' + repo[1]
-    : 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(url.hostname);
-  const suffix = first.slice(link[0].length).replace(/\*\*$/, '').trim();
-  if (!lines.length && !suffix) return null;
-  return {
-    num: item.num, label, href, thumbnail, repo,
-    subtitle: lines.length ? suffix : '',
-    body: lines.length ? lines[0] : suffix.replace(/^[-–—:]\s*/, ''),
-    meta: lines.slice(1).join(' • '),
-  };
+  const repo = first.match(/^\*\*([\w.-]+\/[\w.-]+)\b/);
+  if (!link && !repo) return null;
+  const href = link?.[2];
+  let thumbnail;
+  if (href) {
+    if (!URL.canParse(href)) return null;
+    const url = new URL(href);
+    if (url.username || url.password) return null;
+    const path = url.hostname === 'github.com' && url.pathname.match(/^\/([\w.-]+\/[\w.-]+)\/?$/);
+    thumbnail = path
+      ? 'https://opengraph.githubassets.com/1/' + path[1]
+      : 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(url.hostname);
+  }
+  const match = link || repo;
+  const suffix = first.slice(match[0].length).trim().replace(/^\*\*/, '').replace(/^\s*[-\u2013\u2014:]\s*/, '');
+  const detail = suffix.replace(/\*\*$/, end => suffix.indexOf('**') === suffix.length - 2 ? '' : end);
+  return { num: item.num, label: match[1], href, thumbnail, detail, body: lines[0], meta: lines.slice(1) };
 }
 
 // Enrich ordinary Markdown lists only when the answer follows the research format.
@@ -55,16 +56,24 @@ export function renderResearchList({ block, previous, last, renderInline }, onCh
   if (!rows.every(Boolean)) return null;
   return (
     <ol className="research-picks not-prose">
-      {rows.map(({ num, label, href, repo, thumbnail, subtitle, body, meta }) => (
-        <li key={num + href}>
-          <div className={repo ? 'research-preview repo' : 'research-preview'} aria-hidden="true">
-            {label.slice(0, 1).toUpperCase()}
-            <img loading="lazy" referrerPolicy="no-referrer" src={thumbnail} alt="" onError={e => { e.currentTarget.hidden = true; }} />
-          </div>
-          <div className="min-w-0">
-            <strong>{num}. <a href={href} target="_blank" rel="noopener noreferrer">{label}</a> {renderInline(subtitle)}</strong>
-            <p>{renderInline(body)}</p>
-            {meta && <small>{renderInline(meta)}</small>}
+      {rows.map(({ num, label, href, thumbnail, detail, body, meta }, index) => (
+        <li key={index}>
+          <span className="research-rank">{num}</span>
+          <div className="research-pick-content">
+            {thumbnail && (
+              <a href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true"
+                className={thumbnail.includes("githubassets.com/") ? "research-preview repo" : "research-preview"}>
+                {label.slice(0, 1).toUpperCase()}
+                <img key={thumbnail} src={thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer"
+                  onError={event => { event.currentTarget.hidden = true; }} />
+              </a>
+            )}
+            <strong>{href
+              ? <a href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight aria-hidden="true" size={14} /></a>
+              : label}</strong>
+            {detail && <p>{renderInline(detail)}</p>}
+            {body && <p>{renderInline(body)}</p>}
+            {meta.map((line, i) => <small key={i}>{renderInline(line)}</small>)}
           </div>
         </li>
       ))}
