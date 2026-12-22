@@ -1,5 +1,14 @@
 {
   "projects": {
     "default": "skillverse-45dfc"
+  },
+  "targets": {
+    "skillverse-45dfc": {
+      "hosting": {
+        "primary": [
+          "skillverse"
+        ]
+      }
+    }
   }
 }

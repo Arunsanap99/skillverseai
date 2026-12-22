@@ -87,7 +87,7 @@ export const getFirebaseErrorMessage = (error) => {
     case 'auth/popup-closed-by-user':
       return 'Sign-in popup was closed before completing.';
     case 'auth/popup-blocked':
-      return 'Popup was blocked by your browser. Please allow popups for localhost.';
+      return 'Popup was blocked by your browser. Please allow popups for this site.';
     case 'auth/network-request-failed':
       return 'Network connection failed. Please check your internet connection.';
     case 'auth/too-many-requests':

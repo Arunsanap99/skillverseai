@@ -153,4 +153,44 @@ describe('Firestore Security Rules (Two-Tier Student/Admin Model)', () => {
     await assertSucceeds(getDoc(doc(admin, 'users', 'u1')));
     await assertSucceeds(deleteDoc(doc(admin, 'users', 'u1')));
   });
+
+  it('enforces hardened rules on interviewSources, interviewImports, job_matches, published_portfolios, and analytics', async () => {
+    const guest = guestDb();
+    const u1 = userDb('u1');
+    const u2 = userDb('u2');
+    const admin = adminDb();
+
+    // 1. interviewSources & interviewImports are admin-only
+    await assertSucceeds(setDoc(doc(admin, 'interviewSources', 'src1'), { name: 'Official' }));
+    await assertSucceeds(setDoc(doc(admin, 'interviewImports', 'imp1'), { status: 'done' }));
+    await assertSucceeds(getDoc(doc(admin, 'interviewSources', 'src1')));
+    await assertSucceeds(getDoc(doc(admin, 'interviewImports', 'imp1')));
+    await assertFails(getDoc(doc(guest, 'interviewSources', 'src1')));
+    await assertFails(getDoc(doc(u1, 'interviewSources', 'src1')));
+    await assertFails(getDoc(doc(u1, 'interviewImports', 'imp1')));
+
+    // 2. job_matches blocks cross-user overwrite/reassign
+    await assertSucceeds(setDoc(doc(u1, 'job_matches', 'm1'), { uid: 'u1', score: 80 }));
+    await assertSucceeds(updateDoc(doc(u1, 'job_matches', 'm1'), { uid: 'u1', score: 85 }));
+    await assertFails(updateDoc(doc(u2, 'job_matches', 'm1'), { uid: 'u2', score: 99 }));
+    await assertFails(updateDoc(doc(u1, 'job_matches', 'm1'), { uid: 'u2', score: 85 }));
+    await assertFails(deleteDoc(doc(u2, 'job_matches', 'm1')));
+
+    // 3. published_portfolios V1 blocks slug hijacking by another user
+    await assertSucceeds(setDoc(doc(u1, 'published_portfolios', 'alice'), { userId: 'u1', title: 'Alice' }));
+    await assertSucceeds(getDoc(doc(guest, 'published_portfolios', 'alice')));
+    await assertSucceeds(updateDoc(doc(u1, 'published_portfolios', 'alice'), { userId: 'u1', title: 'Alice v2' }));
+    await assertFails(updateDoc(doc(u2, 'published_portfolios', 'alice'), { userId: 'u2', title: 'Hijacked' }));
+
+    // 4. analytics daily reads restricted to portfolio owner or admin
+    await assertSucceeds(setDoc(doc(u1, 'portfolios', 'pf_a'), { ownerUid: 'u1' }));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'analytics', 'pf_a', 'daily', '2026-12-22'), { views: 10 });
+    });
+    await assertSucceeds(getDoc(doc(u1, 'analytics', 'pf_a', 'daily', '2026-12-22')));
+    await assertSucceeds(getDoc(doc(admin, 'analytics', 'pf_a', 'daily', '2026-12-22')));
+    await assertFails(getDoc(doc(u2, 'analytics', 'pf_a', 'daily', '2026-12-22')));
+    await assertFails(getDoc(doc(guest, 'analytics', 'pf_a', 'daily', '2026-12-22')));
+    await assertFails(setDoc(doc(u1, 'analytics', 'pf_a', 'daily', '2026-12-23'), { views: 99 }));
+  });
 });

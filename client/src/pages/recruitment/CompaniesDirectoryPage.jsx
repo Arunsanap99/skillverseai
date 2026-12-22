@@ -50,7 +50,7 @@ export default function CompaniesDirectoryPage() {
   }, [loadCompanies]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 pb-24 sm:pb-6">
       <PageHeader
         title="Companies Directory (A–Z)"
         description="Browse verified hiring companies worldwide with official career boards, ATS providers, and open role counts."
@@ -67,7 +67,7 @@ export default function CompaniesDirectoryPage() {
         }}
       />
 
-      <Card className="p-4 space-y-3">
+      <Card className="p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -78,7 +78,7 @@ export default function CompaniesDirectoryPage() {
                 setPage(1);
               }}
               placeholder="Search companies..."
-              className="pl-9"
+              className="pl-9 h-10 text-sm sm:text-[13px]"
             />
           </div>
           <Input
@@ -87,7 +87,8 @@ export default function CompaniesDirectoryPage() {
               setCountry(e.target.value);
               setPage(1);
             }}
-            placeholder="Filter by country (India, US...)"
+            placeholder="Country (e.g. India, US)"
+            className="h-10 text-sm sm:text-[13px]"
           />
           <select
             aria-label="Filter by ATS Provider"
@@ -96,7 +97,7 @@ export default function CompaniesDirectoryPage() {
               setAtsProvider(e.target.value);
               setPage(1);
             }}
-            className="h-10 px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs font-medium text-slate-700 dark:text-slate-200"
+            className="h-10 w-full px-3 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-sm sm:text-[13px] font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
           >
             <option value="all">All ATS Providers</option>
             <option value="greenhouse">Greenhouse</option>
@@ -108,26 +109,28 @@ export default function CompaniesDirectoryPage() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500 dark:text-slate-400 font-medium">Sort by:</span>
-          {[
-            { id: 'most_jobs', label: 'Most Jobs' },
-            { id: 'alpha', label: 'Alphabetical' },
-            { id: 'recent', label: 'Recent' },
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setSortBy(opt.id)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                sortBy === opt.id
-                  ? 'bg-indigo-600 text-white dark:bg-[#5064F5]'
-                  : 'bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1A2540]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 border-t border-slate-200/70 dark:border-[#24324E]/80 text-xs">
+          <span className="text-slate-500 dark:text-slate-400 font-medium shrink-0">Sort by</span>
+          <div className="grid grid-cols-3 sm:inline-flex gap-1.5 w-full sm:w-auto">
+            {[
+              { id: 'most_jobs', label: 'Most Jobs' },
+              { id: 'alpha', label: 'A–Z' },
+              { id: 'recent', label: 'Recent' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortBy(opt.id)}
+                className={`h-9 sm:h-8 px-3 rounded-lg text-[13px] sm:text-xs font-medium text-center transition-colors cursor-pointer whitespace-nowrap ${
+                  sortBy === opt.id
+                    ? 'bg-indigo-600 text-white dark:bg-[#5064F5]'
+                    : 'bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1A2540]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </Card>
 

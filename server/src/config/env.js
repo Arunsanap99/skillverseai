@@ -9,6 +9,9 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config();
 
+const optionalBlank = (schema) =>
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), schema);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(5000),
@@ -26,7 +29,7 @@ const envSchema = z.object({
   GEMINI_LIVE_MODEL: z.string().default('gemini-2.5-flash-native-audio-latest'),
   GEMINI_LIVE_VOICE: z.string().default('Aoede'),
   VOICE_SESSION_SECRET: z.string().optional(),
-  VOICE_SESSION_TTL_MS: z.coerce.number().int().min(30000).max(3600000).default(900000),
+  VOICE_SESSION_TTL_MS: optionalBlank(z.coerce.number().int().min(30000).max(3600000).default(900000)),
   GROQ_API_KEY: z.string().optional(),
   GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
   GROQ_API_BASE_URL: z.string().default('https://api.groq.com/openai/v1'),
@@ -44,8 +47,8 @@ const envSchema = z.object({
   ELEVENLABS_VOICE_ID: z.string().optional(),
   YOUTUBE_API_KEY: z.string().optional(),
   YOUTUBE_API_KEYS: z.string().optional(),
-  YOUTUBE_DAILY_UNLOCK_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
-  YOUTUBE_DAILY_QUOTA_BUDGET: z.coerce.number().int().min(0).max(10000000).default(10000),
+  YOUTUBE_DAILY_UNLOCK_LIMIT: optionalBlank(z.coerce.number().int().min(1).max(50).default(10)),
+  YOUTUBE_DAILY_QUOTA_BUDGET: optionalBlank(z.coerce.number().int().min(0).max(10000000).default(10000)),
   GOOGLE_OAUTH_CLIENT_ID: z.string().optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().optional(),
   GOOGLE_OAUTH_REDIRECT_URI: z.string().optional(),

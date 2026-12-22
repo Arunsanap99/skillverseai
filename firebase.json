@@ -4,11 +4,13 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "target": "primary",
     "public": "client/dist",
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "avatars/**/*.mp4"
     ],
     "rewrites": [
       {

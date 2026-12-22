@@ -1,0 +1,81 @@
+services:
+  - type: web
+    name: skillverse-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
+        value: "1"
+      - key: FIREBASE_PROJECT_ID
+        value: skillverse-45dfc
+      - key: FIREBASE_DATABASE_URL
+        value: https://skillverse-45dfc-default-rtdb.firebaseio.com
+      - key: CLIENT_ORIGIN
+        value: https://skillverse.web.app,https://skillverse.firebaseapp.com,https://skillverse-45dfc.web.app
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: GROQ_API_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: FISH_AUDIO_MODEL
+        value: s2.1-pro-free
+      - key: FISH_AUDIO_API_URL
+        value: https://api.fish.audio/v1/tts
+      - key: YOUTUBE_DAILY_UNLOCK_LIMIT
+        value: "10"
+      - key: YOUTUBE_DAILY_QUOTA_BUDGET
+        value: "10000"
+      # --- Set these secrets manually in the Render Dashboard ---
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: FISH_AUDIO_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEYS
+        sync: false
+      - key: EXA_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: OPENALEX_API_KEY
+        sync: false
+      - key: FIRECRAWL_API_KEY
+        sync: false
+      - key: JINA_API_KEY
+        sync: false

@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+
+process.env.NODE_ENV = 'test';
+
+const {
   getGroundedCareerAdvice,
   handleCareerCoachTurn,
   handleGenerateCareerPlan,
-} from '../src/controllers/career.controller.js';
-import { authenticate } from '../src/middleware/authenticate.js';
+} = await import('../src/controllers/career.controller.js');
+const { authenticate } = await import('../src/middleware/authenticate.js');
 
 const createMockRes = () => {
   const res = {

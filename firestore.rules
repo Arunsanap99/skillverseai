@@ -167,13 +167,13 @@ service cloud.firestore {
     }
 
     match /interviewSources/{sourceId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /interviewImports/{importId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /interview_skills/{skillId}/{document=**} {
@@ -245,7 +245,11 @@ service cloud.firestore {
 
     match /job_matches/{docId} {
       allow read: if request.auth != null && resource.data.uid == request.auth.uid;
-      allow write: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
     match /saved_searches/{docId} {
@@ -353,7 +357,10 @@ service cloud.firestore {
     // Public published portfolios (public read, owner/server write)
     match /published_portfolios/{slug} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid
         && request.resource.data.userId == request.auth.uid;
       allow delete: if request.auth != null
         && resource.data.userId == request.auth.uid;
@@ -367,9 +374,10 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
-    // Portfolio daily analytics (server/Admin SDK writes; authenticated reads)
+    // Portfolio daily analytics (server/Admin SDK writes; owner/admin reads)
     match /analytics/{portfolioId}/daily/{date} {
-      allow read: if request.auth != null;
+      allow read: if isAdmin()
+        || (isSignedIn() && get(/databases/$(database)/documents/portfolios/$(portfolioId)).data.ownerUid == request.auth.uid);
       allow write: if false; // Admin SDK / server only
     }
 

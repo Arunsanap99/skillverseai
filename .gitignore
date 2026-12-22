@@ -18,6 +18,8 @@ client/.env.*
 server/.env
 server/.env.*
 !server/.env.example
+render.production.env
+*.production.env
 *.pem
 *.key
 *serviceAccountKey*.json

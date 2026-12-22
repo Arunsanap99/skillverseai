@@ -637,28 +637,28 @@ export const JobMatchingPage = () => {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               aria-label="Search jobs"
-              placeholder='Ask AI: "Find remote React developer jobs for freshers requiring JavaScript and MongoDB"'
-              className="pl-10 text-xs h-10"
+              placeholder="Search by role, skill, or location..."
+              className="pl-10 text-sm sm:text-[13px] h-11 sm:h-10"
             />
           </div>
           <Button
             type="submit"
             size="sm"
-            className="h-10 px-5 text-xs gap-1.5 shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-0"
+            className="h-11 sm:h-10 px-5 text-sm sm:text-[13px] font-medium gap-1.5 shrink-0 bg-indigo-600 hover:bg-indigo-500 dark:bg-[#5064F5] dark:hover:bg-[#4356E0] text-white border-0 shadow-sm"
           >
-            <Search className="w-3.5 h-3.5" />
+            <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span>AI Search</span>
           </Button>
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 text-xs">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+            <SlidersHorizontal className="hidden sm:block w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={workMode}
               onChange={(e) => setWorkMode(e.target.value)}
               aria-label="Work Mode"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs text-app-text"
+              className="h-10 sm:h-9 w-full sm:w-auto px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium text-app-text focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="">All Work Modes</option>
               <option value="remote">Remote</option>
@@ -670,7 +670,7 @@ export const JobMatchingPage = () => {
               value={experienceLevel}
               onChange={(e) => setExperienceLevel(e.target.value)}
               aria-label="Experience Level"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs text-app-text"
+              className="h-10 sm:h-9 w-full sm:w-auto px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium text-app-text focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="">All Levels</option>
               <option value="fresher">Fresher</option>
@@ -684,7 +684,7 @@ export const JobMatchingPage = () => {
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
               aria-label="Industry"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs text-app-text"
+              className="h-10 sm:h-9 w-full sm:w-auto px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium text-app-text focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="">All Industries</option>
               <option value="engineering">Engineering</option>
@@ -697,7 +697,7 @@ export const JobMatchingPage = () => {
               value={minMatchScore}
               onChange={(e) => setMinMatchScore(e.target.value)}
               aria-label="Minimum Match Percentage"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs text-app-text"
+              className="h-10 sm:h-9 w-full sm:w-auto px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium text-app-text focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="">Any Match %</option>
               <option value="70">70%+ Strong</option>
@@ -709,7 +709,7 @@ export const JobMatchingPage = () => {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort By"
-              className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs text-app-text"
+              className="col-span-2 sm:col-span-1 h-10 sm:h-9 w-full sm:w-auto px-2.5 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium text-app-text focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="matchScore">Sort: Match Score</option>
               <option value="latest">Sort: Latest</option>
@@ -717,14 +717,14 @@ export const JobMatchingPage = () => {
             </select>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2 w-full sm:w-auto">
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs text-slate-500 hover:text-rose-500 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1 h-10 sm:h-9 px-3 rounded-lg text-[13px] sm:text-xs font-medium text-slate-500 hover:text-rose-500 cursor-pointer"
               >
-                <X className="w-3 h-3" /> Clear All
+                <X className="w-3.5 h-3.5" /> Clear All
               </button>
             )}
             <Button
@@ -732,9 +732,9 @@ export const JobMatchingPage = () => {
               size="sm"
               onClick={() => setShowMoreFilters((v) => !v)}
               aria-expanded={showMoreFilters}
-              className="h-8 gap-1.5 text-xs"
+              className="h-10 sm:h-9 flex-1 sm:flex-none justify-center gap-1.5 text-[13px] sm:text-xs font-medium"
             >
-              <SlidersHorizontal className="w-3 h-3" />
+              <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{showMoreFilters ? 'Fewer filters' : 'More filters'}</span>
             </Button>
           </div>
@@ -747,16 +747,16 @@ export const JobMatchingPage = () => {
               onChange={(e) => setLocationFilter(e.target.value)}
               aria-label="Filter by location"
               placeholder="Location"
-              className="h-8 text-xs"
+              className="h-10 sm:h-9 text-sm sm:text-xs"
             />
             <Input
               value={companyFilter}
               onChange={(e) => setCompanyFilter(e.target.value)}
               aria-label="Filter by company"
               placeholder="Company"
-              className="h-8 text-xs"
+              className="h-10 sm:h-9 text-sm sm:text-xs"
             />
-            <label className="flex items-center gap-2 px-3 h-8 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-xs cursor-pointer">
+            <label className="flex items-center gap-2 px-3 h-10 sm:h-9 rounded-lg border border-slate-200 dark:border-[#24324E] bg-slate-50 dark:bg-[#151E35] text-[13px] sm:text-xs font-medium cursor-pointer">
               <input
                 type="checkbox"
                 checked={visaOnly}
@@ -769,21 +769,27 @@ export const JobMatchingPage = () => {
         )}
       </Card>
 
-      <nav aria-label="Match categories" className="flex gap-1 overflow-x-auto border-b border-app-border">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setSection(s.id)}
-            aria-pressed={section === s.id}
-            className={`shrink-0 px-2.5 pt-2 pb-3 text-[13px] font-medium whitespace-nowrap border-b-2 transition-colors ${section === s.id
-              ? 'text-purple-primary border-current'
-              : 'text-app-muted hover:text-app-text border-transparent'}`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </nav>
+      <div className="relative">
+        <nav
+          aria-label="Match categories"
+          className="flex gap-1 sm:gap-2 overflow-x-auto pr-8 border-b border-app-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSection(s.id)}
+              aria-pressed={section === s.id}
+              className={`shrink-0 px-3 py-2.5 text-[13px] font-medium whitespace-nowrap border-b-2 transition-colors ${section === s.id
+                ? 'text-purple-primary border-current'
+                : 'text-app-muted hover:text-app-text border-transparent'}`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </nav>
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-slate-50 dark:from-[#0B1222] to-transparent sm:hidden" />
+      </div>
 
       {/* Error State */}
       {errorMsg && (

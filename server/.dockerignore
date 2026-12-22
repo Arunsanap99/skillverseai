@@ -13,3 +13,8 @@ coverage
 README.md
 Dockerfile
 .dockerignore
+storage
+tmp
+generated
+src/data/backups
+src/data/study_studio/tts_cache
