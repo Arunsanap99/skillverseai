@@ -54,21 +54,6 @@ export const ResumeLivePreview = () => {
     triggerPdfExport(resume);
   };
 
-  const handleFitToPage = () => {
-    if (!canvasRef.current) return;
-    const containerWidth = canvasRef.current.clientWidth;
-    const containerHeight = canvasRef.current.clientHeight;
-    const isMobile = containerWidth < 640;
-    const padX = isMobile ? 24 : 48;
-    const padY = isMobile ? 24 : 40;
-    const availableW = Math.max(220, containerWidth - padX);
-    const availableH = Math.max(260, containerHeight - padY);
-    const ratioW = availableW / baseWidth;
-    const ratioH = availableH / baseHeight;
-    const fitted = Math.min(1.05, Math.max(0.28, Math.floor(Math.min(ratioW, ratioH) * 100) / 100));
-    setZoomLevel(fitted);
-  };
-
   const totalDocPages = resume.design?.pageMode === 'multi'
     ? Math.max(1, resume.design?.manualPageCount || Math.round(docHeight / baseHeight))
     : 1;
@@ -97,25 +82,22 @@ export const ResumeLivePreview = () => {
     }
   };
 
-  // Default to 100% zoom on desktop (>= 1024px) and clean width-fit zoom on mobile/tablet
-  useEffect(() => {
-    const syncZoomForViewport = () => {
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        const containerWidth = canvasRef.current?.clientWidth || window.innerWidth;
-        const availableW = Math.max(260, containerWidth - 24);
-        const fittedW = Math.min(0.95, Math.max(0.34, Math.floor((availableW / baseWidth) * 100) / 100));
-        setZoomLevel(fittedW);
-      } else {
-        setZoomLevel(1.0);
-      }
-      if (canvasRef.current) {
-        canvasRef.current.scrollTop = 0;
-      }
-    };
+  const [fitPage, setFitPage] = React.useState(false);
+  const fitLabel = fitPage ? 'Fit Width' : 'Fit Page';
 
-    const rafId = requestAnimationFrame(syncZoomForViewport);
-    return () => cancelAnimationFrame(rafId);
-  }, [resume?.id, mobileView, baseWidth, setZoomLevel]);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const { width, height } = contentRect;
+      if (!width || !height) return;
+      const scale = Math.min(1, width / baseWidth, fitPage ? height / baseHeight : 1);
+      setZoomLevel(Math.floor(scale * 100) / 100);
+    });
+    observer.observe(canvas);
+    canvas.scrollTop = 0;
+    return () => observer.disconnect();
+  }, [fitPage, baseWidth, baseHeight, setZoomLevel, resume?.id, mobileView]);
 
   return (
     <div className="flex flex-col h-full bg-[#F1F5F9] dark:bg-[#111A29] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
@@ -136,7 +118,7 @@ export const ResumeLivePreview = () => {
         </div>
 
         {/* Studio Controls: Page 1 of 1, A4, + Add Page, Fit Page, Print */}
-        <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap max-w-full">
           <span className="h-8 px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] text-[11px] font-medium text-[#64748B] dark:text-[#A8B5CA] hidden sm:inline-flex items-center whitespace-nowrap">
             Page 1 of {totalDocPages}
           </span>
@@ -180,12 +162,12 @@ export const ResumeLivePreview = () => {
 
           <button
             type="button"
-            onClick={handleFitToPage}
-            title="Fit complete A4 page inside viewport"
+            onClick={() => setFitPage((current) => !current)}
+            title={fitLabel} aria-label={fitLabel}
             className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >
             <Maximize2 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
-            <span className="hidden sm:inline">Fit Page</span>
+            <span className="hidden sm:inline">{fitLabel}</span>
           </button>
 
           <button
@@ -217,11 +199,11 @@ export const ResumeLivePreview = () => {
         ref={canvasRef}
         className={cn(
           'flex-1 overflow-auto flex justify-center relative custom-scrollbar select-none bg-[#F1F5F9] dark:bg-[#111A29] resume-canvas-scroll print:p-0 print:m-0 print:overflow-visible print:bg-white print:block',
-          zoomLevel < 0.72 && pageMode === 'single' ? 'items-center p-4 sm:p-5' : 'items-start p-4 sm:p-6'
+          'items-start p-4 sm:p-6'
         )}
       >
         <div
-          className="flex flex-col items-center resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block shrink-0"
+          className="flex flex-col items-center overflow-clip print:overflow-visible resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block shrink-0"
           style={{
             width: `${Math.round(baseWidth * zoomLevel)}px`,
             height: `${Math.round(docHeight * zoomLevel)}px`,
@@ -234,7 +216,7 @@ export const ResumeLivePreview = () => {
               width: `${baseWidth}px`,
               minHeight: `${baseHeight}px`,
             }}
-            className="shadow-[0_18px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75)] ring-1 ring-black/10 dark:ring-white/15 rounded-xs transition-transform duration-150 ease-out resume-zoom-container print:shadow-none print:ring-0 print:m-0 print:w-full"
+            className="shadow-[0_18px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.75)] ring-1 ring-black/10 dark:ring-white/15 rounded-xs resume-zoom-container print:shadow-none print:ring-0 print:m-0 print:w-full"
           >
             <ResumePreviewDocument />
           </div>
