@@ -23,6 +23,7 @@ An AI-powered student learning, skill development, and placement preparation eco
   <img src="https://img.shields.io/badge/Node.js-24-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 24" />
   <img src="https://img.shields.io/badge/Firestore-NoSQL-FF6F00?style=for-the-badge&logo=firebase&logoColor=white" alt="Cloud Firestore" />
   <img src="https://img.shields.io/badge/AI-Gemini_%7C_Groq-5064F5?style=for-the-badge&logo=google&logoColor=white" alt="Gemini and Groq" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 </div>
@@ -276,5 +277,5 @@ skillverse-ai/
 
 ## 📜 License & Acknowledgments
 
-- **License:** Declared as `MIT` in `package.json` · © 2026 SkillVerse AI Team *(no standalone `LICENSE` file is present in the repository root)*.
+- **License:** [MIT License](LICENSE) · © 2026 Arun Sanap.
 - **Acknowledgments:** Built with [React](https://react.dev/), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/), [Firebase](https://firebase.google.com/), [Render](https://render.com/), [Google Gemini](https://ai.google.dev/), [Groq](https://groq.com/), [LiveKit](https://livekit.io/), and [Cloudinary](https://cloudinary.com/).
