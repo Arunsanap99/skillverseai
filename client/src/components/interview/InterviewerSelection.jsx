@@ -99,6 +99,41 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
   const [isTranscriptOverflowing, setIsTranscriptOverflowing] = useState(true);
   const [videoError, setVideoError] = useState('');
   const [isFallbackSpeaking, setIsFallbackSpeaking] = useState(false);
+  const [fallbackViseme, setFallbackViseme] = useState('REST');
+  const [fallbackSpeechLevel, setFallbackSpeechLevel] = useState(0);
+
+  // Drive approximate browser lip-sync + periodic blinking while fallback Web Speech plays
+  useEffect(() => {
+    if (!videoError) return undefined;
+    const seq = ['AA', 'E', 'O', 'REST', 'FV', 'AA', 'L', 'M', 'O', 'E'];
+    let idx = 0;
+    let blinkTimer;
+    const mouthTimer = isFallbackSpeaking
+      ? setInterval(() => {
+          idx = (idx + 1) % seq.length;
+          setFallbackViseme(seq[idx]);
+          setFallbackSpeechLevel(seq[idx] === 'REST' ? 0.08 : 0.45 + (idx % 3) * 0.16);
+        }, 140)
+      : null;
+    if (!isFallbackSpeaking) {
+      setFallbackViseme('REST');
+      setFallbackSpeechLevel(0);
+    }
+    const scheduleBlink = () => {
+      blinkTimer = setTimeout(() => {
+        if (!isFallbackSpeaking) {
+          setFallbackViseme('BLINK');
+          setTimeout(() => setFallbackViseme('REST'), 140);
+        }
+        scheduleBlink();
+      }, 3200);
+    };
+    scheduleBlink();
+    return () => {
+      if (mouthTimer) clearInterval(mouthTimer);
+      if (blinkTimer) clearTimeout(blinkTimer);
+    };
+  }, [videoError, isFallbackSpeaking]);
 
   const introQuote = persona
     ? persona.introMessage || buildStandardizedIntro(persona.name, language)
@@ -487,15 +522,32 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
                   </>
                 ) : (
                   <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-b from-[#0E1422] to-[#161D2E] overflow-hidden">
-                    <div className="w-full h-full max-w-[440px] flex items-center justify-center">
+                    <motion.div
+                      animate={
+                        isFallbackSpeaking
+                          ? { y: [0, -2.5, 0.5, -1.5, 0], rotate: [0, -0.5, 0.4, -0.3, 0], scale: [1, 1.012, 1.004, 1.01, 1] }
+                          : { y: [0, -1, 0], rotate: 0, scale: [1, 1.004, 1] }
+                      }
+                      transition={
+                        isFallbackSpeaking
+                          ? { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
+                          : { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+                      }
+                      className="w-full h-full max-w-[460px] flex items-center justify-center"
+                    >
                       <AIAvatar
-                        persona={persona}
+                        key={persona.id}
+                        personaId={persona.id}
+                        interviewerName={persona.name}
                         state={isFallbackSpeaking ? 'speaking' : 'idle'}
                         isAudioPlaying={isFallbackSpeaking}
-                        shouldMuteOutput={true}
-                        instanceId="preview-modal-fallback"
+                        speechLevel={fallbackSpeechLevel}
+                        activeViseme={fallbackViseme}
+                        isSpeakerMuted={isMuted}
+                        muteWebrtcAudio={true}
+                        instanceId={`preview-modal-${persona.id}`}
                       />
-                    </div>
+                    </motion.div>
                     <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161D2E]/85 border border-[#303C50] text-[11px] font-medium text-[#CBD5E1] backdrop-blur-sm">
                       <Sparkles className="w-3 h-3 text-[#5064F5]" aria-hidden="true" />
                       <span>Animated Avatar Preview</span>
@@ -565,7 +617,6 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
                       whileTap={{ scale: 0.97 }}
                       type="button"
                       onClick={togglePlayPause}
-                      disabled={Boolean(videoError)}
                       className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5064F5]"
                     >
                       {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -577,7 +628,6 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
                       whileTap={{ scale: 0.97 }}
                       type="button"
                       onClick={handleReplay}
-                      disabled={Boolean(videoError)}
                       className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold hover:bg-slate-50 dark:hover:bg-[#222E45] cursor-pointer disabled:opacity-50 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5064F5]"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
