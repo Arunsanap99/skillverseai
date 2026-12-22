@@ -324,7 +324,17 @@ export const StudyDeepResearchView = ({
 
   useEffect(() => {
     studyStudioApi.getResearchProviders().then(setProviderInfo).catch(() => {});
-    studyStudioApi.getResearchModels(false).then(setModelCatalog).catch(() => {});
+    setLoadingModels(true);
+    studyStudioApi.getResearchModels(false)
+      .then((data) => {
+        if (data?.models?.some((m) => m.researchEligible)) {
+          setModelCatalog(data);
+        } else {
+          return studyStudioApi.getResearchModels(true).then(setModelCatalog);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingModels(false));
   }, []);
 
   const refreshModelCatalog = async () => {

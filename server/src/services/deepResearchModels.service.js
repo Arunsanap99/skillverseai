@@ -151,6 +151,49 @@ async function discoverOpenRouterModels() {
   }
 }
 
+function buildConfiguredFallbackModels(geminiRes, groqRes) {
+  const fallback = [];
+  if (env.GEMINI_API_KEY && geminiRes.models.length === 0) {
+    for (const [modelId, label] of [
+      ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash Lite'],
+      ['gemini-3-flash-preview', 'Gemini 3 Flash Preview'],
+      ['gemini-3.1-flash-lite', 'Gemini 3.1 Flash Lite'],
+    ]) {
+      const caps = inferCapabilities(modelId, { vision: true, tools: true });
+      fallback.push({
+        id: `gemini:${modelId}`,
+        provider: 'gemini',
+        providerLabel: 'Gemini',
+        modelId,
+        label,
+        category: classifyCategory(modelId, caps),
+        tier: 'free',
+        accessStatus: 'fallback',
+        capabilities: caps,
+        contextWindow: null,
+      });
+    }
+  }
+  if (env.GROQ_API_KEY && groqRes.models.length === 0) {
+    for (const modelId of ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
+      const caps = inferCapabilities(modelId, { tools: true, reasoning: true });
+      fallback.push({
+        id: `groq:${modelId}`,
+        provider: 'groq',
+        providerLabel: 'Groq',
+        modelId,
+        label: modelId,
+        category: classifyCategory(modelId, caps),
+        tier: 'free',
+        accessStatus: 'fallback',
+        capabilities: caps,
+        contextWindow: null,
+      });
+    }
+  }
+  return fallback;
+}
+
 export async function getDynamicModelCatalog({ forceRefresh = false } = {}) {
   if (!forceRefresh && catalogCache.data && Date.now() - catalogCache.ts < CATALOG_TTL_MS) {
     return { ...catalogCache.data, cached: true };
@@ -163,7 +206,9 @@ export async function getDynamicModelCatalog({ forceRefresh = false } = {}) {
     discoverOpenRouterModels(),
   ]);
 
-  const models = [...geminiRes.models, ...groqRes.models, ...openrouterRes.models].map(m => ({ ...m, researchEligible: eligibleResearchModel(m) }));
+  const discovered = [...geminiRes.models, ...groqRes.models, ...openrouterRes.models];
+  const fallback = buildConfiguredFallbackModels(geminiRes, groqRes);
+  const models = [...discovered, ...fallback].map((m) => ({ ...m, researchEligible: eligibleResearchModel(m) }));
   const nextIds = new Set(models.map((m) => m.id));
   const added = prevIds.size ? [...nextIds].filter((id) => !prevIds.has(id)) : [];
   const removed = prevIds.size ? [...prevIds].filter((id) => !nextIds.has(id)) : [];
@@ -191,7 +236,11 @@ export async function getDynamicModelCatalog({ forceRefresh = false } = {}) {
     fetchedAt: new Date().toISOString(),
   };
 
-  catalogCache = { ts: Date.now(), data };
+  // Only cache when live discovery returned eligible models so transient outages never poison the cache for 30 min.
+  const anyLiveReady = [geminiRes, groqRes, openrouterRes].some((r) => r.status === 'ready' && r.models.length > 0);
+  if (anyLiveReady && discovered.some((m) => eligibleResearchModel(m))) {
+    catalogCache = { ts: Date.now(), data };
+  }
   return { ...data, cached: false };
 }
 
@@ -272,6 +321,7 @@ export async function callSelectedModel({
 
   const tryOpenAiCompat = async (base, apiKey, provider, modelId, extraHeaders = {}) => {
     if (!apiKey || !modelId) return null;
+    const isGroqReasoning = provider === 'groq' && /gpt-oss|o1|o3|r1/i.test(modelId);
     const res = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...extraHeaders },
@@ -282,6 +332,7 @@ export async function callSelectedModel({
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
+        ...(isGroqReasoning ? { reasoning_effort: 'low' } : {}),
         temperature,
         max_tokens: Math.min(maxTokens, 6000),
         ...(json && provider === 'groq' ? { response_format: { type: 'json_object' } } : {}),
