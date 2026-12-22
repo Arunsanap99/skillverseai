@@ -260,7 +260,7 @@ function publicCatalogFallback(collectionName) {
   if (!publicCatalog) {
     publicCatalog = { jobs: [], companies: [] };
     try {
-      const { jobs, companies } = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
+      const { jobs, companies } = JSON.parse(fs.readFileSync(new URL('../../data/public-recruitment.json', import.meta.url), 'utf8'));
       publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
       for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
       publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
