@@ -175,14 +175,21 @@ export class GeminiLiveSessionService {
   }
 
   getAllowedOrigins() {
-    return [env.CLIENT_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173'];
+    const configured = String(env.CLIENT_ORIGIN || '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean);
+    if (env.NODE_ENV !== 'production') {
+      return [...new Set([...configured, 'http://localhost:5173', 'http://127.0.0.1:5173'])];
+    }
+    return [...new Set(configured)];
   }
 
   isOriginAllowed(origin) {
     if (!origin) return true;
     try {
       const parsed = new URL(origin);
-      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      if (env.NODE_ENV !== 'production' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
         return true;
       }
       return this.getAllowedOrigins().includes(origin);

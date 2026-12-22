@@ -58,6 +58,18 @@ test('GeminiLiveSession: create, verify, and renew short-lived HMAC session tick
   }
 });
 
+test('Production voice accepts each configured origin separately', (t) => {
+  const previous = { CLIENT_ORIGIN: env.CLIENT_ORIGIN, NODE_ENV: env.NODE_ENV };
+  t.after(() => Object.assign(env, previous));
+  env.NODE_ENV = 'production';
+  env.CLIENT_ORIGIN = 'https://skillverse.web.app, https://skillverse.firebaseapp.com';
+  const service = new GeminiLiveSessionService();
+  assert.equal(service.isOriginAllowed('https://skillverse.web.app'), true);
+  assert.equal(service.isOriginAllowed('https://skillverse.firebaseapp.com'), true);
+  assert.equal(service.isOriginAllowed('https://skillverse.web.app.example.org'), false);
+  assert.equal(service.isOriginAllowed('http://localhost:5173'), false);
+});
+
 test('GeminiLiveSession: validates trusted localhost and CLIENT_ORIGIN origins', () => {
   const service = new GeminiLiveSessionService();
   assert.equal(service.isOriginAllowed('http://localhost:5173'), true);
