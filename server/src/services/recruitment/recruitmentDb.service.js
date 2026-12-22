@@ -140,7 +140,7 @@ const isTestRun = () =>
   process.argv.some((a) => a.includes('.test.'));
 
 const scheduleSaveSnapshot = () => {
-  if (isTestRun()) return;
+  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
   if (snapshotTimer) clearTimeout(snapshotTimer);
   snapshotTimer = setTimeout(() => {
     try {
@@ -172,7 +172,7 @@ const getRecordKey = (collectionName, item) => {
 };
 
 const hydrateFromSnapshot = () => {
-  if (isTestRun()) return;
+  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
   try {
     if (!fs.existsSync(SNAPSHOT_PATH)) return;
     const raw = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));

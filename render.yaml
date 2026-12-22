@@ -16,6 +16,10 @@ services:
         value: 0.0.0.0
       - key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
         value: "1"
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
+      - key: DISABLE_LOCAL_SNAPSHOTS
+        value: "true"
       - key: FIREBASE_PROJECT_ID
         value: skillverse-45dfc
       - key: FIREBASE_DATABASE_URL

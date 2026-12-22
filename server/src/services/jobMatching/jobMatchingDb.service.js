@@ -37,7 +37,7 @@ const mem = {
 };
 
 function loadJmSnapshot() {
-  if (process.env.NODE_ENV === 'test') return;
+  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
   try {
     if (!fs.existsSync(JM_SNAPSHOT_PATH)) return;
     const raw = JSON.parse(fs.readFileSync(JM_SNAPSHOT_PATH, 'utf8'));
@@ -54,7 +54,7 @@ function loadJmSnapshot() {
 }
 
 function scheduleJmSnapshotSave() {
-  if (process.env.NODE_ENV === 'test' || jmSaveTimer) return;
+  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true' || jmSaveTimer) return;
   jmSaveTimer = setTimeout(() => {
     jmSaveTimer = null;
     try {
