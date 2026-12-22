@@ -28,6 +28,7 @@ import {
   buildStandardizedIntro,
 } from '../../data/interviewerPersonas';
 import { interviewService } from '../../services/interviewService';
+import { AIAvatar } from './AIAvatar';
 import { InterviewFlowHeader } from './InterviewFlowHeader';
 
 /**
@@ -97,6 +98,47 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
   const [transcriptExpanded, setTranscriptExpanded] = useState(false);
   const [isTranscriptOverflowing, setIsTranscriptOverflowing] = useState(true);
   const [videoError, setVideoError] = useState('');
+  const [isFallbackSpeaking, setIsFallbackSpeaking] = useState(false);
+
+  const stopFallbackSpeech = useCallback(() => {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch (_) {}
+    setIsFallbackSpeaking(false);
+    setIsPlaying(false);
+  }, []);
+
+  const startFallbackSpeech = useCallback(() => {
+    if (!persona || !introQuote) return;
+    stopFallbackSpeech();
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      setIsFallbackSpeaking(true);
+      setIsPlaying(true);
+      return;
+    }
+    try {
+      const utter = new SpeechSynthesisUtterance(introQuote);
+      utter.lang = /hindi/i.test(language) ? 'hi-IN' : 'en-IN';
+      utter.rate = 0.98;
+      utter.volume = isMuted ? 0 : volume;
+      utter.onstart = () => {
+        setIsFallbackSpeaking(true);
+        setIsPlaying(true);
+      };
+      utter.onend = () => {
+        setIsFallbackSpeaking(false);
+        setIsPlaying(false);
+      };
+      utter.onerror = () => {
+        setIsFallbackSpeaking(false);
+        setIsPlaying(false);
+      };
+      window.speechSynthesis.speak(utter);
+    } catch (_) {
+      setIsFallbackSpeaking(false);
+      setIsPlaying(false);
+    }
+  }, [persona, introQuote, language, isMuted, volume, stopFallbackSpeech]);
 
   const introQuote = persona
     ? persona.introMessage || buildStandardizedIntro(persona.name, language)
@@ -186,6 +228,7 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
       });
 
     return () => {
+      stopFallbackSpeech();
       try {
         el.pause();
         el.removeAttribute('src');
@@ -195,7 +238,7 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
         document.exitFullscreen().catch(() => {});
       }
     };
-  }, [persona?.id]);
+  }, [persona?.id, stopFallbackSpeech]);
 
   // Measure whether transcript actually overflows 2 lines at current width
   useEffect(() => {
@@ -218,6 +261,11 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
   }, [volume, isMuted]);
 
   const togglePlayPause = () => {
+    if (videoError) {
+      if (isFallbackSpeaking) stopFallbackSpeech();
+      else startFallbackSpeech();
+      return;
+    }
     const el = videoRef.current;
     if (!el) return;
     if (el.paused) {
@@ -231,6 +279,10 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
   };
 
   const handleReplay = () => {
+    if (videoError) {
+      startFallbackSpeech();
+      return;
+    }
     const el = videoRef.current;
     if (!el) return;
     userPausedRef.current = false;
@@ -434,19 +486,38 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
                     )}
                   </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-[#1B2436] border border-[#303C50] text-amber-400 flex items-center justify-center">
-                      <AlertCircle className="w-5 h-5" aria-hidden="true" />
+                  <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-b from-[#0E1422] to-[#161D2E] overflow-hidden">
+                    <div className="w-full h-full max-w-[440px] flex items-center justify-center">
+                      <AIAvatar
+                        persona={persona}
+                        state={isFallbackSpeaking ? 'speaking' : 'idle'}
+                        isAudioPlaying={isFallbackSpeaking}
+                        shouldMuteOutput={true}
+                        instanceId="preview-modal-fallback"
+                      />
                     </div>
-                    <p className="text-sm font-medium text-[#F8FAFC] max-w-md">{videoError}</p>
-                    <button
-                      type="button"
-                      onClick={handleRetryVideo}
-                      className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[10px] bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Retry Playback</span>
-                    </button>
+                    <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161D2E]/85 border border-[#303C50] text-[11px] font-medium text-[#CBD5E1] backdrop-blur-sm">
+                      <Sparkles className="w-3 h-3 text-[#5064F5]" aria-hidden="true" />
+                      <span>Animated Avatar Preview</span>
+                    </div>
+                    <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => (isFallbackSpeaking ? stopFallbackSpeech() : startFallbackSpeech())}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold cursor-pointer shadow-lg"
+                      >
+                        {isFallbackSpeaking ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                        <span>{isFallbackSpeaking ? 'Pause Voice' : 'Play Intro'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRetryVideo}
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1B2436]/90 hover:bg-[#243047] border border-[#303C50] text-[#E2E8F0] text-xs font-medium cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Retry Video</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
