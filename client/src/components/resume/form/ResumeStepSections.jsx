@@ -158,29 +158,29 @@ export const ResumeStepSections = ({
           defaultExpanded
         >
           {isCurrentPhotoTemplate && (
-            <div className="p-3 rounded-[10px] bg-white dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-3">
+            <div className="p-3 rounded-[10px] bg-white dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {personal.photo ? (
                   <img
                     src={personal.photo}
                     alt="Profile"
-                    className="w-10 h-10 rounded-lg object-cover ring-1 ring-[#5064F5]/30 shrink-0"
+                    className="w-10 h-10 rounded-lg object-cover ring-1 ring-indigo-500/30 shrink-0"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] dark:bg-[#1B2436] border border-dashed border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center text-[#64748B] dark:text-[#A8B5CA] shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] dark:bg-[#151E35] border border-dashed border-slate-200 dark:border-[#24324E] flex items-center justify-center text-slate-500 dark:text-[#94A3B8] shrink-0">
                     <User className="w-4 h-4" />
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                       Profile Photo
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#5064F5]/10 text-[#5064F5] capitalize">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600/10 text-indigo-500 capitalize">
                       {currentTemplate}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA] truncate">
+                  <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] truncate">
                     JPG / PNG under 3MB
                   </p>
                 </div>
@@ -380,15 +380,15 @@ export const ResumeStepSections = ({
               onChange={(e) => updateSummary(e.target.value)}
               className={FORM_TEXTAREA_CLASS}
             />
-            <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA]">
+            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
               Target 200–400 characters focusing on role, measurable outcomes, and core technologies.
             </p>
           </div>
 
           {aiSuggestion && (
-            <div className="p-3.5 rounded-[12px] border border-[#5064F5]/30 bg-[#5064F5]/5 space-y-2.5">
+            <div className="p-3.5 rounded-[12px] border border-indigo-500/30 bg-indigo-600/5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#5064F5] inline-flex items-center gap-1.5">
+                <span className="text-xs font-bold text-indigo-500 inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>AI Phrasing Suggestion</span>
                 </span>
@@ -404,7 +404,7 @@ export const ResumeStepSections = ({
                   <span>Apply Suggestion</span>
                 </button>
               </div>
-              <p className="text-xs text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed">{aiSuggestion}</p>
+              <p className="text-xs text-slate-900 dark:text-[#F4F6FC] leading-relaxed">{aiSuggestion}</p>
             </div>
           )}
         </ResumeEntryCard>
@@ -559,16 +559,16 @@ export const ResumeStepSections = ({
               className={cn(
                 'inline-flex items-center gap-2 h-10 px-3.5 rounded-[10px] border text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 isFresher
-                  ? 'bg-[#5064F5]/12 border-[#5064F5] text-[#5064F5] dark:text-[#7B8CFF]'
-                  : 'bg-[#F8FAFC] dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#A8B5CA]'
+                  ? 'bg-indigo-600/12 border-indigo-500 text-indigo-500 dark:text-[#96A8FF]'
+                  : 'bg-[#F8FAFC] dark:bg-[#151E35] border-slate-200 dark:border-[#24324E] hover:border-indigo-500/50 text-slate-900 dark:text-[#94A3B8]'
               )}
             >
               <span
                 className={cn(
                   'w-4 h-4 rounded-[5px] border flex items-center justify-center transition-colors',
                   isFresher
-                    ? 'bg-[#5064F5] border-[#5064F5] text-white'
-                    : 'bg-white dark:bg-[#111A29] border-[#DCE3EE] dark:border-[#303C50]'
+                    ? 'bg-indigo-600 border-indigo-500 text-white'
+                    : 'bg-white dark:bg-[#0B1222] border-slate-200 dark:border-[#24324E]'
                 )}
               >
                 {isFresher && <Check className="w-3 h-3" />}
@@ -671,18 +671,18 @@ export const ResumeStepSections = ({
                           id={`cur-exp-${exp.id}`}
                           checked={Boolean(exp.currentlyWorking)}
                           onChange={(e) => updateExperience(exp.id, { currentlyWorking: e.target.checked })}
-                          className="w-4 h-4 rounded text-[#5064F5] focus:ring-[#5064F5] cursor-pointer"
+                          className="w-4 h-4 rounded text-indigo-500 focus:ring-indigo-500 cursor-pointer"
                         />
-                        <label htmlFor={`cur-exp-${exp.id}`} className="text-xs font-medium text-[#0F172A] dark:text-[#A8B5CA] cursor-pointer select-none">
+                        <label htmlFor={`cur-exp-${exp.id}`} className="text-xs font-medium text-slate-900 dark:text-[#94A3B8] cursor-pointer select-none">
                           I currently work in this role
                         </label>
                       </div>
                     </div>
 
                     {/* Bullet Points with Reorder, Edit, Delete & Add */}
-                    <div className="space-y-2.5 pt-3 border-t border-[#DCE3EE] dark:border-[#303C50]">
+                    <div className="space-y-2.5 pt-3 border-t border-slate-200 dark:border-[#24324E]">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                        <label className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                           Responsibilities & Key Accomplishments
                         </label>
                         <button
@@ -690,7 +690,7 @@ export const ResumeStepSections = ({
                           onClick={() => addExperienceBullet(exp.id, '')}
                           className={BTN_COMPACT_SECONDARY_CLASS}
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#5064F5]" />
+                          <Plus className="w-3.5 h-3.5 text-indigo-500" />
                           <span>Add Bullet</span>
                         </button>
                       </div>
@@ -698,7 +698,7 @@ export const ResumeStepSections = ({
                       <div className="space-y-2">
                         {bullets.map((b, bIdx) => (
                           <div key={bIdx} className="flex items-center gap-1.5">
-                            <span className="text-[#64748B] dark:text-[#A8B5CA] text-xs font-mono px-1 select-none">
+                            <span className="text-slate-500 dark:text-[#94A3B8] text-xs font-mono px-1 select-none">
                               {bIdx + 1}.
                             </span>
                             <input autoComplete="off"
@@ -847,16 +847,16 @@ export const ResumeStepSections = ({
               className={cn(
                 'inline-flex items-center gap-2 h-10 px-3.5 rounded-[10px] border text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 skipProjects
-                  ? 'bg-[#5064F5]/12 border-[#5064F5] text-[#5064F5] dark:text-[#7B8CFF]'
-                  : 'bg-[#F8FAFC] dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#A8B5CA]'
+                  ? 'bg-indigo-600/12 border-indigo-500 text-indigo-500 dark:text-[#96A8FF]'
+                  : 'bg-[#F8FAFC] dark:bg-[#151E35] border-slate-200 dark:border-[#24324E] hover:border-indigo-500/50 text-slate-900 dark:text-[#94A3B8]'
               )}
             >
               <span
                 className={cn(
                   'w-4 h-4 rounded-[5px] border flex items-center justify-center transition-colors',
                   skipProjects
-                    ? 'bg-[#5064F5] border-[#5064F5] text-white'
-                    : 'bg-white dark:bg-[#111A29] border-[#DCE3EE] dark:border-[#303C50]'
+                    ? 'bg-indigo-600 border-indigo-500 text-white'
+                    : 'bg-white dark:bg-[#0B1222] border-slate-200 dark:border-[#24324E]'
                 )}
               >
                 {skipProjects && <Check className="w-3 h-3" />}
@@ -936,7 +936,7 @@ export const ResumeStepSections = ({
                       </FormField>
                     </div>
 
-                    <div className="space-y-1.5 pt-2 border-t border-[#DCE3EE] dark:border-[#303C50]">
+                    <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-[#24324E]">
                       <label className={FORM_LABEL_CLASS}>Technologies Stack</label>
                       <SkillChipEditor
                         chips={techList}
@@ -1180,7 +1180,7 @@ export const ResumeStepSections = ({
                   onClick={() => addLanguage({ name: 'English', proficiency: 'Native' })}
                   className={BTN_COMPACT_SECONDARY_CLASS}
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#5064F5]" />
+                  <Plus className="w-3.5 h-3.5 text-indigo-500" />
                   <span>English (Native)</span>
                 </button>
                 <button
@@ -1188,7 +1188,7 @@ export const ResumeStepSections = ({
                   onClick={() => addLanguage({ name: 'Hindi', proficiency: 'Fluent' })}
                   className={BTN_COMPACT_SECONDARY_CLASS}
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#5064F5]" />
+                  <Plus className="w-3.5 h-3.5 text-indigo-500" />
                   <span>Hindi (Fluent)</span>
                 </button>
               </div>
@@ -1299,7 +1299,7 @@ export const ResumeStepSections = ({
         }
       >
         {courses.length === 0 ? (
-          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
+          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
             No courses added. Click Add Course above to include domain coursework (e.g., Distributed Systems).
           </p>
         ) : (
@@ -1307,10 +1307,10 @@ export const ResumeStepSections = ({
             {courses.map((c, idx) => (
               <div
                 key={c.id || idx}
-                className="p-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] space-y-3"
+                className="p-3.5 rounded-[10px] border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1222] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                     Course #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1392,7 +1392,7 @@ export const ResumeStepSections = ({
         }
       >
         {extracurricular.length === 0 ? (
-          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
+          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
             Optional: add club leadership, ACM/IEEE chapters, or community volunteering.
           </p>
         ) : (
@@ -1400,10 +1400,10 @@ export const ResumeStepSections = ({
             {extracurricular.map((ex, idx) => (
               <div
                 key={ex.id || idx}
-                className="p-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] space-y-3"
+                className="p-3.5 rounded-[10px] border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1222] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                     Activity #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1485,7 +1485,7 @@ export const ResumeStepSections = ({
         }
       >
         {publications.length === 0 ? (
-          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
+          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
             Optional: showcase published IEEE/ACM research papers or widely read engineering articles.
           </p>
         ) : (
@@ -1493,10 +1493,10 @@ export const ResumeStepSections = ({
             {publications.map((pub, idx) => (
               <div
                 key={pub.id || idx}
-                className="p-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] space-y-3"
+                className="p-3.5 rounded-[10px] border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1222] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                     Publication #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1578,20 +1578,20 @@ export const ResumeStepSections = ({
             return (
               <div
                 key={item.step}
-                className="p-3 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] flex items-center justify-between gap-2.5"
+                className="p-3 rounded-[10px] border border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#0B1222] flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icon
                     className={cn(
                       'w-4 h-4 shrink-0',
-                      done ? 'text-emerald-500' : 'text-[#64748B] dark:text-[#A8B5CA]'
+                      done ? 'text-emerald-500' : 'text-slate-500 dark:text-[#94A3B8]'
                     )}
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-[#F4F6FC] truncate">
                       {item.title}
                     </p>
-                    <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA] truncate">
+                    <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] truncate">
                       {item.detail}
                     </p>
                   </div>
@@ -1601,7 +1601,7 @@ export const ResumeStepSections = ({
                   onClick={() => handleStepClick(item.step)}
                   className={BTN_COMPACT_SECONDARY_CLASS}
                 >
-                  <Edit3 className="w-3 h-3 text-[#5064F5]" />
+                  <Edit3 className="w-3 h-3 text-indigo-500" />
                   <span>Edit</span>
                 </button>
               </div>

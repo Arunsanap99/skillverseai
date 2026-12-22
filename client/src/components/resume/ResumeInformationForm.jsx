@@ -181,9 +181,9 @@ export const ResumeInformationForm = () => {
     atsScore >= 80 ? 'ATS Ready' : atsScore >= 55 ? 'Getting Strong' : 'In Progress';
 
   return (
-    <div className="w-full max-w-[1380px] mx-auto pt-0 pb-4 px-2 sm:px-4 space-y-3">
+    <div className="w-full max-w-[1380px] mx-auto pt-0 pb-4 px-2 sm:px-4 space-y-3.5">
       {/* Compact Top Action Toolbar */}
-      <div className="rounded-[14px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] px-3 sm:px-4 py-2.5 shadow-2xs">
+      <div className="rounded-[14px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] px-3 sm:px-4 py-2.5 shadow-2xs dark:shadow-none">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           {/* Left Group: Back, Section Indicator, Template Selector, Readiness Selector */}
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -193,25 +193,25 @@ export const ResumeInformationForm = () => {
                 setViewMode('templates');
                 navigate('/app/career/resume-builder/templates');
               }}
-              className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+              className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]" />
               <span>Templates</span>
             </button>
 
-            <span className="hidden sm:inline-block h-5 w-px bg-[#DCE3EE] dark:bg-[#303C50]" />
+            <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
-            <span className="text-xs sm:text-[13px] font-semibold text-[#0F172A] dark:text-[#F8FAFC] whitespace-nowrap">
+            <span className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-[#F4F6FC] whitespace-nowrap">
               Section {currentStep}/10
             </span>
 
-            <span className="hidden sm:inline-block h-5 w-px bg-[#DCE3EE] dark:bg-[#303C50]" />
+            <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
             {/* Template Selector */}
             <div className="inline-flex items-center gap-1.5 min-w-[140px] flex-1 sm:flex-initial">
-              <span className="text-xs text-[#64748B] dark:text-[#A8B5CA] hidden md:inline">Template:</span>
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8] hidden md:inline">Template:</span>
               <div className="relative inline-flex items-center w-full sm:w-auto">
-                <FileText className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
+                <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] absolute left-3 pointer-events-none" />
                 <select
                   aria-label="Select resume template"
                   value={currentTemplate}
@@ -219,7 +219,7 @@ export const ResumeInformationForm = () => {
                     const tpl = TEMPLATE_CATALOG.find((t) => t.id === e.target.value);
                     applyTemplate?.(e.target.value, design.accentColor || tpl?.defaultAccentColor);
                   }}
-                  className="w-full sm:w-auto h-9 sm:h-10 pl-9 pr-7 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] appearance-none focus:outline-none focus:ring-2 focus:ring-[#5064F5]/25 focus:border-[#5064F5] transition-all cursor-pointer"
+                  className="w-full sm:w-auto h-9 sm:h-10 pl-9 pr-7 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-xs font-semibold text-slate-900 dark:text-[#F4F6FC] appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
                 >
                   {TEMPLATE_CATALOG.map((tpl) => (
                     <option key={tpl.id} value={tpl.id}>
@@ -227,41 +227,41 @@ export const ResumeInformationForm = () => {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA] absolute right-2.5 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] absolute right-2.5 pointer-events-none" />
               </div>
             </div>
 
-            <span className="hidden xl:inline-block h-5 w-px bg-[#DCE3EE] dark:bg-[#303C50]" />
+            <span className="hidden xl:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
             {/* Live Readiness Indicator + Dropdown Audit */}
             <div className="relative inline-flex items-center gap-1.5">
-              <span className="text-xs text-[#64748B] dark:text-[#A8B5CA] hidden xl:inline">Readiness:</span>
+              <span className="text-xs text-slate-500 dark:text-[#94A3B8] hidden xl:inline">Readiness:</span>
               <button
                 type="button"
                 onClick={() => setShowReadinessMenu((prev) => !prev)}
-                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all active:scale-[0.98]"
+                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-xs font-semibold text-slate-900 dark:text-[#F4F6FC] inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all active:scale-[0.98]"
               >
-                <BarChart2 className="w-3.5 h-3.5 text-[#5064F5]" />
+                <BarChart2 className="w-3.5 h-3.5 text-indigo-500 dark:text-[#96A8FF]" />
                 <span className="hidden sm:inline">{readinessLabel}</span>
-                <span className="text-[11px] font-mono text-[#5064F5]">{atsScore}%</span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
+                <span className="text-[11px] font-mono text-indigo-600 dark:text-[#96A8FF]">{atsScore}%</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]" />
               </button>
 
               {showReadinessMenu && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setShowReadinessMenu(false)} />
-                  <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-64 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] shadow-xl p-3.5 z-40 space-y-2.5 text-xs">
+                  <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-2 w-64 rounded-xl border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#11182B] shadow-xl p-3.5 z-40 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">Live Resume Audit</span>
-                      <span className="font-mono font-bold text-[#5064F5]">{atsScore}% ATS</span>
+                      <span className="font-bold text-slate-900 dark:text-[#F4F6FC]">Live Resume Audit</span>
+                      <span className="font-mono font-bold text-indigo-600 dark:text-[#96A8FF]">{atsScore}% ATS</span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1B2436] overflow-hidden">
+                    <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-[#1A2540] overflow-hidden">
                       <div
-                        className="h-full bg-[#5064F5] rounded-full transition-all"
+                        className="h-full bg-indigo-500 rounded-full transition-all"
                         style={{ width: `${progressPercent}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA]">
+                    <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                       {completedCount} of 9 scored sections completed ({progressPercent}% overall progress).
                     </p>
                   </div>
@@ -271,10 +271,10 @@ export const ResumeInformationForm = () => {
           </div>
 
           {/* Right Group: Preview Toggle Switch, Clear, Save */}
-          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5 flex-wrap pt-2 sm:pt-0 border-t sm:border-t-0 border-[#DCE3EE]/60 dark:border-[#303C50]/60">
+          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-2.5 flex-wrap pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/70 dark:border-[#24324E]/70">
             {/* Switch Preview Toggle */}
             <div className="inline-flex items-center gap-2 pr-1">
-              <span className="text-xs font-medium text-[#64748B] dark:text-[#A8B5CA]">Preview</span>
+              <span className="text-xs font-medium text-slate-500 dark:text-[#94A3B8]">Preview</span>
               <button
                 type="button"
                 role="switch"
@@ -284,8 +284,8 @@ export const ResumeInformationForm = () => {
                 className={cn(
                   'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer',
                   showLivePreview
-                    ? 'bg-[#5064F5] border-[#5064F5]'
-                    : 'bg-slate-200 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50]'
+                    ? 'bg-indigo-600 border-indigo-500'
+                    : 'bg-slate-200 dark:bg-[#151E35] border-slate-300 dark:border-[#26334A]'
                 )}
               >
                 <span
@@ -298,7 +298,7 @@ export const ResumeInformationForm = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-block h-5 w-px bg-[#DCE3EE] dark:bg-[#303C50]" />
+              <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
               <button
                 type="button"
@@ -306,7 +306,7 @@ export const ResumeInformationForm = () => {
                   if (clearDummyData) clearDummyData();
                 }}
                 title="Clear form fields and start fresh"
-                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:border-rose-500/45 hover:bg-rose-500/10 hover:text-rose-500 text-[#0F172A] dark:text-[#F8FAFC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:border-rose-500/45 hover:bg-rose-500/10 hover:text-rose-500 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear</span>
@@ -315,7 +315,7 @@ export const ResumeInformationForm = () => {
               <button
                 type="button"
                 onClick={handleManualSave}
-                className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-[10px] bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_4px_14px_rgba(80,100,245,0.28)] hover:shadow-[0_6px_18px_rgba(80,100,245,0.36)] transition-all cursor-pointer active:scale-[0.98]"
+                className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-[10px] bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all cursor-pointer active:scale-[0.98]"
               >
                 {saveToast ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
                 <span>{saveToast ? 'Saved' : 'Save'}</span>
@@ -328,9 +328,9 @@ export const ResumeInformationForm = () => {
       {/* Horizontal Numbered Progress Stepper (1 through 10) */}
       <div className="hidden md:block px-2 sm:px-3 py-0.5">
         <div className="relative flex items-center justify-between">
-          <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[2px] bg-[#DCE3EE] dark:bg-[#303C50] z-0" />
+          <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[1.5px] bg-slate-200 dark:bg-[#24324E] z-0" />
           <div
-            className="absolute left-4 top-1/2 -translate-y-1/2 h-[2px] bg-[#5064F5] z-0 transition-all duration-300"
+            className="absolute left-4 top-1/2 -translate-y-1/2 h-[1.5px] bg-indigo-500 z-0 transition-all duration-300"
             style={{ width: `calc(${((currentStep - 1) / (STEPS.length - 1)) * 100}% - 16px)` }}
           />
           {STEPS.map((s) => {
@@ -347,10 +347,10 @@ export const ResumeInformationForm = () => {
                 className={cn(
                   'relative z-10 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all cursor-pointer border',
                   isActive
-                    ? 'bg-[#5064F5] border-[#5064F5] text-white ring-4 ring-[#5064F5]/20 shadow-sm'
+                    ? 'bg-indigo-600 border-indigo-500 text-white ring-4 ring-indigo-500/20 shadow-sm'
                     : isPassed
-                      ? 'bg-[#5064F5]/15 border-[#5064F5] text-[#5064F5] dark:text-white dark:bg-[#1B2436]'
-                      : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA] hover:border-[#5064F5]/60'
+                      ? 'bg-indigo-500/15 border-indigo-500/60 text-indigo-600 dark:text-[#C7D2FE] dark:bg-[#151E35]'
+                      : 'bg-white dark:bg-[#11182B] border-slate-200 dark:border-[#24324E] text-slate-500 dark:text-[#94A3B8] hover:border-indigo-500/50 hover:text-slate-900 dark:hover:text-[#F4F6FC]'
                 )}
               >
                 {s.id}
@@ -375,8 +375,8 @@ export const ResumeInformationForm = () => {
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex-shrink-0 transition-all cursor-pointer border',
                   isActive
-                    ? 'bg-[#5064F5] border-[#5064F5] text-white font-semibold shadow-xs'
-                    : 'bg-white dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+                    ? 'bg-indigo-600 border-indigo-500 text-white font-semibold shadow-xs'
+                    : 'bg-white dark:bg-[#11182B] border-slate-200 dark:border-[#24324E] text-slate-500 dark:text-[#94A3B8]'
                 )}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -393,7 +393,7 @@ export const ResumeInformationForm = () => {
         {/* Left Section Navigation Sidebar */}
         <aside
           className={cn(
-            'hidden lg:flex flex-col gap-1 rounded-[16px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-2.5 shadow-2xs sticky top-2',
+            'hidden lg:flex flex-col gap-1 rounded-[16px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-2.5 shadow-2xs dark:shadow-none sticky top-2',
             showLivePreview ? 'lg:col-span-3 xl:col-span-3' : 'lg:col-span-3 xl:col-span-3'
           )}
         >
@@ -408,10 +408,10 @@ export const ResumeInformationForm = () => {
                 type="button"
                 onClick={() => handleStepClick(s.id)}
                 className={cn(
-                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-[13px] transition-all cursor-pointer',
+                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-[13px] transition-all cursor-pointer border',
                   isActive
-                    ? 'bg-[#5064F5] text-white font-semibold shadow-[0_4px_14px_rgba(80,100,245,0.28)]'
-                    : 'text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100/80 dark:hover:bg-[#222E45] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] font-medium'
+                    ? 'bg-indigo-50 border-indigo-200/90 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/35 dark:text-[#E0E7FF] font-semibold'
+                    : 'border-transparent text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100/80 dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-[#F4F6FC] font-medium'
                 )}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -419,8 +419,8 @@ export const ResumeInformationForm = () => {
                     className={cn(
                       'w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 border transition-colors',
                       isActive
-                        ? 'bg-white/20 border-white/30 text-white'
-                        : 'bg-[#F8FAFC] dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+                        ? 'bg-indigo-600 border-indigo-500 text-white'
+                        : 'bg-slate-50 dark:bg-[#151E35] border-slate-200 dark:border-[#24324E] text-slate-500 dark:text-[#94A3B8]'
                     )}
                   >
                     {s.id}
@@ -428,7 +428,7 @@ export const ResumeInformationForm = () => {
                   <Icon
                     className={cn(
                       'w-4 h-4 shrink-0',
-                      isActive ? 'text-white' : 'text-[#64748B] dark:text-[#A8B5CA]'
+                      isActive ? 'text-indigo-600 dark:text-[#96A8FF]' : 'text-slate-400 dark:text-[#64748B]'
                     )}
                   />
                   <span className="truncate">{s.title}</span>
@@ -436,7 +436,7 @@ export const ResumeInformationForm = () => {
 
                 {isCompleted && (
                   <CheckCircle2
-                    className={cn('w-4 h-4 shrink-0', isActive ? 'text-white/90' : 'text-emerald-500')}
+                    className={cn('w-4 h-4 shrink-0', isActive ? 'text-indigo-500 dark:text-[#96A8FF]' : 'text-emerald-500')}
                   />
                 )}
               </button>
@@ -451,20 +451,20 @@ export const ResumeInformationForm = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16 }}
           className={cn(
-            'guided-builder-form rounded-[16px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-4 sm:p-5 shadow-2xs space-y-4',
+            'guided-builder-form rounded-[16px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-5 shadow-2xs dark:shadow-none space-y-4',
             showLivePreview ? 'lg:col-span-5 xl:col-span-5' : 'lg:col-span-9 xl:col-span-9'
           )}
         >
           {/* Consistent Header Strip Across All 10 Steps */}
-          <div className="flex items-center gap-3 pb-3.5 border-b border-[#DCE3EE]/80 dark:border-[#303C50]/80">
-            <div className="w-10 h-10 rounded-xl bg-[#F8FAFC] dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3 pb-3.5 border-b border-slate-200/80 dark:border-[#24324E]/80">
+            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-[#96A8FF] flex items-center justify-center shrink-0">
               <ActiveStepIcon className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
+              <h1 className="text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight leading-snug">
                 {activeStepMeta.heading}
               </h1>
-              <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 {activeStepMeta.desc}
               </p>
             </div>
@@ -506,12 +506,12 @@ export const ResumeInformationForm = () => {
           )}
 
           {/* Bottom Step Actions: Previous & Save & Continue */}
-          <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-4">
+          <div className="pt-4 border-t border-slate-200/80 dark:border-[#24324E]/80 flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={handlePrev}
               disabled={currentStep === 1}
-              className="h-11 px-5 rounded-[11px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] hover:bg-slate-50 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] text-[13px] font-semibold inline-flex items-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none"
+              className="h-11 px-5 rounded-[11px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:bg-slate-50 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-[13px] font-semibold inline-flex items-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Previous</span>
@@ -520,7 +520,7 @@ export const ResumeInformationForm = () => {
             <button
               type="button"
               onClick={handleNext}
-              className="h-11 px-5 rounded-[11px] bg-[#5064F5] hover:bg-[#4356E0] text-white text-[13px] font-semibold inline-flex items-center gap-2 shadow-[0_6px_18px_rgba(80,100,245,0.28)] hover:shadow-[0_8px_22px_rgba(80,100,245,0.36)] transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              className="h-11 px-5 rounded-[11px] bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold inline-flex items-center gap-2 shadow-sm hover:shadow-[0_6px_18px_rgba(79,70,229,0.32)] transition-all duration-150 cursor-pointer active:scale-[0.98]"
             >
               <span>{currentStep === 10 ? 'Save & Open Editor' : 'Save & Continue'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -530,9 +530,9 @@ export const ResumeInformationForm = () => {
 
         {/* Right: Sticky Live Real-Time Preview Canvas */}
         {showLivePreview && (
-          <div className="hidden lg:flex lg:col-span-4 xl:col-span-5 flex-col sticky top-4 h-[calc(100vh-140px)] bg-[#F8FAFC] dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] rounded-2xl overflow-hidden shadow-sm">
+          <div className="hidden lg:flex lg:col-span-4 xl:col-span-5 flex-col sticky top-4 h-[calc(100vh-140px)] bg-slate-50 dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] rounded-2xl overflow-hidden shadow-sm">
             {/* Top Preview Control Strip */}
-            <div className="px-3.5 py-2.5 bg-white/95 dark:bg-[#161D2E]/95 border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 z-10 backdrop-blur-md">
+            <div className="px-3.5 py-2.5 bg-white/95 dark:bg-[#11182B]/95 border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-2 z-10 backdrop-blur-md">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
@@ -573,7 +573,7 @@ export const ResumeInformationForm = () => {
                     setViewMode('editor');
                     navigate('/app/career/resume-builder/edit');
                   }}
-                  className="p-1.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-indigo-600 cursor-pointer shadow-2xs"
+                  className="p-1.5 rounded-xl border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] text-slate-500 dark:text-[#94A3B8] hover:text-indigo-500 cursor-pointer shadow-2xs"
                   title="Open Live Editor Studio"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -582,7 +582,7 @@ export const ResumeInformationForm = () => {
             </div>
 
             {/* Scrollable Document Canvas */}
-            <div className="flex-1 overflow-auto custom-scrollbar p-3 flex justify-center items-start bg-slate-100/60 dark:bg-[#0E1422]/60">
+            <div className="flex-1 overflow-auto custom-scrollbar p-3 flex justify-center items-start bg-slate-100/60 dark:bg-[#0B1222]/80">
               <div
                 style={{
                   transform: `scale(${previewZoom})`,
@@ -608,20 +608,20 @@ export const ResumeInformationForm = () => {
             aria-modal="true"
             aria-label="Mobile resume preview"
           >
-            <div className="h-14 px-3 bg-white dark:bg-[#161D2E] border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 shrink-0">
+            <div className="h-14 px-3 bg-white dark:bg-[#11182B] border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setShowLivePreview(false)}
                   aria-label="Back to form"
-                  className="w-10 h-10 rounded-full hover:bg-slate-100 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-center cursor-pointer shrink-0 active:scale-95"
+                  className="w-10 h-10 rounded-full hover:bg-slate-100 dark:hover:bg-[#1A2540] text-slate-900 dark:text-[#F4F6FC] flex items-center justify-center cursor-pointer shrink-0 active:scale-95"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                <span className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC] truncate">
                   Live Preview
                 </span>
-                <span className="text-[10px] font-mono font-bold text-[#5064F5] bg-[#5064F5]/10 px-2 py-0.5 rounded-md border border-[#5064F5]/20 capitalize truncate">
+                <span className="text-[10px] font-mono font-bold text-indigo-600 dark:text-[#96A8FF] bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20 capitalize truncate">
                   {design.template || 'Stockholm'}
                 </span>
               </div>
@@ -635,7 +635,7 @@ export const ResumeInformationForm = () => {
                     setViewMode('editor');
                     navigate('/app/career/resume-builder/edit');
                   }}
-                  className="h-9 px-3.5 rounded-full bg-[#5064F5] hover:bg-[#4356E0] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-3.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Studio</span>
@@ -644,14 +644,14 @@ export const ResumeInformationForm = () => {
                   type="button"
                   onClick={() => setShowLivePreview(false)}
                   aria-label="Close preview"
-                  className="w-10 h-10 rounded-full border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-white flex items-center justify-center cursor-pointer active:scale-95"
+                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-white flex items-center justify-center cursor-pointer active:scale-95"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 flex justify-center items-start bg-[#F1F5F9] dark:bg-[#111A29] pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+            <div className="flex-1 overflow-auto p-3 flex justify-center items-start bg-slate-100 dark:bg-[#0B1222] pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
               {(() => {
                 const mobileScale =
                   typeof window !== 'undefined'
