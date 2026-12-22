@@ -500,67 +500,89 @@ function buildGeminiUserParts(userPrompt, imageBase64 = '') {
 export async function callGeminiStudy(systemPrompt, userPrompt, maxTokens = 1600, imageBase64 = '', json = false) {
   const geminiKey = (env.GEMINI_API_KEY || '').trim();
   if (geminiKey) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
-    try {
-      const studyModel = env.GEMINI_STUDY_MODEL || 'gemini-3.5-flash-lite';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(studyModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: buildGeminiUserParts(userPrompt, imageBase64) }],
-          generationConfig: {
-            ...(json ? { responseMimeType: 'application/json' } : {}),
-            temperature: 0.25,
-            maxOutputTokens: maxTokens,
-          },
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
-        if (txt) return txt;
-        logger.warn({ model: studyModel }, 'Gemini study call returned empty text');
-      } else {
-        logger.warn({ model: studyModel, status: res.status }, 'Gemini study call failed with HTTP error');
+    const geminiModels = Array.from(new Set([
+      env.GEMINI_STUDY_MODEL,
+      'gemini-3.5-flash-lite',
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite',
+    ].filter(Boolean)));
+    const userParts = buildGeminiUserParts(userPrompt, imageBase64);
+
+    for (const studyModel of geminiModels) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(studyModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: userParts }],
+            generationConfig: {
+              ...(json ? { responseMimeType: 'application/json' } : {}),
+              temperature: 0.25,
+              maxOutputTokens: maxTokens,
+            },
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+          if (txt) return txt;
+          logger.warn({ model: studyModel }, 'Gemini study call returned empty text');
+        } else {
+          logger.warn({ model: studyModel, status: res.status }, 'Gemini study call failed with HTTP error');
+          if (res.status === 401 || res.status === 403) break;
+        }
+      } catch (err) {
+        logger.warn({ model: studyModel, err: err.message }, 'Gemini study call failed');
+      } finally {
+        clearTimeout(timer);
       }
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Gemini study call failed');
-    } finally {
-      clearTimeout(timer);
     }
   }
 
   const groqKey = (env.GROQ_API_KEY || '').trim();
   if (groqKey) {
-    try {
-      const res = await fetch(`${env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1'}/chat/completions`, {
-        signal: AbortSignal.timeout(20000),
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-        body: JSON.stringify({
-          model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          temperature: 0.25,
-          max_tokens: maxTokens,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const txt = data?.choices?.[0]?.message?.content?.trim() || null;
-        if (txt) return txt;
-        logger.warn({ model: env.GROQ_MODEL || 'llama-3.3-70b-versatile' }, 'Groq study call returned empty text');
-      } else {
-        logger.warn({ model: env.GROQ_MODEL || 'llama-3.3-70b-versatile', status: res.status }, 'Groq study call failed with HTTP error');
+    const groqBase = env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1';
+    const groqModels = Array.from(new Set([
+      env.GROQ_MODEL,
+      'openai/gpt-oss-120b',
+      'openai/gpt-oss-20b',
+    ].filter(Boolean)));
+
+    for (const groqModel of groqModels) {
+      try {
+        const isReasoningModel = /gpt-oss|o1|o3|r1/i.test(groqModel);
+        const res = await fetch(`${groqBase}/chat/completions`, {
+          signal: AbortSignal.timeout(25000),
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+          body: JSON.stringify({
+            model: groqModel,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+            ...(isReasoningModel ? { reasoning_effort: 'low' } : {}),
+            temperature: 0.25,
+            max_tokens: maxTokens,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const txt = data?.choices?.[0]?.message?.content?.trim() || null;
+          if (txt) return txt;
+          logger.warn({ model: groqModel }, 'Groq study call returned empty text');
+        } else {
+          logger.warn({ model: groqModel, status: res.status }, 'Groq study call failed with HTTP error');
+          if (res.status === 401 || res.status === 403) break;
+        }
+      } catch (err) {
+        logger.warn({ model: groqModel, err: err.message }, 'Groq study call failed');
       }
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Groq study call failed');
     }
   }
   return null;
@@ -675,17 +697,20 @@ export async function callGeminiStudyStream(
     const onParentAbort = () => controller.abort();
     signal?.addEventListener('abort', onParentAbort, { once: true });
     try {
+      const streamGroqModel = env.GROQ_MODEL || 'openai/gpt-oss-120b';
+      const isReasoningModel = /gpt-oss|o1|o3|r1/i.test(streamGroqModel);
       const res = await fetch(`${env.GROQ_API_BASE_URL || 'https://api.groq.com/openai/v1'}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
         signal: controller.signal,
         body: JSON.stringify({
-          model: env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+          model: streamGroqModel,
           stream: true,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
           ],
+          ...(isReasoningModel ? { reasoning_effort: 'low' } : {}),
           temperature: 0.25,
           max_tokens: maxTokens,
         }),

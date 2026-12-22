@@ -22,15 +22,30 @@ export async function recallExercises(ctx, topic, count, research = '') {
   const sentences = text.replace(/^\[Source \d+ .*?\]:/gm, '').split(/(?<=[.!?])\s+|\n+/)
     .map(s => s.trim()).filter(s => s.length >= 20 && s.length <= 320);
   const words = s => s.match(/[\p{L}][\p{L}\p{M}0-9-]{3,}/gu) || [];
-  const vocabulary = [...new Set(sentences.flatMap(words))];
+  const vocabMap = new Map();
+  for (const w of sentences.flatMap(words)) {
+    const k = w.toLowerCase();
+    if (!vocabMap.has(k)) vocabMap.set(k, w);
+  }
+  const vocabulary = [...vocabMap.values()];
   const seen = new Set();
   const items = [];
-  for (const sentence of sentences) {
+  for (let i = 0; i < sentences.length; i++) {
+    const sentence = sentences[i];
     const answer = words(sentence).sort((a, b) => b.length - a.length)
       .find(word => !seen.has(word.toLowerCase()));
     if (!answer) continue;
     seen.add(answer.toLowerCase());
-    const options = vocabulary.filter(w => !sentence.toLowerCase().includes(w.toLowerCase())).slice(0, 3);
+    const lowerSentence = sentence.toLowerCase();
+    const candidates = vocabulary.filter(w =>
+      w.toLowerCase() !== answer.toLowerCase() && !lowerSentence.includes(w.toLowerCase())
+    );
+    const options = [];
+    const offset = (i * 3) % Math.max(1, candidates.length);
+    for (let j = 0; j < candidates.length && options.length < 3; j++) {
+      options.push(candidates[(offset + j) % candidates.length]);
+    }
+    if (options.length < 3) continue;
     const correctIndex = Math.floor(Math.random() * (options.length + 1));
     options.splice(correctIndex, 0, answer);
     const question = sentence.replaceAll(answer, '_____');
