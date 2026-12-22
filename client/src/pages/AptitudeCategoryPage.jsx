@@ -122,7 +122,7 @@ export const AptitudeCategoryPage = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-16">
+    <div className="max-w-6xl mx-auto space-y-4 pb-24">
       <header className="space-y-3">
         <Link to="/app/placement/aptitude" className="inline-flex items-center gap-2 text-sm font-medium text-app-muted hover:text-app-text">
           <ArrowLeft className="size-4" /> Aptitude practice
@@ -137,10 +137,10 @@ export const AptitudeCategoryPage = () => {
           </label>
         </div>
       </header>
-      <nav aria-label="Aptitude subjects" className={`choice-buttons grid ${categories.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} lg:flex lg:w-fit`}>
+      <nav aria-label="Aptitude subjects" className="grid grid-cols-2 gap-x-2 border-b border-app-border sm:flex sm:gap-x-6">
         {categories.map(c => (
           <Link key={c.id} aria-label={c.title} to={`/app/placement/aptitude/${c.id}`} aria-current={categoryId === c.id ? 'page' : undefined}
-            className={`flex min-h-10 items-center justify-center rounded-lg px-2 sm:px-4 text-center text-[13px] sm:text-sm font-medium transition-colors ${categoryId === c.id ? 'bg-[var(--primary)] text-white' : 'text-app-muted hover:bg-app-hover hover:text-app-text'}`}>
+            className={`flex min-h-12 items-center justify-center border-b-2 px-1 text-center text-[13px] sm:text-sm font-medium transition-colors ${categoryId === c.id ? 'border-indigo-600 text-indigo-700 dark:text-indigo-300 dark:border-indigo-400' : 'border-transparent text-app-muted hover:text-app-text'}`}>
             {categories.length === 3 ? (
               <>
                 <span className="sm:hidden">{SHORT_SUBJECTS[c.id] || c.title}</span>
@@ -201,16 +201,17 @@ export const AptitudeCategoryPage = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-flow-row-dense gap-3 md:grid-cols-2 md:gap-x-4">
+        <div className="grid gap-y-1.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-x-7 lg:grid-rows-[repeat(var(--topic-count),max-content)_1fr]"
+          style={{ '--topic-count': topics.length }}>
           {topics.map((topic, index) => {
             const isExpanded = expandedTopicId === topic.id;
             return (
               <React.Fragment key={topic.id}>
                 <button type="button" aria-expanded={isExpanded} onClick={() => toggleTopicExpand(topic.id)}
                   aria-controls={isExpanded ? `tests-${topic.id}` : undefined}
-                  className={`group flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-app-text transition-colors sm:px-4 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${isExpanded
+                  className={`group flex items-center gap-3 rounded-xl border px-3 py-2.5 lg:col-start-1 lg:self-start text-left text-app-text transition-colors sm:px-4 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${isExpanded
                     ? 'border-[var(--ring)] bg-indigo-50 dark:bg-app-hover'
-                    : 'border-app-border bg-app-card hover:bg-app-hover hover:border-[var(--ring)]'}`}>
+                    : 'border-transparent bg-app-card hover:bg-app-hover hover:border-app-border'}`}>
                   <span className={`grid size-8 shrink-0 place-items-center rounded-lg text-[13px] font-semibold tabular-nums ${isExpanded
                     ? 'bg-[var(--primary)] text-white'
                     : 'bg-slate-100 text-app-muted dark:bg-[var(--surface-secondary)]'}`}>
@@ -225,24 +226,31 @@ export const AptitudeCategoryPage = () => {
                   <span className="hidden shrink-0 items-center gap-1.5 text-[13px] text-app-muted lg:flex">
                     <Layers className="size-3.5" />{DIFFICULTY_CONFIG.length} tests
                   </span>
-                  {isExpanded ? <ChevronUp className="size-4 shrink-0 text-purple-primary" /> : <ChevronDown className="size-4 shrink-0 text-app-muted group-hover:text-app-text" />}
+                  {isExpanded ? <ChevronUp className="size-4 shrink-0 text-purple-primary lg:rotate-90" /> : <ChevronDown className="size-4 shrink-0 text-app-muted group-hover:text-app-text lg:-rotate-90" />}
                 </button>
                 {isExpanded && (
-                  <div id={`tests-${topic.id}`} role="group" aria-label={`${topic.title} tests`} className="col-span-full grid gap-3 rounded-xl border border-app-border bg-app-card p-3 sm:p-4 md:grid-cols-3">
-                    {DIFFICULTY_CONFIG.map(tier => (
-                      <div key={tier.difficulty} className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 p-1 md:flex md:flex-col md:items-start md:gap-2 max-md:border-b max-md:border-app-border max-md:pb-3 max-md:last:border-0 max-md:last:pb-1 md:border-r md:border-app-border md:pr-4 md:last:border-0 md:last:pr-1">
-                        <span className={`justify-self-start rounded-md border px-2 py-0.5 text-xs font-semibold ${tier.badge}`}>{tier.label}</span>
-                        <p className="col-start-1 flex-1 text-[13px] leading-5 text-app-muted md:text-sm">{tier.description}</p>
-                        <div className="col-start-2 row-start-1 row-span-2 flex flex-col-reverse items-center gap-1 md:mt-1 md:w-full md:flex-row md:flex-wrap md:justify-between md:gap-2">
-                          <span className="text-[13px] text-app-muted">15 marks</span>
-                          <button type="button" aria-label={`Start ${tier.label} test for ${topic.title}`}
-                            onClick={() => handleStartTest(topic, tier.difficulty)}
-                            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--primary)] px-3 text-sm font-semibold text-white hover:brightness-90">
-                            <Play className="size-3 fill-current" /> Start test
-                          </button>
-                        </div>
+                  <div id={`tests-${topic.id}`} role="group" aria-label={`${topic.title} tests`} className="lg:col-start-2 lg:row-start-1 lg:row-end-[-1]">
+                    <div className="overflow-hidden rounded-2xl border border-app-border bg-app-card shadow-sm lg:sticky lg:top-20">
+                      <div className="hidden border-b border-app-border bg-indigo-50/60 px-6 py-5 dark:bg-app-hover lg:block">
+                        <span className="text-xs font-semibold uppercase tracking-widest text-indigo-700 dark:text-indigo-300">Topic {String(index + 1).padStart(2, '0')}</span>
+                        <h3 className="mt-1 text-2xl font-semibold tracking-tight text-app-text">{topic.title}</h3>
+                        <p className="mt-1 text-sm text-app-muted">Choose a level to begin your timed test.</p>
                       </div>
-                    ))}
+                      {DIFFICULTY_CONFIG.map(tier => (
+                        <div key={tier.difficulty} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-app-border p-4 last:border-0 sm:px-6 sm:py-5">
+                          <span className={`justify-self-start rounded-md border px-2 py-0.5 text-xs font-semibold ${tier.badge}`}>{tier.label}</span>
+                          <p className="col-start-1 flex-1 text-[13px] leading-5 text-app-muted md:text-sm">{tier.description}</p>
+                          <div className="col-start-2 row-start-1 row-span-2 flex flex-col-reverse items-center gap-1">
+                            <span className="text-[13px] text-app-muted">15 marks</span>
+                            <button type="button" aria-label={`Start ${tier.label} test for ${topic.title}`}
+                              onClick={() => handleStartTest(topic, tier.difficulty)}
+                              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700">
+                              <Play className="size-3 fill-current" /> Start test
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </React.Fragment>

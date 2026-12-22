@@ -35,7 +35,7 @@ const getInitialTheme = () => {
   if (saved === 'dark' || saved === 'light' || saved === 'midnight' || saved === 'auto' || saved === 'system') {
     return saved;
   }
-  return 'dark';
+  return 'light';
 };
 
 export const usePreferencesStore = create((set, get) => {

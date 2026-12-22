@@ -2,14 +2,10 @@ import '../styles/practice.css';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Calculator,
-  Brain,
-  BookOpen,
   ArrowRight,
   ShieldCheck,
   Clock,
   RotateCcw,
-  ChartColumn,
   CheckCircle2,
   FileText,
 } from 'lucide-react';
@@ -21,11 +17,36 @@ import {
   unregisterScreenDataProvider,
 } from '../services/skillioCapabilityRegistry';
 
-const CATEGORY_ICONS = {
-  quant: Calculator,
-  logical: Brain,
-  verbal: BookOpen,
-};
+function SubjectDiagram({ subject, color }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 88 64" className={`h-14 w-[77px] shrink-0 rounded-xl sm:h-16 sm:w-[88px] ${color}`}
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      {subject === 'quant' ? (
+        <>
+          <path d="M15 48h57L15 14z" fill="currentColor" fillOpacity=".09" />
+          <path d="M15 40h8v8m28 0a21 21 0 0 1 3-11M48 18h13m-6.5-6.5v13" />
+        </>
+      ) : subject === 'logical' ? (
+        <>
+          <path d="M24 32h12V16h23M36 32v16h23" />
+          <circle cx="18" cy="32" r="6" fill="currentColor" />
+          <path d="m59 16 8-8 8 8-8 8z" />
+          <rect x="60" y="41" width="14" height="14" rx="3" fill="currentColor" fillOpacity=".18" />
+        </>
+      ) : subject === 'verbal' ? (
+        <>
+          <path d="M44 21Q31 12 14 16v33q17-4 30 4 13-8 30-4V16q-17-4-30 5v32" fill="currentColor" fillOpacity=".07" />
+          <path d="M22 26q6-1 14 2M22 33q6-1 14 2m16-7q8-3 14-2M52 35q8-3 14-2" />
+        </>
+      ) : (
+        <>
+          <path d="M14 51h60M21 44V34h8v10m11 0V26h8v18m11 0V20h8v24" fill="currentColor" fillOpacity=".16" />
+          <path d="m18 26 21-11 10 3 17-9" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const CATEGORY_STYLES = {
   quant: {
@@ -134,8 +155,8 @@ export const AptitudeDashboardPage = () => {
   }
 
   return (
-    <div className="practice-page mx-auto max-w-7xl space-y-6 pb-16">
-      <header className="grid items-center gap-5 rounded-2xl border border-app-border bg-gradient-to-br from-indigo-500/[0.08] via-app-card to-app-card p-4 sm:p-6 lg:grid-cols-2">
+    <div className="practice-page mx-auto max-w-6xl space-y-7 pb-24">
+      <header className="grid items-center gap-5 border-b border-app-border pb-6 lg:grid-cols-2">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="text-xs font-medium text-app-muted mb-1.5">
             <span>Practice</span>
@@ -152,7 +173,7 @@ export const AptitudeDashboardPage = () => {
           </p>
         </div>
 
-        <dl className="grid grid-cols-3 divide-x divide-app-border rounded-xl border border-app-border bg-app-card py-3 sm:py-4">
+        <dl className="grid grid-cols-3 divide-x divide-app-border py-2">
           {[
             ['Topics', totalTopics, FileText, 'text-sky-600 dark:text-sky-400'],
             ['Timed tests', totalTests, Clock, 'text-indigo-600 dark:text-indigo-400'],
@@ -188,9 +209,8 @@ export const AptitudeDashboardPage = () => {
           </div>
         </div>
 
-        <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${categories.length === 3 ? 'lg:grid-cols-3' : categories.length === 4 ? 'xl:grid-cols-4' : ''}`}>
+        <div className="grid gap-4 lg:grid-cols-2">
           {categories.map((cat) => {
-            const Icon = CATEGORY_ICONS[cat.id] || ChartColumn;
             const style = CATEGORY_STYLES[cat.id] || DEFAULT_CATEGORY_STYLE;
             const tags = cat.title === 'Data Interpretation' ? ['Tables', 'Bar charts', 'Pie charts', 'Caselets'] : style.tags;
             return (
@@ -199,40 +219,24 @@ export const AptitudeDashboardPage = () => {
                 to={`/app/placement/aptitude/${cat.id}`}
                 className={`action-card practice-card group flex min-w-0 flex-col gap-3.5 rounded-2xl border border-app-border bg-app-card p-4 sm:p-5 shadow-[0_1px_3px_rgb(15_23_42/0.04)] dark:shadow-none transition-all duration-150 ${style.hover} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl ${style.icon}`}>
-                    <Icon className="size-6" aria-hidden="true" />
-                  </span>
-                  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${style.pill}`}>
-                    {cat.topicCount} Topics · {cat.testCount} Tests
-                  </span>
+                <div className="flex items-center gap-4">
+                  <SubjectDiagram subject={cat.id} color={style.icon} />
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold tracking-tight text-app-text">{cat.title}</h3>
+                    <span className="mt-1 block text-xs font-medium tabular-nums text-app-muted">
+                      {cat.topicCount} topics &middot; {cat.testCount} tests &middot; {cat.questionCount?.toLocaleString()} questions
+                    </span>
+                  </div>
                 </div>
-
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-semibold tracking-tight text-app-text">{cat.title}</h3>
+                <div className="flex-1">
                   <p className="text-sm leading-relaxed text-app-muted">
                     {cat.description}
                   </p>
                 </div>
 
-                {tags.length > 0 && (
-                  <div className="mt-auto flex flex-wrap gap-1.5">
-                    {tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-app-border bg-app-input/70 px-2 py-0.5 text-[11px] font-medium text-app-muted"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between flex-wrap gap-2 border-t border-app-border/70 pt-3.5 text-[13px]">
-                  <span className="font-semibold tabular-nums text-app-text">
-                    {cat.questionCount?.toLocaleString()} Questions
-                  </span>
-                  <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 font-semibold text-white group-hover:bg-indigo-700">
+                <div className="flex items-center justify-between gap-3 border-t border-app-border pt-3">
+                  <span className="text-xs leading-5 text-app-muted">{tags.join('  \u00b7  ')}</span>
+                  <span className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${style.pill}`}>
                     View topics
                     <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
                   </span>

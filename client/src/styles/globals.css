@@ -37,17 +37,17 @@ text.error-text {
 @layer base {
   :root {
     color-scheme: light;
-    --app-bg: #F5F7FB;
+    --app-bg: #F8F9FC;
     --sidebar-bg: #FFFFFF;
-    --navbar-bg: rgba(255, 255, 255, 0.90);
+    --navbar-bg: #FFFFFF;
     --card-bg: #FFFFFF;
     --primary-purple: #4F46E5;
     --secondary-purple: #4338CA;
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --border-color: #E2E7EF;
-    --hover-bg: #EEF2FF;
-    --input-bg: #F1F5F9;
+    --text-primary: #14213D;
+    --text-secondary: #485974;
+    --border-color: #DCE2EC;
+    --hover-bg: #EDF1FF;
+    --input-bg: #F4F6FA;
     --background: var(--app-bg);
     --foreground: var(--text-primary);
     --card: oklch(1 0 0);
@@ -64,7 +64,7 @@ text.error-text {
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --border: var(--border-color);
-    --input: oklch(0.922 0 0);
+    --input: #CBD4E2;
     --ring: var(--primary-purple);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -72,7 +72,7 @@ text.error-text {
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
+    --sidebar: #FFFFFF;
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
