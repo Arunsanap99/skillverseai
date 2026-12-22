@@ -1968,7 +1968,12 @@ router.post('/whiteboard/generate', async (req, res) => {
     const { mainJob, subJob, jobs, playlist, deduplicated } = await enqueueTopicWithSubVideo(uid, body);
     return res.status(202).json({ data: { job: mainJob, subJob, jobs, playlist, deduplicated: Boolean(deduplicated) } });
   } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to queue video' } });
+    return res.status(err.statusCode || 500).json({
+      error: {
+        message: err.message || 'Failed to queue video',
+        ...(err.code ? { code: err.code } : {}),
+      },
+    });
   }
 });
 
@@ -1994,7 +1999,12 @@ router.post('/whiteboard/generate-course', async (req, res) => {
     const result = await generateVideoCourseBatch(uid, body);
     return res.status(202).json({ data: result });
   } catch (err) {
-    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to queue video course' } });
+    return res.status(err.statusCode || 500).json({
+      error: {
+        message: err.message || 'Failed to queue video course',
+        ...(err.code ? { code: err.code } : {}),
+      },
+    });
   }
 });
 
