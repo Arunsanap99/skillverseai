@@ -109,5 +109,3 @@ Use an isolated development project or emulator for integration tests. Review [a
 ## License
 
 MIT · © 2026 SkillVerse AI Team.
-
-![alt text](image.png)
