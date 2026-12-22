@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+*.log
+test
+scripts
+coverage
+.git
+.gitignore
+README.md
+Dockerfile
+.dockerignore

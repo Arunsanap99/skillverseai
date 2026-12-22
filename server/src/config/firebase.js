@@ -54,7 +54,7 @@ try {
       });
       isFirebaseInitialized = true;
       logger.info('Firebase Admin SDK initialized with service account env vars.');
-    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.K_SERVICE) {
       const projectId = env.FIREBASE_PROJECT_ID;
       admin.initializeApp({
         credential: admin.credential.applicationDefault(),

@@ -4,9 +4,10 @@ import { logger } from './config/logger.js';
 import { geminiLiveSessionService } from './services/geminiLiveSession.service.js';
 import { initRecruitmentScheduler } from './services/recruitment/scanner.service.js';
 
-const server = app.listen(env.PORT, () => {
-  logger.info(`SkillVerse AI API Server running in [${env.NODE_ENV}] mode on port ${env.PORT}`);
-  logger.info(`Health check endpoint: http://localhost:${env.PORT}/api/v1/health`);
+const HOST = process.env.HOST || '0.0.0.0';
+const server = app.listen(env.PORT, HOST, () => {
+  logger.info(`SkillVerse AI API Server running in [${env.NODE_ENV}] mode on ${HOST}:${env.PORT}`);
+  logger.info(`Health check endpoint: http://${HOST}:${env.PORT}/api/v1/health`);
 });
 
 server.requestTimeout = 180000;
