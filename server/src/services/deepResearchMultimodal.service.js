@@ -312,11 +312,20 @@ function presentationSections(session) {
   for (const raw of session.report.split(/\r?\n/)) {
     if (/^\s*\x60{3}/.test(raw)) { code = !code; continue; }
     const text = code ? raw : raw.trim().replace(/\*\*/g, '');
+    if (!code && /^(?:---+|___+|\*\*\*+)$/.test(raw.trim())) continue;
+    if (!code && /^Notes:\s+/.test(text) && points.length) {
+      flush();
+      sections.at(-1).notes = text.slice(7).trim();
+      continue;
+    }
     if (!code && /^#{1,6}\s/.test(text)) {
       flush();
       heading = text.replace(/^#+\s+/, '');
     } else if (code || !/^\|[|:\s-]+\|$/.test(text)) {
-      add(code ? text : text.replace(/^[-*+]\s+/, ''));
+      if (code) { add(text); continue; }
+      const item = text.replace(/^(?:[-*+]|\d+\.)\s+/, '');
+      const link = item.match(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/i);
+      add(link ? item.replace(link[0], link[1]) : item, link?.[2]);
     }
   }
   flush();
@@ -346,9 +355,29 @@ export async function buildResearchPptxBuffer(session) {
     return slide;
   };
   page(1, true).addText(deck.title, { ...base, x: .78, y: 1.65, w: 11.7, h: 3.8, fontSize: 42, color: 'FFFFFF', bold: true });
-  sections.forEach(({ heading, points }, index) => {
+  sections.forEach(({ heading, points, notes }, index) => {
     const slide = page(index + 2);
     slide.addText(heading, { ...base, x: .7, y: .78, w: 11.9, h: 1.05, fontSize: heading.length > 60 ? 23 : 30, bold: true });
+    if (notes) slide.addNotes(notes);
+    if (heading !== 'References' && points.length <= 3 && points.every(p => p.text.length <= 125)) {
+      const width = 12 / points.length;
+      points.forEach(({ text, url }, i) => {
+        const x = .7 + i * width;
+        const accent = ['5446BD', '09766E', 'A14424'][i];
+        slide.addShape(deck.ShapeType.roundRect, {
+          x, y: 2.25, w: width - .18, h: 3.92, fill: { color: 'FFFFFF' }, line: { color: 'DBE2F3' },
+        });
+        slide.addText(String(i + 1).padStart(2, '0'), {
+          ...base, x: x + .26, y: 2.55, w: 1, h: .5, fontSize: 21, bold: true, color: accent,
+        });
+        slide.addText(text, {
+          ...base, x: x + .26, y: 3.22, w: width - .7, h: 2.62, valign: 'top',
+          fontSize: points.length === 1 ? 30 : text.length > 80 ? 17 : 21,
+          ...(url ? { hyperlink: { url } } : {}),
+        });
+      });
+      return;
+    }
     const space = 4.75 / points.reduce((n, p) => n + p.rows, 0);
     let y = 2;
     for (const { text, rows, url } of points) {

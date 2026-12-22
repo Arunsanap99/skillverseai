@@ -58,6 +58,11 @@ def load_font(size: int, bold: bool = False):
         if bold
         else [("C:/Windows/Fonts/Nirmala.ttc", 0), ("C:/Windows/Fonts/arial.ttf", 0), ("C:/Windows/Fonts/segoeui.ttf", 0)]
     )
+    weight = "Bold" if bold else "Regular"
+    candidates.extend([
+        (f"/usr/share/fonts/truetype/noto/NotoSansDevanagari-{weight}.ttf", 0),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans" + ("-Bold" if bold else "") + ".ttf", 0),
+    ])
     for fp, idx in candidates:
         if os.path.exists(fp):
             try:
@@ -83,7 +88,7 @@ def load_handwriting_font(size: int, bold: bool = False):
 
 
 def load_mono_font(size: int):
-    for fp in ["C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/cour.ttf", "C:/Windows/Fonts/lucon.ttf"]:
+    for fp in ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/cour.ttf", "C:/Windows/Fonts/lucon.ttf"]:
         if os.path.exists(fp):
             try:
                 return ImageFont.truetype(fp, size)

@@ -24,25 +24,30 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 
-export const PYTHON_STUDY_EXE = path.join(REPO_ROOT, 'ai-study-env', 'Scripts', 'python.exe');
+const linux = process.platform === 'linux';
+function rendererBinary(name, fallback) {
+  const bundled = path.resolve(__dirname, '../../.video/bin', name);
+  if (fs.existsSync(bundled)) return bundled;
+  return (process.env.PATH || '').split(path.delimiter).filter(Boolean)
+    .map(dir => path.join(dir, linux ? name : name + '.exe'))
+    .find(file => fs.existsSync(file)) || fallback;
+}
+
+export const PYTHON_STUDY_EXE = linux ? rendererBinary('python3', '/usr/bin/python3') : path.join(REPO_ROOT, 'ai-study-env', 'Scripts', 'python.exe');
 export const PYTHON_PIPER_EXE = path.join(REPO_ROOT, 'ai-piper-env', 'Scripts', 'python.exe');
 export const PIPER_EN_MODEL = path.join(REPO_ROOT, 'ai-piper-env', 'models', 'en_US-amy-low.onnx');
 export const PIPER_HI_MODEL = path.join(REPO_ROOT, 'ai-piper-env', 'models', 'hi_IN-pratham-medium.onnx');
 export const RENDERER_PY = path.resolve(__dirname, '../../python/whiteboard_renderer.py');
 
-export const FFMPEG_EXE =
-  'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe';
-export const FFPROBE_EXE =
-  'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe';
+export const FFMPEG_EXE = rendererBinary('ffmpeg', linux ? '/usr/bin/ffmpeg' : 'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe');
+export const FFPROBE_EXE = rendererBinary('ffprobe', linux ? '/usr/bin/ffprobe' : 'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe');
 
 export function getVideoRendererStatus() {
-  if (String(process.env.VIDEO_RENDERER_URL || '').trim()) {
-    return { available: true, mode: 'external_worker', reason: '' };
-  }
   const missing = [];
   if (!fs.existsSync(PYTHON_STUDY_EXE)) missing.push('python');
   if (!fs.existsSync(RENDERER_PY)) missing.push('renderer');
   if (!fs.existsSync(FFMPEG_EXE)) missing.push('ffmpeg');
+  if (!fs.existsSync(FFPROBE_EXE)) missing.push('ffprobe');
   if (missing.length > 0) {
     return {
       available: false,
@@ -1422,6 +1427,12 @@ export async function synthesizeSceneAudio(text, voiceId, outWavPath, language =
     }
   }
 
+  if (linux && (isEnglish || isHindiLike) && fs.existsSync('/usr/bin/espeak-ng')) {
+    const locale = isHindiLike ? 'hi' : 'en';
+    await runBin('/usr/bin/espeak-ng', ['-v', locale, '-s', '150', '-w', outWavPath, '--stdin'], 60000, cleanText);
+    return { provider: 'espeak-ng:' + locale, resumed: false };
+  }
+
   // Preferred Hindi/Hinglish local dev voice: Pratham (CC BY-NC-SA 4.0)
   if (isHindiLike) {
     if (fs.existsSync(PYTHON_PIPER_EXE) && fs.existsSync(PIPER_HI_MODEL)) {
@@ -1566,7 +1577,7 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
     usedProvider = batchRes.providerId;
   } else {
     // Run TTS with bounded concurrency: 6 parallel for local Piper, 4 for Gemini TTS
-    const CONCURRENCY = String(voiceId || '').startsWith('gemini:') ? 4 : 6;
+    const CONCURRENCY = linux ? 1 : String(voiceId || '').startsWith('gemini:') ? 4 : 6;
     const results = new Array(plan.scenes.length);
     for (let start = 0; start < plan.scenes.length; start += CONCURRENCY) {
       const batch = plan.scenes.slice(start, start + CONCURRENCY).map(async (sc, offset) => {
@@ -1628,9 +1639,9 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
       '--fps', String(preset.fps),
       '--width', String(preset.width),
       '--height', String(preset.height),
-      '--workers', preset.id === 'quality' ? '2' : '3',
+      '--workers', linux ? '1' : preset.id === 'quality' ? '2' : '3',
       '--ffmpeg-preset', preset.ffmpegPreset,
-      '--encoder-mode', preset.encoderMode || 'auto',
+      '--encoder-mode', linux ? 'cpu' : preset.encoderMode || 'auto',
     ],
     600000
   );
@@ -1732,7 +1743,7 @@ export async function regenerateSingleChapter({ lesson, chapterIndex, renderPres
       '--height', String(preset.height),
       '--workers', '1',
       '--ffmpeg-preset', preset.ffmpegPreset,
-      '--encoder-mode', preset.encoderMode || 'auto',
+      '--encoder-mode', linux ? 'cpu' : preset.encoderMode || 'auto',
     ],
     180000
   );

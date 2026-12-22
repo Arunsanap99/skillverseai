@@ -11,7 +11,6 @@ import {
   RotateCcw,
   ChartColumn,
   CheckCircle2,
-  Sparkles,
   FileText,
 } from 'lucide-react';
 import { aptitudeService } from '../services/aptitudeService';
@@ -129,9 +128,6 @@ export const AptitudeDashboardPage = () => {
   const totalTopics = categories.reduce((sum, c) => sum + (c.topicCount || 0), 0);
   const totalTests = categories.reduce((sum, c) => sum + (c.testCount || 0), 0);
   const totalQuestions = categories.reduce((sum, c) => sum + (c.questionCount || 0), 0);
-  const topicsBreakdown = categories
-    .map((c) => `${c.topicCount || 0} ${String(c.title || c.id || '').split(' ')[0]}`)
-    .join(' · ');
 
   if (loading) {
     return <LoadingState message="Loading Aptitude Practice portal..." />;
@@ -139,8 +135,7 @@ export const AptitudeDashboardPage = () => {
 
   return (
     <div className="practice-page mx-auto max-w-7xl space-y-6 pb-16">
-      {/* Header + 3 Tinted KPI Cards */}
-      <header className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between pb-5 border-b border-app-border">
+      <header className="grid items-center gap-5 rounded-2xl border border-app-border bg-gradient-to-br from-indigo-500/[0.08] via-app-card to-app-card p-4 sm:p-6 xl:grid-cols-2">
         <div className="min-w-0">
           <nav aria-label="Breadcrumb" className="text-xs font-medium text-app-muted mb-1.5">
             <span>Practice</span>
@@ -151,48 +146,26 @@ export const AptitudeDashboardPage = () => {
             <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-app-text leading-tight">
               Aptitude practice
             </h1>
-            <Sparkles className="size-5 text-amber-400 shrink-0" aria-hidden="true" />
           </div>
           <p className="mt-1.5 text-sm text-app-muted">
-            Choose a subject, then pick a topic and difficulty to start practicing.
+            Pick a subject and choose your difficulty to start a timed test.
           </p>
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
-          <div className="flex items-start gap-3 rounded-xl border border-slate-200/90 bg-slate-50/90 px-4 py-3.5 dark:border-sky-500/20 dark:bg-sky-500/[0.06] min-w-[160px]">
-            <FileText className="size-5 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
-            <div>
-              <dd className="text-xl font-bold tabular-nums text-app-text leading-none">
-                {totalTopics.toLocaleString()}
+        <dl className="grid grid-cols-3 divide-x divide-app-border rounded-xl border border-app-border bg-app-card py-3 sm:py-4">
+          {[
+            ['Topics', totalTopics, FileText, 'text-sky-600 dark:text-sky-400'],
+            ['Timed tests', totalTests, Clock, 'text-indigo-600 dark:text-indigo-400'],
+            ['Questions', totalQuestions, CheckCircle2, 'text-emerald-600 dark:text-emerald-400'],
+          ].map(([label, count, Icon, color]) => (
+            <div key={label} className="flex min-w-0 flex-col items-center gap-1 text-center">
+              <dt className="text-[11px] font-medium text-app-muted sm:text-xs">{label}</dt>
+              <dd className="order-first flex flex-col items-center gap-1 text-lg font-bold tabular-nums text-app-text sm:flex-row sm:gap-2 sm:text-2xl">
+                <Icon className={`size-5 ${color}`} aria-hidden="true" />
+                {count.toLocaleString()}
               </dd>
-              <dt className="mt-1 text-xs font-medium text-app-text/80">Topics</dt>
-              {topicsBreakdown && (
-                <p className="mt-0.5 text-[11px] text-app-muted tabular-nums whitespace-nowrap">
-                  {topicsBreakdown}
-                </p>
-              )}
             </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/75 px-4 py-3.5 dark:border-indigo-500/25 dark:bg-indigo-500/[0.08] min-w-[140px]">
-            <Clock className="size-5 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
-            <div>
-              <dd className="text-xl font-bold tabular-nums text-app-text leading-none">
-                {totalTests.toLocaleString()}
-              </dd>
-              <dt className="mt-1 text-xs font-medium text-app-text/80">Timed tests</dt>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-4 py-3.5 dark:border-emerald-500/25 dark:bg-emerald-500/[0.08] min-w-[145px]">
-            <CheckCircle2 className="size-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-            <div>
-              <dd className="text-xl font-bold tabular-nums text-app-text leading-none">
-                {totalQuestions.toLocaleString()}
-              </dd>
-              <dt className="mt-1 text-xs font-medium text-app-text/80">Questions</dt>
-            </div>
-          </div>
+          ))}
         </dl>
       </header>
 
@@ -215,7 +188,7 @@ export const AptitudeDashboardPage = () => {
           </div>
         </div>
 
-        <div className={`grid gap-4 md:grid-cols-2 lg:gap-5 ${categories.length === 3 ? 'lg:grid-cols-3' : ''}`}>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4 lg:gap-5">
           {categories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.id] || ChartColumn;
             const style = CATEGORY_STYLES[cat.id] || DEFAULT_CATEGORY_STYLE;
@@ -223,28 +196,26 @@ export const AptitudeDashboardPage = () => {
               <Link
                 key={cat.id}
                 to={`/app/placement/aptitude/${cat.id}`}
-                className={`action-card practice-card group flex min-w-0 flex-col rounded-2xl border border-app-border bg-app-card p-5 shadow-[0_1px_3px_rgb(15_23_42/0.04)] dark:shadow-none transition-all duration-150 ${style.hover} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`}
+                className={`action-card practice-card group flex min-w-0 flex-col gap-3.5 rounded-2xl border border-app-border bg-app-card p-4 sm:p-5 shadow-[0_1px_3px_rgb(15_23_42/0.04)] dark:shadow-none transition-all duration-150 ${style.hover} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`}
               >
-                <div className="flex items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${style.icon}`}>
-                      <Icon className="size-5" />
-                    </span>
-                    <h3 className="text-base font-semibold leading-snug tracking-tight text-app-text truncate">
-                      {cat.title}
-                    </h3>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl ${style.icon}`}>
+                    <Icon className="size-6" aria-hidden="true" />
+                  </span>
                   <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${style.pill}`}>
                     {cat.topicCount} Topics · {cat.testCount} Tests
                   </span>
                 </div>
 
-                <p className="mt-3.5 text-sm leading-relaxed text-app-muted flex-1">
-                  {cat.description}
-                </p>
+                <div className="flex-1 space-y-1.5">
+                  <h3 className="text-lg font-semibold tracking-tight text-app-text">{cat.title}</h3>
+                  <p className="text-sm leading-relaxed text-app-muted">
+                    {cat.description}
+                  </p>
+                </div>
 
                 {style.tags.length > 0 && (
-                  <div className="mt-3.5 mb-4 flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {style.tags.map((tag) => (
                       <span
                         key={tag}
@@ -256,11 +227,11 @@ export const AptitudeDashboardPage = () => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 border-t border-app-border/70 pt-3.5 text-[13px]">
+                <div className="flex items-center justify-between flex-wrap gap-2 border-t border-app-border/70 pt-3.5 text-[13px]">
                   <span className="font-semibold tabular-nums text-app-text">
                     {cat.questionCount?.toLocaleString()} Questions
                   </span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300">
+                  <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 font-semibold text-white group-hover:bg-indigo-700">
                     View topics
                     <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
                   </span>
