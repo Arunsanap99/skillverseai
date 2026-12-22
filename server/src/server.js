@@ -16,7 +16,12 @@ server.keepAliveTimeout = 65000;
 
 // Attach Gemini Live WebSocket Gateway
 geminiLiveSessionService.attach(server);
-initRecruitmentScheduler();
+// Defer recruitment scheduler initialization so cold startup and health checks are never blocked
+setTimeout(() => {
+  initRecruitmentScheduler().catch((err) => {
+    logger.warn({ err: err?.message || err }, 'Deferred recruitment scheduler initialization failed');
+  });
+}, 15000).unref?.();
 
 const handleShutdown = (signal) => {
   logger.info(`Received ${signal}. Shutting down gracefully...`);

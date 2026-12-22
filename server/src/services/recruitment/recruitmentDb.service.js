@@ -128,8 +128,23 @@ const canUseFirestore = () => {
 
 const handleFirestoreFailure = (err) => {
   const msg = String(err?.message || '');
-  if (/RESOURCE_EXHAUSTED|UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(msg)) {
+  if (/RESOURCE_EXHAUSTED/i.test(msg)) {
     firestoreCooldownUntil = Date.now() + 5 * 60 * 1000;
+  } else if (/UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(msg)) {
+    firestoreCooldownUntil = Date.now() + 30 * 1000;
+  }
+};
+
+const isTransientFirestoreErr = (err) =>
+  /UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(String(err?.message || ''));
+
+const runWithRetry = async (fn, ms) => {
+  try {
+    return await withTimeout(fn(), ms);
+  } catch (err) {
+    if (!isTransientFirestoreErr(err) || isTestRun()) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return withTimeout(fn(), ms);
   }
 };
 
@@ -285,13 +300,13 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
   if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
   const db = getDb();
-  const readTimeout = mem.length > 0 ? Math.min(2000, DEFAULT_FS_TIMEOUT) : Math.min(3500, DEFAULT_FS_TIMEOUT);
+  const readTimeout = mem.length > 0 ? Math.min(4000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
   try {
     let q = db.collection(collectionName);
     if (Array.isArray(selectFields) && selectFields.length > 0) {
       q = q.select(...selectFields);
     }
-    const snap = await withTimeout(q.limit(limit).get(), readTimeout);
+    const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
     if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
     const items = snap.docs.map((d) => ({
       ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
@@ -322,7 +337,7 @@ const getDoc = async (collectionName, id) => {
   if (!canUseFirestore()) return mem;
   const db = getDb();
   try {
-    const snap = await withTimeout(db.collection(collectionName).doc(id).get(), Math.min(2500, DEFAULT_FS_TIMEOUT));
+    const snap = await runWithRetry(() => db.collection(collectionName).doc(id).get(), Math.min(6000, DEFAULT_FS_TIMEOUT));
     if (!snap.exists) return mem;
     const data = { id: snap.id, ...snap.data() };
     memoryStore[collectionName]?.set(id, data);
