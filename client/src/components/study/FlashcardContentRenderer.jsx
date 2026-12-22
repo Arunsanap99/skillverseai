@@ -367,7 +367,7 @@ export function FlashcardContentRenderer({
 
       {/* Interactive MCQ / Code Output */}
       {!isBack && (cardType === 'mcq' || cardType === 'code_output' || cardType === 'code_debug') && Array.isArray(card?.options) && card.options.length > 0 && (
-        <div onClick={(e) => e.stopPropagation()} className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-left max-w-xl mx-auto">
+        <div onClick={(e) => e.stopPropagation()} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-left max-w-2xl mx-auto">
           {card.options.map((opt, idx) => {
             const chosen = selectedOpt === idx;
             const isCorrect = idx === Number(card.correctIndex);
@@ -387,11 +387,11 @@ export function FlashcardContentRenderer({
                   setSelectedOpt(idx);
                   emitResult(isCorrect, opt);
                 }}
-                className={`px-3 py-2 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 cursor-pointer transition-colors ${cls}`}
+                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-start justify-between gap-2 text-left cursor-pointer transition-colors ${cls}`}
               >
-                <span className="truncate">{String.fromCharCode(65 + idx)}. {opt}</span>
-                {selectedOpt !== null && isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                {selectedOpt !== null && chosen && !isCorrect && <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" />}
+                <span className="break-words whitespace-normal leading-snug">{String.fromCharCode(65 + idx)}. {opt}</span>
+                {selectedOpt !== null && isCorrect && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />}
+                {selectedOpt !== null && chosen && !isCorrect && <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" />}
               </button>
             );
           })}

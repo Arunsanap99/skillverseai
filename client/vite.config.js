@@ -20,6 +20,21 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['mermaid'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
+          if (/[\\/](firebase|@firebase)[\\/]/.test(id)) return 'vendor-firebase';
+          if (/[\\/]framer-motion[\\/]/.test(id)) return 'vendor-motion';
+          if (/[\\/](lucide-react|@tabler[\\/]icons-react)[\\/]/.test(id)) return 'vendor-icons';
+          if (/[\\/](recharts|d3-[^\\/]+)[\\/]/.test(id)) return 'vendor-charts';
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     headers: {

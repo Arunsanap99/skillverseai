@@ -9,6 +9,10 @@ import apiRouter from './routes/index.js';
 
 const app = express();
 
+// Trust exactly one reverse proxy hop (Render edge) so express-rate-limit reads the real client IP
+// without allowing arbitrary client-supplied X-Forwarded-For spoofing.
+app.set('trust proxy', 1);
+
 // Security headers (configured to allow OAuth popups such as Firebase Google Auth)
 app.use(
   helmet({

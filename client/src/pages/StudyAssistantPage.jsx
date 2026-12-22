@@ -86,6 +86,31 @@ export const StudyAssistantPage = () => {
     ]);
   }, []);
 
+  const refreshNotes = useCallback(async () => {
+    const nts = await studyStudioApi.getNotes().catch(() => null);
+    if (Array.isArray(nts)) {
+      setNotes(nts);
+      setDashboard((prev) => ({ ...(prev || {}), notes: nts }));
+    }
+  }, []);
+
+  const refreshQuizFlashcards = useCallback(async () => {
+    await Promise.all([
+      studyStudioApi.getQuizzes().then((qz) => setQuizData(qz || { quizzes: [], attempts: [] })).catch(() => {}),
+      studyStudioApi.getFlashcardDecks().then(setDecks).catch(() => {}),
+    ]);
+  }, []);
+
+  const refreshPlans = useCallback(async () => {
+    const pln = await studyStudioApi.getStudyPlans().catch(() => null);
+    if (Array.isArray(pln)) setStudyPlans(pln);
+  }, []);
+
+  const refreshResearch = useCallback(async () => {
+    const resS = await studyStudioApi.getResearchSessions().catch(() => null);
+    if (Array.isArray(resS)) setResearchSessions(resS);
+  }, []);
+
   const loadAll = useCallback(async () => {
     try {
       setSyncing(true);
@@ -235,7 +260,7 @@ export const StudyAssistantPage = () => {
             initialVideoLessonId={targetVideoLessonId}
             initialNotePayload={pendingVideoNotePayload}
             onClearInitialNotePayload={() => setPendingVideoNotePayload(null)}
-            onRefresh={loadAll}
+            onRefresh={refreshVideos}
             onPoll={refreshVideos}
             onAskTutorContext={handleAskTutorContext}
             onOpenQuizForTopic={(tp) => {
@@ -256,7 +281,7 @@ export const StudyAssistantPage = () => {
             subjects={subjects}
             workspaces={workspaces}
             documents={documents}
-            onRefresh={loadAll}
+            onRefresh={refreshNotes}
             onAskTutorContext={handleAskTutorContext}
             onOpenQuizForTopic={(tp) => {
               setTargetQuizTopic(tp);
@@ -285,7 +310,7 @@ export const StudyAssistantPage = () => {
             tracker={tracker}
             initialTopic={targetQuizTopic}
             initialFlashcardContext={targetFlashcardContext}
-            onRefresh={loadAll}
+            onRefresh={refreshQuizFlashcards}
             onAskTutorContext={handleAskTutorContext}
           />
         )}
@@ -296,7 +321,7 @@ export const StudyAssistantPage = () => {
             subjects={subjects}
             documents={documents}
             notes={notes}
-            onRefresh={loadAll}
+            onRefresh={refreshPlans}
             onNavigateView={(viewId, opts = {}) => {
               if (opts.topic && viewId === 'quiz_flashcards') setTargetQuizTopic(opts.topic);
               switchView(viewId);
@@ -320,7 +345,7 @@ export const StudyAssistantPage = () => {
             documents={documents}
             workspaces={workspaces}
             sessions={researchSessions}
-            onRefresh={loadAll}
+            onRefresh={refreshResearch}
             onAskTutorContext={handleAskTutorContext}
             onOpenQuizForTopic={(tp) => {
               setTargetQuizTopic(tp);

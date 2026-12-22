@@ -108,18 +108,22 @@ export default function ProjectAdminPage() {
 
   const loadAll = useCallback(async () => {
     setLoading(true);
-    const [ov, ks, ksrc, apt, usr] = await Promise.all([
+    const [ov, ks, ksrc, apt, usr] = await Promise.allSettled([
       adminProjectService.getOverview(),
       adminProjectService.getKnowledgeStats(),
       adminProjectService.getKnowledgeSources(),
       adminProjectService.getAptitudeCategories(),
       recruitmentService.getAdminUsers(),
     ]);
-    setOverview(ov);
-    setKnowledgeStats(ks);
-    setKnowledgeSources(ksrc);
-    setAptitudeCategories(apt);
-    setUsers(usr);
+    if (ov.status === 'fulfilled') setOverview(ov.value);
+    if (ks.status === 'fulfilled') setKnowledgeStats(ks.value);
+    if (ksrc.status === 'fulfilled') setKnowledgeSources(ksrc.value);
+    if (apt.status === 'fulfilled') setAptitudeCategories(apt.value);
+    if (usr.status === 'fulfilled') {
+      setUsers(usr.value);
+    } else {
+      toast.error(usr.reason?.message || 'Failed to load user accounts. Please click Refresh.');
+    }
     setLoading(false);
   }, []);
 

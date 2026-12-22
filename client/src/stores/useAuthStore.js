@@ -86,12 +86,59 @@ const ROLE_PERMISSIONS = {
 const clearLegacyDemoSession = () => {
   try {
     if (typeof sessionStorage !== 'undefined') {
-      clearLegacyDemoSession();
+      sessionStorage.removeItem('skillverse_demo_session');
     }
   } catch {
     // ignore storage errors
   }
 };
+
+// Deduplicate and throttle /auth/sync-session calls per UID (60s TTL)
+const SYNC_SESSION_TTL_MS = 60 * 1000;
+const syncSessionCache = new Map();
+const inFlightSync = new Map();
+
+async function syncSessionThrottled(firebaseUser) {
+  const uid = firebaseUser.uid;
+  const cached = syncSessionCache.get(uid);
+  if (cached && Date.now() - cached.ts < SYNC_SESSION_TTL_MS) {
+    return cached.user;
+  }
+  if (inFlightSync.has(uid)) return inFlightSync.get(uid);
+  const p = api
+    .post('/auth/sync-session', {
+      displayName: firebaseUser.displayName,
+      photoURL: firebaseUser.photoURL,
+    })
+    .then((response) => {
+      const user = response.data?.user || response.data;
+      syncSessionCache.set(uid, { ts: Date.now(), user });
+      return user;
+    })
+    .finally(() => inFlightSync.delete(uid));
+  inFlightSync.set(uid, p);
+  return p;
+}
+
+async function resolveSignInUser(firebaseUser) {
+  const result = await firebaseUser.getIdTokenResult().catch(() => null);
+  const admin = result?.claims?.admin === true || result?.claims?.role === 'admin';
+  let user;
+  try {
+    user = await syncSessionThrottled(firebaseUser);
+  } catch {
+    user = {
+      id: firebaseUser.uid,
+      email: firebaseUser.email,
+      displayName: firebaseUser.displayName || 'SkillVerse Learner',
+      photoURL: firebaseUser.photoURL,
+      role: 'student',
+      admin: false,
+      emailVerified: firebaseUser.emailVerified,
+    };
+  }
+  return admin ? { ...user, role: 'admin', admin: true } : { ...user, role: 'student', admin: false };
+}
 
 export const useAuthStore = create((set, get) => ({
   user: null,
@@ -145,17 +192,12 @@ export const useAuthStore = create((set, get) => ({
           const claimRole = tokenResult?.claims?.admin === true ? 'admin' : tokenResult?.claims?.role;
           set({ token });
 
-          // Synchronize session with backend to get authorized role and metadata
+          // Synchronize session with backend (deduplicated/throttled per UID)
           let userData = null;
           try {
-            const response = await api.post('/auth/sync-session', {
-              displayName: firebaseUser.displayName,
-              photoURL: firebaseUser.photoURL,
-            });
-            userData = response.data?.user || response.data;
-            if (claimRole && (!userData.role || userData.role === 'student') && claimRole !== 'student') {
-              userData = { ...userData, role: claimRole, admin: claimRole === 'admin' };
-            }
+            userData = await syncSessionThrottled(firebaseUser);
+            const isClaimAdmin = claimRole === 'admin';
+            userData = { ...userData, role: isClaimAdmin ? 'admin' : 'student', admin: isClaimAdmin };
           } catch (backendErr) {
             console.warn('Backend session sync fallback:', backendErr.message);
             userData = {
@@ -224,24 +266,7 @@ export const useAuthStore = create((set, get) => ({
       const token = await firebaseUser.getIdToken();
       set({ token });
 
-      let userData;
-      try {
-        const response = await api.post('/auth/sync-session', {
-          displayName: firebaseUser.displayName,
-          photoURL: firebaseUser.photoURL,
-        });
-        userData = response.data?.user || response.data;
-      } catch (backendErr) {
-        userData = {
-          id: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName || 'SkillVerse Learner',
-          photoURL: firebaseUser.photoURL,
-          role: 'student',
-          emailVerified: firebaseUser.emailVerified,
-        };
-      }
-
+      const userData = await resolveSignInUser(firebaseUser);
       syncPreferences(userData);
       set({
         user: userData,
@@ -278,11 +303,7 @@ export const useAuthStore = create((set, get) => ({
 
       let userData;
       try {
-        const response = await api.post('/auth/sync-session', {
-          displayName,
-          photoURL: firebaseUser.photoURL,
-        });
-        userData = response.data?.user || response.data;
+        userData = await syncSessionThrottled(firebaseUser);
       } catch (backendErr) {
         userData = {
           id: firebaseUser.uid,
@@ -329,25 +350,7 @@ export const useAuthStore = create((set, get) => ({
       const token = await firebaseUser.getIdToken();
       set({ token });
 
-      let userData;
-      try {
-        const response = await api.post('/auth/sync-session', {
-          displayName: firebaseUser.displayName,
-          photoURL: firebaseUser.photoURL,
-        });
-        userData = response.data?.user || response.data;
-      } catch (backendErr) {
-        userData = {
-          id: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName,
-          photoURL: firebaseUser.photoURL,
-          role: 'student',
-          admin: false,
-          emailVerified: firebaseUser.emailVerified,
-        };
-      }
-
+      const userData = await resolveSignInUser(firebaseUser);
       syncPreferences(userData);
       set({
         user: userData,

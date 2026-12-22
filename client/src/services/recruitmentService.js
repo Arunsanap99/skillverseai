@@ -217,12 +217,8 @@ export const recruitmentService = {
   },
 
   async getAdminUsers() {
-    try {
-      const res = await api.get('/recruitment/admin/users', { timeout: 6000 });
-      return Array.isArray(res?.data?.users) ? res.data.users : [];
-    } catch {
-      return [];
-    }
+    const res = await api.get('/recruitment/admin/users', { timeout: 20000 });
+    return Array.isArray(res?.data?.users) ? res.data.users : [];
   },
 
   async updateAdminUser(uid, payload) {
