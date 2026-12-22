@@ -9,6 +9,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Edit3,
   ExternalLink,
@@ -51,6 +52,47 @@ import { useResumeStore } from '../../../stores/useResumeStore';
 import { cn } from '../../../utils/cn';
 
 const PROFICIENCY_OPTIONS = ['Native', 'Fluent', 'Advanced', 'Intermediate', 'Beginner'];
+
+
+function PersonalInfoCard({ icon: Icon, title, filled, accent, optional = false, children }) {
+  const [open, setOpen] = useState(!optional || filled > 0);
+
+  return (
+    <section
+      style={{ '--accent': accent }}
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#151F32] focus-within:border-[rgb(var(--accent)/0.6)]"
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        style={{ backgroundImage: 'linear-gradient(105deg, rgb(var(--accent) / 0.14), transparent 75%)' }}
+        className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-500/5 focus-visible:outline focus-visible:-outline-offset-2 sm:px-5"
+      >
+        <span style={{ backgroundColor: 'rgb(var(--accent))' }} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm">
+          <Icon className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-slate-900 dark:text-white">{title}</span>
+          <span className="block text-xs text-slate-600 dark:text-slate-300">
+            {optional ? 'Optional' : filled === 3 ? 'Complete' : 'Required'}
+          </span>
+        </span>
+        <span className="grid w-14 shrink-0 gap-1 text-center text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300 sm:w-20">
+          {filled} / 3
+          <span className="flex gap-1" aria-hidden="true">
+            {[1, 2, 3].map(n => (
+              <span key={n} className="h-1 flex-1 rounded-full bg-slate-200 dark:bg-white/15"
+                style={n <= filled ? { backgroundColor: 'rgb(var(--accent))' } : undefined} />
+            ))}
+          </span>
+        </span>
+        <ChevronDown className={open ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
+      </button>
+      {open && <div className="space-y-4 border-t border-slate-200 p-4 dark:border-white/10 sm:p-5">{children}</div>}
+    </section>
+  );
+}
 
 export const ResumeStepSections = ({
   currentStep,
@@ -147,28 +189,19 @@ export const ResumeStepSections = ({
     return (
       <div className="space-y-4">
         {/* Card 1: Core Identity (+ optional template photo) */}
-        <ResumeEntryCard
-          icon={User}
-          badgeLabel="01"
-          title="Identity & Role"
-          subtitle={personal.fullName || 'Your Name'}
-          itemCountLabel={`${identityFilled}/3 fields`}
-          statusLabel={identityFilled >= 3 ? 'Complete' : 'Required'}
-          statusComplete={identityFilled >= 3}
-          defaultExpanded
-        >
+        <PersonalInfoCard icon={User} title="Identity & Role" filled={identityFilled} accent="79 92 230">
           {isCurrentPhotoTemplate && (
-            <div className="p-3 rounded-[10px] bg-white dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-400/5 border border-indigo-200/70 dark:border-indigo-400/20 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {personal.photo ? (
                   <img
                     src={personal.photo}
                     alt="Profile"
-                    className="w-10 h-10 rounded-lg object-cover ring-1 ring-indigo-500/30 shrink-0"
+                    className="w-12 h-12 rounded-full object-cover ring-1 ring-indigo-500/30 shrink-0"
                   />
                 ) : (
-                  <div className="w-10 h-10 rounded-lg bg-[#F8FAFC] dark:bg-[#151E35] border border-dashed border-slate-200 dark:border-[#24324E] flex items-center justify-center text-slate-500 dark:text-[#94A3B8] shrink-0">
-                    <User className="w-4 h-4" />
+                  <div className="w-12 h-12 rounded-full bg-indigo-500/10 ring-1 ring-indigo-400/30 flex items-center justify-center text-indigo-600 dark:text-indigo-300 shrink-0">
+                    <User className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0">
@@ -176,7 +209,7 @@ export const ResumeStepSections = ({
                     <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC]">
                       Profile Photo
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-600/10 text-indigo-500 capitalize">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 capitalize">
                       {currentTemplate}
                     </span>
                   </div>
@@ -185,7 +218,7 @@ export const ResumeStepSections = ({
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className={BTN_COMPACT_PRIMARY_CLASS}>
                   <Camera className="w-3.5 h-3.5" />
                   <span>{personal.photo ? 'Change Photo' : 'Add Photo'}</span>
@@ -259,19 +292,10 @@ export const ResumeStepSections = ({
               />
             </FormField>
           </div>
-        </ResumeEntryCard>
+        </PersonalInfoCard>
 
         {/* Card 2: Contact Information */}
-        <ResumeEntryCard
-          icon={Mail}
-          badgeLabel="02"
-          title="Contact Details"
-          subtitle={personal.email || 'Email & phone'}
-          itemCountLabel={`${contactFilled}/3 fields`}
-          statusLabel={contactFilled >= 2 ? 'Complete' : 'Required'}
-          statusComplete={contactFilled >= 2}
-          defaultExpanded
-        >
+        <PersonalInfoCard icon={Mail} title="Contact Details" filled={contactFilled} accent="13 148 136">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Email Address" required icon={Mail}>
               <input autoComplete="off"
@@ -303,19 +327,10 @@ export const ResumeStepSections = ({
               />
             </FormField>
           </div>
-        </ResumeEntryCard>
+        </PersonalInfoCard>
 
         {/* Card 3: Social & Portfolio Links */}
-        <ResumeEntryCard
-          icon={ExternalLink}
-          badgeLabel="03"
-          title="Social & Portfolio Links"
-          subtitle="LinkedIn, GitHub & personal website"
-          itemCountLabel={`${linksFilled}/3 added`}
-          statusLabel="Optional"
-          statusComplete={linksFilled > 0}
-          defaultExpanded={linksFilled > 0}
-        >
+        <PersonalInfoCard icon={ExternalLink} title="Social & Portfolio Links" filled={linksFilled} accent="124 78 218" optional>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="LinkedIn Profile" icon={Linkedin}>
               <input autoComplete="off"
@@ -350,7 +365,7 @@ export const ResumeStepSections = ({
               />
             </FormField>
           </div>
-        </ResumeEntryCard>
+        </PersonalInfoCard>
       </div>
     );
   }

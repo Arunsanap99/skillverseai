@@ -5,7 +5,6 @@ import { callGeminiStudy, logStudyActivity, studyRepository } from './studyStudi
 import { extractJsonBlock, generateStudyCourse } from './studyStudioPhase2.service.js';
 import {
   generateTeachingPlan,
-  getVideoRendererStatus,
   renderWhiteboardVideoFromPlan,
 } from './studyWhiteboardEngine.service.js';
 import { buildStructuredCurriculum } from './studyVideoCurriculum.service.js';
@@ -48,7 +47,7 @@ export async function reconcileStaleVideoJobs(uid, jobs = []) {
           error: 'Interrupted by server restart — click Retry or Dismiss',
           updatedAt: new Date().toISOString(),
         };
-        await studyRepository.saveDoc('studyVideoJobs', j.id, patched).catch(() => {});
+        await studyRepository.saveDoc('studyVideoJobs', j.id, patched).catch(() => { });
         reconciled.push(patched);
         continue;
       }
@@ -94,7 +93,7 @@ function drainRenderQueue() {
     activeRenders += 1;
     activeJobIds.add(task.jobId);
     executeRenderJob(task)
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         activeJobIds.delete(task.jobId);
         activeRenders -= 1;
@@ -252,20 +251,7 @@ async function executeRenderJob(task) {
   }
 }
 
-function assertVideoRendererAvailable() {
-  const status = getVideoRendererStatus();
-  if (!status.available) {
-    const err = new Error(
-      'AI Video rendering is unavailable on this cloud server. Please use Related YouTube Videos, Study Notes, Quiz, or Flashcards.'
-    );
-    err.statusCode = 503;
-    err.code = 'VIDEO_RENDERER_UNAVAILABLE';
-    throw err;
-  }
-}
-
 export async function enqueueWhiteboardVideo(uid, params = {}, playlistMeta = null) {
-  assertVideoRendererAvailable();
   const lessonId = params.lessonId || `vls_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const jobId = `vjob_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
@@ -357,9 +343,7 @@ async function decomposeTopicIntoCurriculum({ topic = '', level = 'Intermediate'
 }
 
 export async function enqueueTopicWithSubVideo(uid, params = {}, playlistMeta = null) {
-  assertVideoRendererAvailable();
-  const wantsMultiVideo = params.autoSubVideo === true || params.multiLesson === true;
-  if (!wantsMultiVideo || params.isSubVideo || params.singleLesson === true) {
+  if (params.autoSubVideo === false || params.isSubVideo || params.singleLesson === true) {
     const singleJob = await enqueueWhiteboardVideo(uid, params, playlistMeta);
     return { mainJob: singleJob, subJob: null, jobs: [singleJob], playlist: null };
   }
@@ -500,7 +484,6 @@ export async function enqueueTopicWithSubVideo(uid, params = {}, playlistMeta = 
 }
 
 export async function generateVideoCourseBatch(uid, opts = {}) {
-  assertVideoRendererAvailable();
   const {
     documentId = '',
     courseId = '',
@@ -634,7 +617,7 @@ export async function controlVideoJob(uid, jobId, action) {
     pausedJobs.delete(jobId);
     const updated = await updateJobAndPlaylist(jobId, { status: 'queued', stage: 'queued', progress: 5, error: '' });
     activeJobIds.add(jobId);
-  renderQueue.push({
+    renderQueue.push({
       jobId,
       uid,
       lessonId: job.lessonId,

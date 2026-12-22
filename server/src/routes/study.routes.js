@@ -597,14 +597,14 @@ router.patch('/notes/:id', async (req, res) => {
   const nextVersions =
     content !== undefined && String(content) !== String(item.content || '') && String(item.content || '').trim().length > 20
       ? [
-          {
-            savedAt: item.updatedAt || new Date().toISOString(),
-            title: item.title || 'Untitled Note',
-            content: String(item.content || ''),
-            contentHtml: String(item.contentHtml || ''),
-          },
-          ...prevVersions,
-        ].slice(0, 8)
+        {
+          savedAt: item.updatedAt || new Date().toISOString(),
+          title: item.title || 'Untitled Note',
+          content: String(item.content || ''),
+          contentHtml: String(item.contentHtml || ''),
+        },
+        ...prevVersions,
+      ].slice(0, 8)
       : prevVersions;
 
   const updated = await studyRepository.saveDoc('studyNotes', req.params.id, {
@@ -719,7 +719,7 @@ router.post('/notes/tts', async (req, res) => {
     return res.status(500).json({ error: { message: error?.message || 'Failed to synthesize note audio' } });
   } finally {
     if (tmpWav) {
-      try { fs.unlinkSync(tmpWav); } catch {}
+      try { fs.unlinkSync(tmpWav); } catch { }
     }
   }
 });
@@ -834,7 +834,7 @@ function parseFollowUpsFromReply(raw = '') {
     if (Array.isArray(parsed)) {
       followUps = parsed.map((q) => String(q || '').trim()).filter(Boolean).slice(0, 3);
     }
-  } catch (_) {}
+  } catch (_) { }
   return { cleanReply, followUps };
 }
 
@@ -1113,9 +1113,9 @@ async function prepareStudyChatExecution(uid, body = {}) {
   const histBlock =
     Array.isArray(history) && history.length > 0
       ? `\nRecent Conversation:\n${history
-          .slice(-6)
-          .map((m) => `${m.sender === 'user' ? 'Student' : 'Tutor'}: ${String(m.text || '').slice(0, 450)}`)
-          .join('\n')}\n`
+        .slice(-6)
+        .map((m) => `${m.sender === 'user' ? 'Student' : 'Tutor'}: ${String(m.text || '').slice(0, 450)}`)
+        .join('\n')}\n`
       : '';
 
   const systemPrompt =
@@ -1262,7 +1262,7 @@ router.post('/chat/stream', async (req, res) => {
     type: 'tutor_question',
     documentId: prep.doc?.id || req.body?.documentId || '',
     title: `Asked AI Tutor: ${String(req.body?.question || '').slice(0, 60)}`,
-  }).catch(() => {});
+  }).catch(() => { });
 
   sendEvent('done', {
     reply: cleanReply,
@@ -1292,7 +1292,7 @@ router.post('/generate-quiz', async (req, res) => {
       try {
         const match = raw.match(/\[[\s\S]*\]/);
         if (match) questions = JSON.parse(match[0]);
-      } catch (_) {}
+      } catch (_) { }
     }
     if (!Array.isArray(questions) || questions.length === 0) {
       questions = [];
@@ -1316,7 +1316,7 @@ router.post('/generate-flashcards', async (req, res) => {
       try {
         const match = raw.match(/\[[\s\S]*\]/);
         if (match) cards = JSON.parse(match[0]);
-      } catch (_) {}
+      } catch (_) { }
     }
     return res.json({ data: { topic, cards: Array.isArray(cards) ? cards : [] } });
   } catch (error) {
@@ -1337,7 +1337,7 @@ router.post('/generate-mindmap', async (req, res) => {
       try {
         const match = raw.match(/\{[\s\S]*\}/);
         if (match) tree = JSON.parse(match[0]);
-      } catch (_) {}
+      } catch (_) { }
     }
     return res.json({ data: { topic, tree } });
   } catch (error) {
@@ -1500,7 +1500,7 @@ router.post('/quizzes/:id/attempt', async (req, res) => {
     if (err) return res.status(err.status).json({ error: { message: err.message } });
     const { answers = {}, timeSpentSeconds = 0 } = req.body || {};
     const attempt = await submitQuizAttempt(uid, quiz, answers, timeSpentSeconds);
-    syncPlannerActivityProgress(uid, { topic: quiz.topic || quiz.title || '', resourceType: 'quiz', completed: true }).catch(() => {});
+    syncPlannerActivityProgress(uid, { topic: quiz.topic || quiz.title || '', resourceType: 'quiz', completed: true }).catch(() => { });
     return res.status(201).json({ data: { attempt } });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to submit quiz' } });
@@ -1602,13 +1602,13 @@ router.patch('/flashcards/decks/:id/cards/:cardId', async (req, res) => {
   const cards = (deck.cards || []).map((c) =>
     c.id === req.params.cardId
       ? {
-          ...c,
-          ...(front !== undefined ? { front: String(front).trim() } : {}),
-          ...(back !== undefined ? { back: String(back).trim() } : {}),
-          ...(hint !== undefined ? { hint: String(hint).trim() } : {}),
-          ...(explanation !== undefined ? { explanation: String(explanation).trim() } : {}),
-          ...(bookmarked !== undefined ? { bookmarked: Boolean(bookmarked) } : {}),
-        }
+        ...c,
+        ...(front !== undefined ? { front: String(front).trim() } : {}),
+        ...(back !== undefined ? { back: String(back).trim() } : {}),
+        ...(hint !== undefined ? { hint: String(hint).trim() } : {}),
+        ...(explanation !== undefined ? { explanation: String(explanation).trim() } : {}),
+        ...(bookmarked !== undefined ? { bookmarked: Boolean(bookmarked) } : {}),
+      }
       : c
   );
   const updated = await studyRepository.saveDoc('flashcardDecks', deck.id, { ...deck, cards, updatedAt: new Date().toISOString() });
@@ -1646,7 +1646,7 @@ router.post('/flashcards/decks/:id/review', async (req, res) => {
     if (err) return res.status(err.status).json({ error: { message: err.message } });
     const { cardId, outcome = 'good', retention, reviewEventId } = req.body || {};
     const updated = await reviewCardWithFsrs(uid, deck, cardId, outcome, { retention, reviewEventId });
-    syncPlannerActivityProgress(uid, { topic: deck.title || '', resourceType: 'flashcards', completed: true }).catch(() => {});
+    syncPlannerActivityProgress(uid, { topic: deck.title || '', resourceType: 'flashcards', completed: true }).catch(() => { });
     return res.json({ data: { deck: updated } });
   } catch (err) {
     return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Review failed' } });
@@ -1703,7 +1703,7 @@ router.post('/flashcards/tts', async (req, res) => {
     res.setHeader('X-TTS-Provider', String(result?.provider || voiceId));
     const stream = fs.createReadStream(wavPath);
     stream.on('close', () => {
-      try { fs.unlinkSync(wavPath); } catch {}
+      try { fs.unlinkSync(wavPath); } catch { }
     });
     return stream.pipe(res);
   } catch (err) {
@@ -1843,24 +1843,24 @@ router.post('/playlists/youtube/save', async (req, res) => {
   const nextItems = exists
     ? prevItems
     : [
-        ...prevItems,
-        {
-          id: `yt_${video.videoId}`,
-          videoId: video.videoId,
-          title: video.title,
-          channelTitle: video.channelTitle || 'YouTube',
-          thumbnail: video.thumbnail || '',
-          durationFormatted: video.durationFormatted || 'Unknown',
-          durationSeconds: Number(video.durationSeconds) || 0,
-          embeddable: video.embeddable !== false,
-          watchUrl: video.watchUrl || `https://www.youtube.com/watch?v=${video.videoId}`,
-          description: video.description || '',
-          topic,
-          completed: false,
-          completedBy: null,
-          addedAt: new Date().toISOString(),
-        },
-      ];
+      ...prevItems,
+      {
+        id: `yt_${video.videoId}`,
+        videoId: video.videoId,
+        title: video.title,
+        channelTitle: video.channelTitle || 'YouTube',
+        thumbnail: video.thumbnail || '',
+        durationFormatted: video.durationFormatted || 'Unknown',
+        durationSeconds: Number(video.durationSeconds) || 0,
+        embeddable: video.embeddable !== false,
+        watchUrl: video.watchUrl || `https://www.youtube.com/watch?v=${video.videoId}`,
+        description: video.description || '',
+        topic,
+        completed: false,
+        completedBy: null,
+        addedAt: new Date().toISOString(),
+      },
+    ];
   const saved = await studyRepository.saveDoc('studyPlaylists', playlistId, {
     userId: uid,
     type: 'youtube',
@@ -1881,9 +1881,9 @@ router.patch('/playlists/:id/items/:itemId', async (req, res) => {
   const items = (pl.items || []).map((it) =>
     it.id === req.params.itemId
       ? {
-          ...it,
-          ...(completed !== undefined ? { completed: Boolean(completed), completedBy: completed ? completedBy : null } : {}),
-        }
+        ...it,
+        ...(completed !== undefined ? { completed: Boolean(completed), completedBy: completed ? completedBy : null } : {}),
+      }
       : it
   );
   const updated = await studyRepository.saveDoc('studyPlaylists', pl.id, { ...pl, items });
@@ -1968,12 +1968,7 @@ router.post('/whiteboard/generate', async (req, res) => {
     const { mainJob, subJob, jobs, playlist, deduplicated } = await enqueueTopicWithSubVideo(uid, body);
     return res.status(202).json({ data: { job: mainJob, subJob, jobs, playlist, deduplicated: Boolean(deduplicated) } });
   } catch (err) {
-    return res.status(err.statusCode || 500).json({
-      error: {
-        message: err.message || 'Failed to queue video',
-        ...(err.code ? { code: err.code } : {}),
-      },
-    });
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to queue video' } });
   }
 });
 
@@ -1999,12 +1994,7 @@ router.post('/whiteboard/generate-course', async (req, res) => {
     const result = await generateVideoCourseBatch(uid, body);
     return res.status(202).json({ data: result });
   } catch (err) {
-    return res.status(err.statusCode || 500).json({
-      error: {
-        message: err.message || 'Failed to queue video course',
-        ...(err.code ? { code: err.code } : {}),
-      },
-    });
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to queue video course' } });
   }
 });
 
@@ -2070,7 +2060,7 @@ router.patch('/videos/:lessonId/progress', async (req, res) => {
       ...(saved !== undefined ? { saved: Boolean(saved) } : {}),
     });
     if (completed === true) {
-      syncPlannerActivityProgress(uid, { topic: lesson.topic || lesson.title || '', resourceType: 'videos', completed: true }).catch(() => {});
+      syncPlannerActivityProgress(uid, { topic: lesson.topic || lesson.title || '', resourceType: 'videos', completed: true }).catch(() => { });
     }
     return res.json({ data: { lesson: sanitizeVideoLessonDto(updated) } });
   } catch (err) {
@@ -2084,7 +2074,7 @@ router.delete('/videos/:lessonId', async (req, res) => {
     const lesson = await verifyStudyVideoOwnership(uid, req.params.lessonId);
     for (const filePath of [lesson._internalMp4, lesson._internalThumb, lesson._internalVtt]) {
       if (filePath && fs.existsSync(filePath)) {
-        try { fs.unlinkSync(filePath); } catch (_) {}
+        try { fs.unlinkSync(filePath); } catch (_) { }
       }
     }
     try {
@@ -2092,12 +2082,12 @@ router.delete('/videos/:lessonId', async (req, res) => {
       if (lessonDir && fs.existsSync(lessonDir)) {
         fs.rmSync(lessonDir, { recursive: true, force: true });
       }
-    } catch (_) {}
+    } catch (_) { }
     await studyRepository.deleteDocById('studyVideoLessons', lesson.id);
     const userJobs = await studyRepository.listUserDocs('studyVideoJobs', uid);
     for (const j of userJobs) {
       if (j.lessonId === lesson.id) {
-        await studyRepository.deleteDocById('studyVideoJobs', j.id).catch(() => {});
+        await studyRepository.deleteDocById('studyVideoJobs', j.id).catch(() => { });
       }
     }
     return res.json({ data: { deleted: true, lessonId: lesson.id } });
@@ -2725,7 +2715,7 @@ router.post('/planner/focus', async (req, res) => {
         type: 'focus_session',
         sessionId: id,
         title: `Focus Session (${Math.round(Number(durationSec) / 60)}m • ${mode})`,
-      }).catch(() => {});
+      }).catch(() => { });
     }
     return res.status(201).json({ data: { session } });
   } catch (err) {

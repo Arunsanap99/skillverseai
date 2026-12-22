@@ -1,3 +1,4 @@
+import './StudyDashboard.css';
 import { Button } from '../ui/Button';
 import React, { useState } from 'react';
 import { GlobalLoader } from '../common/GlobalLoader';
@@ -87,21 +88,21 @@ export const StudyDashboardView = ({
       title: 'Study Workspace',
       desc: 'Upload, read, highlight and chat with your study material.',
       icon: FolderOpen,
-      iconBg: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+      accent: 'text-blue-700 dark:text-blue-300',
     },
     {
       id: 'videos',
       title: 'AI Video Teacher',
       desc: 'Watch AI-generated video lessons with whiteboard teaching.',
       icon: Play,
-      iconBg: 'bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-400',
+      accent: 'text-rose-700 dark:text-rose-300',
     },
     {
       id: 'notes',
       title: 'Smart Notes Studio',
       desc: 'Generate, edit and organize high-quality study notes.',
       icon: FileText,
-      iconBg: 'bg-amber-50 text-amber-500 dark:bg-amber-500/15 dark:text-amber-400',
+      accent: 'text-amber-700 dark:text-amber-300',
     },
   ];
 
@@ -111,35 +112,35 @@ export const StudyDashboardView = ({
       title: 'Quiz & Flashcards',
       desc: 'Practice with AI quizzes and revise using smart flashcards.',
       icon: Layers,
-      iconBg: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-400',
+      accent: 'text-purple-700 dark:text-purple-300',
     },
     {
       id: 'courses',
       title: 'Courses',
       desc: 'Explore structured courses and AI lesson content.',
       icon: GraduationCap,
-      iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+      accent: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       id: 'planner',
       title: 'Study Planner',
       desc: 'Create study plans, set goals and stay consistent.',
       icon: CalendarClock,
-      iconBg: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+      accent: 'text-sky-700 dark:text-sky-300',
     },
     {
       id: 'analytics',
       title: 'Learning Analytics',
       desc: 'Track your progress, accuracy and topic-wise performance.',
       icon: BarChart3,
-      iconBg: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400',
+      accent: 'text-indigo-700 dark:text-indigo-300',
     },
     {
       id: 'research',
       title: 'Deep Research',
       desc: 'Search web and papers for trusted, cited answers.',
       icon: Globe2,
-      iconBg: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400',
+      accent: 'text-cyan-700 dark:text-cyan-300',
     },
   ];
 
@@ -198,20 +199,20 @@ export const StudyDashboardView = ({
 
   return (
     <div className="space-y-3 md:space-y-5">
-      <section aria-labelledby="studio-title" className="grid items-center gap-2 rounded-2xl bg-app-card p-3 ring-1 ring-app-border md:gap-6 md:p-5 md:grid-cols-[1fr_17rem] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,0.65fr)_19rem] xl:px-9 xl:py-8">
+      <section aria-labelledby="studio-title" className="studio-hero grid items-center gap-2 rounded-2xl bg-app-card p-3 ring-1 ring-app-border md:gap-6 md:p-5 md:grid-cols-[1fr_17rem] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,0.65fr)_19rem] xl:px-9 xl:py-8">
         <div className="min-w-0 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">
           <h1 id="studio-title" className="text-lg md:text-[28px] font-semibold leading-tight tracking-[-0.04em] text-app-text xl:text-[32px]">Study Studio</h1>
           <p className="hidden md:block mt-2 max-w-md text-sm leading-relaxed text-app-muted">
             Turn your PDFs into study notes, quizzes and flashcards.
           </p>
-          <Button className="md:mt-5 max-md:px-3 max-md:text-xs" onClick={() => onSwitchView?.('workspace')}>
+          <Button className="studio-open md:mt-5 max-md:px-3 max-md:text-xs" onClick={() => onSwitchView?.('workspace')}>
             <span className="md:hidden">Open PDF</span><span className="hidden md:inline">Open PDF workspace</span> <ArrowRight className="size-4" />
           </Button>
         </div>
 
         <svg aria-hidden="true" viewBox="0 0 300 166" fill="none" className="hidden w-full max-w-[300px] justify-self-center lg:block">
           <ellipse cx="146" cy="142" rx="105" ry="10" fill="#6366F1" opacity=".1" />
-          <path d="M11 101C-4 31 125 7 222 43S284 138 197 140" className="stroke-indigo-300 dark:stroke-indigo-700" strokeWidth="1.5" strokeDasharray="3 6" strokeLinecap="round" />
+          <path d="M11 101C-4 31 125 7 222 43S284 138 197 140" className="stroke-indigo-300 dark:stroke-indigo-400" strokeWidth="1.5" strokeDasharray="3 6" strokeLinecap="round" />
           <g stroke="#3730A3" strokeWidth="2" strokeLinejoin="round">
             <path d="M52 99L164 73L229 102V118L116 148L52 117Q42 110 52 99Z" fill="#4F46E5" />
             <path d="M53 99L117 128L229 102L163 73Z" fill="#818CF8" />
@@ -252,7 +253,7 @@ export const StudyDashboardView = ({
                 <li key={day} aria-current={current ? 'date' : undefined} className="flex flex-col items-center gap-1 md:gap-2">
                   <span className={current ? 'text-xs font-semibold text-purple-primary' : 'text-xs text-app-muted'}>{day}</span>
                   <span className={`grid size-7 place-items-center rounded-full text-xs font-medium tabular-nums ${
-                    active ? 'bg-primary text-white' : current ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-purple-primary' : 'bg-app-input text-app-muted'
+                    active ? 'bg-teal-700 text-white' : current ? 'bg-indigo-600 text-white dark:bg-indigo-300 dark:text-slate-950' : 'bg-white/70 text-app-muted dark:bg-white/[0.06]'
                   }`}>
                     {active ? <><Check aria-hidden="true" className="size-4" /><span className="sr-only">{date.getDate()}, studied</span></> : date.getDate()}
                   </span>
@@ -272,18 +273,18 @@ export const StudyDashboardView = ({
               key={fc.id}
               type="button"
               onClick={() => onSwitchView?.(fc.id)}
-              className="group h-full text-left rounded-2xl bg-app-card border border-app-border p-4 xl:p-5 hover:border-[#6D4AFF]/50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+              className={`studio-module ${fc.accent} group h-full text-left rounded-2xl border p-4 xl:p-5 transition-colors cursor-pointer flex items-center justify-between gap-3`}
             >
               <div className="flex items-start gap-3 min-w-0">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${fc.iconBg}`}>
+                <div className="studio-symbol size-10 rounded-xl flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#111827] dark:text-white truncate">{fc.title}</div>
-                  <p className="text-xs text-[#6B7280] dark:text-[#B4BFD6] leading-relaxed mt-0.5">{fc.desc}</p>
+                  <div className="text-sm font-semibold text-app-text">{fc.title}</div>
+                  <p className="text-xs text-app-muted leading-relaxed mt-0.5">{fc.desc}</p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-[#9CA3AF] group-hover:text-purple-primary shrink-0 transition-colors" />
+              <ArrowRight className="size-4 shrink-0 opacity-75 group-hover:opacity-100" />
             </button>
           );
         })}

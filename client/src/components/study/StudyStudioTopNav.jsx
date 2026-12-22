@@ -54,7 +54,7 @@ export const StudyStudioTopNav = ({ activeView, onSelectView, onSync, syncing = 
               onClick={() => onSelectView(tab.id)}
               className={`inline-flex items-center justify-center max-sm:w-1/3 max-sm:snap-center max-sm:flex-col gap-1 sm:gap-1.5 h-12 border-b-2 text-[11px] sm:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'border-purple-primary text-purple-primary font-semibold'
+                  ? 'border-indigo-600 text-indigo-700 dark:border-indigo-300 dark:text-indigo-200 font-semibold'
                   : 'border-transparent text-app-muted hover:text-app-text hover:border-app-border'
               }`}
             >
