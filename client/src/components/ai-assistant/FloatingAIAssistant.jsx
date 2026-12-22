@@ -1908,7 +1908,7 @@ export const FloatingAIAssistant = () => {
           >
             {/* Header Bar */}
             <div
-              className={`relative z-30 px-3 py-2 gap-1 bg-app-card border-b border-app-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between sm:gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+              className={`relative z-30 px-3 py-2 gap-1 bg-app-card border-b border-app-border flex flex-col items-stretch shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
                 }`}
               onClick={isMinimized ? toggleMinimize : undefined}
             >
@@ -1926,7 +1926,7 @@ export const FloatingAIAssistant = () => {
                     <SkillioBrandMark className="w-5 h-5" />
                   </div>
                 )}
-                <div className="min-w-0 flex flex-1 sm:block items-center justify-between gap-2">
+                <div className="min-w-0 flex flex-1 items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
                       Skillio AI
@@ -1973,7 +1973,7 @@ export const FloatingAIAssistant = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -4, scale: 0.97 }}
                             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute right-0 sm:right-auto sm:left-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
+                            className="absolute right-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
                           >
                             {[
                               { id: 'auto', label: 'Intelligent Assistant', hint: 'Balanced smart routing' },
@@ -2012,7 +2012,7 @@ export const FloatingAIAssistant = () => {
               </div>
 
               {/* Header Action Controls */}
-              <div className="flex justify-between sm:justify-end items-center gap-0.5 text-app-muted shrink-0 max-sm:[&>button]:min-w-8">
+              <div className="flex flex-wrap justify-between items-center gap-0.5 text-app-muted shrink-0 [&>button]:min-w-8">
                 {!isMinimized && (
                   <>
                     <button
