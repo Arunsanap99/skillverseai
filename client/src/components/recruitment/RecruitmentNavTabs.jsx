@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
   Briefcase,
@@ -23,10 +23,25 @@ const TABS = [
 ];
 
 export const RecruitmentNavTabs = () => {
+  const navRef = React.useRef(null);
+  const { pathname } = useLocation();
+  React.useLayoutEffect(() => {
+    const nav = navRef.current;
+    const active = nav.querySelector('[aria-current="page"]');
+    if (!active) return;
+    const centerTab = () => {
+      nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    };
+    const observer = new ResizeObserver(centerTab);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <div className="sticky top-0 z-20 -mx-1 px-1 py-2.5 bg-slate-50/95 dark:bg-[#0B1222]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#24324E]">
       <div className="relative">
         <nav
+          ref={navRef}
           aria-label="Recruitment navigation"
           className="flex items-center gap-1.5 overflow-x-auto pr-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >

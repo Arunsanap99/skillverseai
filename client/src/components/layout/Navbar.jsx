@@ -329,6 +329,7 @@ export const Navbar = () => {
 
         {/* Right Section: Search Trigger, Theme Toggle, Notifications, User Menu */}
         <div className="flex items-center gap-0.5 max-[339px]:gap-0 sm:gap-1.5 shrink-0">
+          <div id="mobile-skillio" className="empty:hidden lg:hidden" />
           {/* Quick Search Shortcut */}
           <button
             type="button"

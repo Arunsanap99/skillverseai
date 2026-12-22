@@ -107,17 +107,17 @@ function employerSites(company = {}) {
 function publicPosting(job) {
   job = { ...job, expiresAtMs: jobExpiryMs(job) };
   if (job.status === 'published' && isHiringExpired(job)) job.status = 'expired';
-  const url = officialPosting(job, memoryStore.companies.get(job.companyId));
-  const company = memoryStore.companies.get(job.companyId);
+  const company = memoryStore.companies.get(job.companyId) || catalogCompanies.get(job.companyId);
+  const url = officialPosting(job, company);
   return { ...job, ...employerSites(company), companyDomain: job.companyDomain || company?.domain || '', atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '', ...salaryFields(job, job.description), applyUrl: url, originalApplyUrl: url, directApplyUrl: url };
 }
 
 const isJobVisible = (j) => {
-  const company = memoryStore.companies.get(j.companyId);
+  const company = memoryStore.companies.get(j.companyId) || catalogCompanies.get(j.companyId);
   if (placeholderDomain(company?.domain) || placeholderDomain(j.applyUrl) || placeholderDomain(j.companyDomain)) return false;
   if (j.status && j.status !== 'published') return false;
   if (isHiringExpired(j)) return false;
-  if (!officialPosting(j, memoryStore.companies.get(j.companyId))) return false;
+  if (!officialPosting(j, company)) return false;
   return validateJobRecord(j).valid;
 };
 
@@ -251,6 +251,26 @@ export const chunkedBatchWrite = async (operations = []) => {
   }
 };
 
+// Keep the shipped public catalog separate from live records and private snapshot state.
+let publicCatalog;
+const catalogCompanies = new Map();
+function publicCatalogFallback(collectionName) {
+  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS !== 'true' ||
+      ![COLLECTIONS.jobs, COLLECTIONS.companies].includes(collectionName)) return [];
+  if (!publicCatalog) {
+    publicCatalog = { jobs: [], companies: [] };
+    try {
+      const { jobs, companies } = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, 'utf8'));
+      publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
+      for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
+      publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
+    } catch (err) {
+      logger.warn({ err: err.message }, 'Public recruitment catalog unavailable');
+    }
+  }
+  return publicCatalog[collectionName];
+}
+
 export const listCollection = async (collectionName, limit = 500, selectFields = null) => {
   const cacheKey = `${collectionName}:${limit}:${Array.isArray(selectFields) ? selectFields.join(',') : 'full'}`;
   const cached = collectionCache.get(cacheKey);
@@ -259,7 +279,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   }
 
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
-  if (!canUseFirestore()) return mem;
+  if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
   const db = getDb();
   const readTimeout = mem.length > 0 ? Math.min(2000, DEFAULT_FS_TIMEOUT) : Math.min(3500, DEFAULT_FS_TIMEOUT);
   try {
@@ -268,7 +288,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
       q = q.select(...selectFields);
     }
     const snap = await withTimeout(q.limit(limit).get(), readTimeout);
-    if (snap.empty) return mem;
+    if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
     const items = snap.docs.map((d) => ({
       ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
       id: d.id, ...d.data(),
@@ -289,7 +309,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
     if (mem.length > 0) {
       collectionCache.set(cacheKey, { ts: Date.now(), items: mem });
     }
-    return mem;
+    return mem.length ? mem : publicCatalogFallback(collectionName);
   }
 };
 

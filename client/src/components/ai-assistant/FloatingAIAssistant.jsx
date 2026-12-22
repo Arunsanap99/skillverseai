@@ -1058,6 +1058,15 @@ function WelcomeOrb({ onClick }) {
 }
 
 export const FloatingAIAssistant = () => {
+  const [launcherHost, setLauncherHost] = useState(null);
+  useLayoutEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const updateHost = () => setLauncherHost(desktop.matches ? null : document.getElementById('mobile-skillio'));
+    updateHost();
+    desktop.addEventListener('change', updateHost);
+    return () => desktop.removeEventListener('change', updateHost);
+  }, []);
+
   const location = useLocation();
   const navigate = useNavigate();
   const handledActionMsgIdsRef = useRef(new Set());
@@ -1886,7 +1895,7 @@ export const FloatingAIAssistant = () => {
         ) : (
           <SkillioFloatingButton isOpen={isOpen} isChatLoading={isLoading} onToggleOpen={toggleOpen} />
         ),
-        document.body
+        launcherHost || document.body
       )}
 
       {/* Skillio Workspace Drawer */}

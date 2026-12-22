@@ -1054,7 +1054,7 @@ export const JobMatchingPage = () => {
                         <span className="capitalize">
                           {m.job.workMode}
                         </span>
-                        {m.job.minExperience !== null && (
+                        {m.job.minExperience != null && (
                           <span>
                             {m.job.minExperience === 0 ? 'Fresher (0–1 yrs)' : `${m.job.minExperience}+ yrs`}
                           </span>

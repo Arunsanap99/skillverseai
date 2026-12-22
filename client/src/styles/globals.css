@@ -826,7 +826,7 @@ body > .skillio-fab-dock {
   bottom: calc(5rem + env(safe-area-inset-bottom));
   z-index: 39;
 }
-body > .skillio-launcher button {
+.skillio-launcher button {
   width: 44px;
   height: 44px;
   padding: 0;
@@ -840,18 +840,22 @@ body > .skillio-launcher button {
   box-shadow: inset 0 1px 0 #ffffff24, 0 3px 6px #211b531a, 0 8px 22px #372f972e;
   transition: box-shadow .18s ease, filter .18s ease;
 }
+#mobile-skillio .skillio-fab-dock button {
+  width: 36px;
+  height: 36px;
+}
 .skillio-launcher-label { display: none; }
-.dark body > .skillio-launcher button {
+.dark .skillio-launcher button {
   --skillio-blue: #245cda;
   --skillio-violet: #7939db;
   box-shadow: inset 0 1px 0 #ffffff30, 0 6px 20px #03071b66;
 }
-body > .skillio-launcher button:focus-visible {
+.skillio-launcher button:focus-visible {
   outline: 3px solid #8897ff;
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  body > .skillio-launcher button:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #4338ca4d; }
+  .skillio-launcher button:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #4338ca4d; }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Moving 75% of the excess width advances exactly one gradient repeat. */
@@ -859,10 +863,10 @@ body > .skillio-launcher button:focus-visible {
     from { background-position: 75% 50%; }
     to { background-position: 0% 50%; }
   }
-  body > .skillio-launcher button {
+  .skillio-launcher button {
     animation: skillio-flow 6s linear infinite;
   }
-  body > .skillio-launcher button[data-voice-state="processing"] {
+  .skillio-launcher button[data-voice-state="processing"] {
     animation: skillio-flow 6s linear infinite, skillio-processing 1.6s ease-in-out infinite alternate;
   }
   @keyframes skillio-processing {
@@ -870,7 +874,7 @@ body > .skillio-launcher button:focus-visible {
   }
 }
 @media (min-width: 1024px) {
-  body > .skillio-launcher button {
+  .skillio-launcher button {
     width: auto;
     height: 40px;
     padding: 0 13px 0 10px;
