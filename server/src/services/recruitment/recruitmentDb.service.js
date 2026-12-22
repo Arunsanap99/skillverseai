@@ -240,9 +240,7 @@ const invalidateCollectionCache = (collectionName) => {
   }
 };
 
-export const chunkedBatchWrite = async (operations = []) => {
-  if (!operations.length) return;
-  const db = getDb();
+function applyToMemory(operations) {
   for (const op of operations) {
     invalidateCollectionCache(op.collection);
     const colMap = memoryStore[op.collection];
@@ -252,11 +250,22 @@ export const chunkedBatchWrite = async (operations = []) => {
       else colMap.set(op.id, { ...(colMap.get(op.id) || {}), ...cleanUndefined(op.data) });
     }
   }
-  if (!canUseFirestore()) {
-    scheduleSaveSnapshot();
+  scheduleSaveSnapshot();
+}
+
+let writeCooldownUntil = 0;
+
+export const chunkedBatchWrite = async (operations = []) => {
+  if (!operations.length) return;
+  const db = getDb();
+  const durableJobs = !isTestRun() && process.env.DISABLE_LOCAL_SNAPSHOTS === 'true' &&
+    operations.some(op => op.collection === COLLECTIONS.jobs);
+  // Read quota exhaustion does not imply that writes are exhausted.
+  if (!db || Date.now() < writeCooldownUntil) {
+    if (durableJobs) throw new Error('Job storage unavailable. Retry the scan when Firestore is available.');
+    applyToMemory(operations);
     return;
   }
-  scheduleSaveSnapshot();
 
   for (let i = 0; i < operations.length; i += 450) {
     const chunk = operations.slice(i, i + 450);
@@ -269,9 +278,13 @@ export const chunkedBatchWrite = async (operations = []) => {
     try {
       await withTimeout(batch.commit(), DEFAULT_FS_TIMEOUT);
     } catch (err) {
-      handleFirestoreFailure(err);
+      if (err.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(err.message)) {
+        writeCooldownUntil = Date.now() + 15 * 60 * 1000;
+      }
+      if (durableJobs) throw err;
       logger.warn({ err: err.message }, 'Firestore batch write failed; in-memory & snapshot state preserved');
     }
+    applyToMemory(chunk);
   }
 };
 
@@ -310,6 +323,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   const reqPromise = (async () => {
     try {
       let q = db.collection(collectionName);
+      if (collectionName === COLLECTIONS.jobs) q = q.orderBy('lastSeenAt', 'desc');
       if (Array.isArray(selectFields) && selectFields.length > 0) {
         q = q.select(...selectFields);
       }
@@ -350,7 +364,7 @@ const getDoc = async (collectionName, id) => {
   const db = getDb();
   try {
     const snap = await runWithRetry(() => db.collection(collectionName).doc(id).get(), Math.min(6000, DEFAULT_FS_TIMEOUT));
-    if (!snap.exists) return mem;
+    if (!snap.exists) return collectionName === COLLECTIONS.jobs ? null : mem;
     const data = { id: snap.id, ...snap.data() };
     memoryStore[collectionName]?.set(id, data);
     return data;
@@ -534,6 +548,7 @@ export const upsertJobsBatch = async (rawJobs = []) => {
   }
   const now = new Date().toISOString();
   const nowMs = Date.now();
+  const pending = new Map();
   const fpMap = new Map();
   for (const job of memoryStore.jobs.values()) {
     if (job.fingerprint) fpMap.set(job.fingerprint, job);
@@ -569,7 +584,7 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       applyUrl: rawJob.applyUrl,
     });
 
-    const existing = memoryStore.jobs.get(jobId) || fpMap.get(fingerprint);
+    const existing = pending.get(jobId) || memoryStore.jobs.get(jobId) || fpMap.get(fingerprint);
     const cleanDesc = sanitizeJobHtml(rawJob.description || '');
     const nextDoc = cleanUndefined({
       jobId: existing?.jobId || jobId,
@@ -622,7 +637,7 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       if (!changed) {
         duplicates += 1;
         ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
-        memoryStore.jobs.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
+        pending.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
       } else {
         updated += 1;
         const versionId = `${nextDoc.jobId}_${nowMs}_${updated}`;
@@ -630,13 +645,13 @@ export const upsertJobsBatch = async (rawJobs = []) => {
           { collection: COLLECTIONS.jobVersions, id: versionId, data: { versionId, jobId: nextDoc.jobId, snapshot: existing, archivedAt: now } },
           { collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: nextDoc }
         );
-        memoryStore.jobs.set(nextDoc.jobId, nextDoc);
+        pending.set(nextDoc.jobId, nextDoc);
       }
     } else {
       inserted += 1;
       insertedTitles.push(nextDoc.title);
       ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: nextDoc });
-      memoryStore.jobs.set(nextDoc.jobId, nextDoc);
+      pending.set(nextDoc.jobId, nextDoc);
       fpMap.set(fingerprint, nextDoc);
     }
   }
@@ -818,11 +833,15 @@ export const queryCompanies = async (params = {}) => {
 };
 
 export const getJobAndCompany = async (jobId) => {
-  const allJobs = await listCollection(COLLECTIONS.jobs, 1500);
-  const job = allJobs.find((j) => (j.jobId || j.id) === jobId) || null;
+  if (!jobId || jobId.includes('/')) return { job: null, company: null };
+  let job = await getDoc(COLLECTIONS.jobs, jobId);
+  if (!job && !canUseFirestore()) {
+    job = publicCatalogFallback(COLLECTIONS.jobs).find(j => (j.jobId || j.id) === jobId);
+  }
   if (!job) return { job: null, company: null };
-  const allCompanies = await listCollection(COLLECTIONS.companies, 1500);
-  const company = allCompanies.find((c) => (c.companyId || c.id) === job.companyId) || null;
+  if (!job.companyId || job.companyId.includes('/')) return { job: null, company: null };
+  const company = memoryStore.companies.get(job.companyId) || catalogCompanies.get(job.companyId)
+    || await getDoc(COLLECTIONS.companies, job.companyId);
   return isJobVisible(job) ? { job: publicPosting(job), company } : { job: null, company: null };
 };
 
