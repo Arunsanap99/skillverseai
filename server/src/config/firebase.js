@@ -13,6 +13,28 @@ import { logger } from './logger.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const normalizePrivateKey = (rawKey) => {
+  if (typeof rawKey !== 'string') return '';
+  let key = rawKey.trim();
+  while (
+    (key.startsWith('"') && key.endsWith('"')) ||
+    (key.startsWith("'") && key.endsWith("'"))
+  ) {
+    key = key.slice(1, -1).trim();
+  }
+  key = key
+    .replace(/\\\\r\\\\n/g, '\n')
+    .replace(/\\\\n/g, '\n')
+    .replace(/\\r\\n/g, '\n')
+    .replace(/\\n/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
+  if (!key.includes('-----BEGIN PRIVATE KEY-----') || !key.includes('-----END PRIVATE KEY-----')) {
+    return '';
+  }
+  return key.endsWith('\n') ? key : `${key}\n`;
+};
+
 let isFirebaseInitialized = false;
 const isOfflineTestMode =
   (env.NODE_ENV === 'test' && !process.env.FIRESTORE_EMULATOR_HOST && process.env.ALLOW_LIVE_FIREBASE_TESTS !== 'true') ||
@@ -41,19 +63,26 @@ try {
       isFirebaseInitialized = true;
       logger.info(`Firebase Admin SDK initialized with Service Account from ${path.basename(foundKeyPath)}`);
     } else if (env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
-      const privateKey = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n');
+      const privateKey = normalizePrivateKey(env.FIREBASE_PRIVATE_KEY);
       const projectId = env.FIREBASE_PROJECT_ID;
-      admin.initializeApp({
-        credential: admin.credential.cert({
+      if (!privateKey) {
+        logger.error(
+          { hasProjectId: Boolean(projectId), hasClientEmail: Boolean(env.FIREBASE_CLIENT_EMAIL) },
+          'FIREBASE_PRIVATE_KEY is not a valid PEM private key. Check Render Environment formatting.'
+        );
+      } else {
+        admin.initializeApp({
+          credential: admin.credential.cert({
+            projectId,
+            clientEmail: env.FIREBASE_CLIENT_EMAIL.trim(),
+            privateKey,
+          }),
           projectId,
-          clientEmail: env.FIREBASE_CLIENT_EMAIL,
-          privateKey,
-        }),
-        projectId,
-        databaseURL: process.env.FIREBASE_DATABASE_URL || `https://${projectId}-default-rtdb.firebaseio.com`,
-      });
-      isFirebaseInitialized = true;
-      logger.info('Firebase Admin SDK initialized with service account env vars.');
+          databaseURL: process.env.FIREBASE_DATABASE_URL || `https://${projectId}-default-rtdb.firebaseio.com`,
+        });
+        isFirebaseInitialized = true;
+        logger.info({ projectId }, 'Firebase Admin SDK initialized with service account env vars.');
+      }
     } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.K_SERVICE) {
       const projectId = env.FIREBASE_PROJECT_ID;
       admin.initializeApp({
