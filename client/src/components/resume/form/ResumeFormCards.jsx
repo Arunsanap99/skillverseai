@@ -13,34 +13,34 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '../../../utils/cn';
 
 export const BTN_PRIMARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-[13px] font-semibold shadow-sm hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
+  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-[13px] font-semibold shadow-[0_4px_14px_rgba(79,70,229,0.28),inset_0_1px_0_0_rgba(255,255,255,0.16)] hover:shadow-[0_6px_18px_rgba(99,102,241,0.38)] transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
 
 export const BTN_SECONDARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:bg-slate-50 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-xs sm:text-[13px] font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
+  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#151F36] hover:bg-slate-50 dark:hover:bg-[#1C2946] hover:border-indigo-400/50 text-slate-900 dark:text-[#F4F6FC] text-xs sm:text-[13px] font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
 
 export const BTN_COMPACT_PRIMARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[9px] bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
+  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-[0_2px_10px_rgba(79,70,229,0.26),inset_0_1px_0_0_rgba(255,255,255,0.16)] transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
 
 export const BTN_COMPACT_SECONDARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[9px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:border-indigo-500/45 hover:text-indigo-600 dark:hover:text-[#96A8FF] hover:bg-indigo-500/[0.06] text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
+  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#151F36] hover:border-indigo-400/50 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
 
 export const BTN_ICON_ACTION_CLASS =
-  'w-8 h-8 rounded-[9px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] text-slate-500 dark:text-[#94A3B8] hover:border-indigo-500/45 hover:text-indigo-600 dark:hover:text-[#96A8FF] hover:bg-indigo-500/[0.08] flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0';
+  'w-8 h-8 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0D1426]/80 text-slate-500 dark:text-slate-400 hover:border-indigo-400/45 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0';
 
 export const BTN_ICON_DANGER_CLASS =
-  'w-8 h-8 rounded-[9px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] text-slate-500 dark:text-[#94A3B8] hover:border-rose-500/45 hover:text-rose-500 hover:bg-rose-500/10 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 shrink-0';
+  'w-8 h-8 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0D1426]/80 text-slate-500 dark:text-slate-400 hover:border-rose-500/45 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 shrink-0';
 
 export const FORM_LABEL_CLASS =
-  'block text-[13px] font-semibold text-slate-900 dark:text-[#E2E8F0] mb-1.5';
+  'block text-[12.5px] font-semibold tracking-[0.01em] text-slate-700 dark:text-slate-200 mb-1.5';
 
 export const FORM_INPUT_CLASS =
-  'w-full h-[42px] px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#0B1222] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-[#64748B] hover:border-slate-300 dark:hover:border-[#34435E] focus:outline-none focus:border-indigo-500 dark:focus:border-[#748BFF] focus:ring-2 focus:ring-indigo-500/15 transition-colors';
+  'w-full h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-slate-500 hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all';
 
 export const FORM_SELECT_CLASS =
-  'w-full h-[42px] px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#0B1222] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] hover:border-slate-300 dark:hover:border-[#34435E] focus:outline-none focus:border-indigo-500 dark:focus:border-[#748BFF] focus:ring-2 focus:ring-indigo-500/15 transition-colors cursor-pointer';
+  'w-full h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer';
 
 export const FORM_TEXTAREA_CLASS =
-  'w-full p-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#0B1222] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-[#64748B] hover:border-slate-300 dark:hover:border-[#34435E] focus:outline-none focus:border-indigo-500 dark:focus:border-[#748BFF] focus:ring-2 focus:ring-indigo-500/15 transition-colors resize-none leading-relaxed';
+  'w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-slate-500 hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none leading-relaxed';
 
 export const FormField = ({
   label,
@@ -155,19 +155,33 @@ export const ResumeEntryCard = ({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="rounded-[14px] p-3.5 sm:p-5 border border-slate-200/90 dark:border-[#24324E]/80 bg-slate-50/70 dark:bg-[#151E35]/50 hover:border-indigo-500/35 transition-colors space-y-3.5 sm:space-y-4"
+      className={cn(
+        'rounded-2xl p-3.5 sm:p-5 border transition-all duration-200 space-y-3.5 sm:space-y-4',
+        expanded
+          ? 'border-slate-200 dark:border-indigo-400/25 bg-white dark:bg-gradient-to-b dark:from-[#151F38]/90 dark:to-[#11192E]/90 shadow-xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_12px_28px_-14px_rgba(2,6,23,0.7)]'
+          : 'border-slate-200/90 dark:border-white/[0.07] bg-slate-50/70 dark:bg-[#131C32]/60 hover:border-indigo-400/35 dark:hover:bg-[#151F38]/75 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]'
+      )}
     >
       {/* Shared Card Header (Skills & Tech Stack Standard) */}
-      <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3', expanded && 'pb-3 border-b border-slate-200/80 dark:border-[#24324E]/70')}>
+      <div
+        onClick={(e) => {
+          if (e.target.closest('button, input, a, label')) return;
+          toggleExpand();
+        }}
+        className={cn(
+          'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none',
+          expanded && 'pb-3.5 border-b border-slate-200/80 dark:border-white/[0.07]'
+        )}
+      >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {Icon && (
-            <span className="w-8 h-8 rounded-[10px] bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-[#96A8FF] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/25 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
               <Icon className="w-4 h-4" />
             </span>
           )}
 
           {badgeLabel && (
-            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-[#96A8FF] font-mono text-[11px] font-bold shrink-0">
+            <span className="px-2 py-0.5 rounded-md bg-indigo-500/12 border border-indigo-400/20 text-indigo-600 dark:text-indigo-300 font-mono text-[11px] font-bold shrink-0">
               {badgeLabel}
             </span>
           )}
@@ -223,7 +237,7 @@ export const ResumeEntryCard = ({
         {/* Right Controls: Count, Status, Reorder, Expand/Collapse, Delete */}
         <div className="flex items-center justify-end sm:justify-start gap-1.5 flex-wrap shrink-0">
           {itemCountLabel && (
-            <span className="px-2.5 py-1 rounded-[8px] bg-white dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] text-[11px] font-mono font-semibold text-slate-500 dark:text-[#94A3B8]">
+            <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A101E]/80 border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono font-medium tabular-nums text-slate-500 dark:text-slate-300">
               {itemCountLabel}
             </span>
           )}
@@ -231,12 +245,24 @@ export const ResumeEntryCard = ({
           {statusLabel && (
             <span
               className={cn(
-                'px-2.5 py-1 rounded-[8px] text-[11px] font-semibold border',
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border',
                 statusComplete
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-amber-500/10 border-amber-500/25 text-amber-600 dark:text-amber-400'
+                  ? 'bg-emerald-500/12 border-emerald-400/25 text-emerald-600 dark:text-emerald-300'
+                  : statusLabel.toLowerCase() === 'optional'
+                    ? 'bg-slate-500/10 border-slate-400/20 text-slate-500 dark:text-slate-400'
+                    : 'bg-amber-500/12 border-amber-400/25 text-amber-600 dark:text-amber-300'
               )}
             >
+              <span
+                className={cn(
+                  'w-1.5 h-1.5 rounded-full',
+                  statusComplete
+                    ? 'bg-emerald-400'
+                    : statusLabel.toLowerCase() === 'optional'
+                      ? 'bg-slate-400'
+                      : 'bg-amber-400'
+                )}
+              />
               {statusLabel}
             </span>
           )}

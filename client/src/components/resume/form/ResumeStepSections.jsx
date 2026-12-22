@@ -254,6 +254,7 @@ export const ResumeStepSections = ({
                 type="text"
                 value={personal.headline || ''}
                 onChange={(e) => updatePersonal('headline', e.target.value)}
+                placeholder="e.g. Full-Stack Software Engineer"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -277,6 +278,7 @@ export const ResumeStepSections = ({
                 type="email"
                 value={personal.email || ''}
                 onChange={(e) => updatePersonal('email', e.target.value)}
+                placeholder="you@example.com"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -286,6 +288,7 @@ export const ResumeStepSections = ({
                 type="tel"
                 value={personal.phone || ''}
                 onChange={(e) => updatePersonal('phone', e.target.value)}
+                placeholder="+91 98765 43210"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -295,6 +298,7 @@ export const ResumeStepSections = ({
                 type="text"
                 value={personal.location || ''}
                 onChange={(e) => updatePersonal('location', e.target.value)}
+                placeholder="City, State (e.g. Bengaluru, KA)"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -318,6 +322,7 @@ export const ResumeStepSections = ({
                 type="url"
                 value={personal.linkedin || ''}
                 onChange={(e) => updatePersonal('linkedin', e.target.value)}
+                placeholder="https://linkedin.com/in/username"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -327,6 +332,7 @@ export const ResumeStepSections = ({
                 type="url"
                 value={personal.github || ''}
                 onChange={(e) => updatePersonal('github', e.target.value)}
+                placeholder="https://github.com/username"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -339,6 +345,7 @@ export const ResumeStepSections = ({
                   updatePersonal('portfolio', e.target.value);
                   updatePersonal('website', e.target.value);
                 }}
+                placeholder="https://yourportfolio.dev"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>

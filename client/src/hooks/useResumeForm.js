@@ -145,40 +145,21 @@ export const useResumeForm = (resume, totalSteps = 10) => {
     [checkStepValidity, certifications, achievements, languages, completedCount]
   );
 
-  // Step Transition Controls
-  const handleStepClick = useCallback(
-    (targetStep) => {
-      setValidationError(null);
-      if (targetStep < currentStep) {
-        setCurrentStep(targetStep);
-        return;
-      }
-      for (let s = 1; s < targetStep; s++) {
-        const check = checkStepValidity(s);
-        if (!check.valid) {
-          setValidationError(`Step ${s} is incomplete: ${check.error}`);
-          setCurrentStep(s);
-          return;
-        }
-      }
-      setCurrentStep(targetStep);
-    },
-    [currentStep, checkStepValidity]
-  );
+  // Unrestricted Step Transition Controls — users can visit and fill any section in any order
+  const handleStepClick = useCallback((targetStep) => {
+    setValidationError(null);
+    const clamped = Math.max(1, Math.min(totalSteps, Number(targetStep) || 1));
+    setCurrentStep(clamped);
+  }, [totalSteps]);
 
   const handleNext = useCallback(() => {
     setValidationError(null);
-    const check = checkStepValidity(currentStep);
-    if (!check.valid) {
-      setValidationError(check.error);
-      return false;
-    }
     if (currentStep < totalSteps) {
       setCurrentStep((prev) => prev + 1);
       return true;
     }
     return true;
-  }, [currentStep, totalSteps, checkStepValidity]);
+  }, [currentStep, totalSteps]);
 
   const handlePrev = useCallback(() => {
     setValidationError(null);

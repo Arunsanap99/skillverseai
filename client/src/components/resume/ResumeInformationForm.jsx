@@ -183,7 +183,7 @@ export const ResumeInformationForm = () => {
   return (
     <div className="w-full max-w-[1380px] mx-auto pt-0 pb-4 px-2 sm:px-4 space-y-3.5">
       {/* Compact Top Action Toolbar */}
-      <div className="rounded-[14px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] px-3 sm:px-4 py-2.5 shadow-2xs dark:shadow-none">
+      <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-gradient-to-b dark:from-[#131C32] dark:to-[#0F172A] px-3 sm:px-4 py-2.5 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           {/* Left Group: Back, Section Indicator, Template Selector, Readiness Selector */}
           <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -393,10 +393,24 @@ export const ResumeInformationForm = () => {
         {/* Left Section Navigation Sidebar */}
         <aside
           className={cn(
-            'hidden lg:flex flex-col gap-1 rounded-[16px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-2.5 shadow-2xs dark:shadow-none sticky top-2',
+            'hidden lg:flex flex-col gap-1 rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-gradient-to-b dark:from-[#121B30] dark:to-[#0E1526] p-3 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] sticky top-2',
             showLivePreview ? 'lg:col-span-3 xl:col-span-3' : 'lg:col-span-3 xl:col-span-3'
           )}
         >
+          {/* Mini Completion Header */}
+          <div className="px-2 pt-1 pb-2.5 mb-1 border-b border-slate-200/70 dark:border-white/[0.06] space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-semibold">
+              <span className="text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sections</span>
+              <span className="font-mono tabular-nums text-indigo-600 dark:text-indigo-300">{completedCount}/9 done</span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.07] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-400 transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+
           {STEPS.map((s) => {
             const Icon = s.icon;
             const isActive = currentStep === s.id;
@@ -408,19 +422,24 @@ export const ResumeInformationForm = () => {
                 type="button"
                 onClick={() => handleStepClick(s.id)}
                 className={cn(
-                  'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-[13px] transition-all cursor-pointer border',
+                  'relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-[13px] transition-all cursor-pointer border',
                   isActive
-                    ? 'bg-indigo-50 border-indigo-200/90 text-indigo-700 dark:bg-indigo-500/15 dark:border-indigo-500/35 dark:text-[#E0E7FF] font-semibold'
-                    : 'border-transparent text-slate-600 dark:text-[#94A3B8] hover:bg-slate-100/80 dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-[#F4F6FC] font-medium'
+                    ? 'bg-indigo-50 border-indigo-200/90 text-indigo-700 dark:bg-gradient-to-r dark:from-indigo-500/20 dark:via-indigo-500/10 dark:to-transparent dark:border-indigo-400/30 dark:text-indigo-100 font-semibold shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-[#F4F6FC] font-medium'
                 )}
               >
+                {isActive && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-indigo-500 dark:bg-indigo-400" />
+                )}
                 <span className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={cn(
                       'w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 border transition-colors',
                       isActive
-                        ? 'bg-indigo-600 border-indigo-500 text-white'
-                        : 'bg-slate-50 dark:bg-[#151E35] border-slate-200 dark:border-[#24324E] text-slate-500 dark:text-[#94A3B8]'
+                        ? 'bg-gradient-to-br from-indigo-500 to-violet-600 border-indigo-400/60 text-white shadow-[0_2px_8px_rgba(99,102,241,0.4)]'
+                        : isCompleted
+                          ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-600 dark:text-emerald-300'
+                          : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-slate-400'
                     )}
                   >
                     {s.id}
@@ -428,7 +447,7 @@ export const ResumeInformationForm = () => {
                   <Icon
                     className={cn(
                       'w-4 h-4 shrink-0',
-                      isActive ? 'text-indigo-600 dark:text-[#96A8FF]' : 'text-slate-400 dark:text-[#64748B]'
+                      isActive ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-400 dark:text-slate-500'
                     )}
                   />
                   <span className="truncate">{s.title}</span>
@@ -436,7 +455,7 @@ export const ResumeInformationForm = () => {
 
                 {isCompleted && (
                   <CheckCircle2
-                    className={cn('w-4 h-4 shrink-0', isActive ? 'text-indigo-500 dark:text-[#96A8FF]' : 'text-emerald-500')}
+                    className={cn('w-4 h-4 shrink-0', isActive ? 'text-indigo-500 dark:text-indigo-300' : 'text-emerald-400')}
                   />
                 )}
               </button>
@@ -451,20 +470,25 @@ export const ResumeInformationForm = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16 }}
           className={cn(
-            'guided-builder-form rounded-[16px] border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-5 shadow-2xs dark:shadow-none space-y-4',
+            'guided-builder-form rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-gradient-to-b dark:from-[#121B30] dark:to-[#0E1526] p-4 sm:p-6 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-5',
             showLivePreview ? 'lg:col-span-5 xl:col-span-5' : 'lg:col-span-9 xl:col-span-9'
           )}
         >
           {/* Consistent Header Strip Across All 10 Steps */}
-          <div className="flex items-center gap-3 pb-3.5 border-b border-slate-200/80 dark:border-[#24324E]/80">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-[#96A8FF] flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-3.5 pb-4 border-b border-slate-200/80 dark:border-white/[0.07]">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/25 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(99,102,241,0.12)]">
               <ActiveStepIcon className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
-              <h1 className="text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight leading-snug">
-                {activeStepMeta.heading}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight leading-snug">
+                  {activeStepMeta.heading}
+                </h1>
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-slate-400">
+                  Step {currentStep} of 10
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {activeStepMeta.desc}
               </p>
             </div>
@@ -520,7 +544,7 @@ export const ResumeInformationForm = () => {
             <button
               type="button"
               onClick={handleNext}
-              className="h-11 px-5 rounded-[11px] bg-indigo-600 hover:bg-indigo-500 text-white text-[13px] font-semibold inline-flex items-center gap-2 shadow-sm hover:shadow-[0_6px_18px_rgba(79,70,229,0.32)] transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              className="h-11 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-[13px] font-semibold inline-flex items-center gap-2 shadow-[0_6px_18px_rgba(79,70,229,0.28),inset_0_1px_0_0_rgba(255,255,255,0.16)] hover:shadow-[0_8px_22px_rgba(99,102,241,0.38)] transition-all duration-150 cursor-pointer active:scale-[0.98]"
             >
               <span>{currentStep === 10 ? 'Save & Open Editor' : 'Save & Continue'}</span>
               <ArrowRight className="w-4 h-4" />
