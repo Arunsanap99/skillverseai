@@ -1,0 +1,16 @@
+[submodule "LivePortrait"]
+	path = LivePortrait
+	url = https://github.com/KlingAIResearch/LivePortrait.git
+	branch = main
+[submodule "LiveTalking"]
+	path = LiveTalking
+	url = https://github.com/lipku/LiveTalking.git
+	branch = main
+[submodule "MuseTalk"]
+	path = MuseTalk
+	url = https://github.com/TMElyralab/MuseTalk.git
+	branch = main
+[submodule "echomimic_v2"]
+	path = echomimic_v2
+	url = https://github.com/antgroup/echomimic_v2.git
+	branch = main

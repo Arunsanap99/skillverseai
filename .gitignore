@@ -56,3 +56,12 @@ server/generated/study-*/
 server/src/data/study_studio/tts_cache/
 firestore-debug.log
 .firebase/
+
+# Large AI model weights & local Python virtualenvs
+*.safetensors
+*.ckpt
+*.pth
+*.pt
+*.onnx
+venv*/
+.venv/
