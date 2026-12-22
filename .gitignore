@@ -55,3 +55,4 @@ server/storage/study-*/
 server/generated/study-*/
 server/src/data/study_studio/tts_cache/
 firestore-debug.log
+.firebase/

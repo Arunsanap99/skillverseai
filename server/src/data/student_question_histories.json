@@ -57256,5 +57256,73 @@
       "answerStatus": "unanswered",
       "score": null
     }
+  ],
+  "test_student_1797940839408": [
+    {
+      "recordId": "rec_1797940839409_98hr",
+      "studentId": "test_student_1797940839408",
+      "sessionId": "session_1",
+      "questionId": "q_js_001",
+      "questionText": "How does the JavaScript Event Loop coordinate the Call Stack and Microtask Queue?",
+      "semanticFingerprint": "354720c557a3bd6d",
+      "technology": "JavaScript",
+      "jobRole": "Frontend Developer",
+      "topic": "Event Loop",
+      "difficulty": "Medium",
+      "category": "Technical",
+      "timestamp": "2026-12-22T12:00:39.409Z",
+      "answerStatus": "unanswered",
+      "score": 85
+    }
+  ],
+  "student_anti_repeat_1797940852551": [
+    {
+      "recordId": "rec_1797940853280_k9d9",
+      "studentId": "student_anti_repeat_1797940852551",
+      "sessionId": "session_java_1",
+      "questionId": "q_s1_0",
+      "questionText": "How do you publish custom Spring Boot auto-configuration for a reusable library?",
+      "semanticFingerprint": "b0f9e20ad4611a8a",
+      "technology": "Java",
+      "jobRole": "Java Developer",
+      "topic": "Spring and Boot fundamentals",
+      "difficulty": "Hard",
+      "category": "Technical",
+      "timestamp": "2026-12-22T12:00:53.280Z",
+      "answerStatus": "unanswered",
+      "score": null
+    },
+    {
+      "recordId": "rec_1797940853296_a30h",
+      "studentId": "student_anti_repeat_1797940852551",
+      "sessionId": "session_java_1",
+      "questionId": "q_s1_1",
+      "questionText": "How can you avoid high-cardinality metrics in a Spring Boot application?",
+      "semanticFingerprint": "0e23fa3dad4e37f1",
+      "technology": "Java",
+      "jobRole": "Java Developer",
+      "topic": "Reliability and observability",
+      "difficulty": "Hard",
+      "category": "Technical",
+      "timestamp": "2026-12-22T12:00:53.296Z",
+      "answerStatus": "unanswered",
+      "score": null
+    },
+    {
+      "recordId": "rec_1797940853324_lyzd",
+      "studentId": "student_anti_repeat_1797940852551",
+      "sessionId": "session_java_1",
+      "questionId": "q_s1_2",
+      "questionText": "What is method overloading in Java?",
+      "semanticFingerprint": "c775209d6e165d16",
+      "technology": "Java",
+      "jobRole": "Java Developer",
+      "topic": "Methods",
+      "difficulty": "Hard",
+      "category": "Technical",
+      "timestamp": "2026-12-22T12:00:53.324Z",
+      "answerStatus": "unanswered",
+      "score": null
+    }
   ]
 }
