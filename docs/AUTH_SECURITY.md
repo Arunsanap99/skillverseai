@@ -7,10 +7,10 @@ SkillVerse AI uses a **simplified two-tier model** built on **Firebase Authentic
 - **Internal Administrator (`admin`)**: Assigned **exclusively** via Firebase Admin SDK custom claims (`auth.setCustomUserClaims(uid, { role: 'admin', admin: true })`). No role selector, no role-switching endpoint, and no self-service escalation path.
 
 ## 2. Backend Middleware & Verification
-- [authenticate.js](file:///f:/skillverse%20ai/server/src/middleware/authenticate.js): `authenticate`, `optionalAuthenticate`, `requireVerifiedEmail` (`403 EMAIL_NOT_VERIFIED` for unverified regular users; admins exempt). Non-admin tokens normalize to `{ role: 'student', admin: false }`.
-- [authorize.js](file:///f:/skillverse%20ai/server/src/middleware/authorize.js): `authorize(allowedRoles)`, `requirePermission(permissions)`, `requireOwnerOrRole(getOwnerId, allowedRoles)`.
-- [firebase.js](file:///f:/skillverse%20ai/server/src/config/firebase.js): Disables live Firebase Admin connections during `NODE_ENV=test` when `FIRESTORE_EMULATOR_HOST` is not set (zero production quota consumed).
-- [auth.service.js](file:///f:/skillverse%20ai/server/src/services/auth.service.js): Fails closed with `503 AUTH_STORAGE_UNAVAILABLE` in production if Firestore is unavailable.
+- [authenticate.js](../server/src/middleware/authenticate.js): `authenticate`, `optionalAuthenticate`, `requireVerifiedEmail` (`403 EMAIL_NOT_VERIFIED` for unverified regular users; admins exempt). Non-admin tokens normalize to `{ role: 'student', admin: false }`.
+- [authorize.js](../server/src/middleware/authorize.js): `authorize(allowedRoles)`, `requirePermission(permissions)`, `requireOwnerOrRole(getOwnerId, allowedRoles)`.
+- [firebase.js](../server/src/config/firebase.js): Disables live Firebase Admin connections during `NODE_ENV=test` when `FIRESTORE_EMULATOR_HOST` is not set (zero production quota consumed).
+- [auth.service.js](../server/src/services/auth.service.js): Fails closed with `503 AUTH_STORAGE_UNAVAILABLE` in production if Firestore is unavailable.
 
 ## 3. Auth API & Role–Permission Matrix
 - `POST /api/v1/auth/sync-session` — rate-limited, authenticated, strips `role`, assigns `student` to new accounts, preserves `admin` claim.
@@ -28,7 +28,7 @@ SkillVerse AI uses a **simplified two-tier model** built on **Firebase Authentic
 - `firebase-tools`: `14.27.0` (pinned to `^14` because `firebase-tools@16` requires JDK 25+)
 - `@firebase/rules-unit-testing`: installed in root `devDependencies`
 - `eslint@^9`, `@eslint/js@^9`, `globals`, `eslint-plugin-react`, `eslint-plugin-react-hooks` (pinned to ESLint 9 for `eslint-plugin-react@7` peer compatibility)
-- Config files: [firebase.json](file:///f:/skillverse%20ai/firebase.json), [eslint.config.js](file:///f:/skillverse%20ai/eslint.config.js), [firestore.rules](file:///f:/skillverse%20ai/firestore.rules)
+- Config files: [firebase.json](../firebase.json), [eslint.config.js](../eslint.config.js), [firestore.rules](../firestore.rules)
 
 ## 5. Actual Verification Results (2026-12-22)
 - **Firestore Security Rules Emulator Tests**:
