@@ -402,7 +402,7 @@ export const CoachSideSheet = ({
   const currentTab = inline ? activeTab : openPanel || 'progress';
 
   const tabBar = (
-    <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1222] border border-slate-200/80 dark:border-[#24324E]">
+    <div className="choice-buttons grid grid-cols-4">
       {TABS.map((t) => {
         const TabIcon = t.icon;
         const active = currentTab === t.id;

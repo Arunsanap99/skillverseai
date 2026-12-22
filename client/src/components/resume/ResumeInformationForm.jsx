@@ -544,7 +544,7 @@ export const ResumeInformationForm = () => {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-[#1B2436] p-1 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] text-xs shadow-2xs">
+                <div className="choice-buttons flex items-center text-xs">
                   <button
                     type="button"
                     onClick={() => setPreviewZoom((z) => Math.max(0.35, Math.round((z - 0.05) * 100) / 100))}

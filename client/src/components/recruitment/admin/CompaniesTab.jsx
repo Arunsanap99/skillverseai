@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Edit3,
 } from 'lucide-react';
+import { AlphabetDirectory } from '../AlphabetDirectory';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
@@ -141,22 +142,10 @@ export function CompaniesTab({
 
       {/* A-Z Strip & Filters */}
       <Card className="p-3.5 space-y-3">
-        <div className="flex flex-wrap gap-1">
-          {['All', ...LETTERS, '#'].map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => { setAlphabet(l); setPage(1); }}
-              className={`h-7 min-w-[28px] px-2 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                alphabet === l
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 dark:bg-[#1B243C] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#24324D]'
-              }`}
-            >
-              {l}
-            </button>
-          ))}
-        </div>
+        <AlphabetDirectory
+          selected={alphabet}
+          onSelect={(l) => { setAlphabet(l); setPage(1); }}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
           <div className="relative lg:col-span-2">

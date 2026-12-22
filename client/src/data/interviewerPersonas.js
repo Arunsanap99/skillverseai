@@ -13,13 +13,20 @@ export const buildStandardizedIntro = (
   const lang = String(language || 'English').trim().toLowerCase();
 
   const roleTitle = String(sessionDetails?.roleTitle || sessionDetails?.role || '').trim();
-  const rawSkills = Array.isArray(sessionDetails?.skills)
+  const rawSkills = Array.isArray(sessionDetails?.skills) && sessionDetails.skills.length
     ? sessionDetails.skills.filter(Boolean)
     : typeof sessionDetails?.technology === 'string'
       ? sessionDetails.technology.split(',').map((s) => s.trim()).filter(Boolean)
       : [];
   const skillsLabel = rawSkills.slice(0, 4).join(', ');
   const topicText = roleTitle || (skillsLabel ? 'technical' : 'mock');
+
+  if (sessionDetails) {
+    const focus = skillsLabel && skillsLabel !== topicText ? ` (${skillsLabel})` : '';
+    if (lang === 'hindi') return `नमस्ते, मैं ${name} हूँ। आज हम ${topicText}${focus} का इंटरव्यू हिंदी में करेंगे। पहला सवाल है।`;
+    if (lang === 'marathi') return `नमस्कार, मी ${name}. आज आपण ${topicText}${focus} ची मुलाखत मराठीत घेऊ. पहिला प्रश्न आहे.`;
+    return `Hi, I'm ${name}. We'll do this ${topicText} interview in English${focus ? `, focusing on ${skillsLabel}` : ''}. Here's your first question.`;
+  }
 
   if (lang === 'hindi') {
     const scope = skillsLabel ? ` जिसमें ${skillsLabel} शामिल हैं` : '';
@@ -31,10 +38,6 @@ export const buildStandardizedIntro = (
     return `नमस्कार, मी ${name} आहे, SkillVerse AI मधील तुमचा मुलाखतकार। आज आपण तुमची ${topicText} मुलाखत${scope} घेणार आहोत. आत्मविश्वासाने उत्तर द्या — चला पहिल्या प्रश्नापासून सुरुवात करूया.`;
   }
 
-  if (sessionDetails) {
-    const scope = skillsLabel ? ` covering ${skillsLabel}` : '';
-    return `Hello, I am ${name}, your interviewer at SkillVerse AI. Today we will conduct your ${topicText} interview${scope}. Take a breath, answer confidently, and let's start with your first question.`;
-  }
 
   return `Hello, I am ${name}, your interviewer at SkillVerse AI. Take a breath, answer confidently, and let's begin.`;
 };

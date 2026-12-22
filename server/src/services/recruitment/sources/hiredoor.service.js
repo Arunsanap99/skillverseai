@@ -82,6 +82,7 @@ function parseHireDoorCard(href, rawText) {
         !/\d+\s*[mhdw]\s*ago/i.test(line) && 
         !/free in/i.test(line) &&
         !/premium/i.test(line) &&
+        !/\(expected\)/i.test(line) &&
         !/₹|\$|lpa|\/month|not disclosed/i.test(line) &&
         !/apply now/i.test(line) &&
         line !== title && line !== companyName && line !== postedLine) {
@@ -104,6 +105,42 @@ function parseHireDoorCard(href, rawText) {
     description: lines.join('\n'),
   };
 }
+
+// Platform discovery only needs the public list. Never open gated details or
+// reuse the authenticated importer's credentials, session or database writes.
+export const discoverHireDoorJobs = (limit = 60) => runWithBrowserContext({
+  sourceId: 'hiredoor-public',
+  persistSession: false,
+  maxRetries: 0,
+  async fn(context) {
+    const page = await context.newPage();
+    const response = await page.goto('https://hiredoor.in/latest-jobs', {
+      waitUntil: 'domcontentloaded', timeout: 25000,
+    });
+    if (!response?.ok() || new URL(page.url()).pathname.startsWith('/login')) {
+      throw new Error('HireDoor public listings unavailable.');
+    }
+    const cards = page.locator('a[href^="/jobs/"]');
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('a[href^="/jobs/"]'))
+      .some(a => a.innerText.includes('Apply now')), null, { timeout: 12000 });
+    const rows = await cards.evaluateAll(nodes => nodes.map(a => ({
+      href: a.getAttribute('href'),
+      text: Array.from(a.querySelectorAll('*'))
+        .filter(el => !el.childElementCount && el.textContent.trim())
+        .map(el => el.textContent.trim()).join('\n'),
+    })));
+    const leads = new Map();
+    for (const { href, text } of rows) {
+      if (!/^\/jobs\/[\w-]{14,}$/i.test(href) || leads.has(href)) continue;
+      const job = parseHireDoorCard(href, text);
+      if (!job || !/\b(?:ago|today|yesterday|just now)\b/i.test(text.split('\n')[1] || '')) continue;
+      leads.set(href, { title: job.title, companyName: job.companyName, location: job.location });
+      if (leads.size >= limit) break;
+    }
+    if (!leads.size) throw new Error('No public job cards returned by HireDoor.');
+    return Array.from(leads.values());
+  },
+});
 
 export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCancel = null, maxRetries = 2, headless = true } = {}) => {
   const creds = await getRawScraperCredentials();
@@ -152,10 +189,19 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       }
     }
 
+    await context.route('**/*', (route) => {
+      const type = route.request().resourceType();
+      if (type === 'image' || type === 'stylesheet' || type === 'font' || type === 'media') {
+        return route.abort();
+      }
+      return route.continue();
+    });
+
     const rawCards = [];
     const seenHrefs = new Set();
 
     for (const path of ['/latest-jobs', '/jobs']) {
+      if (path === '/jobs' && rawCards.length > 0) break;
       if (shouldCancel?.()) {
         log('HireDoor scrape cancelled by admin.');
         break;
@@ -174,7 +220,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         }
       }
       if (!navigated) continue;
-      await page.waitForTimeout(2000);
+      await page.waitForFunction(() => Array.from(document.querySelectorAll('a[href^="/jobs/"]')).some((a) => (a.innerText || '').includes('\n')), null, { timeout: 10000 }).catch(() => {});
 
       let staleScrolls = 0;
       for (let step = 0; step < 12; step += 1) {
@@ -186,7 +232,10 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
             const href = a.getAttribute('href') || '';
             const slug = href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
             if (!slug || slug.includes('/') || catSet.has(slug.toLowerCase()) || slug.length < 14) continue;
-            const text = (a.innerText || '').trim();
+            const text = Array.from(a.querySelectorAll('*'))
+              .filter((el) => !el.childElementCount && (el.textContent || '').trim())
+              .map((el) => el.textContent.trim())
+              .join('\n');
             if (text && text.includes('\n')) {
               out.push({ href, text });
             }
@@ -206,18 +255,19 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         const loadMoreBtn = page.locator('button:has-text("Load more"), button:has-text("Show more"), a:has-text("Next")').first();
         if ((await loadMoreBtn.count()) > 0 && (await loadMoreBtn.isVisible().catch(() => false))) {
           await loadMoreBtn.click().catch(() => {});
-          await page.waitForTimeout(1500);
+          await page.waitForTimeout(800);
           staleScrolls = 0;
           continue;
         }
 
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await page.waitForTimeout(1000);
+        await page.waitForTimeout(500);
         if (addedOnStep === 0) staleScrolls += 1;
         else staleScrolls = 0;
-        if (staleScrolls >= 2) break;
+        if (staleScrolls >= 1) break;
       }
     }
+    log(`Found ${rawCards.length} unique HireDoor listings.`);
 
     const [existingAtsJobs, existingCompanies] = await Promise.all([
       listAllJobsRaw().catch(() => []),
@@ -228,50 +278,67 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
     const cardsToProcess = maxJobs > 0 ? rawCards.slice(0, maxJobs) : rawCards;
 
     const detailExternalLinks = new Map();
-    for (const card of cardsToProcess.slice(0, 12)) {
-      const slug = card.href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
-      try {
-        await page.goto(`https://hiredoor.in${card.href}`, { waitUntil: 'domcontentloaded', timeout: 10000 });
-        await page.waitForTimeout(700);
-        const ext = await page.evaluate(() => {
-          // Find all external links on the page
-          const links = Array.from(document.querySelectorAll('a[href^="http"]'))
-            .map((a) => ({ href: a.href, text: (a.innerText || '').trim().toLowerCase() }))
-            .filter((l) => !/hiredoor\.in|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me/i.test(l.href));
-          
-          // Priority: Apply/Career/Website/Company links (exclude LinkedIn/social)
-          const applyLink = links.find((l) => /apply|career|website|visit|company\s*site|official\s*site/i.test(l.text)) || links[0];
-          
-          // Also check for buttons that might be apply links
-          const buttons = Array.from(document.querySelectorAll('button, a.btn, a.button'))
-            .map((b) => ({ text: (b.innerText || '').trim().toLowerCase(), onclick: b.getAttribute('onclick') || '', href: b.href || '' }))
-            .filter((b) => b.href && b.href.startsWith('http') && !/hiredoor\.in|linkedin\.com/i.test(b.href));
-          
-          const buttonLink = buttons.find((b) => /apply|career|website|visit|company/i.test(b.text)) || buttons[0];
-          
-          const text = document.body?.innerText || '';
-          const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
-            /\/login|mode=signup|#pricing|upgrade to apply|unlock apply|sign in to apply/i.test(
-              `${el.getAttribute('href') || ''} ${el.innerText || ''}`
-            )
-          );
-          const emailMatch = text.match(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/);
-          const phoneMatch = text.match(/(?:\+91[\s-]?\d{5}[\s-]?\d{5}|\+91[\s-]?\d{2,4}[\s-]?\d{6,8})/);
-          
-          return {
-            externalUrl: applyLink?.href || buttonLink?.href || '',
-            hasLoginOrPremiumGate,
-            email: emailMatch ? emailMatch[0] : '',
-            phone: phoneMatch ? phoneMatch[0] : '',
-          };
-        });
-        if (ext.externalUrl || ext.email || ext.phone) {
-          detailExternalLinks.set(slug, ext);
+    const queue = [...cardsToProcess];
+    const concurrency = Math.min(6, Math.max(1, queue.length));
+    let detailIdx = 0;
+
+    const runDetailWorker = async (workerPage) => {
+      while (queue.length > 0) {
+        if (shouldCancel?.()) return;
+        const card = queue.shift();
+        if (!card) return;
+        const current = (detailIdx += 1);
+        if (current === 1 || current % 20 === 0 || current === cardsToProcess.length) {
+          log(`Checking job details (${current}/${cardsToProcess.length})...`);
         }
-      } catch {
-        // continue gracefully
+        const slug = card.href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
+        try {
+          await workerPage.goto(`https://hiredoor.in${card.href}`, { waitUntil: 'domcontentloaded', timeout: 5000 });
+          await workerPage.waitForTimeout(100);
+          const ext = await workerPage.evaluate(() => {
+            const links = Array.from(document.querySelectorAll('a[href^="http"]'))
+              .map((a) => ({ href: a.href, text: (a.innerText || '').trim().toLowerCase() }))
+              .filter((l) => !/hiredoor\.in|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me|whatsapp\.com|t\.me/i.test(l.href));
+
+            const applyLink = links.find((l) => /apply|career|website|visit|company\s*site|official\s*site/i.test(l.text)) || links[0];
+
+            const buttons = Array.from(document.querySelectorAll('button, a.btn, a.button'))
+              .map((b) => ({ text: (b.innerText || '').trim().toLowerCase(), onclick: b.getAttribute('onclick') || '', href: b.href || '' }))
+              .filter((b) => b.href && b.href.startsWith('http') && !/hiredoor\.in|linkedin\.com|whatsapp\.com|wa\.me|t\.me/i.test(b.href));
+
+            const buttonLink = buttons.find((b) => /apply|career|website|visit|company/i.test(b.text)) || buttons[0];
+
+            const text = document.body?.innerText || '';
+            const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
+              /\/login|mode=signup|#pricing|upgrade to apply|unlock apply|sign in to apply/i.test(
+                `${el.getAttribute('href') || ''} ${el.innerText || ''}`
+              )
+            );
+            const emailMatch = text.match(/\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/);
+            const phoneMatch = text.match(/(?:\+91[\s-]?\d{5}[\s-]?\d{5}|\+91[\s-]?\d{2,4}[\s-]?\d{6,8})/);
+
+            return {
+              externalUrl: applyLink?.href || buttonLink?.href || '',
+              hasLoginOrPremiumGate,
+              email: emailMatch ? emailMatch[0] : '',
+              phone: phoneMatch ? phoneMatch[0] : '',
+            };
+          });
+          if (ext.externalUrl || ext.email || ext.phone) {
+            detailExternalLinks.set(slug, ext);
+          }
+        } catch {
+          // continue gracefully
+        }
       }
+    };
+
+    const workerPages = [page];
+    for (let i = 1; i < concurrency; i += 1) {
+      workerPages.push(await context.newPage());
     }
+    await Promise.all(workerPages.map((wp) => runDetailWorker(wp)));
+    if (shouldCancel?.()) log('HireDoor scrape cancelled by admin.');
 
     const companyMap = new Map();
     let verifiedThisRun = 0;
@@ -287,9 +354,16 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       const existingComp = existingCompMap.get(companyId);
       
       // Verify the existing company actually matches (check domain/website)
+      let sameOrigin = false;
+      if (existingComp?.officialWebsite && detailExt.externalUrl) {
+        try {
+          sameOrigin = new URL(existingComp.officialWebsite).origin === new URL(detailExt.externalUrl).origin;
+        } catch {
+          sameOrigin = false;
+        }
+      }
       const existingMatches = existingComp && (
-        (existingComp.officialWebsite && detailExt.externalUrl && 
-         new URL(existingComp.officialWebsite).origin === new URL(detailExt.externalUrl).origin) ||
+        sameOrigin ||
         (existingComp.name.toLowerCase().replace(/[^a-z0-9]/g, '') === companyId)
       );
       
@@ -303,9 +377,12 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         };
       }
       
-      // Only verify if we don't have cached data or if we have a new external URL to verify
-      if (!comp.lastVerifiedAt && verifiedThisRun < 15 && (detailExt.externalUrl || !existingMatches)) {
-        comp = await verifyAndEnrichCompany(comp).catch(() => comp);
+      // Only run slow enrichment for companies without an official URL yet
+      if (!comp.lastVerifiedAt && !comp.officialWebsite && verifiedThisRun < 5 && !existingMatches) {
+        comp = await Promise.race([
+          verifyAndEnrichCompany(comp).catch(() => comp),
+          new Promise((resolve) => setTimeout(() => resolve(comp), 4000)),
+        ]);
         verifiedThisRun += 1;
       }
       companyMap.set(companyId, comp);
@@ -331,7 +408,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       const resolvedOriginalUrl = atsResolved || detailUrl || officialFallback;
 
       // STRICT: Never save if the resolved URL is still an aggregator
-      if (!resolvedOriginalUrl || /hiredoor\.in|linkedin\.com/i.test(resolvedOriginalUrl)) {
+      if (!resolvedOriginalUrl || /hiredoor\.in|linkedin\.com|whatsapp\.com|wa\.me|t\.me/i.test(resolvedOriginalUrl)) {
         skippedUnverified += 1;
         continue;
       }
@@ -362,8 +439,10 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         applyUrlVerifiedAt: new Date().toISOString(),
       });
     }
-    for (const c of companyMap.values()) {
-      await upsertCompany(c);
+    const activeCompanyIds = new Set(extracted.map((j) => j.companyId));
+    const companiesToUpsert = Array.from(companyMap.values()).filter((c) => activeCompanyIds.has(c.companyId));
+    for (let i = 0; i < companiesToUpsert.length; i += 10) {
+      await Promise.all(companiesToUpsert.slice(i, i + 10).map((c) => upsertCompany(c)));
     }
 
     const batchRes = await upsertJobsBatch(extracted);

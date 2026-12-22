@@ -17,8 +17,10 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
+  sendEmailVerification,
   signOut,
   onAuthStateChanged,
+  onIdTokenChanged,
   updateProfile,
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
@@ -119,6 +121,11 @@ export const signInWithGoogle = async () => {
 export const loginWithEmail = async (email, password) => {
   try {
     const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    if (credential.user && !credential.user.emailVerified) {
+      sendEmailVerification(credential.user).catch(() => {
+        // Non-blocking: user can also resend verification from settings
+      });
+    }
     return { user: credential.user, error: null };
   } catch (error) {
     return { user: null, error: getFirebaseErrorMessage(error), rawError: error };
@@ -133,6 +140,11 @@ export const registerWithEmail = async (email, password, displayName = '') => {
     const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
     if (displayName && credential.user) {
       await updateProfile(credential.user, { displayName: displayName.trim() });
+    }
+    if (credential.user && !credential.user.emailVerified) {
+      sendEmailVerification(credential.user).catch(() => {
+        // Non-blocking: user can also resend verification from settings
+      });
     }
     return { user: credential.user, error: null };
   } catch (error) {
@@ -165,10 +177,44 @@ export const logoutUser = async () => {
 };
 
 /**
+ * Send Email Verification link to the currently signed-in user
+ */
+export const sendVerificationEmail = async () => {
+  try {
+    if (!auth.currentUser) {
+      return { success: false, error: 'You must be signed in to verify your email address.' };
+    }
+    await sendEmailVerification(auth.currentUser);
+    return { success: true, error: null };
+  } catch (error) {
+    return { success: false, error: getFirebaseErrorMessage(error), rawError: error };
+  }
+};
+
+/**
+ * Force-refresh the current user's Firebase ID token
+ */
+export const refreshIdToken = async (forceRefresh = true) => {
+  try {
+    if (!auth.currentUser) return null;
+    return await auth.currentUser.getIdToken(forceRefresh);
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Listen to Auth State Changes
  */
 export const subscribeToAuth = (callback) => {
   return onAuthStateChanged(auth, callback);
+};
+
+/**
+ * Listen to Auth ID Token changes (including silent hourly refreshes)
+ */
+export const subscribeToIdToken = (callback) => {
+  return onIdTokenChanged(auth, callback);
 };
 
 export default app;

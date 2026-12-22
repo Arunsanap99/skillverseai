@@ -1,817 +1,935 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Sparkles,
-  Code2,
-  BookOpen,
-  GraduationCap,
-  MessageSquareQuote,
-  FileText,
-  Target,
-  Briefcase,
-  Wrench,
-  Globe,
-  Award,
   ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
+  ArrowUpRight,
+  BookOpen,
+  Code2,
+  BrainCircuit,
+  Mic,
+  MessageSquareText,
+  FileText,
+  Compass,
   Menu,
   X,
-  Zap,
-  Flame,
-  BrainCircuit,
-  TrendingUp,
-  Cpu,
-  Layers,
-  ChevronRight,
-  Play,
-  Terminal,
-  Activity,
+  ChevronDown,
+  Lock,
   Check,
-  Copy,
-  Users,
-  Compass,
-  Building2,
-  ExternalLink,
-  Laptop,
 } from 'lucide-react';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../stores/useAuthStore';
 
+const MODULES = [
+  {
+    num: '01',
+    id: 'study',
+    title: 'AI Study Assistant',
+    category: 'Learning',
+    route: '/app/learning/study-assistant',
+    icon: BookOpen,
+    summary:
+      'Upload PDFs and lecture notes to generate structured summaries, flashcards, quizzes, and grounded Q&A inside a single study workspace.',
+    highlights: ['PDF & document ingestion', 'Smart notes & flashcards', 'Grounded AI chat'],
+  },
+  {
+    num: '02',
+    id: 'dsa',
+    title: 'DSA Coding Platform',
+    category: 'Practice',
+    route: '/app/learning/dsa-platform',
+    icon: Code2,
+    summary:
+      'Solve curated data structures and algorithms problems organized by topic and company pattern with synced progress tracking.',
+    highlights: ['Integrated code editor', 'Topic-wise navigation', 'Account-scoped progress'],
+  },
+  {
+    num: '03',
+    id: 'aptitude',
+    title: 'Aptitude Preparation',
+    category: 'Practice',
+    route: '/app/placement/aptitude',
+    icon: BrainCircuit,
+    summary:
+      'Build speed across quantitative, logical reasoning, and verbal ability with timed tests, company sets, and full retake review.',
+    highlights: ['Timed practice tests', 'Repeated question sets', 'Detailed answer review'],
+  },
+  {
+    num: '04',
+    id: 'interviews',
+    title: 'AI Mock Interviews',
+    category: 'Interviews',
+    route: '/app/career/mock-interviews',
+    icon: Mic,
+    summary:
+      'Rehearse technical and behavioral rounds with role blueprints, adaptive follow-up questions, coding panels, and structured feedback.',
+    highlights: ['Role-aligned blueprints', 'Voice & chat rounds', 'Session evaluation'],
+  },
+  {
+    num: '05',
+    id: 'communication',
+    title: 'Communication Coach',
+    category: 'Communication',
+    route: '/app/learning/communication-coach',
+    icon: MessageSquareText,
+    summary:
+      'Refine speaking clarity, grammar, and interview phrasing through guided practice scripts and interactive feedback loops.',
+    highlights: ['Practice scripts', 'Grammar analysis', 'Speaking assessment'],
+  },
+  {
+    num: '06',
+    id: 'resume',
+    title: 'Resume Builder',
+    category: 'Career',
+    route: '/app/career/resume-builder',
+    icon: FileText,
+    summary:
+      'Draft clean, ATS-ready resumes with guided sections, PDF export, job-description checks, and optional AI writing help.',
+    highlights: ['Reusable templates', 'ATS & JD checks', 'PDF export'],
+  },
+  {
+    num: '07',
+    id: 'career',
+    title: 'Career Advisor & Jobs',
+    category: 'Career',
+    route: '/app/learning/career-advisor',
+    icon: Compass,
+    summary:
+      'Set target roles, follow structured preparation plans, and track saved opportunities and applications in one place.',
+    highlights: ['Role preparation plans', 'Saved jobs & tracking', 'Unified profile sync'],
+  },
+];
+
+const WORKFLOW_STEPS = [
+  {
+    num: '01',
+    title: 'Create one account',
+    body: 'Register with email and password or Google Sign-In. Every account enters the same unified workspace.',
+  },
+  {
+    num: '02',
+    title: 'Pick your focus',
+    body: 'Open Study Studio, DSA practice, aptitude sets, or career tools without jumping between separate apps.',
+  },
+  {
+    num: '03',
+    title: 'Practice with structure',
+    body: 'Work through timed tests, coding problems, mock interview rounds, and communication prompts.',
+  },
+  {
+    num: '04',
+    title: 'Ship your applications',
+    body: 'Tailor your resume to a job description and export a PDF for your next application.',
+  },
+];
+
+const FAQS = [
+  {
+    question: 'What do I get with a SkillVerse AI account?',
+    answer:
+      'One login unlocks the unified dashboard along with Study Studio, DSA Coding Platform, Aptitude Preparation, AI Mock Interviews, Communication Coach, Resume Builder, and Career Advisor.',
+  },
+  {
+    question: 'Are there separate portals or guest/demo logins?',
+    answer:
+      'No. SkillVerse AI uses a single common login and registration flow with email/password or Google Sign-In. Creating resumes, saving progress, and running AI tools always require authentication.',
+  },
+  {
+    question: 'Why is email verification required?',
+    answer:
+      'We send a verification link when you register to confirm that the email address belongs to you.',
+  },
+  {
+    question: 'Are the previews on this page interactive tools?',
+    answer:
+      'No. Every dashboard and module preview on this landing page is a static visual mockup. Sign in to access live features and your personal records.',
+  },
+  {
+    question: 'How is my workspace isolated?',
+    answer:
+      'Private APIs enforce Firebase ID token verification and resource ownership checks, backed by owner-scoped Firestore security rules.',
+  },
+];
+
+const PreviewChrome = ({ label, children }) => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none select-none rounded-xl border border-slate-200/90 dark:border-[#2C3A57] bg-white dark:bg-[#0F172A] shadow-[0_24px_60px_-24px_rgba(15,23,42,0.16),0_4px_14px_-4px_rgba(15,23,42,0.06)] dark:shadow-black/40 overflow-hidden"
+  >
+    <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200/90 dark:border-[#23304A] bg-[#F8FAFC] dark:bg-[#141E33]">
+      <div className="flex items-center gap-1.5">
+        <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+        <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+        <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" />
+      </div>
+      <span className="mx-2 min-w-0 truncate font-mono text-[10px] text-slate-500 dark:text-slate-400">{label}</span>
+      <Lock className="w-3 h-3 text-slate-400 dark:text-slate-500" />
+    </div>
+    {children}
+  </div>
+);
+
+const ModuleVisualSnippet = ({ id }) => {
+  if (id === 'study') {
+    return (
+      <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-slate-50/80 dark:bg-[#141E33] p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+          <span>OPERATING_SYSTEMS.PDF</span>
+          <span className="text-indigo-600 dark:text-indigo-400">NOTES + FLASHCARDS</span>
+        </div>
+        <div className="h-2 w-11/12 rounded bg-slate-200 dark:bg-slate-700/80" />
+        <div className="h-2 w-4/5 rounded bg-indigo-500/25 dark:bg-indigo-400/25" />
+        <div className="h-2 w-3/5 rounded bg-slate-200 dark:bg-slate-700/80" />
+      </div>
+    );
+  }
+  if (id === 'dsa') {
+    return (
+      <div className="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 font-mono text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+        <div><span className="text-indigo-600 dark:text-indigo-400">if</span> (seen.has(target - n))</div>
+        <div className="pl-3"><span className="text-emerald-700 dark:text-emerald-400">return</span> [seen.get(target - n), i];</div>
+        <div className="text-slate-400 dark:text-slate-500 pt-1">{'// Time O(n) · Space O(n)'}</div>
+      </div>
+    );
+  }
+  if (id === 'aptitude') {
+    return (
+      <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-slate-50/80 dark:bg-[#141E33] p-3 space-y-2.5">
+        <div className="flex justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400">
+          <span>QUANTITATIVE</span>
+          <span>TIMED SET</span>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+          {['A', 'B', 'C', 'D'].map((opt, idx) => (
+            <div
+              key={opt}
+              className={`px-2.5 py-1.5 rounded border ${
+                idx === 1
+                  ? 'border-indigo-500/50 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                  : 'border-slate-200 dark:border-[#26324A] text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              Option {opt}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (id === 'interviews') {
+    return (
+      <div className="space-y-2">
+        <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-slate-50/80 dark:bg-[#141E33] p-2.5 text-[11px] text-slate-600 dark:text-slate-300">
+          Explain how you would secure an authenticated REST endpoint.
+        </div>
+        <div className="rounded-lg border border-indigo-500/25 bg-indigo-500/[0.07] p-2.5 text-[11px] text-slate-700 dark:text-indigo-100">
+          Verify the token server-side, check role/ownership, and enforce rules.
+        </div>
+      </div>
+    );
+  }
+  if (id === 'communication') {
+    return (
+      <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-slate-50/80 dark:bg-[#141E33] p-3 space-y-2">
+        <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
+          <span>SPEAKING SCRIPT</span>
+          <span className="text-indigo-600 dark:text-indigo-400">GRAMMAR CHECK</span>
+        </div>
+        <div className="flex gap-1.5">
+          {['Clarity', 'Tone', 'Structure'].map((pill) => (
+            <span key={pill} className="px-2 py-0.5 rounded bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-[#26324A] text-[10px] font-medium text-slate-600 dark:text-slate-300">
+              {pill}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (id === 'resume') {
+    return (
+      <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-white dark:bg-[#0B1222] p-3.5 space-y-2">
+        <div className="h-2.5 w-28 rounded bg-slate-900/80 dark:bg-slate-200/80" />
+        <div className="h-1.5 w-48 rounded bg-slate-200 dark:bg-slate-700" />
+        <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+          <div className="h-1.5 w-20 rounded bg-indigo-500/70" />
+          <div className="h-1.5 w-full rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-1.5 w-5/6 rounded bg-slate-200 dark:bg-slate-800" />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-lg border border-slate-200 dark:border-[#23304A] bg-slate-50/80 dark:bg-[#141E33] p-3 space-y-2">
+      {['Target Role Plan', 'Saved Opportunities', 'Application Tracker'].map((row) => (
+        <div key={row} className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+          <span>{row}</span>
+          <span className="font-mono text-[10px] text-indigo-600 dark:text-indigo-400">SYNCED</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const ModulePreviewMock = ({ module }) => {
+  const Icon = module.icon;
+  return (
+    <PreviewChrome label={`skillverse.ai${module.route}`}>
+      <div className="p-5 sm:p-6 space-y-4 text-left">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">
+              Module {module.num} / {module.category}
+            </span>
+            <h4 className="text-lg font-semibold text-slate-900 dark:text-white tracking-tight">
+              {module.title}
+            </h4>
+          </div>
+          <div className="w-9 h-9 rounded-lg border border-slate-200 dark:border-[#2C3A57] bg-slate-50 dark:bg-[#162038] flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <Icon className="w-4 h-4" />
+          </div>
+        </div>
+
+        <ModuleVisualSnippet id={module.id} />
+
+        <p className="text-sm text-slate-600 dark:text-[#B4BFD6] leading-relaxed">
+          {module.summary}
+        </p>
+
+        <div className="space-y-2 pt-1">
+          {module.highlights.map((item) => (
+            <div key={item} className="flex items-center gap-2.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+              <span className="w-4 h-4 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <Check className="w-2.5 h-2.5" />
+              </span>
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </PreviewChrome>
+  );
+};
+
 export const LandingPage = () => {
   const navigate = useNavigate();
-  const { authInitialized, isAuthenticated, loginAsDemo } = useAuthStore();
+  const prefersReducedMotion = useReducedMotion();
+  const { authInitialized, isAuthenticated } = useAuthStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeShowcaseTab, setActiveShowcaseTab] = useState('dsa'); // 'dsa' | 'interview' | 'ats' | 'drives'
+  const [activeModuleId, setActiveModuleId] = useState(MODULES[0].id);
+  const [openFaq, setOpenFaq] = useState(0);
 
-  const scrollToSection = (id) => {
+  const isSignedIn = Boolean(authInitialized && isAuthenticated);
+  const activeModule = MODULES.find((m) => m.id === activeModuleId) || MODULES[0];
+
+  const scrollTo = (id) => {
     setMobileMenuOpen(false);
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
   };
 
-  const handleLaunchDemo = (role = 'student') => {
-    loginAsDemo(role);
-    navigate('/app/dashboard');
+  const openProtected = (route) => {
+    if (isSignedIn) {
+      navigate(route);
+      return;
+    }
+    navigate('/login', { state: { from: { pathname: route } } });
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-app-text font-sans relative overflow-x-clip">
-      {/* 1. PUBLIC NAVBAR */}
-      <header className="sticky top-0 z-50 w-full border-b border-app-border bg-app-navbar backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center hover:opacity-95 transition-opacity">
-            <BrandLogo size="md" />
+    <div id="home" className="min-h-screen bg-app-bg text-app-text font-sans overflow-x-clip">
+      {/* 1. NAVBAR */}
+      <header className="sticky top-0 z-50 border-b border-app-border bg-white dark:bg-app-bg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex items-center hover:opacity-90 transition-opacity">
+            <BrandLogo size="sm" />
           </Link>
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-[13px] font-medium text-app-muted">
-            <button
-              onClick={() => scrollToSection('features')}
-              className="hover:text-app-text transition-colors cursor-pointer"
-            >
-              Preview
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-8 text-sm text-app-muted">
+            <button type="button" onClick={() => scrollTo('home')} className="hover:text-app-text transition-colors cursor-pointer">
+              Home
             </button>
-            <button
-              onClick={() => scrollToSection('bento-grid')}
-              className="hover:text-app-text transition-colors cursor-pointer"
-            >
+            <button type="button" onClick={() => scrollTo('features')} className="hover:text-app-text transition-colors cursor-pointer">
               Features
             </button>
-            <button
-              onClick={() => scrollToSection('pathway')}
-              className="hover:text-app-text transition-colors cursor-pointer"
-            >
-              Career Pathway
+            <button type="button" onClick={() => scrollTo('how-it-works')} className="hover:text-app-text transition-colors cursor-pointer">
+              How It Works
             </button>
-            <button
-              onClick={() => scrollToSection('comparison')}
-              className="hover:text-app-text transition-colors cursor-pointer"
-            >
-              Why SkillVerse
+            <button type="button" onClick={() => scrollTo('faq')} className="hover:text-app-text transition-colors cursor-pointer">
+              FAQ
             </button>
           </nav>
 
-          <ThemeToggle className="ml-auto lg:hidden" />
-          {/* Desktop Auth Actions */}
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2.5">
             <ThemeToggle />
-            {authInitialized && isAuthenticated ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigate('/app/dashboard')}
-              >
-                Go to Portal
-                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+            {isSignedIn ? (
+              <Button variant="primary" size="sm" onClick={() => navigate('/app/dashboard')}>
+                Dashboard
+                <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             ) : (
               <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate('/login')}
-                  className="text-app-muted hover:text-app-text"
-                >
-                  Sign In
+                <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
+                  Login
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleLaunchDemo('student')}
-                  className="border-app-border hover:border-indigo-500 text-xs"
-                >
-                  Quick Demo
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => navigate('/register')}
-                >
+                <Button variant="primary" size="sm" onClick={() => navigate('/register')}>
                   Get Started
-                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Toggle Navigation Menu"
-            className="lg:hidden p-2 rounded-lg text-app-muted hover:text-app-text hover:bg-app-hover transition-colors"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="flex lg:hidden items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              className="p-2 rounded-lg text-app-muted hover:text-app-text hover:bg-app-hover transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-app-border bg-app-card px-4 pt-3 pb-5 space-y-3">
-            <div className="flex flex-col space-y-2 text-sm font-medium text-app-muted">
-              <button
-                onClick={() => scrollToSection('features')}
-                className="text-left py-2 hover:text-app-text transition-colors"
-              >
-                Preview
+          <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-app-border bg-app-card px-4 py-4 space-y-3">
+            <div className="flex flex-col space-y-1 text-sm text-app-muted">
+              <button type="button" onClick={() => scrollTo('home')} className="text-left py-2 hover:text-app-text">
+                Home
               </button>
-              <button
-                onClick={() => scrollToSection('bento-grid')}
-                className="text-left py-2 hover:text-app-text transition-colors"
-              >
-              Features
+              <button type="button" onClick={() => scrollTo('features')} className="text-left py-2 hover:text-app-text">
+                Features
               </button>
-              <button
-                onClick={() => scrollToSection('pathway')}
-                className="text-left py-2 hover:text-app-text transition-colors"
-              >
-                Career Pathway
+              <button type="button" onClick={() => scrollTo('how-it-works')} className="text-left py-2 hover:text-app-text">
+                How It Works
               </button>
-              <button
-                onClick={() => scrollToSection('comparison')}
-                className="text-left py-2 hover:text-app-text transition-colors"
-              >
-                Why SkillVerse
+              <button type="button" onClick={() => scrollTo('faq')} className="text-left py-2 hover:text-app-text">
+                FAQ
               </button>
             </div>
             <div className="pt-3 border-t border-app-border flex flex-col gap-2">
-              <Button
-                variant="primary"
-                className="w-full justify-center"
-                onClick={() => handleLaunchDemo('student')}
-              >
-                Explore Live Demo
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-center"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate('/login');
-                }}
-              >
-                Sign In
-              </Button>
+              {isSignedIn ? (
+                <Button
+                  variant="primary"
+                  className="w-full justify-center"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate('/app/dashboard');
+                  }}
+                >
+                  Open Dashboard
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="primary"
+                    className="w-full justify-center"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/register');
+                    }}
+                  >
+                    Get Started
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-center"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/login');
+                    }}
+                  >
+                    Login
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         )}
       </header>
 
-      <main className="relative z-10">
-        {/* 2. HERO SECTION */}
-        <section id="hero" className="pt-12 pb-14 md:pt-20 md:pb-24">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-7">
-            <h1 className="text-[clamp(2rem,7.5vw,4.5rem)] font-bold tracking-[-0.045em] leading-[1.08] text-balance">
-              Build your skills.
-              <span className="block text-purple-primary">Prepare for placements.</span>
-            </h1>
-            <p className="text-base sm:text-lg text-app-muted max-w-xl mx-auto leading-relaxed text-balance">
-              Practice coding, rehearse interviews and tailor your resume to the jobs you want.
-            </p>
+      <main>
+        {/* 2. ASYMMETRIC EDITORIAL HERO */}
+        <section className="border-b border-app-border bg-white py-12 dark:bg-app-bg sm:py-16 lg:py-24">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left editorial column */}
+              <div className="min-w-0 space-y-6 sm:space-y-7 lg:col-span-7">
+                <h1 className="text-[clamp(2.15rem,5vw,4.25rem)] font-bold tracking-[-0.04em] leading-[1.08]">
+                  From study notes
+                  <span className="block text-indigo-600 dark:text-indigo-400">to interview day.</span>
+                </h1>
 
-            {/* Call To Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-3.5 pt-1 sm:pt-2">
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => navigate('/register')}
-                className="w-full sm:w-auto h-12 text-sm px-7"
-              >
-                Get started
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => handleLaunchDemo('student')}
-                className="w-full sm:w-auto h-12 text-sm px-7 font-semibold"
-              >
-                <Play className="w-3.5 h-3.5 text-purple-primary" />
-                Try the demo
-              </Button>
-            </div>
+                <p className="max-w-lg text-base leading-relaxed text-app-muted sm:text-lg">
+                  Turn your notes into quizzes, practice coding problems and rehearse your answers in a mock interview. Pick up where you left off with one account.
+                </p>
 
-          </div>
-
-          <div id="features" className="scroll-mt-24 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 md:mt-14">
-            <div className="rounded-2xl border border-app-border bg-app-card shadow-xl shadow-slate-900/5 p-4 sm:p-6">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-4 mb-4 border-b border-app-border gap-3">
-                <h2 className="text-lg font-semibold tracking-tight">Explore the workspace</h2>
-
-                {/* Interactive Feature Tabs */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-app-input p-1 rounded-xl">
-                  <button
-                    aria-pressed={activeShowcaseTab === 'dsa'}
-                    onClick={() => setActiveShowcaseTab('dsa')}
-                    className={`px-1 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-                      activeShowcaseTab === 'dsa'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text'
-                    }`}
-                  >
-                    <Code2 className="w-3.5 h-3.5" />
-                    Coding
-                  </button>
-                  <button
-                    aria-pressed={activeShowcaseTab === 'interview'}
-                    onClick={() => setActiveShowcaseTab('interview')}
-                    className={`px-1 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-                      activeShowcaseTab === 'interview'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text'
-                    }`}
-                  >
-                    <Target className="w-3.5 h-3.5" />
-                    Interviews
-                  </button>
-                  <button
-                    aria-pressed={activeShowcaseTab === 'ats'}
-                    onClick={() => setActiveShowcaseTab('ats')}
-                    className={`px-1 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-                      activeShowcaseTab === 'ats'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text'
-                    }`}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Resume
-                  </button>
-                  <button
-                    aria-pressed={activeShowcaseTab === 'drives'}
-                    onClick={() => setActiveShowcaseTab('drives')}
-                    className={`px-1 sm:px-3 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
-                      activeShowcaseTab === 'drives'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-app-muted hover:text-app-text'
-                    }`}
-                  >
-                    <Building2 className="w-3.5 h-3.5" />
-                    Placements
-                  </button>
+                <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
+                  {isSignedIn ? (
+                    <>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        onClick={() => navigate('/app/dashboard')}
+                        className="px-7 h-11 rounded-lg text-sm font-semibold active:scale-[0.98] transition-transform"
+                      >
+                        Open Dashboard
+                        <ArrowRight className="w-4 h-4 ml-1.5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => scrollTo('features')}
+                        className="px-6 h-11 rounded-lg text-sm font-medium active:scale-[0.98] transition-transform"
+                      >
+                        Explore Features
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        onClick={() => navigate('/register')}
+                        className="px-7 h-11 rounded-lg text-sm font-semibold active:scale-[0.98] transition-transform"
+                      >
+                        Get Started
+                        <ArrowRight className="w-4 h-4 ml-1.5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => navigate('/login')}
+                        className="px-7 h-11 rounded-lg text-sm font-semibold active:scale-[0.98] transition-transform"
+                      >
+                        Login
+                      </Button>
+                    </>
+                  )}
                 </div>
+
+                {!isSignedIn && <button type="button" onClick={() => scrollTo('features')} className="inline-flex items-center gap-2 text-sm font-medium text-app-muted hover:text-app-text">
+                  Explore all tools <ChevronDown size={16} />
+                </button>}
               </div>
 
-              {/* TAB CONTENT: MONACO DSA */}
-              {activeShowcaseTab === 'dsa' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-app-muted">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-app-text">Trapping Rain Water</span>
-                      <span className="px-2 py-0.5 rounded text-xs bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold border border-rose-500/20">
-                        Hard
-                      </span>
-                    </div>
-                    <span className="text-emerald-700 dark:text-emerald-300 font-mono text-[11px]">O(n) time · O(1) space</span>
-                  </div>
+              {/* Right architectural preview column */}
+              <div className="min-w-0 lg:col-span-5">
+                <div className="relative">
+                  <PreviewChrome label="workspace / overview">
+                    <div className="p-5 space-y-4 text-left">
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-[#23304A]">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                            SkillVerse Workspace
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Everything connected to one login
+                          </div>
+                        </div>
+                        <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
+                          PREVIEW
+                        </span>
+                      </div>
 
-                  {/* Code and example output */}
-                  <div className="grid md:grid-cols-[1.2fr_1fr] gap-3">
-                    <div className="order-last md:order-first min-w-0 rounded-xl bg-app-input border border-app-border p-4 font-mono text-xs sm:text-[13px] text-app-text leading-relaxed overflow-x-auto">
-                      <p className="text-app-muted">// Start at opposite ends</p>
-                      <p>
-                        <span className="text-purple-primary">function</span> <span className="text-teal-700 dark:text-teal-300">trap</span>(height: <span className="text-amber-700 dark:text-amber-300">number[]</span>): <span className="text-amber-700 dark:text-amber-300">number</span> {'{'}
-                      </p>
-                      <p className="pl-4">
-                        <span className="text-purple-primary">let</span> left = 0, right = height.length - 1;
-                      </p>
-                      <p className="pl-4">
-                        <span className="text-purple-primary">let</span> leftMax = 0, rightMax = 0, totalWater = 0;
-                      </p>
-                      <p className="pl-4 text-emerald-700 dark:text-emerald-300">
-                        while (left &lt; right) {'{'} ... {'}'}
-                      </p>
-                      <p className="pl-4">
-                        <span className="text-purple-primary">return</span> totalWater;
-                      </p>
-                      <p>{'}'}</p>
-                    </div>
-                    <figure className="flex flex-col justify-center gap-3 rounded-xl bg-app-input border border-app-border p-4">
-                      <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-app-muted">
-                        <span>Example output</span>
-                        <span className="text-purple-primary font-semibold">6 units of water</span>
-                      </figcaption>
-                      <svg viewBox="0 0 300 91" className="w-full max-h-28" role="img" aria-label="Six units of water trapped across three dips between columns">
-                        {[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1].map((height, i) => {
-                          const water = [0, 0, 1, 0, 1, 2, 1, 0, 0, 1, 0, 0][i];
+                      <div className="divide-y divide-slate-200/80 dark:divide-[#23304A]">
+                        {[
+                          { name: 'Study Studio', meta: 'PDFs · Notes · Flashcards', icon: BookOpen },
+                          { name: 'DSA Platform', meta: 'Topic sets · Editor', icon: Code2 },
+                          { name: 'Aptitude Prep', meta: 'Timed tests · Retakes', icon: BrainCircuit },
+                          { name: 'Mock Interviews', meta: 'Voice & chat rounds', icon: Mic },
+                          { name: 'Resume Builder', meta: 'Templates · ATS checks', icon: FileText },
+                          { name: 'Career Advisor', meta: 'Role preparation plans', icon: Compass },
+                        ].map((row) => {
+                          const RowIcon = row.icon;
                           return (
-                            <g key={i} transform={`translate(${i * 25 + 2}, 0)`}>
-                              {height > 0 && <rect y={70 - height * 22} width="21" height={height * 22} rx="3" className="fill-slate-400 dark:fill-slate-500" />}
-                              {water > 0 && <rect y={70 - (height + water) * 22} width="21" height={water * 22} rx="3" className="fill-indigo-600 dark:fill-indigo-400" />}
-                              <text x="10.5" y="86" textAnchor="middle" fontSize="11" fill="currentColor">{height}</text>
-                            </g>
+                            <div key={row.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-xs">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-6 h-6 rounded-md bg-slate-100 dark:bg-[#192640] text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                  <RowIcon className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="font-medium text-slate-900 dark:text-slate-100 truncate">{row.name}</span>
+                              </div>
+                              <span className="max-[420px]:w-full max-[420px]:pl-9 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">{row.meta}</span>
+                            </div>
                           );
                         })}
-                      </svg>
-                    </figure>
-                  </div>
-
-                  {/* Testrunner status pill */}
-                  <div className="flex flex-wrap gap-3 items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-semibold">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>35 of 35 test cases passed in 42 ms</span>
+                      </div>
                     </div>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => navigate('/app/learning/dsa-platform')}
-                      className="text-xs py-1 h-7"
-                    >
-                      Practice coding
-                    </Button>
-                  </div>
+                  </PreviewChrome>
                 </div>
-              )}
+              </div>
+            </div>
+          </div>
+        </section>
 
-              {/* TAB CONTENT: AI MOCK INTERVIEW */}
-              {activeShowcaseTab === 'interview' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-app-muted">
-                    <span className="font-bold text-app-text">Google SWE System Design Simulation (Round 2)</span>
-                    <span className="text-purple-primary font-semibold">Voice Duplex Active</span>
-                  </div>
+        {/* 3. INTERACTIVE MODULE INDEX (Editorial split, not generic 4x2 box grid) */}
+        <section id="features" className="scroll-mt-16 py-12 sm:py-20 border-b border-app-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-12">
+              <div className="max-w-xl space-y-2.5">
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em]">
+                  Choose what to practice.
+                </h2>
+              </div>
+              <p className="text-sm text-app-muted max-w-sm leading-relaxed">
+                Select a tool to see how it works, then open it in your workspace.
+              </p>
+            </div>
 
-                  <div className="p-4 rounded-xl bg-app-input border border-app-border space-y-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white">
-                        AI
-                      </div>
-                      <div className="text-xs text-app-text">
-                        <span className="font-bold text-purple-primary">Interviewer: </span>
-                        "How would you handle cache stampedes when 50,000 concurrent clients request an expired key?"
-                      </div>
-                    </div>
+            {/* Mobile horizontal snap-scroll module chips (native Android UX) */}
+            <div
+              role="tablist"
+              aria-label="Modules"
+              className="lg:hidden -mx-4 px-4 mb-5 flex items-center gap-2 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {MODULES.map((mod) => {
+                const active = mod.id === activeModuleId;
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveModuleId(mod.id)}
+                    className={`snap-start shrink-0 min-h-[40px] px-3.5 py-2 rounded-full text-xs font-medium transition-colors active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? 'bg-indigo-600 text-white'
+                        : 'border border-app-border bg-app-card text-app-muted'
+                    }`}
+                  >
+                    <span className="font-mono mr-1.5 opacity-80">{mod.num}</span>
+                    {mod.title.replace('AI ', '').replace(' Platform', '').replace(' Preparation', '')}
+                  </button>
+                );
+              })}
+            </div>
 
-                    {/* Audio Waveform Mockup */}
-                    <div className="h-10 bg-indigo-950/20 rounded-lg border border-indigo-500/20 flex items-center justify-center gap-1 px-4">
-                      {[30, 60, 40, 85, 95, 45, 70, 90, 50, 35, 80, 65, 40, 85, 75, 45, 90, 60].map((h, i) => (
-                        <div
-                          key={i}
-                          style={{ height: `${h}%` }}
-                          className="w-1.5 bg-indigo-400 rounded-full animate-pulse"
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              {/* Desktop left index list */}
+              <div className="hidden lg:block lg:col-span-6 divide-y divide-app-border border-y border-app-border">
+                {MODULES.map((mod) => {
+                  const active = mod.id === activeModuleId;
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => setActiveModuleId(mod.id)}
+                      className={`relative w-full flex items-center justify-between gap-4 py-3.5 px-3 text-left transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+                        active ? 'text-app-text bg-indigo-500/[0.04] dark:bg-indigo-500/[0.07]' : 'text-app-muted hover:text-app-text hover:bg-app-hover/40'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="active-module-bar"
+                          transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                          className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-indigo-600 dark:bg-indigo-400"
                         />
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] text-app-muted pt-1">
-                      <span>Articulate Latency: <strong className="text-emerald-700 dark:text-emerald-300">240ms</strong></span>
-                      <span>System Architecture Rubric: <strong className="text-purple-primary">92 / 100</strong></span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs">
-                    <span className="text-purple-primary">Simulate Google, Amazon, Microsoft, and FinTech technical rounds.</span>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => navigate('/app/career/mock-interviews')}
-                      className="text-xs py-1 h-7"
-                    >
-                      Start Mock Simulation
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB CONTENT: ATS HEURISTICS */}
-              {activeShowcaseTab === 'ats' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-app-muted">
-                    <span className="font-bold text-app-text">Alex_Chen_SWE_2027.pdf Heuristic Diagnostic</span>
-                    <span className="text-emerald-700 dark:text-emerald-300 font-bold text-sm">ATS Score: 94 / 100</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="p-3 rounded-xl bg-app-input border border-app-border space-y-1">
-                      <span className="text-[11px] text-app-muted">Keyword Verification</span>
-                      <div className="text-lg font-bold text-emerald-700 dark:text-emerald-300">96% Matched</div>
-                      <p className="text-xs text-app-muted">React, TypeScript, Go, Docker, Redis</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-app-input border border-app-border space-y-1">
-                      <span className="text-[11px] text-app-muted">Metric Impact Score</span>
-                      <div className="text-lg font-bold text-purple-primary">9.2 / 10</div>
-                      <p className="text-xs text-app-muted">Action verbs & quantifiable outcomes</p>
-                    </div>
-                    <div className="p-3 rounded-xl bg-app-input border border-app-border space-y-1">
-                      <span className="text-[11px] text-app-muted">Parser Safety</span>
-                      <div className="text-lg font-bold text-teal-700 dark:text-teal-300">100% Vector</div>
-                      <p className="text-xs text-app-muted">Single-column ATS friendly structure</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs">
-                    <span className="text-teal-700 dark:text-teal-300">Live PDF compilation with instant ATS gap warnings.</span>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => navigate('/app/career/resume-builder')}
-                      className="text-xs py-1 h-7"
-                    >
-                      Build ATS Resume
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* TAB CONTENT: DRIVE ENGINE */}
-              {activeShowcaseTab === 'drives' && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-2 items-center justify-between text-xs text-app-muted">
-                    <span className="font-bold text-app-text">Campus Recruitment Rule Engine (Tier-1 Software Roles)</span>
-                    <span className="text-emerald-700 dark:text-emerald-300 font-bold">14 Companies Live</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 rounded-xl bg-app-input border border-app-border space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-app-text">Google — University Graduate SWE</span>
-                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">32.5 LPA</span>
+                      )}
+                      <div className="flex items-center gap-4 min-w-0">
+                        <span
+                          className={`font-mono text-xs shrink-0 ${
+                            active ? 'text-indigo-600 dark:text-indigo-400 font-semibold' : 'text-app-muted/70'
+                          }`}
+                        >
+                          {mod.num}
+                        </span>
+                        <span className={`text-base sm:text-lg tracking-tight truncate ${active ? 'font-semibold' : 'font-medium'}`}>
+                          {mod.title}
+                        </span>
                       </div>
-                      <p className="text-[11px] text-app-muted">Criteria: CGPA ≥ 8.0 • CS / IT / ECE • 0 Backlogs</p>
-                      <div className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">✓ You Meet All Deterministic Criteria</div>
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-app-input border border-app-border space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-app-text">Microsoft — SDE Full-Stack</span>
-                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">26.0 LPA</span>
-                      </div>
-                      <p className="text-[11px] text-app-muted">Criteria: CGPA ≥ 7.5 • All Engineering Branches</p>
-                      <div className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">✓ Eligible for Coding Round 1</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-                    <span className="text-emerald-700 dark:text-emerald-300">Never miss a campus drive with deterministic rule verification.</span>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => navigate('/app/placement/dashboard')}
-                      className="text-xs py-1 h-7"
-                    >
-                      View Placement Drives
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. BENTO GRID ARCHITECTURE (LINEAR / VERCEL STYLE) */}
-        <section id="bento-grid" className="py-14 sm:py-20 scroll-mt-16 border-t border-app-border bg-app-bg">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
-            <div className="text-center max-w-3xl mx-auto space-y-3">
-              <span className="text-xs font-bold text-purple-primary uppercase tracking-widest">
-                System Architecture
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-bold text-app-text tracking-tight">
-                Engineered for High-Stakes Career Results
-              </h2>
-              <p className="text-sm sm:text-base text-app-muted leading-relaxed">
-                Six integrated intelligence engines power the complete journey from first semester code practice to university campus placement day.
-              </p>
-            </div>
-
-            {/* Asymmetrical Bento Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Card 1: 2-column Span - AI Career Trajectory */}
-              <div className="md:col-span-2 rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-indigo-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-purple-primary">
-                  <Compass className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">AI Career Advisor & Trajectory Intelligence</h3>
-                  <p className="text-xs text-app-muted max-w-xl leading-relaxed">
-                    Maps your target roles (Full Stack, Backend, Systems, AI) against real-world tech requirements. Deterministically identifies missing prerequisite concepts and constructs weekly learning roadmaps.
-                  </p>
-                </div>
-                {/* Visual graphic preview */}
-                <div className="p-4 rounded-xl bg-app-input border border-app-border grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Target Trajectory</span>
-                    <div className="font-bold text-app-text">Distributed Systems Engineer</div>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Verified Skill Score</span>
-                    <div className="font-bold text-emerald-700 dark:text-emerald-300">89% Match</div>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Next Milestone</span>
-                    <div className="font-bold text-purple-primary">Raft Consensus Lab</div>
-                  </div>
-                </div>
+                      <span className="hidden sm:inline-block font-mono text-[11px] uppercase tracking-wider text-app-muted shrink-0">
+                        {mod.category}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Card 2: 1-column Span - Monaco DSA Engine */}
-              <div className="rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-emerald-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
-                  <Code2 className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">Monaco DSA Platform</h3>
-                  <p className="text-xs text-app-muted leading-relaxed">
-                    Browser-based Monaco editor with real execution, time complexity verification, and 100+ curated algorithmic topics.
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-app-input border border-app-border font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
-                  ✓ O(N log N) Heap Sort • Passed
-                </div>
-              </div>
+              {/* Right live preview panel */}
+              <div className="min-w-0 lg:col-span-6 lg:sticky lg:top-24 space-y-4">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeModule.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? {} : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <ModulePreviewMock module={activeModule} />
+                  </motion.div>
+                </AnimatePresence>
 
-              {/* Card 3: 1-column Span - Simulated Interviews */}
-              <div className="rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-cyan-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-700 dark:text-cyan-300">
-                  <Target className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">Voice & Video Mock Interviews</h3>
-                  <p className="text-xs text-app-muted leading-relaxed">
-                    Simulate real recruiter rounds with AI avatars, live coding execution, behavioral evaluation, and objective feedback.
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-app-input border border-app-border text-[11px] text-cyan-700 dark:text-cyan-300">
-                  Diagnostic Rubric: 88% System Design
-                </div>
-              </div>
-
-              {/* Card 4: 2-column Span - Placement & Recruiter Portal */}
-              <div className="md:col-span-2 rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-indigo-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-purple-primary">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">Campus Placement & Verified Recruiter Portal</h3>
-                  <p className="text-xs text-app-muted max-w-xl leading-relaxed">
-                    College placement coordinators manage drive cutoffs; recruiters search candidates verified by deterministic coding assessments and project metrics.
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-app-input border border-app-border grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Eligibility Engine</span>
-                    <div className="font-bold text-emerald-700 dark:text-emerald-300">CGPA + Branch + Backlogs</div>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Multi-Round Pipeline</span>
-                    <div className="font-bold text-app-text">OA → Tech 1 → HR → Offer</div>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-app-muted text-xs">Hiring Accuracy</span>
-                    <div className="font-bold text-purple-primary">Zero Unverified Claims</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card 5: 1-column Span - Portfolio Builder */}
-              <div className="rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-amber-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-700 dark:text-amber-300">
-                  <Globe className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">Verified Portfolio Builder</h3>
-                  <p className="text-xs text-app-muted leading-relaxed">
-                    Host a high-converting public developer portfolio at a custom slug (<code className="text-purple-primary">/p/:slug</code>) with verified test metrics and badges.
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-app-input border border-app-border text-[11px] text-amber-700 dark:text-amber-300">
-                  Custom Slug: /p/alex-chen-dev
-                </div>
-              </div>
-
-              {/* Card 6: 2-column Span - RAG Study Assistant */}
-              <div className="md:col-span-2 rounded-2xl border border-app-border bg-app-card p-5 sm:p-7 space-y-5 hover:border-teal-500/40 transition-all duration-300 relative overflow-hidden group">
-                <div className="w-10 h-10 rounded-xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-700 dark:text-teal-300">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-app-text">RAG Study Studio & Document Workspace</h3>
-                  <p className="text-xs text-app-muted max-w-xl leading-relaxed">
-                    Upload syllabus textbooks, slides, and research papers. Ask deep technical questions with semantic vector citations and instant flashcard generation.
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-app-input border border-app-border flex items-center justify-between text-xs">
-                  <span className="text-app-muted">Source: Operating Systems Concepts (Silberschatz) • Section 7.4</span>
-                  <span className="text-teal-700 dark:text-teal-300 font-bold">Citation Verified</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. STRUCTURED CAREER PATHWAY */}
-        <section id="pathway" className="py-14 sm:py-20 scroll-mt-16 border-t border-app-border bg-app-bg">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
-            <div className="text-center max-w-3xl mx-auto space-y-3">
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-widest">
-                Career Roadmap
-              </span>
-              <h2 className="text-3xl sm:text-5xl font-bold text-app-text tracking-tight">
-                The 4-Step Placement Readiness Pipeline
-              </h2>
-              <p className="text-sm sm:text-base text-app-muted leading-relaxed">
-                A verified step-by-step roadmap to take you from core programming fundamentals to top placement offers.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[
-                {
-                  step: '01',
-                  title: 'Profile & Diagnostic Ingestion',
-                  desc: 'Sync branch, CGPA, target dream companies, and pass initial DSA baseline benchmark.',
-                },
-                {
-                  step: '02',
-                  title: 'Curriculum & DSA Mastery',
-                  desc: 'Solve curated LeetCode Medium/Hard challenges and build verified portfolio projects.',
-                },
-                {
-                  step: '03',
-                  title: 'AI Mock Interviews & ATS Polish',
-                  desc: 'Run audio duplex mock interviews, fine-tune speech clarity, and optimize your resume.',
-                },
-                {
-                  step: '04',
-                  title: 'Campus Drives & Placement Day',
-                  desc: 'Evaluate placement eligibility, pass online assessments, and receive confirmed offer letters.',
-                },
-              ].map((item, idx) => (
-                <div
-                  key={item.step}
-                  className="p-6 rounded-2xl border border-app-border bg-app-card space-y-4 hover:border-indigo-400 transition-all flex flex-col justify-between"
+                <button
+                  type="button"
+                  onClick={() => openProtected(activeModule.route)}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                 >
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold font-mono px-2 py-1 rounded bg-indigo-500/10 text-purple-primary border border-indigo-500/20">
-                      Phase {item.step}
-                    </span>
-                    <h4 className="text-base font-bold text-app-text leading-tight">{item.title}</h4>
-                    <p className="text-xs text-app-muted leading-relaxed">{item.desc}</p>
+                  {isSignedIn ? `Open ${activeModule.title}` : `Sign in to open ${activeModule.title}`}
+                  <ArrowUpRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. ASYMMETRIC BENTO PRODUCT SHOWCASE */}
+        <section id="showcase" className="scroll-mt-16 py-12 sm:py-20 border-b border-slate-200/80 dark:border-app-border bg-[#F3F5FA] dark:bg-[#0D1526]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7 sm:space-y-12">
+            <div className="max-w-xl space-y-2.5">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em]">
+                See a practice session in action.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-app-border">
+              {/* Wide coding/aptitude editorial column */}
+              <div className="lg:col-span-7 py-10 lg:pr-12 lg:border-r lg:border-app-border flex flex-col justify-between gap-7">
+                <div className="space-y-2.5">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
+                    Coding & Aptitude
+                  </span>
+                  <h3 className="text-2xl font-semibold tracking-tight">
+                    Practice problems and timed tests side by side
+                  </h3>
+                  <p className="text-sm text-app-muted max-w-lg leading-relaxed">
+                    Work through topic-grouped DSA problems with an embedded editor alongside timed quantitative, logical, and verbal aptitude drills.
+                  </p>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none rounded-xl bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-mono text-xs leading-relaxed p-5 border border-slate-200 dark:border-slate-800/90 shadow-sm dark:shadow-none overflow-hidden"
+                >
+                  <div><span className="text-indigo-600 dark:text-indigo-400">const</span> solve = (nums, target) =&gt; {'{'}</div>
+                  <div className="pl-4"><span className="text-indigo-600 dark:text-indigo-400">const</span> map = <span className="text-emerald-700 dark:text-emerald-400">new Map</span>();</div>
+                  <div className="pl-4"><span className="text-indigo-600 dark:text-indigo-400">for</span> (<span className="text-indigo-600 dark:text-indigo-400">let</span> i = 0; i &lt; nums.length; i++) {'{'}</div>
+                  <div className="pl-8"><span className="text-indigo-600 dark:text-indigo-400">const</span> need = target - nums[i];</div>
+                  <div className="pl-8"><span className="text-indigo-600 dark:text-indigo-400">if</span> (map.has(need)) <span className="text-indigo-600 dark:text-indigo-400">return</span> [map.get(need), i];</div>
+                  <div className="pl-8">map.set(nums[i], i);</div>
+                  <div className="pl-4">{'}'}</div>
+                  <div>{'}'};</div>
+                </div>
+              </div>
+
+              {/* Interview transcript editorial column */}
+              <div className="lg:col-span-5 py-10 lg:pl-12 border-t lg:border-t-0 border-app-border flex flex-col justify-between gap-7">
+                <div className="space-y-2.5">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-400">
+                    Mock Interviews
+                  </span>
+                  <h3 className="text-2xl font-semibold tracking-tight">
+                    Structured follow-ups
+                  </h3>
+                  <p className="text-sm text-app-muted leading-relaxed">
+                    Rehearse technical explanations and behavioral answers before the real conversation.
+                  </p>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none select-none space-y-4"
+                >
+                  <div className="pl-4 border-l-2 border-slate-300 dark:border-slate-700 text-xs text-app-muted leading-relaxed">
+                    <span className="font-mono text-[10px] tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">PROMPT</span>
+                    How would you isolate user records in a multi-tenant API?
                   </div>
-                  <div className="pt-2 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
-                    <span>Verified Milestone</span>
-                    <Check className="w-3.5 h-3.5" />
+                  <div className="pl-4 border-l-2 border-indigo-500 text-xs text-app-text leading-relaxed">
+                    <span className="font-mono text-[10px] tracking-wider text-indigo-600 dark:text-indigo-400 block mb-1">RESPONSE</span>
+                    Verify identity server-side from the token, then enforce owner checks in middleware and database rules.
                   </div>
+                  <div className="pt-4 border-t border-app-border grid grid-cols-3 gap-3 text-[10px] font-mono text-app-muted">
+                    <div className="space-y-1.5">
+                      <span>CLARITY</span>
+                      <div className="h-1 rounded-full bg-slate-200 dark:bg-[#23304A] overflow-hidden">
+                        <div className="h-full w-4/5 rounded-full bg-indigo-500" />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <span>DEPTH</span>
+                      <div className="h-1 rounded-full bg-slate-200 dark:bg-[#23304A] overflow-hidden">
+                        <div className="h-full w-3/4 rounded-full bg-indigo-500" />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <span>STRUCTURE</span>
+                      <div className="h-1 rounded-full bg-slate-200 dark:bg-[#23304A] overflow-hidden">
+                        <div className="h-full w-5/6 rounded-full bg-indigo-500" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. HOW IT WORKS (Hairline strip, zero card soup) */}
+        <section id="how-it-works" className="scroll-mt-16 py-12 sm:py-20 border-b border-app-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7 sm:space-y-12">
+            <div className="max-w-xl space-y-2.5">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em]">
+                Four steps from sign-up to ready.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {WORKFLOW_STEPS.map((step) => (
+                <div
+                  key={step.num}
+                  className="group pt-5 border-t border-app-border hover:border-indigo-500/60 transition-colors space-y-3"
+                >
+                  <span className="font-mono text-2xl font-medium text-indigo-600 dark:text-indigo-400">
+                    {step.num}
+                  </span>
+                  <h3 className="text-base font-semibold tracking-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
+                    {step.title}
+                  </h3>
+                  <p className="text-sm text-app-muted leading-relaxed">{step.body}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 6. COMPARISON MATRIX (WHY SKILLVERSE AI) */}
-        <section id="comparison" className="py-14 sm:py-20 scroll-mt-16 border-t border-app-border bg-app-bg">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-            <div className="text-center space-y-3">
-              <span className="text-xs font-bold text-purple-primary uppercase tracking-widest">
-                The Distinction
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-bold text-app-text tracking-tight">
-                Why SkillVerse AI Outperforms Generic Tools
-              </h2>
-            </div>
-
-            <div className="rounded-2xl border border-app-border bg-app-card overflow-hidden">
-              <div className="hidden sm:grid sm:grid-cols-12 gap-2 p-3 sm:p-4 text-xs break-words font-bold text-app-muted uppercase tracking-wider border-b border-app-border bg-app-input">
-                <div className="col-span-5">Feature Matrix</div>
-                <div className="col-span-4 text-emerald-700 dark:text-emerald-300">SkillVerse AI</div>
-                <div className="col-span-3 text-app-muted">Generic Problem Banks</div>
+        {/* 6. FAQ */}
+        <section id="faq" className="scroll-mt-16 py-12 sm:py-20 border-b border-app-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+              <div className="lg:col-span-4 space-y-2.5">
+                <h2 className="text-3xl font-bold tracking-[-0.03em]">
+                  Questions, answered directly.
+                </h2>
               </div>
 
-              {[
-                {
-                  feat: 'Hiring Verification & Integrity',
-                  sv: 'Deterministic code test runs + verified skill score',
-                  other: 'Self-reported checkmarks',
-                },
-                {
-                  feat: 'Campus Drive Eligibility Rules',
-                  sv: 'Automated CGPA, branch & backlog evaluation',
-                  other: 'Manual spreadsheet tracking',
-                },
-                {
-                  feat: 'Mock Interview Voice Duplex',
-                  sv: 'Real-time audio + live coding + latency feedback',
-                  other: 'Static text prompts',
-                },
-                {
-                  feat: 'ATS Heuristic Scoring',
-                  sv: 'Vector PDF generation & recruiter keyword heuristics',
-                  other: 'Basic generic resume templates',
-                },
-                {
-                  feat: 'Institutional Multi-Tenant Analytics',
-                  sv: 'Live batch readiness metrics for college placement cells',
-                  other: 'None (Consumer single-player only)',
-                },
-              ].map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-4 text-sm break-words border-b border-app-border last:border-0 hover:bg-app-hover transition-colors items-center"
-                >
-                  <div className="sm:col-span-5 font-semibold text-app-text">{row.feat}</div>
-                  <div className="sm:col-span-4 min-w-0 text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
-                    <span className="min-w-0"><span className="sm:hidden">SkillVerse · </span>{row.sv}</span>
-                  </div>
-                  <div className="sm:col-span-3 text-app-muted"><span className="sm:hidden">Problem banks · </span>{row.other}</div>
-                </div>
-              ))}
+              <div className="lg:col-span-8 divide-y divide-app-border border-y border-app-border">
+                {FAQS.map((item, idx) => {
+                  const expanded = openFaq === idx;
+                  return (
+                    <div key={item.question}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => setOpenFaq(expanded ? -1 : idx)}
+                        className="w-full flex items-center justify-between gap-4 py-5 text-left text-sm sm:text-base font-medium text-app-text hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+                      >
+                        <span>{item.question}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 shrink-0 text-app-muted transition-transform duration-200 ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      <AnimatePresence initial={false}>
+                        {expanded && (
+                          <motion.div
+                            initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={prefersReducedMotion ? {} : { opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2, ease: 'easeOut' }}
+                            className="overflow-hidden"
+                          >
+                            <p className="pb-5 text-sm text-app-muted leading-relaxed max-w-2xl">
+                              {item.answer}
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 7. HIGH-IMPACT FINAL CTA */}
-        <section className="py-14 sm:py-20 scroll-mt-16 border-t border-app-border bg-app-bg relative overflow-hidden">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-7 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-purple-primary text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Free Student Registration Open</span>
+        {/* 7. OPEN FULL-BLEED FINAL CTA (no outer card box) */}
+        <section className="relative py-12 sm:py-20 bg-gradient-to-br from-indigo-50/90 via-white to-slate-50/90 dark:from-indigo-500/[0.08] dark:via-transparent dark:to-transparent">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+            <div className="max-w-3xl space-y-4">
+              <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.035em] leading-[1.08] text-balance text-app-text">
+                Ready for your next practice session?
+              </h2>
+              <p className="text-base text-app-muted max-w-xl leading-relaxed">
+                Create your SkillVerse AI account with email or Google Sign-In to open your private dashboard.
+              </p>
             </div>
-
-            <h2 className="text-3xl sm:text-5xl font-bold text-app-text tracking-tight">
-              Ready for your first practice session?
-            </h2>
-
-            <p className="text-sm sm:text-base text-app-muted max-w-xl mx-auto leading-relaxed">
-              Create a student account or take a look around with a demo profile.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => navigate('/register')}
-                className="w-full sm:w-auto text-sm px-8 py-3.5 font-bold"
-              >
-                Create Student Account
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => handleLaunchDemo('student')}
-                className="w-full sm:w-auto text-sm px-8 py-3.5 border-app-border hover:border-indigo-500"
-              >
-                Launch Instant Demo
-              </Button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+              {isSignedIn ? (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => navigate('/app/dashboard')}
+                  className="px-8 h-12 rounded-lg font-semibold"
+                >
+                  Open Dashboard
+                  <ArrowRight className="w-4 h-4 ml-1.5" />
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={() => navigate('/register')}
+                    className="px-8 h-12 rounded-lg font-semibold"
+                  >
+                    Get Started
+                    <ArrowRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => navigate('/login')}
+                    className="px-8 h-12 rounded-lg font-semibold"
+                  >
+                    Login
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </section>
       </main>
 
       {/* 8. FOOTER */}
-      <footer className="border-t border-app-border bg-app-input py-12 text-app-muted text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <BrandLogo size="sm" />
-            <div className="text-app-muted">
-              © {new Date().getFullYear()} SkillVerse AI. All rights reserved.
+      <footer className="border-t border-slate-200/80 dark:border-app-border bg-white dark:bg-transparent py-12 text-sm text-app-muted">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-app-border">
+            <div className="md:col-span-6 space-y-3">
+              <BrandLogo size="md" />
+              <p className="text-xs sm:text-sm max-w-sm leading-relaxed">
+                Unified learning, coding practice, interview preparation, and career document tools.
+              </p>
             </div>
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-app-text">Platform</div>
+              <ul className="space-y-2 text-xs sm:text-sm">
+                <li><button type="button" onClick={() => scrollTo('home')} className="hover:text-app-text cursor-pointer">Home</button></li>
+                <li><button type="button" onClick={() => scrollTo('features')} className="hover:text-app-text cursor-pointer">Features</button></li>
+                <li><button type="button" onClick={() => scrollTo('how-it-works')} className="hover:text-app-text cursor-pointer">How It Works</button></li>
+                <li><button type="button" onClick={() => scrollTo('faq')} className="hover:text-app-text cursor-pointer">FAQ</button></li>
+              </ul>
+            </div>
+            <div className="md:col-span-3 space-y-2.5">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-app-text">Account</div>
+              <ul className="space-y-2 text-xs sm:text-sm">
+                {isSignedIn ? (
+                  <li><Link to="/app/dashboard" className="hover:text-app-text">Dashboard</Link></li>
+                ) : (
+                  <>
+                    <li><Link to="/login" className="hover:text-app-text">Login</Link></li>
+                    <li><Link to="/register" className="hover:text-app-text">Get Started</Link></li>
+                    <li><Link to="/forgot-password" className="hover:text-app-text">Reset Password</Link></li>
+                  </>
+                )}
+              </ul>
+            </div>
+          </div>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <span>© {new Date().getFullYear()} SkillVerse AI.</span>
+            <span className="font-mono text-[11px]">Learn • Build • Grow • Get Placed</span>
           </div>
         </div>
       </footer>

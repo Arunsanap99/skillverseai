@@ -186,7 +186,7 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
           {!parsedResult && !isProcessing && (
             <>
               {/* Tab Selector */}
-              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#1B2436] rounded-xl border border-[#DCE3EE] dark:border-[#303C50]">
+              <div className="choice-buttons flex items-center">
                 <button
                   type="button"
                   onClick={() => setActiveTab('file')}

@@ -57,6 +57,17 @@ export const portfolioApi = {
   verifyDomain: (domain) => apiGet(`${DOMAINS}/verify`, { params: { domain } }),
 
   listDomains: () => apiGet(DOMAINS),
+
+  /* ---- V2.0 Studio Draft, AI Parse & Resolve ---- */
+  saveDraft: (id, payload) => apiPost(`${BASE}/${encodeURIComponent(id)}/draft`, payload),
+
+  loadDraft: (id) => apiGet(`${BASE}/${encodeURIComponent(id)}/draft`),
+
+  parseResume: (payload) => apiPost(`${BASE}/parse-resume`, payload),
+
+  aiRewrite: (payload) => apiPost(`${BASE}/ai-rewrite`, payload),
+
+  resolvePublicHost: (host) => apiGet('/public/resolve', { params: { host } }),
 };
 
 export default portfolioApi;

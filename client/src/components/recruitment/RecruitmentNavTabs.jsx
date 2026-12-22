@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutGrid,
   Briefcase,
@@ -23,41 +23,33 @@ const TABS = [
 ];
 
 export const RecruitmentNavTabs = () => {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
   return (
-    <nav
-      aria-label="Recruitment navigation"
-      className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 xl:mb-6 xl:border-b border-app-border"
-    >
-      <select
-        aria-label="Recruitment section"
-        value={TABS.find((tab) => tab.end ? pathname === tab.to : pathname.startsWith(tab.to))?.to || TABS[0].to}
-        onChange={(event) => navigate(event.target.value)}
-        className="xl:hidden w-full px-3 h-11 rounded-lg border border-app-border text-app-text bg-app-card"
+    <div className="sticky top-0 z-20 -mx-1 px-1 py-2.5 bg-slate-50/95 dark:bg-[#0B1222]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#24324E]">
+      <nav
+        aria-label="Recruitment navigation"
+        className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {TABS.map((tab) => <option key={tab.to} value={tab.to}>{tab.label}</option>)}
-      </select>
-      {TABS.map((tab) => {
-        const Icon = tab.icon;
-        return (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={Boolean(tab.end)}
-            className={({ isActive }) =>
-              `hidden xl:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 ${
-                isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-white'
-              }`
-            }
-          >
-            <Icon className="w-3.5 h-3.5 shrink-0" />
-            <span>{tab.label}</span>
-          </NavLink>
-        );
-      })}
-    </nav>
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              end={Boolean(tab.end)}
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-medium whitespace-nowrap transition-all shrink-0 ${
+                  isActive
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-600/25 dark:border-[#5064F5] dark:bg-[#5064F5]'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:border-slate-200 dark:hover:border-[#2C3A57] hover:bg-white dark:hover:bg-[#151E35] hover:text-slate-900 dark:hover:text-white'
+                }`
+              }
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
   );
 };

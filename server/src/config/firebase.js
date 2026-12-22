@@ -14,9 +14,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let isFirebaseInitialized = false;
+const isOfflineTestMode =
+  (env.NODE_ENV === 'test' && !process.env.FIRESTORE_EMULATOR_HOST && process.env.ALLOW_LIVE_FIREBASE_TESTS !== 'true') ||
+  process.env.DISABLE_LIVE_FIREBASE === 'true';
 
 try {
-  if (admin.apps.length === 0) {
+  if (isOfflineTestMode) {
+    isFirebaseInitialized = false;
+    logger.info('Firebase Admin SDK live connection disabled in test mode (no production quota consumed).');
+  } else if (admin.apps.length === 0) {
     const serviceAccountPaths = [
       path.resolve(__dirname, 'serviceAccountKey.json'),
       path.resolve(__dirname, '../../serviceAccountKey.json'),

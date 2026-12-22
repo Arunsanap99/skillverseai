@@ -113,7 +113,7 @@ export const ResumeCheckWorkspace = () => {
   return (
     <div className="space-y-4 pb-12 animate-in fade-in duration-200">
       {/* Sub-Tabs Navigation Strip */}
-      <div className="flex items-center gap-1 overflow-x-auto p-1 bg-app-input rounded-xl border border-app-border no-scrollbar shadow-xs">
+      <div className="choice-buttons flex items-center overflow-x-auto no-scrollbar">
         {[
           { id: 'overview', label: 'Resume Health', icon: ShieldCheck },
           { id: 'job-match', label: 'Job Description Match', icon: FileSearch },

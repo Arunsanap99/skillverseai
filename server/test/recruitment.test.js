@@ -93,8 +93,8 @@ test('Recruitment: Student job match and global sources catalog', async () => {
   const catalog = getSourcesCatalog();
   const remotive = catalog.find((s) => s.id === 'remotive');
   const linkedin = catalog.find((s) => s.id === 'linkedin');
-  assert.equal(remotive?.enabled, true);
-  assert.equal(linkedin?.enabled, false);
+  assert.equal(remotive.enabled, true);
+  assert.equal(linkedin.collectionMethod, 'public_search');
 });
 
 import {
@@ -113,7 +113,7 @@ import { setSourceEnabled } from '../src/services/recruitment/sources/globalSour
 test('Recruitment Phase 17-18: Multi-board company, JSON-LD, XML RSS & quality flags', async () => {
   const multi = await upsertCompany({
     name: 'MultiBoardCo',
-    domain: 'multiboard.example.com',
+    domain: 'multiboard.fixtures.dev',
     careerBoards: [
       { atsProvider: 'greenhouse', atsIdentifier: 'mb-us', careerUrl: 'https://boards.greenhouse.io/mb-us', verified: true },
       { atsProvider: 'lever', atsIdentifier: 'mb-eu', careerUrl: 'https://jobs.eu.lever.co/mb-eu', verified: true },
@@ -123,12 +123,12 @@ test('Recruitment Phase 17-18: Multi-board company, JSON-LD, XML RSS & quality f
   assert.equal(multi.careerBoards.length, 2);
   assert.equal(multi.verificationStatus, 'verified');
 
-  const html = `<script type="application/ld+json">{"@type":"JobPosting","title":"Graduate Software Engineer 2026","description":"<p>Build scalable APIs with Node.js and React. B.Tech 2026 batch eligible.</p>","jobLocationType":"TELECOMMUTE","url":"https://multiboard.example.com/jobs/1","datePosted":"2026-12-01"}</script>`;
+  const html = `<script type="application/ld+json">{"@type":"JobPosting","title":"Graduate Software Engineer 2026","description":"<p>Build scalable APIs with Node.js and React. B.Tech 2026 batch eligible.</p>","jobLocationType":"TELECOMMUTE","url":"https://multiboard.fixtures.dev/jobs/1","datePosted":"2026-12-01"}</script>`;
   const ldJobs = extractJobPostingJsonLd(html, multi);
   assert.equal(ldJobs.length, 1);
   assert.equal(ldJobs[0].workMode, 'remote');
 
-  const xml = `<rss><channel><item><title>Backend Intern</title><link>https://multiboard.example.com/jobs/2</link><description>Python and SQL</description></item></channel></rss>`;
+  const xml = `<rss><channel><item><title>Backend Intern</title><link>https://multiboard.fixtures.dev/jobs/2</link><description>Python and SQL</description></item></channel></rss>`;
   const xmlJobs = extractJobsFromXmlFeed(xml, multi);
   assert.equal(xmlJobs.length, 1);
   assert.equal(xmlJobs[0].title, 'Backend Intern');
@@ -141,7 +141,7 @@ test('Recruitment Phase 17-18: Multi-board company, JSON-LD, XML RSS & quality f
 
 test('Recruitment Phase 20-22: Search filters, cursor pagination, analytics, CSV export & source toggle', async () => {
   await upsertJobWithDeduplication({
-    companyId: 'multiboard-example-com',
+    companyId: 'multiboard-fixtures-dev',
     companyName: 'MultiBoardCo',
     title: 'Fresher Software Engineer 2026',
     description: 'B.Tech 2026 batch React TypeScript Node.js fresher role',
@@ -150,7 +150,7 @@ test('Recruitment Phase 20-22: Search filters, cursor pagination, analytics, CSV
     skills: ['React', 'TypeScript', 'Node.js'],
     eligibleBatches: ['2026'],
     experienceLevel: 'fresher',
-    applyUrl: 'https://multiboard.example.com/jobs/fresher-1',
+    applyUrl: 'https://multiboard.fixtures.dev/jobs/fresher-1',
     source: 'greenhouse',
     sourceJobId: 'fresher-1',
   });
@@ -170,7 +170,7 @@ test('Recruitment Phase 20-22: Search filters, cursor pagination, analytics, CSV
   assert.equal(csv.mime, 'text/csv');
   assert.equal(csv.body.includes('jobId,companyName,title'), true);
 
-  const toggled = setSourceEnabled('remotive', false);
+  const toggled = setSourceEnabled('greenhouse', false);
   assert.equal(toggled.enabled, false);
-  setSourceEnabled('remotive', true);
+  setSourceEnabled('greenhouse', true);
 });

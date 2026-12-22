@@ -12,6 +12,7 @@
 import axios from 'axios';
 import { env } from '../config/env';
 import { useAuthStore } from '../stores/useAuthStore';
+import { refreshIdToken } from './firebase';
 
 export const api = axios.create({
   baseURL: env.api.baseURL,
@@ -28,13 +29,8 @@ api.interceptors.request.use(
       const token = useAuthStore.getState()?.token;
       if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`;
-      } else if (config.headers && typeof sessionStorage !== 'undefined') {
-        const demoRole = sessionStorage.getItem('skillverse_demo_role');
-        if (demoRole && import.meta.env.DEV) {
-          config.headers.Authorization = `Bearer demo-${demoRole}-local`;
-        }
       }
-    } catch (e) {
+    } catch {
       // Store not yet initialized; continue without header
     }
     return config;
@@ -48,10 +44,26 @@ api.interceptors.response.use(
     // Return the response data body directly for convenience
     return response.data;
   },
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
+    const originalRequest = error.config;
     const rawData = error.response?.data;
     const errorData = (rawData && typeof rawData === 'object' ? rawData.error || rawData : null) || null;
+
+    // On 401, attempt a single silent Firebase ID token refresh before forcing logout
+    if (status === 401 && originalRequest && !originalRequest._authRetry) {
+      originalRequest._authRetry = true;
+      const freshToken = await refreshIdToken(true);
+      if (freshToken) {
+        useAuthStore.getState()?.setToken?.(freshToken);
+        originalRequest.headers = {
+          ...(originalRequest.headers || {}),
+          Authorization: `Bearer ${freshToken}`,
+        };
+        return api.request(originalRequest);
+      }
+    }
+
     const fallbackByStatus =
       error.code === 'ECONNABORTED'
         ? 'Request timed out waiting for SkillVerse server. Please try again.'

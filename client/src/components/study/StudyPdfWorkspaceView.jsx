@@ -21,6 +21,8 @@ import {
 import { studyStudioApi, savePdfBlob } from '../../services/studyAssistantService';
 import { StudyMarkdownRenderer } from './StudyMarkdownRenderer';
 import { PdfDocumentViewer } from './PdfDocumentViewer';
+import { registerScreenDataProvider, unregisterScreenDataProvider } from '../../services/skillioCapabilityRegistry';
+import './PdfWorkspace.css';
 import { toast } from 'sonner';
 
 export const StudyPdfWorkspaceView = ({
@@ -75,6 +77,17 @@ export const StudyPdfWorkspaceView = ({
 
   const activeDoc = visibleDocs.find((d) => d.id === selectedDocId) || filteredDocs[0] || null;
   const activeDocKey = activeDoc?.id || '__global__';
+  const [pane, setPane] = useState(activeDoc ? 'PDF' : 'Documents');
+  useEffect(() => {
+    if (!activeDoc) return;
+    registerScreenDataProvider('pdf_workspace', () => ({
+      title: activeDoc.title || activeDoc.fileName || 'Document',
+      currentPage,
+      status: activeDoc.status,
+      text: activeDoc.pages?.find?.(p => Number(p.page) === currentPage)?.text?.slice(0, 4000) || '',
+    }));
+    return () => unregisterScreenDataProvider('pdf_workspace');
+  }, [activeDoc, currentPage]);
   const messages = threadsByDoc[activeDocKey] || [];
   const followUps = followUpsByDoc[activeDocKey] || [];
 
@@ -146,6 +159,7 @@ export const StudyPdfWorkspaceView = ({
       }
       if (doc?.id) {
         setSelectedDocId(doc.id);
+        setPane('PDF');
         setCurrentPage(1);
         await onRefresh?.();
       }
@@ -345,6 +359,7 @@ export const StudyPdfWorkspaceView = ({
   };
 
   const handleContextualAction = ({ action, selectedText, page }) => {
+    setPane('Ask AI');
     const promptMap = {
       explain_selection: `Explain this selected passage from Page ${page}:\n"${selectedText.slice(0, 600)}"`,
       simplify: `Explain this in simple, easy-to-understand terms (Page ${page}):\n"${selectedText.slice(0, 600)}"`,
@@ -426,8 +441,16 @@ export const StudyPdfWorkspaceView = ({
   ];
 
   return (
-    <div className="pb-16">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:h-[calc(100vh-216px)] lg:min-h-[480px] lg:max-h-[680px]">
+    <div className="flex flex-col flex-1 min-h-0 gap-2">
+      <div className="flex lg:hidden gap-1 rounded-xl bg-app-border/40 p-1">
+        {['Documents', 'PDF', 'Ask AI'].map(label => (
+          <button key={label} type="button" aria-pressed={pane === label} onClick={() => setPane(label)}
+            className="flex-1 rounded-lg py-2 text-xs font-semibold aria-pressed:bg-indigo-600 aria-pressed:text-white">
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="pdf-panes grid gap-2 flex-1 min-h-0" data-pane={pane}>
         {/* LEFT COLUMN: Documents & Workspaces */}
         <div className="lg:col-span-3 min-w-0 rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-3.5 flex flex-col gap-3 min-h-0 overflow-hidden">
           <div className="flex items-center justify-between">
@@ -576,6 +599,7 @@ export const StudyPdfWorkspaceView = ({
                       key={d.id}
                       onClick={() => {
                         setSelectedDocId(d.id);
+                        setPane('PDF');
                         setCurrentPage(1);
                       }}
                       className={`p-2.5 rounded-xl text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors border ${
@@ -589,7 +613,7 @@ export const StudyPdfWorkspaceView = ({
                           {d.fileType || 'PDF'}
                         </span>
                         <div className="min-w-0">
-                          <div className="font-semibold truncate">{d.title}</div>
+                          <div className="font-semibold truncate">{d.title || d.fileName || 'Untitled document'}</div>
                           <div className="text-[10px] text-[#6B7280] dark:text-[#94A3B8] tabular-nums">
                             {d.pageCount || 1} {d.pageCount === 1 ? 'page' : 'pages'} • {d.status || 'ready'}
                           </div>
@@ -624,6 +648,7 @@ export const StudyPdfWorkspaceView = ({
             onContextualAction={handleContextualAction}
             onSaveSelectionToNotes={onSaveTutorNote}
             onDownload={handleDownloadFile}
+            onUpload={() => fileInputRef.current?.click()}
             onDeleteDocument={handleDeleteDocument}
           />
         </div>

@@ -290,7 +290,7 @@ export const ResumeWriteWorkspace = () => {
 
       {/* 2. Quick-Jump Section Pill Tab Bar */}
       <div className="sticky top-0 z-10 py-1 bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md">
-        <div className="flex items-center gap-1 p-1 rounded-[12px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] overflow-x-auto no-scrollbar">
+        <div className="choice-buttons flex items-center overflow-x-auto no-scrollbar">
           {sectionOrder.map((key) => {
             const label =
               SECTION_LABELS[key] ||

@@ -1,3 +1,4 @@
+import '../styles/practice.css';
 import React, { useEffect, useMemo } from 'react';
 import {
   Code2,
@@ -106,90 +107,33 @@ export const CodingPlatformPage = () => {
   });
 
   return (
-    <div className="pb-16 animate-in fade-in duration-150 max-w-[1920px] mx-auto">
-      {/* Sleek, Modern Executive DSA Navbar — Tabs on Left, Telemetry Badges on Right with Individual Borders */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5 pt-1">
-        {/* Left: Section Navigation Options (Each with its Own Border) */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
-          {/* Option 1: Dashboard (Individual Border) */}
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('dashboard')}
-            className={cn(
-              'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
-              activeTab === 'dashboard'
-                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
-            )}
-          >
-            <Terminal className="w-3.5 h-3.5 shrink-0" />
-            <span>Dashboard</span>
-          </button>
-
-          {/* Option 2: Companies (Individual Border) */}
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('companies')}
-            className={cn(
-              'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
-              activeTab === 'companies'
-                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
-            )}
-          >
-            <Briefcase className="w-3.5 h-3.5 shrink-0" />
-            <span>Companies</span>
-          </button>
-
-          {/* Option 3: Topics (Individual Border) */}
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('topics')}
-            className={cn(
-              'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
-              activeTab === 'topics'
-                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
-            )}
-          >
-            <Code2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Topics</span>
-          </button>
-
-          {/* Option 4: NeetCode 150 (Official Curated 150 Sheet) */}
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('neetcode150')}
-            className={cn(
-              'flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer font-sans shadow-2xs border whitespace-nowrap',
-              activeTab === 'neetcode150'
-                ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-                : 'bg-white dark:bg-[#11182B] border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#1A2540]'
-            )}
-          >
-            <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span>NeetCode 150</span>
-          </button>
-        </div>
-
-        {/* Right: Three Telemetry Badges (Single Clean Row on Mobile & Desktop) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span>{(problems.length || 3392).toLocaleString()} Problems</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-amber-800 dark:text-amber-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
-            <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500/25 shrink-0" />
-            <span>{streakCount} {streakCount === 1 ? 'day' : 'days'}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-emerald-800 dark:text-emerald-400 text-[11px] sm:text-xs font-mono font-medium shadow-2xs whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{solvedCount} solved</span>
+    <div className="practice-page mx-auto max-w-7xl pb-16">
+      <header className="mb-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[26px] font-semibold tracking-tight text-app-text sm:text-3xl">DSA practice</h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-medium tabular-nums text-app-muted">
+            <span>{problems.length.toLocaleString()} problems</span>
+            <span className="inline-flex items-center gap-1.5"><Flame className="size-4 text-amber-500" />{streakCount}-day streak</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" />{solvedCount} solved</span>
           </div>
         </div>
-      </div>
+        <nav aria-label="DSA practice" className="choice-buttons grid grid-cols-2 sm:flex sm:w-fit">
+          {[
+            ['dashboard', 'Dashboard', Terminal],
+            ['companies', 'Companies', Briefcase],
+            ['topics', 'Topics', Code2],
+            ['neetcode150', 'NeetCode 150', Layers],
+          ].map(([id, label, Icon]) => (
+            <button key={id} type="button" aria-pressed={activeTab === id} onClick={() => handleTabSwitch(id)}
+              className={cn(
+                'flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 text-[13px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400 motion-safe:transition-colors sm:px-4',
+                activeTab === id ? 'practice-primary bg-indigo-600 text-white' : 'text-app-muted hover:bg-app-hover hover:text-app-text'
+              )}>
+              <Icon className="size-4 shrink-0" />{label}
+            </button>
+          ))}
+        </nav>
+      </header>
 
       {/* Active Practice Module */}
       <main className="transition-all duration-150">

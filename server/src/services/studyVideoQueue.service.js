@@ -135,7 +135,7 @@ async function executeRenderJob(task) {
         workDir,
         plan,
         voiceId: params.voiceId || 'gemini:Kore',
-        renderPreset: params.renderPreset || 'fast',
+        renderPreset: params.renderPreset,
         onStage: async (stage, progress) => {
           if (cancelledJobs.has(jobId)) throw new Error('Job cancelled by user');
           const mapped =
@@ -154,7 +154,7 @@ async function executeRenderJob(task) {
         workDir,
         plan,
         voiceId: params.voiceId || 'gemini:Kore',
-        renderPreset: params.renderPreset || 'fast',
+        renderPreset: params.renderPreset,
         onStage: async (stage, progress) => {
           if (cancelledJobs.has(jobId)) throw new Error('Job cancelled by user');
           const mapped =
@@ -584,6 +584,7 @@ export async function generateVideoCourseBatch(uid, opts = {}) {
         language,
         style,
         voiceId,
+        renderPreset: opts.renderPreset || 'balanced',
         targetDuration: '3',
       },
       { playlistId: playlist.id, playlistItemId: it.id }

@@ -1,0 +1,126 @@
+/* Shared night palette for learning dashboards. */
+.dark .practice-page :is(.practice-panel, .action-card) {
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgb(2 6 23 / 14%);
+}
+
+.dark .practice-page .practice-feature {
+  background: var(--surface-secondary);
+  border-color: var(--border);
+}
+
+.dark .practice-page .practice-primary {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.dark .practice-page .practice-feature:hover .practice-primary {
+  background-color: color-mix(in srgb, var(--primary), black 12%);
+}
+
+.dark .practice-page .practice-icon {
+  background-color: var(--hover-bg);
+  border-color: var(--border);
+  color: var(--primary-purple);
+}
+
+.dark .practice-shortcuts button > svg:first-child { color: var(--primary-purple); }
+
+.dark .practice-page .practice-card {
+  gap: 14px;
+  padding: 20px;
+  color: var(--text-primary);
+}
+
+.dark .practice-card :is(h3, h4) {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.dark .practice-card p {
+  color: var(--text-secondary);
+  line-height: 1.55;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.dark .practice-card .practice-footer {
+  border-color: var(--border-color);
+  padding-top: 14px;
+  color: var(--text-secondary);
+}
+
+.dark .practice-footer .practice-link {
+  color: var(--primary-purple);
+  min-height: 28px;
+}
+
+.dark .practice-page .practice-count {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .practice-page .practice-stats {
+  background: transparent;
+  border: 0;
+  padding-block: 4px;
+}
+.dark .practice-stats dd { font-size: 24px; }
+.dark .practice-stats dt { color: var(--text-secondary); }
+
+.dark .practice-page .progress-overview {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.dark .progress-overview .progress-heading {
+  padding: 0 0 14px;
+  border: 0;
+  flex-flow: row wrap;
+  align-items: center;
+}
+.dark .progress-heading .progress-icon { display: none; }
+.dark .progress-heading h3 { font-size: 20px; }
+.dark .progress-overview .progress-columns { gap: 16px; }
+.dark .progress-columns .practice-panel { padding: 14px 18px; }
+.dark .progress-columns .difficulty-list { min-width: 0; }
+.dark .progress-columns button:hover { background-color: var(--hover-bg); }
+
+@media (hover: hover) {
+  .dark .practice-page .action-card:hover {
+    background-color: var(--hover-bg);
+    border-color: var(--primary-accent);
+    box-shadow: 0 8px 22px rgb(2 6 23 / 24%);
+  }
+  .dark .practice-card:hover .practice-link { color: var(--primary-foreground); }
+}
+
+@media (max-width: 639px) {
+  .dark .practice-page .practice-card { padding: 16px; gap: 12px; }
+  .dark .practice-card :is(h3, h4) { font-size: 16px; }
+  .dark .practice-card .practice-footer { padding-top: 10px; }
+  .dark .practice-page .practice-stats { padding-block: 0; }
+  .dark .practice-stats dd { font-size: 20px; }
+  .dark .progress-heading p { display: none; }
+  .dark .progress-overview .progress-heading { gap: 10px; }
+  .dark .progress-overview .progress-columns { gap: 12px; }
+  .dark .progress-columns .practice-panel { padding: 10px 12px; }
+  .dark .progress-columns .difficulty-list { gap: 0; }
+  .dark .difficulty-list > button { margin: 0; padding-inline: 4px; }
+  .dark .progress-columns .practice-shortcuts > button { min-height: 44px; }
+}
+
+@media (min-width: 365px) and (max-width: 639px) {
+  .dark .progress-columns .difficulty-summary { flex-direction: row; gap: 10px; }
+  .dark .difficulty-summary svg { width: 108px; height: 108px; }
+  .dark .difficulty-summary .gauge-total { max-width: 70px; font-size: 11px; line-height: 1.2; }
+  .dark .difficulty-summary .gauge-value { font-size: 22px; }
+  .dark .difficulty-summary .difficulty-percent { display: none; }
+}

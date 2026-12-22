@@ -58,8 +58,8 @@ import {
   setSourceEnabled,
   testPlatformSource,
 } from '../services/recruitment/sources/globalSources.service.js';
-import { resolveDirectApplyUrl, classifyApplicationUrl } from '../services/recruitment/directApplyResolver.service.js';
-import { isSafeExternalUrl } from '../services/recruitment/security.js';
+import { officialPosting, validEmployer } from '../services/recruitment/posting.js';
+
 import { researchCompany } from '../services/recruitment/companyResearch.service.js';
 
 export const getRecruitmentOverview = async (req, res) => {
@@ -67,75 +67,27 @@ export const getRecruitmentOverview = async (req, res) => {
   return res.status(200).json({ success: true, data });
 };
 
-const isBareHomepage = (url = '') => {
-  try {
-    const u = new URL(String(url));
-    return (!u.pathname || u.pathname === '/') && !u.search;
-  } catch {
-    return false;
-  }
-};
-
-const isGenericCareersLanding = (url = '') => {
-  try {
-    const u = new URL(String(url));
-    if (u.search && /[?&](?:gh_jid|jobId|ashby_jid|lever)=/i.test(u.search)) return false;
-    return /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:company\/)?(?:careers?|jobs?|join-us|openings?|work-with-us)\/?$/i.test(
-      u.pathname || ''
-    );
-  } catch {
-    return false;
-  }
-};
-
-const enrichJobWithCompanyLinks = async (job, comp) => {
-  if (!job) return job;
-  const c = comp || {};
-  const specificEmployerUrls = [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].filter(
-    (u) => u && /^https?:\/\//i.test(u) && !/hiredoor\.in/i.test(u) && !isBareHomepage(u) && !isGenericCareersLanding(u)
-  );
-  // If source listing requires login/paywall (e.g. HireDoor gate) and we have a verified company careers page, prefer the company careers page
-  const preferCareersOverGatedSource = Boolean(job.requiresSourceLogin && c.careersUrl);
-  const bestDirect =
-    specificEmployerUrls[0] ||
-    (preferCareersOverGatedSource ? c.careersUrl : job.applyUrl) ||
-    c.careersUrl ||
-    '';
-
-  // Live resolve/validate the direct apply URL against verified company/ATS listings
-  const resolved = await resolveDirectApplyUrl(
-    {
-      companyName: job.companyName || c.name || '',
-      companyId: job.companyId || c.companyId || '',
-      title: job.title || '',
-      officialDomain: c.officialDomain || c.domain || '',
-      sourceApplyUrl: job.sourceApplyUrl || job.applyUrl || '',
-      applyUrl: bestDirect || job.applyUrl || '',
-      originalApplyUrl: job.originalApplyUrl || '',
-      directApplyUrl: job.directApplyUrl || '',
-      atsRequisitionId: job.atsRequisitionId || '',
-      requiresSourceLogin: Boolean(job.requiresSourceLogin),
-    },
-    [],
-    { checkLiveRedirect: false }
-  );
-
-  const directApplyUrl = resolved.directApplyUrl || bestDirect || '';
-  const applicationType = resolved.applicationType || classifyApplicationUrl(directApplyUrl, c.officialDomain || c.domain || '');
-
+const enrichJobWithCompanyLinks = (job, c = {}) => {
+  c = c || {};
+  const strictApplyUrl = officialPosting(job, c);
+  const fallbackHireDoorUrl = job.source === 'hiredoor' && job.directApplyUrl &&
+    !/hiredoor\.|linkedin\.|whatsapp\.|wa\.me|t\.me/i.test(job.directApplyUrl)
+    ? job.directApplyUrl
+    : '';
+  const directApplyUrl = strictApplyUrl || fallbackHireDoorUrl;
   const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
   const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
   return {
     ...job,
-    originalApplyUrl: specificEmployerUrls[0] || resolved.originalApplyUrl || '',
+    originalApplyUrl: directApplyUrl,
     directApplyUrl,
     applyUrl: directApplyUrl,
-    applicationType,
+    applicationType: strictApplyUrl ? 'direct_employer' : directApplyUrl ? 'company_website' : 'unavailable',
     careersUrl: job.careersUrl || c.careersUrl || '',
     officialWebsite: job.officialWebsite || c.officialWebsite || '',
     companyEmails,
     companyPhones,
-    applyUrlVerifiedAt: resolved.applyUrlVerifiedAt || job.applyUrlVerifiedAt || '',
+    applyUrlVerifiedAt: job.applyUrlVerifiedAt || '',
   };
 };
 
@@ -225,10 +177,17 @@ export const createAdminJob = async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ success: false, error: { message: parsed.error.issues[0]?.message || 'Invalid job payload' } });
   }
-  if (!isSafeExternalUrl(parsed.data.applyUrl)) {
-    return res.status(400).json({ success: false, error: { message: 'Unsafe applyUrl rejected' } });
+  const companies = await listAllCompaniesRaw();
+  const employer = companies.find(c => parsed.data.companyName
+    ? c.name?.toLowerCase() === parsed.data.companyName.trim().toLowerCase()
+    : c.companyId === parsed.data.companyId);
+  if (!employer || !validEmployer(employer.name) || !officialPosting(parsed.data, employer)) {
+    return res.status(400).json({ success: false, error: { message: 'Choose a registered company and its official job posting URL.' } });
   }
-  const result = await upsertJobWithDeduplication({ ...parsed.data, source: 'admin-manual' });
+  if (parsed.data.salaryMax < parsed.data.salaryMin) {
+    return res.status(400).json({ success: false, error: { message: 'Maximum pay cannot be below minimum pay' } });
+  }
+  const result = await upsertJobWithDeduplication({ ...parsed.data, companyId: employer.companyId, companyName: employer.name, companyDomain: employer.domain, source: 'admin-manual' });
   return res.status(201).json({ success: true, data: result });
 };
 
@@ -236,6 +195,14 @@ export const updateAdminJob = async (req, res) => {
   const parsed = updateJobStatusSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ success: false, error: { message: parsed.error.issues[0]?.message || 'Invalid update payload' } });
+  }
+  if (parsed.data.applyUrl !== undefined || parsed.data.status === 'published') {
+    const job = (await listAllJobsRaw()).find(j => j.jobId === req.params.jobId);
+    if (!job) return res.status(404).json({ success: false, error: { message: 'Job not found' } });
+    const employer = (await listAllCompaniesRaw()).find(c => c.companyId === job.companyId);
+    const url = officialPosting(parsed.data.applyUrl ? { applyUrl: parsed.data.applyUrl } : job, employer);
+    if (!url || !validEmployer(job.companyName)) return res.status(400).json({ success: false, error: { message: 'An official employer posting is required.' } });
+    Object.assign(parsed.data, { applyUrl: url, directApplyUrl: url, originalApplyUrl: url });
   }
   await chunkedBatchWrite([
     {
@@ -523,9 +490,7 @@ export const bulkParseAdminJobs = async (req, res) => {
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
-  const urls = applyLines.flatMap((l) => l.match(/https?:\/\/\S+/g) || []);
-  const emails = applyLines.flatMap((l) => l.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || []);
-
+  const employers = await listAllCompaniesRaw();
   const blocks = text
     .split(/\r?\n\s*\r?\n/)
     .map((b) => b.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
@@ -539,10 +504,11 @@ export const bulkParseAdminJobs = async (req, res) => {
     const employmentType = lower.includes('intern') ? 'internship' : lower.includes('contract') ? 'contract' : 'full-time';
     const workMode = lower.includes('remote') ? 'remote' : lower.includes('hybrid') ? 'hybrid' : 'onsite';
     const batches = Array.from(new Set((joined.match(/202\d/g) || [])));
-    const matchedUrl = urls[idx] || urls.find((u) => u.toLowerCase().includes(companyName.toLowerCase().replace(/\s+/g, ''))) || '';
-    const matchedEmail = emails[idx] || emails.find((e) => e.toLowerCase().includes(companyName.toLowerCase().replace(/\s+/g, ''))) || '';
-    const applyUrl = matchedUrl || (matchedEmail ? `mailto:${matchedEmail}` : `https://www.google.com/search?q=${encodeURIComponent(`${companyName} ${title} careers`)}`);
+    const employer = employers.find(c => c.name?.toLowerCase() === companyName.toLowerCase());
+    const applyUrl = employer && validEmployer(companyName)
+      ? officialPosting({ applyUrl: applyLines[idx] || joined.match(/https:\/\/\S+/)?.[0] }, employer) : '';
     return {
+      companyId: employer?.companyId,
       companyName,
       title,
       description: lines.join('\n'),
@@ -550,7 +516,7 @@ export const bulkParseAdminJobs = async (req, res) => {
       workMode,
       experienceLevel: employmentType === 'internship' ? 'internship' : 'fresher',
       eligibleBatches: batches,
-      location: workMode === 'remote' ? 'Remote' : 'India',
+      location: workMode === 'remote' ? 'Remote' : '',
       applyUrl,
       source: 'bulk-parser',
       status: 'published',
@@ -564,15 +530,8 @@ export const bulkParseAdminJobs = async (req, res) => {
   let publishedCount = 0;
   let duplicateCount = 0;
   for (const item of parsedJobs) {
-    const slug = item.companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'company';
-    const company = await upsertCompany({
-      name: item.companyName,
-      domain: `${slug}.com`,
-      atsProvider: 'custom',
-      atsIdentifier: slug,
-      verified: false,
-      status: 'active',
-    });
+    if (!item.applyUrl) continue;
+    const company = employers.find(c => c.companyId === item.companyId);
     const resJob = await upsertJobWithDeduplication({
       ...item,
       companyId: company.companyId,
@@ -585,6 +544,6 @@ export const bulkParseAdminJobs = async (req, res) => {
 
   return res.status(201).json({
     success: true,
-    data: { parsedCount: parsedJobs.length, publishedCount, duplicateCount, items: parsedJobs },
+    data: { parsedCount: parsedJobs.length, publishedCount, duplicateCount, skipped: parsedJobs.length - publishedCount - duplicateCount, items: parsedJobs },
   });
 };

@@ -107,6 +107,7 @@ export const CURATED_VERIFIED_EMPLOYERS = [
   { name: 'Barclays', domain: 'barclays.com', officialWebsite: 'https://home.barclays', careersUrl: 'https://search.jobs.barclays/', country: 'Global / India', industry: 'Banking' },
   { name: 'HSBC', domain: 'hsbc.com', officialWebsite: 'https://www.hsbc.com', careersUrl: 'https://www.hsbc.com/careers', country: 'Global / India', industry: 'Banking' },
   { name: 'Mastercard', domain: 'mastercard.com', officialWebsite: 'https://www.mastercard.com', careersUrl: 'https://careers.mastercard.com/', country: 'Global / India', industry: 'Payments & Fintech' },
+  { name: 'NielsenIQ', domain: 'nielseniq.com', officialWebsite: 'https://nielseniq.com', careersUrl: 'https://nielseniq.com/global/en/careers/', country: 'Global', industry: 'Consumer Intelligence', atsProvider: 'smartrecruiters', atsIdentifier: 'NielsenIQ' },
   { name: 'Visa', domain: 'visa.com', officialWebsite: 'https://www.visa.com', careersUrl: 'https://www.visa.co.in/careers.html', country: 'Global / India', industry: 'Payments & Fintech', atsProvider: 'smartrecruiters', atsIdentifier: 'Visa' },
   { name: 'American Express', domain: 'americanexpress.com', officialWebsite: 'https://www.americanexpress.com', careersUrl: 'https://www.americanexpress.com/en-us/careers/', country: 'Global / India', industry: 'Financial Services' },
 
@@ -127,12 +128,13 @@ export const CURATED_VERIFIED_EMPLOYERS = [
   { name: 'Dropbox', domain: 'dropbox.com', officialWebsite: 'https://www.dropbox.com', careersUrl: 'https://boards.greenhouse.io/dropbox', country: 'Remote', industry: 'Cloud Storage', atsProvider: 'greenhouse', atsIdentifier: 'dropbox' },
 ];
 
-export const seedCuratedEmployers = async () => {
+export const seedCuratedEmployers = async (names = null) => {
   const existing = await listAllCompaniesRaw();
   const byId = new Set(existing.map((c) => c.companyId));
   const byDomain = new Set(existing.map((c) => String(c.officialDomain || c.domain || '').toLowerCase()).filter(Boolean));
   let inserted = 0;
   for (const emp of CURATED_VERIFIED_EMPLOYERS) {
+    if (names && !names.has(emp.name.toLowerCase())) continue;
     const companyId = makeCompanyId(emp.domain);
     if (byId.has(companyId) || byDomain.has(emp.domain.toLowerCase())) continue;
     await upsertCompany({

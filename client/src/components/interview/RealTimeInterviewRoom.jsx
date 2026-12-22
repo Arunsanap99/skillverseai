@@ -1,3 +1,4 @@
+import { followStreamSpeech } from '../../utils/followStreamSpeech';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -36,6 +37,7 @@ import { api } from '../../services/api';
 import { auth } from '../../services/firebase';
 import { getInterviewerPersona, buildStandardizedIntro, buildQuestionTransition } from '../../data/interviewerPersonas';
 import { useCandidateMonitoring } from '../../hooks/useCandidateMonitoring';
+import { interviewIntent, recoveryPrompt } from '../../utils/interviewTurn';
 import { AIAvatar } from './AIAvatar';
 import { InterviewCodingPanel } from './InterviewCodingPanel';
 import { DatasetEmptyState } from './DatasetEmptyState';
@@ -129,8 +131,14 @@ export const RealTimeInterviewRoom = () => {
   const [avatarVideoUrl, setAvatarVideoUrl] = useState(null);
   const [avatarMode, setAvatarMode] = useState('voice-only');
   const [webrtcStream, setWebrtcStream] = useState(null);
+  const [webrtcMeta, setWebrtcMeta] = useState(null);
+  const webrtcStreamRef = useRef(null);
+  const webrtcMetaRef = useRef(null);
+  const activeAudioBlobUrlRef = useRef(null);
   const liveTalkingSessionRef = useRef(null);
   const liveTalkingReadyPromiseRef = useRef(null);
+  const offeredRetryRef = useRef(false);
+  const nextFeedbackRef = useRef('');
   const [followUpPrompt, setFollowUpPrompt] = useState('');
   const [coachingFeedback, setCoachingFeedback] = useState(null);
   const [trainingMode, setTrainingMode] = useState(config.trainingMode !== false);
@@ -233,10 +241,27 @@ export const RealTimeInterviewRoom = () => {
         interviewService
           .connectLiveTalkingWebRTC({
             avatarId,
-            onStream: (stream) => {
+            onStream: (stream, meta) => {
               if (!cancelled) {
-                console.info('[Wav2LipPipeline] WebRTC stream active', { avatarId, tracks: stream.getTracks().length });
+                const prevStream = webrtcStreamRef.current;
+                if (prevStream && prevStream.id !== stream.id) {
+                  prevStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) { } });
+                }
+                const nextMeta = meta || {
+                  sessionid: liveTalkingSessionRef.current?.sessionid || null,
+                  backend: liveTalkingSessionRef.current?.backend || 'local',
+                  engine: liveTalkingSessionRef.current?.engine || 'wav2lip256_webrtc',
+                  avatar: liveTalkingSessionRef.current?.avatar || avatarId,
+                  personaId: avatarId,
+                  streamId: stream.id,
+                  videoTrackId: stream.getVideoTracks()[0]?.id || null,
+                  audioTrackId: stream.getAudioTracks()[0]?.id || null,
+                };
+                webrtcStreamRef.current = stream;
+                webrtcMetaRef.current = nextMeta;
+                console.info('[Wav2LipPipeline] WebRTC stream active', nextMeta);
                 setWebrtcStream(stream);
+                setWebrtcMeta(nextMeta);
               }
             },
           })
@@ -260,7 +285,10 @@ export const RealTimeInterviewRoom = () => {
             }
             if (!cancelled) {
               console.warn('[Wav2LipPipeline] WebRTC unavailable, using fallback:', err?.message || err);
+              webrtcStreamRef.current = null;
+              webrtcMetaRef.current = null;
               setWebrtcStream(null);
+              setWebrtcMeta(null);
             }
             resolveReady?.(null);
           });
@@ -273,7 +301,10 @@ export const RealTimeInterviewRoom = () => {
       liveTalkingReadyPromiseRef.current = null;
       liveTalkingSessionRef.current?.close?.();
       liveTalkingSessionRef.current = null;
+      webrtcStreamRef.current = null;
+      webrtcMetaRef.current = null;
       setWebrtcStream(null);
+      setWebrtcMeta(null);
     };
   }, [activePersona.id, activePersona.museTalkAvatarId]);
 
@@ -351,6 +382,7 @@ export const RealTimeInterviewRoom = () => {
     setInterimTranscript('');
     setFollowUpPrompt('');
     setCoachingFeedback(null);
+    offeredRetryRef.current = false;
     setQuestionTimeLeft(perQuestionSecs);
     isAdvancingRef.current = false;
   }, [draftStorageKey, perQuestionSecs]);
@@ -376,7 +408,6 @@ export const RealTimeInterviewRoom = () => {
 
   const livekitRoomRef = useRef(null);
   const prefetchCacheRef = useRef(new Map());
-  const pendingAfterGreetingRef = useRef(null);
   const speechEndTimerRef = useRef(null);
 
   const revokeBlobUrlSafe = (url) => {
@@ -384,6 +415,29 @@ export const RealTimeInterviewRoom = () => {
       URL.revokeObjectURL(url);
     }
   };
+
+  const cleanupActiveAudio = useCallback(() => {
+    if (audioElRef.current) {
+      const el = audioElRef.current;
+      el.onplaying = null;
+      el.onended = null;
+      el.onerror = null;
+      try {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch (_) { }
+      audioElRef.current = null;
+    }
+    if (activeAudioBlobUrlRef.current) {
+      revokeBlobUrlSafe(activeAudioBlobUrlRef.current);
+      activeAudioBlobUrlRef.current = null;
+    }
+    if (pendingAudioRef.current) {
+      if (pendingAudioRef.current.url) revokeBlobUrlSafe(pendingAudioRef.current.url);
+      pendingAudioRef.current = null;
+    }
+  }, []);
 
   const clearBoundaryTimers = useCallback(() => {
     if (visemeBoundaryTimersRef.current.length > 0) {
@@ -435,8 +489,8 @@ export const RealTimeInterviewRoom = () => {
 
   const stopAllMedia = useCallback(() => {
     narrationNonceRef.current += 1;
-    pendingAfterGreetingRef.current = null;
     pendingAudioRef.current = null;
+    for (const turn of prefetchCacheRef.current.values()) turn.then(result => revokeBlobUrlSafe(result?.videoUrl));
     prefetchCacheRef.current.clear();
     stopSpeechMeter();
     if (speechAudioCtxRef.current && speechAudioCtxRef.current.state !== 'closed') {
@@ -466,17 +520,18 @@ export const RealTimeInterviewRoom = () => {
       } catch (_) { }
       recognitionRef.current = null;
     }
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current = null;
+    if (speechEndTimerRef.current) {
+      clearTimeout(speechEndTimerRef.current);
+      speechEndTimerRef.current = null;
     }
+    cleanupActiveAudio();
     if (liveTalkingSessionRef.current?.sessionid) {
       interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
     }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-  }, []);
+  }, [cleanupActiveAudio, stopSpeechMeter]);
 
   // Initialize candidate camera + mic stream & Web Audio waveform (StrictMode-safe + independent fallback)
   useEffect(() => {
@@ -645,18 +700,20 @@ export const RealTimeInterviewRoom = () => {
     }
   }, [isVideoMuted, isMicMuted]);
 
+  useEffect(() => {
+    if (audioElRef.current) {
+      audioElRef.current.muted = isSpeakerMuted;
+    }
+  }, [isSpeakerMuted]);
+
   const stopInterviewerSpeech = useCallback(() => {
     narrationNonceRef.current += 1;
-    pendingAfterGreetingRef.current = null;
     if (speechEndTimerRef.current) {
       clearTimeout(speechEndTimerRef.current);
       speechEndTimerRef.current = null;
     }
     stopSpeechMeter();
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current = null;
-    }
+    cleanupActiveAudio();
     if (liveTalkingSessionRef.current?.sessionid) {
       interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
     }
@@ -669,7 +726,7 @@ export const RealTimeInterviewRoom = () => {
     });
     setIsAudioPlaying(false);
     setAvatarState('listening');
-  }, [stopSpeechMeter]);
+  }, [stopSpeechMeter, cleanupActiveAudio]);
 
   const fetchAvatarTurnCached = useCallback(
     (text) => {
@@ -698,17 +755,34 @@ export const RealTimeInterviewRoom = () => {
       const avatarId = activePersona.museTalkAvatarId || activePersona.id;
       const cacheKey = `${avatarId}:${clean}`;
       if (prefetchCacheRef.current.has(cacheKey)) return;
-      const promise = interviewService
-        .renderAvatarTurn({
-          avatarId,
-          text: clean,
-          voice: activePersona.ttsVoice || activePersona.voice,
-          geminiVoice: activePersona.geminiVoice,
-        })
-        .catch(() => null);
+      // Render from the same audio that will play if the GPU misses the deadline.
+      const voice = activePersona.ttsVoice || activePersona.voice;
+      const audio = interviewService.prefetchSpeechAudio(clean, voice, activePersona.geminiVoice);
+      // The live server shares the TTS cache. Skip offline rendering for a connected stream.
+      if (liveTalkingSessionRef.current?.sessionid) return;
+      const promise = interviewService.getAvatarStatus().then(async ({ available }) => {
+        if (!available) return null;
+        const url = await audio;
+        if (!url || !prefetchCacheRef.current.has(cacheKey)) return null;
+        const blob = await (await fetch(url)).blob();
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        const turn = await interviewService.renderAvatarTurn({
+          avatarId, text: clean, voice, geminiVoice: activePersona.geminiVoice,
+          audioBase64: data.split(',')[1],
+          audioFormat: blob.type.includes('wav') ? 'wav' : 'mp3',
+        });
+        revokeBlobUrlSafe(turn?.audioUrl);
+        return turn;
+      }).catch(() => null);
       prefetchCacheRef.current.set(cacheKey, promise);
       if (prefetchCacheRef.current.size > 4) {
         const oldestKey = prefetchCacheRef.current.keys().next().value;
+        prefetchCacheRef.current.get(oldestKey).then(turn => revokeBlobUrlSafe(turn?.videoUrl));
         prefetchCacheRef.current.delete(oldestKey);
       }
     },
@@ -741,16 +815,37 @@ export const RealTimeInterviewRoom = () => {
       speechEndTimerRef.current = null;
     }
     setNeedsAudioResume(false);
+    // Start with word timing and align pauses to the actual waveform once
+    // decoded, including when WebRTC stops mid-turn.
+    const prepareLipTimeline = async (url, words) => {
+      lipTimelineRef.current = null;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!speechAudioCtxRef.current || speechAudioCtxRef.current.state === 'closed') {
+          speechAudioCtxRef.current = new AudioCtx();
+        }
+        const ctx = speechAudioCtxRef.current;
+        const response = await fetch(url);
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (narrationNonceRef.current !== nonce) return;
+        const aligned = buildAudioAlignedTimeline(words, buffer);
+        lipTimelineRef.current = aligned;
+        if (lipSyncRef.current?.audioEl) lipSyncRef.current.timeline = aligned;
+      } catch {
+        // Text cues remain available when audio decoding isn't supported.
+      }
+    };
+    setAvatarVideoUrl(prev => {
+      revokeBlobUrlSafe(prev);
+      return null;
+    });
     const wasPlaying = Boolean(audioElRef.current || isAudioPlaying);
     setIsAudioPlaying(false);
     stopSpeechMeter();
-
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current = null;
-    }
+    cleanupActiveAudio();
     if (wasPlaying && liveTalkingSessionRef.current?.sessionid) {
-      await interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid }).catch(() => {});
+      await interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid }).catch(() => { });
     }
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
@@ -765,11 +860,23 @@ export const RealTimeInterviewRoom = () => {
 
       // -1. Instant MuseTalk v1.5 MP4 if pre-rendered in background (exact preview quality & 0ms lip-to-audio sync)
       const cachedTurnPromise = prefetchCacheRef.current.get(cacheKey);
-      if (cachedTurnPromise) {
+      if (cachedTurnPromise && liveTalkingSessionRef.current?.sessionid) {
         prefetchCacheRef.current.delete(cacheKey);
-        const cachedTurn = await cachedTurnPromise.catch(() => null);
-        if (narrationNonceRef.current !== nonce) return;
+        cachedTurnPromise.then(turn => revokeBlobUrlSafe(turn?.videoUrl));
+      } else if (cachedTurnPromise) {
+        prefetchCacheRef.current.delete(cacheKey);
+        const cachedTurn = await Promise.race([
+          cachedTurnPromise.catch(() => null),
+          new Promise(resolve => setTimeout(resolve, 1200, null)),
+        ]);
+        if (!cachedTurn) cachedTurnPromise.then(turn => revokeBlobUrlSafe(turn?.videoUrl)).catch(() => { });
+        if (narrationNonceRef.current !== nonce) {
+          revokeBlobUrlSafe(cachedTurn?.videoUrl);
+          return;
+        }
         if (cachedTurn?.mode === 'musetalk' && cachedTurn?.videoUrl) {
+          interviewService.consumePrefetchedSpeechAudio(clean, activePersona.ttsVoice || activePersona.voice,
+            activePersona.geminiVoice)?.then(revokeBlobUrlSafe);
           setAvatarMode('musetalk');
           setAvatarVideoUrl((prev) => {
             revokeBlobUrlSafe(prev);
@@ -784,11 +891,14 @@ export const RealTimeInterviewRoom = () => {
       if (!liveTalkingSessionRef.current?.sessionid && liveTalkingReadyPromiseRef.current) {
         await Promise.race([
           liveTalkingReadyPromiseRef.current,
-          new Promise((r) => setTimeout(r, 20000)),
+          new Promise((r) => setTimeout(r, 1200)),
         ]);
       }
+      if (narrationNonceRef.current !== nonce) return;
       if (liveTalkingSessionRef.current?.sessionid) {
-        setAvatarMode('wav2lip256');
+        const sessionMeta = webrtcMetaRef.current;
+        const activeBackend = sessionMeta?.backend || liveTalkingSessionRef.current?.backend || 'local';
+        setAvatarMode(activeBackend === 'remote' ? 'musetalk_remote' : 'wav2lip256');
         const tSpeak0 = performance.now();
         let lastErr = null;
         for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -809,65 +919,101 @@ export const RealTimeInterviewRoom = () => {
               audioBytes: res?.audioBytes,
               ext: res?.ext,
             });
-            if (narrationNonceRef.current === nonce) {
-              if (res?.audioBase64) {
-                const binStr = atob(res.audioBase64);
-                const bytes = new Uint8Array(binStr.length);
-                for (let idx = 0; idx < binStr.length; idx += 1) {
-                  bytes[idx] = binStr.charCodeAt(idx);
+            if (narrationNonceRef.current !== nonce) return;
+
+            if (!res?.audioBase64) {
+              lastErr = new Error('Missing synchronized audio');
+              break;
+            }
+            const binStr = atob(res.audioBase64);
+            const bytes = new Uint8Array(binStr.length);
+            for (let idx = 0; idx < binStr.length; idx += 1) {
+              bytes[idx] = binStr.charCodeAt(idx);
+            }
+            interviewService.consumePrefetchedSpeechAudio(clean, activePersona.ttsVoice || activePersona.voice,
+              activePersona.geminiVoice)?.then(revokeBlobUrlSafe);
+            const stream = liveTalkingSessionRef.current?.stream || webrtcStreamRef.current;
+            if (stream?.getAudioTracks().length) {
+              setIsAudioPlaying(true);
+              try {
+                let duration = res.durationMs;
+                if (!duration) {
+                  const ctx = speechAudioCtxRef.current ??= new AudioContext();
+                  duration = (await ctx.decodeAudioData(bytes.buffer.slice(0))).duration * 1000;
                 }
-                const blobUrl = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
-                const audio = new Audio(blobUrl);
-                audio.muted = isSpeakerMuted;
-                audioElRef.current = audio;
-                audio.onplaying = () => {
-                  if (narrationNonceRef.current === nonce) {
-                    setIsAudioPlaying(true);
-                  }
-                };
-                audio.onended = () => {
-                  URL.revokeObjectURL(blobUrl);
-                  if (liveTalkingSessionRef.current?.sessionid) {
-                    setTimeout(() => {
-                      if (narrationNonceRef.current === nonce && liveTalkingSessionRef.current?.sessionid) {
-                        interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
-                      }
-                    }, 200);
-                  }
-                  if (narrationNonceRef.current === nonce) {
-                    setIsAudioPlaying(false);
-                    setAvatarState('listening');
-                  }
-                };
-                audio.onerror = () => {
-                  URL.revokeObjectURL(blobUrl);
-                  if (narrationNonceRef.current === nonce) {
-                    setIsAudioPlaying(false);
-                    setAvatarState('listening');
-                  }
-                };
-                speechEndTimerRef.current = setTimeout(() => {
-                  speechEndTimerRef.current = null;
-                  if (narrationNonceRef.current !== nonce) {
-                    URL.revokeObjectURL(blobUrl);
-                    return;
-                  }
-                  audio.play().catch((playErr) => {
-                    if (playErr?.name === 'NotAllowedError') {
-                      pendingAudioRef.current = audio;
-                      setNeedsAudioResume(true);
-                    }
-                  });
-                }, 650);
+                const heard = await followStreamSpeech(liveTalkingSessionRef.current?.pc, duration, () => narrationNonceRef.current !== nonce);
+                if (narrationNonceRef.current !== nonce) return;
+                if (heard) {
+                  setIsAudioPlaying(false);
+                  setAvatarState('listening');
+                  return;
+                }
+              } catch (error) {
+                console.warn('Interviewer stream audio unavailable', error);
               }
             }
+            if (narrationNonceRef.current !== nonce) return;
+            setAvatarMode('voice-only');
+            setIsAudioPlaying(false);
+            const blobUrl = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
+            prepareLipTimeline(blobUrl, clean);
+            const audio = new Audio(blobUrl);
+            audio.muted = isSpeakerMuted;
+            audioElRef.current = audio;
+            activeAudioBlobUrlRef.current = blobUrl;
+            audio.onplaying = () => {
+              if (narrationNonceRef.current === nonce) {
+                startSpeechMeterForAudio(audio, clean);
+                setIsAudioPlaying(true);
+              }
+            };
+            audio.onended = () => {
+              cleanupActiveAudio();
+              if (liveTalkingSessionRef.current?.sessionid) {
+                setTimeout(() => {
+                  if (narrationNonceRef.current === nonce && liveTalkingSessionRef.current?.sessionid) {
+                    interviewService.interruptLiveTalking({ sessionid: liveTalkingSessionRef.current.sessionid });
+                  }
+                }, 200);
+              }
+              if (narrationNonceRef.current === nonce) {
+                stopSpeechMeter();
+                setIsAudioPlaying(false);
+                setAvatarState('listening');
+              }
+            };
+            audio.onerror = () => {
+              cleanupActiveAudio();
+              if (narrationNonceRef.current === nonce) {
+                stopSpeechMeter();
+                setIsAudioPlaying(false);
+                setAvatarState('listening');
+              }
+            };
+            audio.play().catch((playErr) => {
+              if (playErr?.name === 'NotAllowedError') {
+                pendingAudioRef.current = { audio, url: blobUrl, nonce };
+                setNeedsAudioResume(true);
+              } else if (narrationNonceRef.current === nonce) {
+                audio.onerror?.();
+              }
+              audio.play().catch((playErr) => {
+                if (playErr?.name === 'NotAllowedError') {
+                  pendingAudioRef.current = audio;
+                  setNeedsAudioResume(true);
+                } else if (narrationNonceRef.current === nonce) {
+                  audio.onerror?.();
+                }
+              });
+            }, 350);
             return;
           } catch (err) {
             lastErr = err;
             console.warn('[Wav2LipPipeline] speakLiveTalking attempt failed:', attempt + 1, err?.response?.data?.error?.message || err?.message || err);
           }
         }
-        console.error('[Wav2LipPipeline] speakLiveTalking failed after retry, entering voice-only fallback:', lastErr?.message || lastErr);
+        if (narrationNonceRef.current !== nonce) return;
+        console.warn('[Wav2LipPipeline] Falling back to local speech animation:', lastErr?.message || lastErr);
       }
 
       // 1. Voice-only fallback if Wav2Lip256 WebRTC is unavailable
@@ -882,10 +1028,10 @@ export const RealTimeInterviewRoom = () => {
         resolvedAudioUrl = prefetched
           ? await prefetched
           : await interviewService.getSpeechAudio(
-              text,
-              activePersona.ttsVoice || activePersona.voice,
-              activePersona.geminiVoice
-            );
+            text,
+            activePersona.ttsVoice || activePersona.voice,
+            activePersona.geminiVoice
+          );
       } catch (_) { }
 
       if (narrationNonceRef.current !== nonce) {
@@ -894,32 +1040,7 @@ export const RealTimeInterviewRoom = () => {
       }
 
       if (resolvedAudioUrl) {
-        // Start audio playback immediately with deterministic text timeline, upgrading to PCM-aligned timeline in parallel
-        lipTimelineRef.current = null;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            let ctx = speechAudioCtxRef.current;
-            if (!ctx || ctx.state === 'closed') {
-              ctx = new AudioCtx();
-              speechAudioCtxRef.current = ctx;
-            }
-            fetch(resolvedAudioUrl)
-              .then((r) => r.arrayBuffer())
-              .then((arrBuf) => ctx.decodeAudioData(arrBuf))
-              .then((audioBuf) => {
-                if (narrationNonceRef.current === nonce) {
-                  const aligned = buildAudioAlignedTimeline(text, audioBuf);
-                  lipTimelineRef.current = aligned;
-                  if (lipSyncRef.current?.audioEl) {
-                    lipSyncRef.current.timeline = aligned;
-                  }
-                }
-              })
-              .catch(() => { });
-          }
-        } catch (_) { }
-
+        prepareLipTimeline(resolvedAudioUrl, text);
         if (narrationNonceRef.current !== nonce) {
           revokeBlobUrlSafe(resolvedAudioUrl);
           return;
@@ -1083,7 +1204,7 @@ export const RealTimeInterviewRoom = () => {
     stopSpeechMeter();
     setIsAudioPlaying(false);
     setAvatarState('listening');
-  }, [isSpeakerMuted, currentQuestionIndex, activePersona, config.language, startSpeechMeterForAudio, stopSpeechMeter]);
+  }, [isSpeakerMuted, currentQuestionIndex, activePersona, config.language, startSpeechMeterForAudio, stopSpeechMeter, cleanupActiveAudio]);
 
   // Speak personalized intro (interviewer name + chosen topic + chosen skills) + Q1, then Q2..QN with natural transitions
   useEffect(() => {
@@ -1091,7 +1212,7 @@ export const RealTimeInterviewRoom = () => {
     const key = `${currentQuestionIndex}:${currentQuestion.question}`;
     if (lastSpokenQuestionRef.current === key) return undefined;
 
-    const lang = config.language || 'English';
+    const lang = config.language || config.conversationLanguage || 'English';
     const isInitialGreeting = currentQuestionIndex === 0 && !activeSession?.introDelivered && !introDeliveredRef.current;
     let textToSpeak = '';
     if (isInitialGreeting) {
@@ -1119,22 +1240,20 @@ export const RealTimeInterviewRoom = () => {
         roleTitle: topicLabel,
         track: config.track,
         skills: skillsList,
-        technology: activeSession?.technology,
+        technology: config.technology || activeSession?.technology,
       });
       textToSpeak = `${intro} ${currentQuestion.question}`;
     } else {
-      textToSpeak = buildQuestionTransition(
-        currentQuestionIndex,
-        questions.length,
-        currentQuestion.question,
-        lang
-      );
+      textToSpeak = nextFeedbackRef.current
+        ? `${nextFeedbackRef.current} ${currentQuestion.question}`
+        : buildQuestionTransition(currentQuestionIndex, questions.length, currentQuestion.question, lang);
     }
 
     let cancelled = false;
     const speakTimer = setTimeout(() => {
       if (cancelled || lastSpokenQuestionRef.current === key) return;
       lastSpokenQuestionRef.current = key;
+      nextFeedbackRef.current = '';
       if (isInitialGreeting) {
         introDeliveredRef.current = true;
         markIntroDelivered?.();
@@ -1155,7 +1274,10 @@ export const RealTimeInterviewRoom = () => {
     questions.length,
     narrateText,
     activePersona.name,
+    isSpeakerMuted,
     config.language,
+    config.conversationLanguage,
+    config.technology,
     config.roleTitle,
     config.track,
     config.interviewType,
@@ -1180,12 +1302,9 @@ export const RealTimeInterviewRoom = () => {
       config.language || 'English'
     );
     const delayTimer = setTimeout(() => {
+      // LiveTalking synthesizes the exact spoken turn, including any feedback.
+      if (liveTalkingSessionRef.current?.sessionid) return;
       prefetchQuestionTurn(spokenNext || nextQText);
-      interviewService.prefetchSpeechAudio(
-        spokenNext || nextQText,
-        activePersona.ttsVoice || activePersona.voice,
-        activePersona.geminiVoice
-      );
     }, 600);
     return () => clearTimeout(delayTimer);
   }, [avatarState, hasQuestions, isSpeakerMuted, questions, currentQuestionIndex, config.language, prefetchQuestionTurn, activePersona.ttsVoice, activePersona.voice, activePersona.geminiVoice]);
@@ -1402,7 +1521,8 @@ export const RealTimeInterviewRoom = () => {
           : lang === 'marathi'
             ? `वेळ दिल्याबद्दल धन्यवाद. मी ${activePersona.name}, तुमचा मूल्यमापन अहवाल आता तयार केला जात आहे.`
             : `Thank you for your time today. I am ${activePersona.name}, and your evaluation scorecard is being prepared now.`;
-      narrateText(closingLine, 'closing');
+      narrateText([nextFeedbackRef.current, closingLine].filter(Boolean).join(' '), 'closing');
+      nextFeedbackRef.current = '';
     } else {
       stopAllMedia();
     }
@@ -1627,14 +1747,14 @@ export const RealTimeInterviewRoom = () => {
       if (audioElRef.current) {
         try {
           audioElRef.current.pause();
-        } catch (_) {}
+        } catch (_) { }
       }
       return true;
     },
     resume_interview_room: () => {
       setIsInterviewPaused(false);
       if (audioElRef.current && audioElRef.current.paused && audioElRef.current.src) {
-        audioElRef.current.play().catch(() => {});
+        audioElRef.current.play().catch(() => { });
       }
       return true;
     },
@@ -1656,17 +1776,30 @@ export const RealTimeInterviewRoom = () => {
   // Save current turn & advance cleanly (supports Gemini training coaching, encouragement, instructions & follow-ups)
   const handleSubmitAndAdvance = async (requestFollowUp = false) => {
     if (!currentQuestion || isSubmittingTurn || isAdvancingRef.current) return;
+    const finalText = [candidateAnswer.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
+    const prompt = followUpPrompt || currentQuestion.question;
+    const intent = requestFollowUp ? interviewIntent(finalText) : 'answer';
+    if (intent === 'skip' || (intent === 'unsure' && (offeredRetryRef.current || sessionTimeLeft <= 30))) {
+      return handleSkipQuestion();
+    }
+    if (requestFollowUp && (!finalText || intent === 'repeat' || intent === 'unsure')) {
+      if (intent === 'unsure') offeredRetryRef.current = true;
+      setCandidateAnswer('');
+      setInterimTranscript('');
+      setAvatarExpression('Encouraging');
+      narrateText(intent === 'unsure' ? recoveryPrompt(prompt, config.language) : prompt, 'speaking');
+      return;
+    }
     isAdvancingRef.current = true;
     setIsSubmittingTurn(true);
     setAvatarState('thinking');
     setAvatarExpression('Serious');
 
-    const finalText = [candidateAnswer.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
     const isStuckForHint =
       trainingMode &&
       finalText.length > 0 &&
       finalText.length < 110 &&
-      /\b(?:don'?t remember|forgot|can'?t recall|no idea|not sure|blank|hint|help me|clue)\b/i.test(
+      /\b(?:hint|help me|clue)\b/i.test(
         finalText.toLowerCase()
       );
     const isConversationalRequest =
@@ -1678,10 +1811,8 @@ export const RealTimeInterviewRoom = () => {
 
     // Call Gemini coach/evaluator whenever Send Answer is clicked or follow-up/conversational/stuck turn requested
     const followUpsOn = config.adaptiveFollowUps !== false;
-    const shouldCallTurnApi =
-      isStuckForHint ||
-      isConversationalRequest ||
-      (requestFollowUp && (trainingMode || followUpsOn) && finalText.length > 3 && sessionTimeLeft > 60);
+    const allowProbe = (trainingMode || followUpsOn) && !followUpPrompt && sessionTimeLeft > 60;
+    const shouldCallTurnApi = requestFollowUp && Boolean(finalText);
 
     if (shouldCallTurnApi) {
       try {
@@ -1689,7 +1820,7 @@ export const RealTimeInterviewRoom = () => {
           interviewId,
           userId: ownerScope,
           questionIndex: currentQuestionIndex,
-          question: currentQuestion.question,
+          question: prompt,
           candidateAnswer: finalText,
           conversationHistory: (candidateTranscripts || []).slice(-4).map((t) => ({
             role: 'user',
@@ -1708,9 +1839,15 @@ export const RealTimeInterviewRoom = () => {
           setCoachingFeedback(turnRes.coachingFeedback);
         }
 
+        const probe = turnRes?.followUp?.trim();
+        const spoken = turnRes?.interviewerSpokenText?.trim() || probe;
         const shouldStayForCoaching =
-          Boolean(turnRes?.interviewerSpokenText) &&
-          (!turnRes.shouldAdvanceToNextQuestion || (trainingMode && Boolean(turnRes?.coachingFeedback)));
+          Boolean(spoken) && (allowProbe || isStuckForHint || isConversationalRequest) &&
+          !turnRes.shouldAdvanceToNextQuestion;
+
+        if (turnRes?.shouldAdvanceToNextQuestion) {
+          nextFeedbackRef.current = turnRes.interviewerSpokenText?.trim() || '';
+        }
 
         if (shouldStayForCoaching) {
           if (!isConversationalRequest && !isStuckForHint) {
@@ -1729,12 +1866,25 @@ export const RealTimeInterviewRoom = () => {
           setAvatarExpression('Encouraging');
           setIsSubmittingTurn(false);
           isAdvancingRef.current = false;
-          narrateText(turnRes.interviewerSpokenText);
+          // Ask one question, keeping the visible prompt and the voice in sync.
+          const reply = probe && !spoken.includes(probe)
+            ? spoken.includes('?') ? probe : `${spoken} ${probe}`
+            : spoken;
+          narrateText(reply);
           return;
         }
       } catch (_) { }
     }
 
+    if (finalText && !nextFeedbackRef.current && currentQuestionIndex + 1 < questions.length) {
+      const responses = {
+        hindi: ['धन्यवाद। अब अगला सवाल लेते हैं।', 'ठीक है, अब एक और सवाल।'],
+        marathi: ['धन्यवाद. आता पुढचा प्रश्न घेऊया.', 'ठीक आहे, आता आणखी एक प्रश्न.'],
+        english: ['Thanks for walking me through that.', 'Got it. Let’s move on.'],
+      };
+      const lines = responses[config.language?.toLowerCase()] || responses.english;
+      nextFeedbackRef.current = lines[currentQuestionIndex % lines.length];
+    }
     recordAnswerTurn({
       questionId: currentQuestion.questionId || currentQuestion.id || `q_${currentQuestionIndex}`,
       question: followUpPrompt || currentQuestion.question,
@@ -1918,29 +2068,18 @@ export const RealTimeInterviewRoom = () => {
   }, [needsAudioResume, isSpeakerMuted, handleResumeAudio]);
 
   const handleAvatarVideoEnded = useCallback(() => {
-    const queuedQuestion = pendingAfterGreetingRef.current;
-    if (queuedQuestion) {
-      pendingAfterGreetingRef.current = null;
-      narrateText(queuedQuestion, 'speaking');
-      return;
-    }
+    setIsAudioPlaying(false);
     setAvatarState((prev) => (prev === 'listening' ? prev : 'listening'));
-  }, [narrateText]);
+  }, []);
 
   const handleAvatarVideoError = useCallback((err) => {
     if (err?.name === 'NotAllowedError') {
       setNeedsAudioResume(true);
       return;
     }
-    const queuedQuestion = pendingAfterGreetingRef.current;
-    if (queuedQuestion) {
-      pendingAfterGreetingRef.current = null;
-      narrateText(queuedQuestion, 'speaking');
-      return;
-    }
     setAvatarMode('voice-only');
     setAvatarState((prev) => (prev === 'listening' ? prev : 'listening'));
-  }, [narrateText]);
+  }, []);
 
   const modeLabel =
     config.interviewType === 'HR' ? 'HR & Behavioral' :
@@ -1969,11 +2108,11 @@ export const RealTimeInterviewRoom = () => {
           : 'w-full min-h-[calc(100vh-5rem)] bg-slate-100/90 dark:bg-[#0E1422] py-3 sm:py-6 px-3 sm:px-6 lg:px-8 transition-colors'
       }
     >
-      <div className="max-w-[1320px] mx-auto space-y-5">
+      <div className="max-w-[1320px] mx-auto space-y-4 [container-type:inline-size]">
 
         {/* ── REFERENCE-MATCHED TOP HEADER BAR ── */}
         <header className="rounded-[16px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <span className="text-sm font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] shrink-0">
               SkillVerse AI
             </span>
@@ -1999,8 +2138,8 @@ export const RealTimeInterviewRoom = () => {
               onClick={() => setTrainingMode((prev) => !prev)}
               title={trainingMode ? 'Switch to strict Real Interview mode' : 'Switch to Training Coach mode with live hints & encouragement'}
               className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${trainingMode
-                  ? 'bg-indigo-50 dark:bg-[#202D4B] border-indigo-300/80 dark:border-[#809AFF]/50 text-indigo-700 dark:text-[#809AFF]'
-                  : 'bg-slate-100/90 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
+                ? 'bg-indigo-50 dark:bg-[#202D4B] border-indigo-300/80 dark:border-[#809AFF]/50 text-indigo-700 dark:text-[#809AFF]'
+                : 'bg-slate-100/90 dark:bg-[#1B2436] border-[#DCE3EE] dark:border-[#303C50] text-[#64748B] dark:text-[#A8B5CA]'
                 }`}
             >
               <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2054,10 +2193,10 @@ export const RealTimeInterviewRoom = () => {
         )}
 
         {/* ── MAIN WORKSPACE: VIDEO STAGE (LEFT) + QUESTION/ANSWER/CODE (RIGHT) ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-4 items-start [@container_(min-width:900px)]:grid-cols-[minmax(0,1.45fr)_minmax(380px,1fr)]">
 
           {/* LEFT 7 COLUMNS: LARGE 16:9 AI INTERVIEWER + CANDIDATE PIP + BOTTOM CONTROL BAR */}
-          <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div className="min-w-0 flex flex-col justify-between gap-3">
             {/* Large AI Interviewer Video Card (unmounts duplicate video layers while Stage Fullscreen is open) */}
             {!isStageFullscreen && (
               <div className="relative rounded-[18px] overflow-hidden border border-[#DCE3EE] dark:border-[#303C50] bg-slate-950 shadow-sm">
@@ -2078,24 +2217,23 @@ export const RealTimeInterviewRoom = () => {
                   onVideoEnded={handleAvatarVideoEnded}
                   onVideoError={handleAvatarVideoError}
                   webrtcStream={webrtcStream}
-                  muteWebrtcAudio={true}
-                  disableLegacyLipSync={true}
+                  muteWebrtcAudio={!isAudioPlaying || !['wav2lip256', 'musetalk_remote'].includes(avatarMode)}
                 />
                 {/* Top-left Expression & Interrupt Control */}
-                <div className="absolute top-12 left-3.5 z-10 flex items-center gap-2">
+                <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex items-center gap-2">
                   {(avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing') && (
                     <button
                       type="button"
                       onClick={stopInterviewerSpeech}
-                      className="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-[11px] font-semibold text-white shadow-sm cursor-pointer transition-colors"
+                      className="px-3 min-h-8 rounded-full border border-white/25 bg-slate-950/80 hover:bg-slate-950 text-xs font-semibold text-white shadow-sm cursor-pointer transition-colors"
                     >
-                      Interrupt &amp; Speak
+                      Speak now
                     </button>
                   )}
                 </div>
 
                 {/* Enlarged Candidate Camera PiP */}
-                <div className="absolute bottom-2.5 right-2.5 z-10 w-36 sm:w-48 md:w-56 aspect-video rounded-xl overflow-hidden border-2 border-white/30 bg-slate-900 shadow-lg">
+                <div className="absolute bottom-2.5 right-2.5 z-10 w-[24%] max-w-44 aspect-video rounded-xl overflow-hidden border-2 border-white/30 bg-slate-900 shadow-lg">
                   {!isVideoMuted ? (
                     <video
                       ref={videoRef}
@@ -2188,7 +2326,7 @@ export const RealTimeInterviewRoom = () => {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {needsAudioResume && (
                   <button
                     type="button"
@@ -2246,8 +2384,8 @@ export const RealTimeInterviewRoom = () => {
           </div>
 
           {/* RIGHT 5 COLUMNS: UNIFIED QUESTION + LIVE TRANSCRIPTION + ACTIONS CARD */}
-          <div className="lg:col-span-5 flex flex-col gap-4">
-            <div className="flex-1 rounded-[20px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#161D2E] p-5 sm:p-6 flex flex-col justify-between space-y-4 shadow-xs">
+          <div className="min-w-0 flex flex-col gap-4">
+            <div className="min-w-0 rounded-2xl border border-app-border bg-app-card p-4 xl:p-5 flex flex-col gap-4 shadow-sm [overflow-wrap:anywhere]">
               <div className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
@@ -2271,7 +2409,7 @@ export const RealTimeInterviewRoom = () => {
                   )}
                 </div>
 
-                <h2 className="text-lg sm:text-[21px] font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
+                <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
                   {followUpPrompt || currentQuestion?.question}
                 </h2>
 
@@ -2306,7 +2444,7 @@ export const RealTimeInterviewRoom = () => {
               </div>
 
               <div className="space-y-2.5 flex-1 flex flex-col">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="candidate-answer-input" className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     Your Answer
                   </label>
@@ -2319,7 +2457,7 @@ export const RealTimeInterviewRoom = () => {
                       className={`w-2 h-2 rounded-full ${isDictationActive && !isMicMuted ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
                         }`}
                     />
-                    <span>{isDictationActive && !isMicMuted ? 'Live Transcription' : 'Transcription Paused'}</span>
+                    <span>{isDictationActive && !isMicMuted ? 'Live transcription' : 'Transcription paused'}</span>
                   </button>
                 </div>
 
@@ -2335,7 +2473,7 @@ export const RealTimeInterviewRoom = () => {
                   data-enable-grammarly="false"
                   autoComplete="off"
                   spellCheck={false}
-                  className="w-full flex-1 min-h-[190px] max-h-72 overflow-y-auto p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#0E1422] text-sm text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed placeholder-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none"
+                  className="w-full min-w-0 h-[clamp(8rem,21svh,14rem)] overflow-y-auto p-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/70 dark:bg-[#0E1422] text-sm text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none"
                 />
 
                 {interimTranscript && (
@@ -2344,8 +2482,8 @@ export const RealTimeInterviewRoom = () => {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
                       {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                     </div>
@@ -2358,18 +2496,10 @@ export const RealTimeInterviewRoom = () => {
                         />
                       ))}
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-[#B4BFD6] truncate">
-                      {isMicMuted
-                        ? 'Muted'
-                        : avatarState === 'speaking' || avatarState === 'greeting' || avatarState === 'closing'
-                          ? 'Speaking'
-                          : avatarState === 'thinking'
-                            ? 'Thinking...'
-                            : 'Listening'}
-                    </span>
+                    <span className="sr-only">{isMicMuted ? 'Microphone muted' : 'Microphone level'}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
                     {trainingMode && (
                       <button
                         type="button"
@@ -2395,7 +2525,7 @@ export const RealTimeInterviewRoom = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-[#303C50] flex items-center justify-between gap-3">
+              <div className="pt-3 border-t border-app-border flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handleSkipQuestion}
@@ -2530,8 +2660,7 @@ export const RealTimeInterviewRoom = () => {
                 onVideoEnded={handleAvatarVideoEnded}
                 onVideoError={handleAvatarVideoError}
                 webrtcStream={webrtcStream}
-                muteWebrtcAudio={true}
-                disableLegacyLipSync={true}
+                muteWebrtcAudio={!isAudioPlaying || !['wav2lip256', 'musetalk_remote'].includes(avatarMode)}
               />
 
               {/* Live Question Subtitles + Voice Dictation Feedback Strip inside Fullscreen (clear above PiP & Name) */}

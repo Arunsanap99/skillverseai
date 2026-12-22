@@ -45,18 +45,18 @@ export const CareerAssessmentWizard = () => {
 
   if (isAssessmentCompleted) {
     return (
-      <div className="space-y-6 pb-12 animate-in fade-in duration-200">
-        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-xl space-y-6">
+      <div className="space-y-4 pb-4 animate-in fade-in duration-200">
+        <div className="p-4 sm:p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-xs">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
                 <span>Assessment Completed & Active</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC]">
+              <h2 className="text-xl sm:text-2xl font-semibold text-app-text">
                 Career Discovery Profile Synchronized
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-app-muted max-w-xl leading-relaxed">
                 Your responses have calibrated the deterministic recommendation engine.
                 {completedAt && ` Recorded on ${new Date(completedAt).toLocaleDateString()}.`}
               </p>
@@ -67,14 +67,14 @@ export const CareerAssessmentWizard = () => {
               size="sm"
               onClick={resetAssessment}
               leftIcon={<RotateCcw className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
-              className="border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 flex-shrink-0 text-xs rounded-xl font-bold bg-slate-50 dark:bg-transparent shadow-xs"
+              className="border-slate-300 dark:border-app-border text-app-muted hover:bg-slate-100 dark:hover:bg-white/5 flex-shrink-0 text-xs rounded-xl font-bold bg-slate-50 dark:bg-transparent shadow-xs"
             >
               Retake Assessment
             </Button>
           </div>
 
           {/* Top Aligned Roles Card */}
-          <div className="pt-4 border-t border-[#DCE3EE] dark:border-[#303C50]">
+          <div className="pt-4 border-t border-app-border">
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mb-3">
               Top Career Archetypes Aligned with Your Answers:
             </span>
@@ -82,15 +82,15 @@ export const CareerAssessmentWizard = () => {
               {topRecommendations.map((role) => (
                 <div
                   key={role.id}
-                  className="p-4 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1 shadow-xs"
+                  className="p-4 rounded-2xl bg-app-input border border-app-border space-y-1 shadow-xs"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">{role.title}</span>
-                    <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs font-bold text-app-text truncate">{role.title}</span>
+                    <span className="text-xs tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                       {role.matchPercentage}%
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-500 dark:text-zinc-300 block">{role.sector}</span>
+                  <span className="text-[11px] text-app-muted block">{role.sector}</span>
                 </div>
               ))}
             </div>
@@ -102,7 +102,7 @@ export const CareerAssessmentWizard = () => {
               size="md"
               onClick={() => setActiveTab('recommendations')}
               rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="bg-emerald-500 text-slate-950 font-bold font-bold text-xs rounded-xl shadow-md"
+              className="bg-indigo-600 text-white hover:bg-indigo-500 font-semibold text-xs rounded-xl shadow-md"
             >
               Explore Calibrated Recommendations
             </Button>
@@ -113,7 +113,7 @@ export const CareerAssessmentWizard = () => {
   }
 
   return (
-    <div className="space-y-6 pb-12 max-w-3xl mx-auto animate-in fade-in duration-200">
+    <div className="space-y-4 pb-4 max-w-3xl mx-auto animate-in fade-in duration-200">
       {/* Wizard Header */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -121,17 +121,17 @@ export const CareerAssessmentWizard = () => {
             <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
               Question {assessmentStep + 1} of {totalQuestions}
             </span>
-            <h2 className="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight mt-0.5">
+            <h2 className="text-xl sm:text-2xl font-semibold text-app-text tracking-tight mt-0.5">
               {currentQuestion.title}
             </h2>
           </div>
-          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/15 px-3.5 py-1 rounded-full border border-[#DCE3EE] dark:border-[#303C50]">
+          <span className="text-xs tabular-nums font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/15 px-3.5 py-1 rounded-full border border-app-border">
             {progressPercent}% Complete
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full h-2.5 bg-slate-100 dark:bg-[#161D2E] rounded-full overflow-hidden border border-[#DCE3EE] dark:border-[#303C50] p-0.5">
+        <div className="w-full h-2.5 bg-slate-100 dark:bg-app-card rounded-full overflow-hidden border border-app-border p-0.5">
           <div
             className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300 rounded-full"
             style={{ width: `${Math.max(10, ((assessmentStep + 1) / totalQuestions) * 100)}%` }}
@@ -140,12 +140,12 @@ export const CareerAssessmentWizard = () => {
       </div>
 
       {/* Question Card */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-6 shadow-sm dark:shadow-xl dark:shadow-black/40">
-        <div className="space-y-1.5 pb-3 border-b border-[#DCE3EE] dark:border-[#303C50]/80">
-          <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] leading-snug">
+      <div className="p-4 sm:p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border space-y-6 shadow-sm dark:shadow-none">
+        <div className="space-y-1.5 pb-3 border-b border-app-border">
+          <h3 className="text-base sm:text-lg font-semibold text-app-text leading-snug">
             {currentQuestion.question}
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300">
+          <p className="text-xs sm:text-sm text-app-muted">
             {currentQuestion.description}
           </p>
         </div>
@@ -158,12 +158,21 @@ export const CareerAssessmentWizard = () => {
             return (
               <div
                 key={option.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSelected}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setAssessmentResponse(currentQuestion.id, option.id);
+                  }
+                }}
                 onClick={() => setAssessmentResponse(currentQuestion.id, option.id)}
                 className={cn(
                   'p-4 sm:p-5 rounded-2xl border transition-all duration-150 cursor-pointer flex items-start gap-4 select-none shadow-xs',
                   isSelected
-                    ? 'bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-500/40 ring-2 ring-emerald-500/30 shadow-sm'
-                    : 'bg-slate-50 dark:bg-[#161D2E] border-[#DCE3EE] dark:border-[#303C50] hover:border-emerald-500/30 dark:hover:border-slate-700 hover:bg-emerald-500/5 dark:hover:bg-white/5'
+                    ? 'bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-500/40 ring-2 ring-indigo-500/20 shadow-sm'
+                    : 'bg-app-input border-app-border hover:border-emerald-500/30 dark:hover:border-slate-700 hover:bg-emerald-500/5 dark:hover:bg-white/5'
                 )}
               >
                 {/* Radio Indicator */}
@@ -171,18 +180,18 @@ export const CareerAssessmentWizard = () => {
                   className={cn(
                     'w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors',
                     isSelected
-                      ? 'border-emerald-500 bg-emerald-500 text-slate-950 font-bold'
-                      : 'border-slate-300 dark:border-emerald-500/40/40 bg-transparent'
+                      ? 'border-indigo-600 bg-indigo-600 text-white'
+                      : 'border-slate-300 dark:border-emerald-500/40 bg-transparent'
                   )}
                 >
                   {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                 </div>
 
                 <div className="space-y-1 min-w-0">
-                  <h4 className="text-sm sm:text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <h4 className="text-sm sm:text-base font-bold text-app-text">
                     {option.label}
                   </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-200 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-app-muted leading-relaxed">
                     {option.desc}
                   </p>
                 </div>
@@ -192,14 +201,14 @@ export const CareerAssessmentWizard = () => {
         </div>
 
         {/* Step Navigation Controls */}
-        <div className="flex items-center justify-between pt-4 border-t border-[#DCE3EE] dark:border-[#303C50]/80">
+        <div className="flex items-center justify-between pt-4 border-t border-app-border">
           <Button
             variant="ghost"
             size="sm"
             onClick={prevAssessmentStep}
             disabled={assessmentStep === 0}
             leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
-            className="text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white disabled:opacity-30 rounded-xl"
+            className="text-app-muted hover:text-slate-900 dark:hover:text-white disabled:opacity-30 rounded-xl"
           >
             Previous
           </Button>
@@ -223,7 +232,7 @@ export const CareerAssessmentWizard = () => {
                 onClick={nextAssessmentStep}
                 disabled={!isCurrentAnswered}
                 rightIcon={<ArrowRight className="w-4 h-4" />}
-                className="bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20 disabled:opacity-40 rounded-xl font-bold text-xs"
+                className="bg-indigo-600 text-white hover:bg-indigo-500 font-bold shadow-md shadow-emerald-500/20 disabled:opacity-40 rounded-xl font-bold text-xs"
               >
                 Next Question
               </Button>

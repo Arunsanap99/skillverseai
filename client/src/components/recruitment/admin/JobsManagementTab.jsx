@@ -1,10 +1,9 @@
+import api from '../../../services/api';
+import { salaryLabel, checkedAt, employerLink } from '../jobDisplay';
+import { toast } from 'sonner';
 import React, { useMemo, useState } from 'react';
 import {
   Briefcase,
-  Zap,
-  GraduationCap,
-  Layers,
-  RefreshCw,
   Search,
   RotateCcw,
   Plus,
@@ -26,15 +25,15 @@ import { CompanyAvatar } from '../CompanyAvatar';
 
 export function JobsManagementTab({
   jobsList = [],
-  stats = {},
-  analytics = null,
+  search,
+  setSearch,
   onCreateJob,
   onUpdateJob,
   onBulkParse,
   initialSubTab = 'list',
 }) {
   const [subView, setSubView] = useState(initialSubTab); // 'list' | 'manual' | 'bulk'
-  const [search, setSearch] = useState('');
+  const [review, setReview] = useState('all');
   const [expFilter, setExpFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -56,30 +55,30 @@ export function JobsManagementTab({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return jobsList.filter((j) => {
+      if (review === 'missing' && j.directApplyUrl) return false;
+      if (review === 'pay' && salaryLabel(j) === 'Not disclosed') return false;
+      if (review === 'unpaid' && salaryLabel(j) !== 'Not disclosed') return false;
       if (expFilter !== 'all' && j.experienceLevel !== expFilter) return false;
       if (sourceFilter !== 'all' && j.source !== sourceFilter) return false;
       if (statusFilter !== 'all' && j.status !== statusFilter) return false;
       if (q && !`${j.title} ${j.companyName} ${j.location} ${(j.skills || []).join(' ')}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [jobsList, search, expFilter, sourceFilter, statusFilter]);
+  }, [jobsList, review, search, expFilter, sourceFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
   const safePage = Math.min(page, totalPages);
   const paged = filtered.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
 
-  const fresherCount = analytics?.fresherAndInternship?.fresherCount ?? jobsList.filter((j) => j.experienceLevel === 'fresher').length;
-  const internCount = analytics?.fresherAndInternship?.internshipCount ?? jobsList.filter((j) => j.employmentType === 'internship').length;
-
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Sub-view Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] gap-1">
+        <div className="choice-buttons inline-flex flex-wrap">
           {[
             { id: 'list', label: 'Manage Jobs', icon: Briefcase },
             { id: 'manual', label: 'Manual Form', icon: Edit3 },
-            { id: 'bulk', label: 'AI Bulk Parser', icon: Sparkles },
+            { id: 'bulk', label: 'Bulk import', icon: Sparkles },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -98,11 +97,18 @@ export function JobsManagementTab({
         </div>
 
         <div className="flex items-center gap-2">
-          <a href="/api/v1/recruitment/admin/export?format=csv" target="_blank" rel="noopener noreferrer">
-            <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5">
-              <Download className="w-3.5 h-3.5" /> Export
-            </Button>
-          </a>
+          <Button size="sm" variant="outline" onClick={async () => {
+            try {
+              const csv = await api.get('/recruitment/admin/export?format=csv', { responseType: 'blob' });
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(csv);
+              link.download = 'recruitment_jobs.csv';
+              link.click();
+              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            } catch (error) {
+              toast.error(error.message);
+            }
+          }}><Download className="size-4" /> Export CSV</Button>
           <Button
             size="sm"
             onClick={() => { setEditingJob(null); setSubView('manual'); }}
@@ -113,63 +119,26 @@ export function JobsManagementTab({
         </div>
       </div>
 
-      {/* 5 KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <Card className="p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
-            <Briefcase className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Total Jobs</p>
-            <p className="text-xl font-bold">{Number(stats.totalJobs || jobsList.length).toLocaleString()}</p>
-          </div>
-        </Card>
-        <Card className="p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-500 flex items-center justify-center shrink-0">
-            <Zap className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">New Jobs Today</p>
-            <p className="text-xl font-bold">{Number(stats.newJobsToday || 0).toLocaleString()}</p>
-          </div>
-        </Card>
-        <Card className="p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
-            <GraduationCap className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Fresher Jobs</p>
-            <p className="text-xl font-bold">{Number(fresherCount).toLocaleString()}</p>
-          </div>
-        </Card>
-        <Card className="p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Internships</p>
-            <p className="text-xl font-bold">{Number(internCount).toLocaleString()}</p>
-          </div>
-        </Card>
-        <Card className="p-3.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
-            <RefreshCw className="w-4 h-4" />
-          </div>
-          <div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">Active Listed</p>
-            <p className="text-xl font-bold">{Number(stats.activeJobs || jobsList.length).toLocaleString()}</p>
-          </div>
-        </Card>
-      </div>
+      <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-app-border bg-app-card p-4 sm:grid-cols-4">
+        {[
+          ['Listings', jobsList.length],
+          ['Pay disclosed', jobsList.filter(j => salaryLabel(j) !== 'Not disclosed').length],
+          ['Missing link', jobsList.filter(j => !j.directApplyUrl).length],
+          ['Published', jobsList.filter(j => j.status === 'published').length],
+        ].map(([label, count]) => <div key={label}>
+          <dt className="text-sm text-app-muted">{label}</dt>
+          <dd className="mt-1 text-xl font-semibold tabular-nums">{count.toLocaleString()}</dd>
+        </div>)}
+      </dl>
 
       {subView === 'bulk' && (
         <Card className="p-4 sm:p-5 space-y-4">
           <div>
             <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-500" /> AI Bulk Job Parser
+              <Sparkles className="w-4 h-4 text-amber-500" /> Import official postings
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Paste raw job listing blocks separated by blank lines to parse and deduplicate multiple roles at once.
+              Use registered company names. Separate roles with a blank line and supply a direct posting URL for each role.
             </p>
           </div>
           <textarea
@@ -183,7 +152,7 @@ export function JobsManagementTab({
             rows={3}
             value={bulkApplyText}
             onChange={(e) => setBulkApplyText(e.target.value)}
-            placeholder="Optional apply links or emails (one per line)"
+            placeholder="Official job URLs in the same order, one per line"
             className="w-full p-3 rounded-xl border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120] font-mono text-xs"
           />
           <div className="flex justify-end">
@@ -193,10 +162,13 @@ export function JobsManagementTab({
               onClick={async () => {
                 setBulkBusy(true);
                 try {
-                  await onBulkParse({ rawText: bulkText, applyLinksText: bulkApplyText, autoPublish: true });
+                  const result = await onBulkParse({ rawText: bulkText, applyLinksText: bulkApplyText, autoPublish: true });
+                  if (result?.skipped) return;
                   setBulkText('');
                   setBulkApplyText('');
                   setSubView('list');
+                } catch (error) {
+                  toast.error(error.message || 'Import failed');
                 } finally {
                   setBulkBusy(false);
                 }
@@ -215,38 +187,45 @@ export function JobsManagementTab({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (editingJob) {
-                await onUpdateJob(editingJob.jobId, { title: editingJob.title, location: editingJob.location, status: editingJob.status });
-                setEditingJob(null);
-              } else {
-                const slug = (newJob.companyId || newJob.companyName || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                await onCreateJob({
-                  companyId: slug,
-                  companyName: newJob.companyName || newJob.companyId,
-                  title: newJob.title,
-                  category: newJob.category,
-                  employmentType: newJob.employmentType,
-                  workMode: newJob.workMode,
-                  location: newJob.location || 'Remote',
-                  experienceLevel: newJob.experienceLevel,
-                  salaryMin: newJob.salaryMin ? Number(newJob.salaryMin) : undefined,
-                  salaryMax: newJob.salaryMax ? Number(newJob.salaryMax) : undefined,
-                  currency: newJob.salaryMin || newJob.salaryMax ? (newJob.currency || 'INR') : undefined,
-                  eligibleBatches: newJob.eligibleBatch ? newJob.eligibleBatch.split(',').map((s) => s.trim()).filter(Boolean) : [],
-                  skills: newJob.skills ? newJob.skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
-                  applyUrl: newJob.applyUrl || (newJob.applyEmail ? `mailto:${newJob.applyEmail}` : 'https://skillverse.ai'),
-                  applicationDeadline: newJob.applicationDeadline || undefined,
-                  description: newJob.description || '',
-                });
+              try {
+                if (editingJob) {
+                  await onUpdateJob(editingJob.jobId, { title: editingJob.title, location: editingJob.location, description: editingJob.description, applyUrl: editingJob.directApplyUrl, status: editingJob.status });
+                  setEditingJob(null);
+                } else {
+                  const slug = (newJob.companyId || newJob.companyName || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                  await onCreateJob({
+                    companyId: slug,
+                    companyName: newJob.companyName || newJob.companyId,
+                    title: newJob.title,
+                    category: newJob.category,
+                    employmentType: newJob.employmentType,
+                    workMode: newJob.workMode,
+                    location: newJob.location || 'Remote',
+                    experienceLevel: newJob.experienceLevel,
+                    salaryMin: newJob.salaryMin ? Number(newJob.salaryMin) : undefined,
+                    salaryMax: newJob.salaryMax ? Number(newJob.salaryMax) : undefined,
+                    currency: newJob.salaryMin || newJob.salaryMax ? (newJob.currency || 'INR') : undefined,
+                    eligibleBatches: newJob.eligibleBatch ? newJob.eligibleBatch.split(',').map((s) => s.trim()).filter(Boolean) : [],
+                    skills: newJob.skills ? newJob.skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
+                    applyUrl: newJob.applyUrl.trim(),
+                    applicationDeadline: newJob.applicationDeadline || undefined,
+                    description: newJob.description || '',
+                  });
+                }
+                setSubView('list');
+              } catch (error) {
+                toast.error(error.response?.data?.error?.message || error.message || 'Could not save job');
               }
-              setSubView('list');
             }}
             className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"
           >
             <Input required value={editingJob ? editingJob.title : newJob.title} onChange={(e) => editingJob ? setEditingJob({ ...editingJob, title: e.target.value }) : setNewJob({ ...newJob, title: e.target.value })} placeholder="Job Title *" />
-            <Input disabled={Boolean(editingJob)} value={newJob.companyId} onChange={(e) => setNewJob({ ...newJob, companyId: e.target.value })} placeholder="Company Slug (e.g. google)" />
-            <Input disabled={Boolean(editingJob)} value={newJob.companyName} onChange={(e) => setNewJob({ ...newJob, companyName: e.target.value })} placeholder="Company Name" />
+            {!editingJob && <>
+            <Input value={newJob.companyId} onChange={(e) => setNewJob({ ...newJob, companyId: e.target.value })} placeholder="Company Slug (e.g. google)" />
+            <Input required value={newJob.companyName} onChange={(e) => setNewJob({ ...newJob, companyName: e.target.value })} placeholder="Registered company name *" />
+            </>}
             <Input required value={editingJob ? editingJob.location : newJob.location} onChange={(e) => editingJob ? setEditingJob({ ...editingJob, location: e.target.value }) : setNewJob({ ...newJob, location: e.target.value })} placeholder="Location" />
+            {!editingJob && <>
             <select value={newJob.experienceLevel} onChange={(e) => setNewJob({ ...newJob, experienceLevel: e.target.value })} className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120]">
               <option value="fresher">Fresher (0-1 Yrs)</option>
               <option value="internship">Internship</option>
@@ -277,7 +256,11 @@ export function JobsManagementTab({
             <Input value={newJob.eligibleBatch || ''} onChange={(e) => setNewJob({ ...newJob, eligibleBatch: e.target.value })} placeholder="Eligible Batches (e.g. 2025, 2026)" />
             <Input type="date" value={newJob.applicationDeadline || ''} onChange={(e) => setNewJob({ ...newJob, applicationDeadline: e.target.value })} placeholder="Application Deadline" />
             <Input value={newJob.skills} onChange={(e) => setNewJob({ ...newJob, skills: e.target.value })} placeholder="Skills (comma separated)" />
-            <Input value={newJob.applyUrl} onChange={(e) => setNewJob({ ...newJob, applyUrl: e.target.value })} placeholder="Apply URL (https://...)" />
+            <Input aria-label="Salary currency" required pattern="[A-Z]{3}" value={newJob.currency ?? 'INR'} onChange={e => setNewJob({ ...newJob, currency: e.target.value.toUpperCase() })} />
+            <Input required type="url" value={newJob.applyUrl} onChange={(e) => setNewJob({ ...newJob, applyUrl: e.target.value })} placeholder="Official job URL *" />
+            </>}
+            {editingJob && <Input type="url" required aria-label="Official job URL" value={editingJob.directApplyUrl || ''}
+              placeholder="Official job URL *" onChange={e => setEditingJob({ ...editingJob, directApplyUrl: e.target.value })} />}
             <textarea
               rows={4}
               value={editingJob ? (editingJob.description || '') : (newJob.description || '')}
@@ -296,7 +279,7 @@ export function JobsManagementTab({
       {subView === 'list' && (
         <>
           {/* Filters */}
-          <Card className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <Card className="p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
             <div className="relative lg:col-span-2">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
@@ -306,6 +289,13 @@ export function JobsManagementTab({
                 className="h-9 pl-8 text-xs"
               />
             </div>
+            <select aria-label="Review listings" value={review} onChange={e => { setReview(e.target.value); setPage(1); }}
+              className="h-9 min-w-0 rounded-lg border border-app-border bg-app-input px-2 text-xs">
+              <option value="all">All listings</option>
+              <option value="pay">Pay disclosed</option>
+              <option value="unpaid">Pay missing</option>
+              <option value="missing">Missing link</option>
+            </select>
             <select value={expFilter} onChange={(e) => { setExpFilter(e.target.value); setPage(1); }} className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120] text-xs">
               <option value="all">All Experience</option>
               <option value="fresher">Fresher</option>
@@ -325,23 +315,23 @@ export function JobsManagementTab({
                 <option value="archived">Archived</option>
                 <option value="closed">Closed</option>
               </select>
-              <Button type="button" size="sm" variant="outline" onClick={() => { setSearch(''); setExpFilter('all'); setSourceFilter('all'); setStatusFilter('all'); setPage(1); }} className="h-9 px-2.5 text-xs">
+              <Button type="button" size="sm" variant="outline" onClick={() => { setReview('all'); setSearch(''); setExpFilter('all'); setSourceFilter('all'); setStatusFilter('all'); setPage(1); }} aria-label="Clear filters" className="h-9 px-2.5 text-xs">
                 <RotateCcw className="w-3.5 h-3.5" />
               </Button>
             </div>
           </Card>
 
           {/* Jobs Table */}
-          <Card className="overflow-hidden">
+          <Card className="min-w-0 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full min-w-[960px] text-[13px]">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-[#24324D] text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <th className="py-3 pl-4 pr-3">Company</th>
-                    <th className="py-3 pr-3">Job Title</th>
+                    <th className="py-3 pr-3">Role and pay</th>
                     <th className="py-3 pr-3">Location</th>
                     <th className="py-3 pr-3">Experience</th>
-                    <th className="py-3 pr-3">Source</th>
+                    <th className="py-3 pr-3">Source and last seen</th>
                     <th className="py-3 pr-3">Status</th>
                     <th className="py-3 pl-3 pr-4 text-right">Actions</th>
                   </tr>
@@ -356,18 +346,22 @@ export function JobsManagementTab({
                         </div>
                       </td>
                       <td className="py-2.5 pr-3">
-                        <p className="font-semibold text-slate-900 dark:text-[#F4F6FC] truncate max-w-[230px]">{j.title}</p>
+                        <p className="font-semibold text-slate-900 dark:text-[#F4F6FC] max-w-[230px] break-words">{j.title}</p>
+                        <p className="mt-1 max-w-[240px] break-words text-xs text-app-muted">{salaryLabel(j)}</p>
                         <div className="flex items-center gap-1 mt-0.5">
                           {j.employmentType && <Badge variant="outline" className="text-[9px] px-1.5 py-0 capitalize">{j.employmentType}</Badge>}
                           {j.workMode && <Badge variant="outline" className="text-[9px] px-1.5 py-0 capitalize">{j.workMode}</Badge>}
                         </div>
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-500 truncate max-w-[140px]">
-                        <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /> {j.location || 'Remote'}</span>
+                      <td className="py-2.5 pr-3 text-app-muted break-words max-w-[140px]">
+                        <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /> {j.location || 'Unspecified'}</span>
                       </td>
                       <td className="py-2.5 pr-3 capitalize text-slate-600 dark:text-slate-300">{j.experienceLevel || '—'}</td>
                       <td className="py-2.5 pr-3">
-                        <Badge variant="secondary" className="text-[10px] capitalize">{j.source || 'ats'}</Badge>
+                        <Badge variant="secondary" className="text-[10px] capitalize">{j.source || 'Unknown'}</Badge>
+                        <p className="my-1 text-xs text-app-muted">{checkedAt(j) || 'Time unavailable'}</p>
+                        {employerLink(j.directApplyUrl) ? <a href={j.directApplyUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-purple-primary hover:underline">Official posting ↗</a>
+                          : <span className="text-amber-700 dark:text-amber-300">Needs official URL</span>}
                       </td>
                       <td className="py-2.5 pr-3">
                         <span
@@ -382,9 +376,9 @@ export function JobsManagementTab({
                       </td>
                       <td className="py-2.5 pl-3 pr-4 text-right space-x-1 whitespace-nowrap">
                         <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => { setEditingJob(j); setSubView('manual'); }} title="Edit"><Edit3 className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'published' })} title="Publish"><Eye className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'unpublished' })} title="Unpublish"><EyeOff className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'archived' })} title="Archive"><Archive className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'published' }).catch(error => toast.error(error.message))} title="Publish"><Eye className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'unpublished' }).catch(error => toast.error(error.message))} title="Unpublish"><EyeOff className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onUpdateJob(j.jobId, { status: 'archived' }).catch(error => toast.error(error.message))} title="Archive"><Archive className="w-3 h-3" /></Button>
                       </td>
                     </tr>
                   ))}

@@ -188,6 +188,21 @@ test('Skillio Response Formatting: Comparison request with typos (btween, diff b
   assert.ok(fallback.content.includes('| **Core Definition** |'));
 });
 
+test('Skillio keeps Markdown table dividers when cleaning provider responses', () => {
+  const table = '| BFS | DFS |\n| --- | --- |\n| Queue | Stack |';
+  assert.equal(aiPlacementAssistantService.validateAndCleanResponse(table), table);
+});
+
+test('Skillio recognizes Hinglish comparisons and keeps short offline answers compact', () => {
+  const intent = aiPlacementAssistantService.analyzeUserIntent('BFS aur DFS mein kya farak hai?');
+  assert.equal(intent.type, 'COMPARISON_REQUEST');
+  const reply = aiPlacementAssistantService.generateOfflineFallback([
+    { role: 'user', content: 'Encoding vs decoding in one line' },
+  ]);
+  assert.match(reply.content, /Encoding/);
+  assert.doesNotMatch(reply.content, /[|\n]/);
+});
+
 test('Skillio Response Formatting: UI Layout & Wireframe request detects UI_LAYOUT_REQUEST and returns visual architecture box flow', () => {
   // 1. User screenshot query: "Login Page Layout Structure"
   const intent = aiPlacementAssistantService.analyzeUserIntent('Login Page Layout Structure');

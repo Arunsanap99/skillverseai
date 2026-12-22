@@ -43,23 +43,33 @@ const NAV_ITEMS = [
     items: [
       {
         name: 'DSA Practice',
+        desc: 'Algorithms & Data Structures',
+        badge: '120+ sets',
         path: '/app/learning/dsa-platform',
         icon: Code2,
+        tile: 'from-sky-50 to-blue-100/80 border-sky-200/90 text-sky-600 dark:from-sky-500/25 dark:to-blue-600/20 dark:border-sky-400/35 dark:text-sky-400 dark:shadow-[0_0_16px_rgba(56,189,248,0.18)]',
       },
       {
         name: 'Aptitude Practice',
+        desc: 'Quant, Logical & Verbal',
+        badge: '315 tests',
         path: '/app/placement/aptitude',
         icon: Brain,
+        tile: 'from-orange-50 via-fuchsia-50 to-purple-100/80 border-orange-200/90 text-orange-600 dark:from-orange-500/25 dark:via-fuchsia-500/20 dark:to-purple-600/20 dark:border-orange-400/35 dark:text-orange-300 dark:shadow-[0_0_16px_rgba(251,146,60,0.2)]',
       },
       {
         name: 'AI Interview Preparation',
+        desc: 'Mock Interviews & Feedback',
         path: '/app/career/mock-interviews',
         icon: Target,
+        tile: 'from-teal-50 to-emerald-100/80 border-teal-200/90 text-teal-600 dark:from-teal-500/25 dark:to-emerald-600/20 dark:border-teal-400/35 dark:text-teal-300 dark:shadow-[0_0_16px_rgba(45,212,191,0.18)]',
       },
       {
         name: 'Communication Coach',
+        desc: 'Speech & Soft Skills',
         path: '/app/learning/communication-coach',
         icon: MessageCircle,
+        tile: 'from-pink-50 to-rose-100/80 border-pink-200/90 text-pink-600 dark:from-pink-500/25 dark:to-rose-600/20 dark:border-pink-400/35 dark:text-pink-300 dark:shadow-[0_0_16px_rgba(244,114,182,0.18)]',
       },
     ],
   },
@@ -70,28 +80,41 @@ const NAV_ITEMS = [
     items: [
       {
         name: 'Resume Builder',
+        desc: 'AI Resume Builder & Review',
+        badge: 'AI-Powered',
         path: '/app/career/resume-builder',
         icon: FileText,
+        tile: 'from-rose-50 to-red-100/80 border-rose-200/90 text-rose-600 dark:from-rose-500/25 dark:to-red-600/20 dark:border-rose-400/35 dark:text-rose-300 dark:shadow-[0_0_16px_rgba(251,113,133,0.18)]',
       },
       {
         name: 'Job Matching',
+        desc: 'Tailored Job Openings',
+        badge: '15+ Jobs',
         path: '/app/career/job-matching',
         icon: Briefcase,
+        tile: 'from-blue-50 to-indigo-100/80 border-blue-200/90 text-blue-600 dark:from-blue-500/25 dark:to-indigo-600/20 dark:border-blue-400/35 dark:text-blue-300 dark:shadow-[0_0_16px_rgba(96,165,250,0.18)]',
       },
       {
         name: 'Project Workspace',
+        desc: 'Coming Soon',
         path: '/app/career/project-workspace',
         icon: Wrench,
+        tile: 'from-amber-50 to-orange-100/80 border-amber-200/90 text-amber-600 dark:from-amber-500/25 dark:to-orange-600/20 dark:border-amber-400/35 dark:text-amber-300 dark:shadow-[0_0_16px_rgba(251,191,36,0.18)]',
       },
       {
         name: 'Portfolio Builder',
+        desc: 'Coming Soon',
         path: '/app/career/portfolio-builder',
         icon: Globe,
+        tile: 'from-indigo-50 to-indigo-100 border-indigo-200 text-indigo-600 dark:from-indigo-500/20 dark:to-indigo-500/10 dark:border-indigo-400/30 dark:text-indigo-300',
       },
       {
         name: 'Career Advisor',
+        desc: 'AI Path & Milestones',
+        badge: 'Active Goal',
         path: '/app/learning/career-advisor',
         icon: Sparkles,
+        tile: 'from-violet-50 to-indigo-100/80 border-violet-200/90 text-violet-600 dark:from-violet-500/30 dark:to-indigo-600/25 dark:border-violet-400/45 dark:text-violet-300 dark:shadow-[0_0_18px_rgba(167,139,250,0.25)]',
       },
     ],
   },
@@ -109,7 +132,7 @@ const NAV_ITEMS = [
   },
 ];
 
-export const Navbar = ({ assistantRef }) => {
+export const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -227,14 +250,14 @@ export const Navbar = ({ assistantRef }) => {
                   />
                 </button>
 
-                {/* Minimalist Dropdown Menu */}
+                {/* Rich Dropdown Menu */}
                 {isOpen && (
                   <div
-                    className="absolute left-0 mt-1.5 w-60 rounded-xl border border-app-border bg-app-card shadow-xl shadow-slate-950/10 dark:shadow-black/30 p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute left-0 mt-1.5 w-[332px] rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0E1324]/95 backdrop-blur-xl shadow-2xl shadow-slate-950/15 dark:shadow-black/60 p-2 z-50 animate-in fade-in zoom-in-95 duration-100"
                     onMouseEnter={() => handleMouseEnter(nav.id)}
                     onMouseLeave={handleMouseLeave}
                   >
-                    <div className="space-y-0.5">
+                    <div className="space-y-1">
                       {nav.items.map((sub) => {
                         const isSubActive =
                           location.pathname === sub.path || location.pathname.startsWith(`${sub.path}/`);
@@ -243,18 +266,56 @@ export const Navbar = ({ assistantRef }) => {
                           <Link
                             key={sub.path}
                             to={sub.path}
-                            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition-all ${
+                            className={`group relative flex items-center gap-3 px-2.5 py-2.5 rounded-xl border text-left transition-all ${
                               isSubActive
-                                ? 'bg-indigo-500/10 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 font-semibold'
-                                : 'text-slate-600 dark:text-[#B4BFD6] hover:bg-slate-100 dark:hover:bg-[#23314D] hover:text-slate-900 dark:hover:text-white'
+                                ? 'bg-indigo-50/90 dark:bg-[#1E2547]/90 border-indigo-300/60 dark:border-indigo-400/35 shadow-[0_0_20px_rgba(99,102,241,0.12)]'
+                                : 'border-transparent hover:bg-slate-100/90 dark:hover:bg-white/[0.05] hover:border-slate-200/60 dark:hover:border-white/[0.08]'
                             }`}
                           >
-                            {SubIcon && (
-                              <SubIcon className="w-4 h-4 shrink-0 text-app-muted" />
+                            {isSubActive && (
+                              <span
+                                aria-hidden="true"
+                                className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full bg-indigo-500 dark:bg-indigo-400"
+                              />
                             )}
-                            <span className="text-[13px] font-medium">
-                              {sub.name}
-                            </span>
+                            {SubIcon && (
+                              <div
+                                className={`w-10 h-10 rounded-xl border bg-gradient-to-br flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.04] ${
+                                  sub.tile || 'from-indigo-500/20 to-purple-500/15 border-indigo-400/30 text-indigo-400'
+                                }`}
+                              >
+                                <SubIcon className="w-[18px] h-[18px]" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <span
+                                className={`block text-[13.5px] font-semibold leading-tight truncate ${
+                                  isSubActive
+                                    ? 'text-indigo-700 dark:text-white'
+                                    : 'text-slate-900 dark:text-slate-100'
+                                }`}
+                              >
+                                {sub.name}
+                              </span>
+                              {sub.desc && (
+                                <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                                  <span className="text-[11.5px] text-slate-500 dark:text-slate-400 leading-tight truncate">
+                                    {sub.desc}
+                                  </span>
+                                  {sub.badge && (
+                                    <span
+                                      className={`inline-flex items-center px-1.5 py-[1px] rounded-md text-[10px] font-medium border shrink-0 ${
+                                        isSubActive
+                                          ? 'bg-indigo-500/15 dark:bg-indigo-400/15 border-indigo-400/30 text-indigo-700 dark:text-indigo-200'
+                                          : 'bg-slate-100 dark:bg-white/[0.06] border-slate-200/80 dark:border-white/[0.1] text-slate-600 dark:text-slate-300'
+                                      }`}
+                                    >
+                                      {sub.badge}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </Link>
                         );
                       })}
@@ -285,7 +346,6 @@ export const Navbar = ({ assistantRef }) => {
           </button>
 
           {/* Theme Toggle Button */}
-          <div ref={assistantRef} className="flex items-center" />
           <ThemeToggle className="max-[389px]:hidden" />
 
           {/* Clean Notification Bell Icon with Dot */}

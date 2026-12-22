@@ -372,23 +372,8 @@ STRICT IN-DEPTH GENERATION RULES:
    - Key learning outcomes and recruiter portfolio value
 5. In "dsaPreparation", provide an ordered sequence of algorithmic domains (Linear, Two Pointers, Trees, Graphs, DP), daily problem-solving quotas, platform recommendations, and technical interview guidance.
 6. In "interviewPreparation", provide core CS fundamentals topics (OS, DBMS, Computer Networks, System Design), frequently assessed deep-dive concepts, target company benchmarks, and 4-6 behavioral STAR question prompts.
-7. In "mermaidRoadmap", generate a deeply detailed Mermaid.js flowchart TD.
-   Structure it with subgraphs for each phase e.g.:
-   flowchart TD
-       Start["🎯 Career Direction: Target Role"]
-       subgraph SG1 ["Phase 1: Foundations (Weeks 1-4)"]
-           P1_T1["📚 Core Syntax & OOP"] --> P1_T2["📚 Memory & Arrays"]
-           P1_T2 --> P1_G{"✔ Gate: 30 Problems Solved"}
-       end
-       subgraph SG2 ["Phase 2: Core Engineering (Weeks 5-10)"]
-           P2_T1["📚 REST APIs & Auth"] --> P2_T2["📚 Database Indexing"]
-           P2_T2 --> P2_Proj["💻 Deliverable: Production API"]
-           P2_Proj --> P2_G{"✔ Gate: Tested CRUD Service"}
-       end
-       Start --> P1_T1
-       P1_G --> P2_T1
-       P2_G --> Goal["🚀 Placement & Production Readiness"]
-   Ensure all node text is enclosed in double quotes inside brackets. Do not use HTML tags.
+7. Build a coherent learningRoadmap for the requested role, starting skills and available time. Use short distinct phase names and non-overlapping week ranges matching the timeline. Each phase should turn a skill into a concrete artifact that the next phase uses. State a specific observable test for completionCriteria. Write concise action-first tasks, with unique IDs and completed false. End with a realistic demonstration of the user's goal. Avoid generic study advice.
+   In mermaidRoadmap use flowchart LR. Include every phase in order with one short quoted node label per phase and a brief deliverable. Use simple ASCII node IDs and no HTML, styling or subgraphs. Keep it consistent with learningRoadmap.
 8. Return ONLY valid JSON with no markdown wrapping or conversational commentary.
 
 OUTPUT JSON SCHEMA:

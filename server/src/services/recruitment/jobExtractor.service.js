@@ -1,3 +1,5 @@
+import { basePay } from './posting.js';
+import { jobExpiryMs } from './deadline.js';
 import { extractDeterministicSkills, inferEmploymentType, inferExperienceLevel, inferWorkMode } from './ats/atsBase.js';
 import { isSafeExternalUrl, sanitizeJobHtml } from './security.js';
 
@@ -41,12 +43,8 @@ export const validateAndFlagJob = (job) => {
   if (desc.length < 30) flags.push('incomplete_description');
   if (!job.applyUrl) flags.push('missing_apply_url');
   else if (!isSafeExternalUrl(job.applyUrl)) flags.push('suspicious_link');
-  if (job.applicationDeadline) {
-    const dl = new Date(job.applicationDeadline);
-    if (!Number.isNaN(dl.getTime()) && dl.getTime() < Date.now()) {
-      flags.push('expired_deadline');
-    }
-  }
+  const expiry = jobExpiryMs(job);
+  if (expiry !== null && expiry <= Date.now()) flags.push('expired_deadline');
   if (/\b(?:pay\s+registration\s+fee|security\s+deposit|whatsapp\s+only\s+hiring)\b/i.test(desc)) {
     flags.push('suspicious_listing');
   }
@@ -70,7 +68,6 @@ export const extractJobPostingJsonLd = (html = '', company = {}) => {
         const locObj = Array.isArray(item.jobLocation) ? item.jobLocation[0] : item.jobLocation;
         const addr = locObj?.address || {};
         const location = [addr.addressLocality, addr.addressRegion, addr.addressCountry].filter(Boolean).join(', ');
-        const salaryVal = item.baseSalary?.value || {};
         results.push({
           companyId: company.companyId,
           companyName: item.hiringOrganization?.name || company.name,
@@ -80,9 +77,7 @@ export const extractJobPostingJsonLd = (html = '', company = {}) => {
           country: addr.addressCountry || company.country || '',
           workMode: item.jobLocationType === 'TELECOMMUTE' ? 'remote' : inferWorkMode(`${location} ${cleanDesc}`),
           employmentType: inferEmploymentType(String(item.employmentType || item.title || '')),
-          salaryMin: typeof salaryVal.minValue === 'number' ? salaryVal.minValue : undefined,
-          salaryMax: typeof salaryVal.maxValue === 'number' ? salaryVal.maxValue : undefined,
-          currency: item.baseSalary?.currency || undefined,
+          ...basePay(item.baseSalary),
           applyUrl: item.url || company.careerUrl || '',
           postedAt: item.datePosted || null,
           applicationDeadline: item.validThrough || null,

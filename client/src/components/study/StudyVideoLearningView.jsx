@@ -113,6 +113,7 @@ export const StudyVideoLearningView = ({
   initialCourseId = '',
   initialVideoLessonId = '',
   onRefresh,
+  onPoll = onRefresh,
   onAskTutorContext,
   onOpenQuizForTopic,
   initialNotePayload = null,
@@ -136,6 +137,7 @@ export const StudyVideoLearningView = ({
   const [videoBlobUrl, setVideoBlobUrl] = useState('');
   const [vttBlobUrl, setVttBlobUrl] = useState('');
   const [loadingMedia, setLoadingMedia] = useState(false);
+  const [mediaRevision, setMediaRevision] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -187,7 +189,7 @@ export const StudyVideoLearningView = ({
   const [genStyle, setGenStyle] = useState('Step-by-Step');
   const [genDur, setGenDur] = useState('auto');
   const [genVoice, setGenVoice] = useState('piper:en_US-amy-low');
-  const [genPreset, setGenPreset] = useState('fast');
+  const [genPreset, setGenPreset] = useState('balanced');
   const [genProgLang, setGenProgLang] = useState('Java');
   const [submittingGen, setSubmittingGen] = useState(false);
 
@@ -318,9 +320,14 @@ export const StudyVideoLearningView = ({
   );
   useEffect(() => {
     if (!hasActiveJobs) return;
-    const t = setInterval(() => onRefresh?.(), 3000);
-    return () => clearInterval(t);
-  }, [hasActiveJobs, onRefresh]);
+    let stopped = false;
+    const poll = async () => {
+      if (!document.hidden) await onPoll?.();
+      if (!stopped) timer = setTimeout(poll, 3000);
+    };
+    let timer = setTimeout(poll, 3000);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [hasActiveJobs, onPoll]);
 
   const activeLesson = useMemo(() => {
     if (activeTopicSession && !showSavedOnly && !activeLessonId) return null;
@@ -378,36 +385,32 @@ export const StudyVideoLearningView = ({
 
   // Load authorized AI lesson MP4 + VTT when AI player is active
   useEffect(() => {
-    let cancelled = false;
-    let prevMp4 = '';
-    let prevVtt = '';
+    setVideoBlobUrl('');
+    setVttBlobUrl('');
+    setIsPlaying(false);
     if (!activeLesson?.id || !activeLesson?.playable || activeYtVideo) {
-      setVideoBlobUrl('');
-      setVttBlobUrl('');
-      setIsPlaying(false);
+      setLoadingMedia(false);
       return;
     }
+    const controller = new AbortController();
+    const urls = [];
+    const load = async (kind, setUrl) => {
+      const url = await studyStudioApi.fetchAuthorizedVideoBlobUrl(activeLesson.id, kind, controller.signal);
+      if (controller.signal.aborted) return URL.revokeObjectURL(url);
+      urls.push(url);
+      setUrl(url);
+    };
     setLoadingMedia(true);
-    Promise.all([
-      studyStudioApi.fetchAuthorizedVideoBlobUrl(activeLesson.id, 'stream'),
-      studyStudioApi.fetchAuthorizedVideoBlobUrl(activeLesson.id, 'captions').catch(() => ''),
-    ])
-      .then(([mp4, vtt]) => {
-        if (cancelled) return;
-        prevMp4 = mp4;
-        prevVtt = vtt;
-        setVideoBlobUrl(mp4);
-        setVttBlobUrl(vtt);
-      })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingMedia(false); });
+    load('captions', setVttBlobUrl).catch(() => {});
+    load('stream', setVideoBlobUrl)
+      .catch(() => { if (!controller.signal.aborted) toast.error('Could not load this lesson. Please retry.'); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingMedia(false); });
 
     return () => {
-      cancelled = true;
-      if (prevMp4) URL.revokeObjectURL(prevMp4);
-      if (prevVtt) URL.revokeObjectURL(prevVtt);
+      controller.abort();
+      urls.forEach(url => URL.revokeObjectURL(url));
     };
-  }, [activeLesson?.id, activeLesson?.playable, activeYtVideo]);
+  }, [activeLesson?.id, activeLesson?.playable, activeYtVideo, mediaRevision]);
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = playbackRate;
@@ -526,7 +529,7 @@ export const StudyVideoLearningView = ({
           style: 'Step-by-Step',
           targetDuration: 'Auto',
           voiceId: voice,
-          renderPreset: 'fast',
+          renderPreset: 'balanced',
         });
         if (job?.id || job?.lessonId) {
           setActiveTopicSession({
@@ -555,6 +558,7 @@ export const StudyVideoLearningView = ({
       await studyStudioApi.regenerateVideoChapter(activeLesson.id, chIdx, activeLesson.renderPreset || 'fast');
       toast.success(`Chapter ${chIdx + 1} regenerated`);
       await onRefresh?.();
+      setMediaRevision(n => n + 1);
     } catch (err) {
       toast.error(err?.message || `Failed to regenerate chapter ${chIdx + 1}`);
     } finally {
@@ -1004,24 +1008,24 @@ export const StudyVideoLearningView = ({
   const progressPct = effectiveDuration > 0 ? Math.min(100, (currentTime / effectiveDuration) * 100) : 0;
 
   return (
-    <div className="space-y-3 pb-24 lg:pb-16">
+    <div className="space-y-3 sm:space-y-5 lg:pb-16">
       {/* Compact Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6D4AFF] to-[#7C3AED] text-white flex items-center justify-center shadow-md shrink-0">
             <GraduationCap className="w-4.5 h-4.5" />
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-extrabold text-[#111827] dark:text-white tracking-tight leading-tight">
-              AI Video Teacher ✨
+              AI Video Teacher
             </h1>
             <p className="text-[11px] text-[#4B5563] dark:text-[#94A3B8]">
-              Generate high-quality, board-style video lessons with AI
+              Create narrated lessons on a digital blackboard.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-[1fr_1fr_1.15fr] gap-1.5 sm:flex sm:w-auto sm:gap-2 max-sm:[&>button]:justify-center max-sm:[&>button]:px-1 max-sm:[&>button]:min-h-11 max-[360px]:[&_svg]:hidden">
           <button
             type="button"
             onClick={() => { closeYouTubeVideo(); setShowSavedOnly(false); }}
@@ -1049,16 +1053,17 @@ export const StudyVideoLearningView = ({
           <button
             type="button"
             onClick={() => setShowGenModal(true)}
+            aria-label="Generate Lesson"
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#6D4AFF] to-[#7C3AED] text-white text-xs font-bold shadow-[0_8px_18px_-6px_rgba(109,74,255,0.5)] cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Generate Lesson</span>
+            <span>Generate<span className="hidden min-[460px]:inline"> Lesson</span></span>
           </button>
         </div>
       </div>
 
       {/* Main 2-Column Layout (compact balanced width so full-width 16:9 player + controls fit viewport) */}
-      <div className={`w-full max-w-[1060px] xl:max-w-[1140px] mx-auto grid grid-cols-1 gap-3.5 items-start ${ytExpanded ? 'lg:grid-cols-1' : 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]'}`}>
+      <div className={`w-full grid grid-cols-1 gap-3 lg:gap-5 items-start ${ytExpanded ? '' : 'md:grid-cols-[minmax(0,1fr)_34%]'}`}>
         {/* Left: Main Blackboard Video / Embedded YouTube Player + Chapters + Info/Actions */}
         <div className="min-w-0 space-y-2.5">
           <div
@@ -1070,7 +1075,7 @@ export const StudyVideoLearningView = ({
             }
           >
             {/* Player Top Bar */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-6 h-6 rounded-lg bg-[#6D4AFF]/15 text-[#6D4AFF] flex items-center justify-center shrink-0">
                   {activeYtVideo ? <Youtube className="w-3.5 h-3.5 text-rose-500" /> : <GraduationCap className="w-3.5 h-3.5" />}
@@ -1102,7 +1107,7 @@ export const StudyVideoLearningView = ({
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex flex-wrap items-center gap-1">
                   {activeLesson && (
                     <>
                       {activeLesson.playable && (
@@ -1193,16 +1198,20 @@ export const StudyVideoLearningView = ({
                 className={
                   isFullscreen || ytExpanded
                     ? 'w-full flex-1 min-h-0 aspect-video max-h-[82vh] mx-auto rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E]'
-                    : 'w-full aspect-video rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E]'
+                    : 'w-full aspect-video lg:max-h-[54svh] rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E]'
                 }
               >
                 <div ref={ytContainerRef} className="w-full h-full" />
               </div>
             ) : activeLesson?.playable ? (
               loadingMedia ? (
-                <div className="w-full aspect-video rounded-xl bg-[#0B1120] border border-[#24324E] flex flex-col items-center justify-center gap-2 text-xs text-white">
+                <div className="w-full aspect-video lg:max-h-[54svh] rounded-xl bg-[#0B1120] border border-[#24324E] flex flex-col items-center justify-center gap-2 text-xs text-white">
                   <GlobalLoader variant="section" showMessage={false} />
                   <span>Loading blackboard video...</span>
+                </div>
+              ) : !videoBlobUrl ? (
+                <div className="grid aspect-video place-items-center rounded-xl bg-app-card">
+                  <button type="button" className="rounded-lg border border-app-border px-4 py-2 text-sm text-app-text hover:bg-app-hover" onClick={() => setMediaRevision(n => n + 1)}>Retry video</button>
                 </div>
               ) : (
                 <div className={isFullscreen ? 'flex-1 min-h-0 flex flex-col gap-2' : 'space-y-2'}>
@@ -1210,7 +1219,7 @@ export const StudyVideoLearningView = ({
                     className={
                       isFullscreen
                         ? 'w-full flex-1 min-h-0 rounded-xl overflow-hidden bg-[#0B1120] border border-[#24324E] relative flex items-center justify-center'
-                        : 'w-full aspect-video rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E] relative'
+                        : 'w-full aspect-video lg:max-h-[54svh] rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E] relative'
                     }
                   >
                     <video
@@ -1370,7 +1379,7 @@ export const StudyVideoLearningView = ({
                   </div>
 
                   {/* Custom Playback Controls Bar */}
-                  <div className="flex items-center gap-2.5 px-1">
+                  <div className="flex flex-wrap items-center gap-2 px-1">
                     <button
                       type="button"
                       onClick={togglePlayPause}
@@ -1394,7 +1403,7 @@ export const StudyVideoLearningView = ({
                       {formatSec(currentTime)} / {formatSec(effectiveDuration)}
                     </span>
 
-                    <div className="relative flex-1 flex items-center">
+                    <div className="relative flex min-w-20 flex-1 items-center">
                       <input
                         type="range"
                         min={0}
@@ -1481,20 +1490,20 @@ export const StudyVideoLearningView = ({
                 }}
               />
             ) : (
-              <div className="h-[200px] sm:h-[225px] rounded-xl bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] dark:from-[#161E32] dark:to-[#0F172A] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col items-center justify-center text-center p-4 space-y-2">
+              <div className="aspect-video min-h-40 sm:max-h-[225px] w-full rounded-xl bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] dark:from-[#161E32] dark:to-[#0F172A] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col items-center justify-center text-center p-4 space-y-2">
                 <div className="w-10 h-10 rounded-xl bg-[#6D4AFF]/15 text-[#6D4AFF] flex items-center justify-center">
                   <Play className="w-5 h-5" />
                 </div>
-                <div className="text-sm font-bold text-[#111827] dark:text-white">No AI Blackboard Video Selected</div>
+                <div className="text-sm font-bold text-[#111827] dark:text-white">Choose a lesson</div>
                 <p className="text-xs text-[#4B5563] dark:text-[#94A3B8] max-w-md">
-                  Click &ldquo;Generate Lesson&rdquo; to create a narrated, step-by-step animated blackboard lesson, or pick a Related Learning Video on the right.
+                  Generate a lesson or select a video from the playlist or related videos.
                 </p>
               </div>
             )}
 
             {/* Chapter Navigation Strip (AI Lesson) */}
             {!activeYtVideo && chapters.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
+              <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 2xl:grid-cols-4 max-h-[30vh] overflow-y-auto">
                 {chapters.map((ch, idx) => {
                   const isCurrent = idx === activeChapterIdx;
                   return (
@@ -1508,12 +1517,12 @@ export const StudyVideoLearningView = ({
                           setIsPlaying(true);
                         }
                       }}
-                      className={`shrink-0 text-left px-3 py-2 rounded-xl border transition-all cursor-pointer min-w-[158px] max-w-[235px] ${isCurrent
+                      className={`shrink-0 text-left px-3 py-2 rounded-xl border transition-all cursor-pointer min-w-0 ${isCurrent
                           ? 'bg-[#EDE9FE] dark:bg-[#6D4AFF]/25 border-[#6D4AFF] text-[#6D4AFF] dark:text-white shadow-xs'
                           : 'bg-[#FAF9FF] dark:bg-[#161E32] border-[#E6E8F5] dark:border-[#24324E] text-[#374151] dark:text-[#CBD5E1] hover:border-[#6D4AFF]/50'
                         }`}
                     >
-                      <div className="flex items-start gap-1.5 text-[11px] font-bold">
+                      <div className="flex items-start gap-1.5 text-sm font-medium">
                         <Play className="w-3 h-3 shrink-0 mt-0.5" />
                         <span className="line-clamp-2 leading-tight whitespace-normal">{idx + 1}. {ch.heading}</span>
                       </div>
@@ -1760,7 +1769,7 @@ export const StudyVideoLearningView = ({
 
         {/* Right: Lesson Playlist + Related Learning Videos (356-372px) */}
         {!ytExpanded && (
-          <div className="space-y-3 min-w-0">
+          <div className="space-y-3 lg:space-y-5 min-w-0">
             {/* Lesson Playlist */}
             <div className="rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -1897,7 +1906,7 @@ export const StudyVideoLearningView = ({
                   value={ytQuery}
                   onChange={(e) => setYtQuery(e.target.value)}
                   placeholder="Search related YouTube lessons..."
-                  className="flex-1 px-2.5 py-1 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white"
+                  className="min-w-0 flex-1 px-2.5 py-1 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white"
                 />
                 <button type="submit" disabled={searchingYt} className="px-2.5 py-1 rounded-xl bg-[#6D4AFF] text-white text-xs font-bold cursor-pointer">
                   {searchingYt ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}

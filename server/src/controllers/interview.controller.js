@@ -26,7 +26,13 @@ import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas.js';
 import { geminiRAGService } from '../services/geminiRAG.service.js';
 import { studentQuestionHistoryService } from '../services/studentQuestionHistory.service.js';
 import { getMuseTalkHealth, renderMuseTalkAvatarTurn } from '../services/museTalk.service.js';
-import { createLiveTalkingOffer, closeLiveTalkingSession, interruptLiveTalking, streamGeminiVoiceToLiveTalking } from '../services/wav2lip.service.js';
+import {
+  getLiveTalkingStatus,
+  createLiveTalkingOffer,
+  closeLiveTalkingSession,
+  interruptLiveTalking,
+  streamGeminiVoiceToLiveTalking,
+} from '../services/wav2lip.service.js';
 import admin from 'firebase-admin';
 import { isFirebaseInitialized } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
@@ -89,8 +95,12 @@ export const getUniversalRoleBlueprints = async (req, res) => {
  */
 export const getStudentLearningProfile = async (req, res) => {
   try {
+    const isPrivileged = req.user?.admin === true || req.user?.role === 'admin';
+    const requestedId = req.params.studentId || req.query.studentId;
     const studentId =
-      req.params.studentId || req.query.studentId || req.user?.uid || req.user?.id || 'student_guest';
+      isPrivileged && requestedId
+        ? requestedId
+        : req.user?.uid || req.user?.id || 'student_guest';
     const profile = studentQuestionHistoryService.getStudentLearningProfile(studentId);
 
     return res.status(200).json({
@@ -216,6 +226,8 @@ let cachedStatsAt = 0;
 export const getInterviewCatalogStats = async (req, res) => {
   try {
     const ragCount = geminiRAGService.questions?.length || 0;
+    const followUps = geminiRAGService.questions?.reduce((total, question) =>
+      total + (Array.isArray(question.followUpQuestions) ? question.followUpQuestions.length : 0), 0) || 0;
     const ragTechCount = geminiRAGService.technologyIndex?.size || 0;
     const now = Date.now();
     let firestoreRolesCount = cachedStatsSnapshot?.roles || null;
@@ -260,6 +272,7 @@ export const getInterviewCatalogStats = async (req, res) => {
         subjects: 14,
         skills: firestoreSkillsCount > 0 ? firestoreSkillsCount : (ragTechCount > 0 ? ragTechCount : 107),
         questions: totalQuestions,
+        questionsWithFollowUps: Math.max(totalQuestions, ragCount + followUps),
         interviewers: INTERVIEWER_PERSONAS.length,
         syncedAt: cachedStatsAt ? new Date(cachedStatsAt).toISOString() : new Date().toISOString(),
       },
@@ -551,13 +564,22 @@ export const renderAvatarTurn = async (req, res) => {
   }
 };
 
+export const liveTalkingStatus = async (_req, res) => {
+  try {
+    const data = await getLiveTalkingStatus();
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: { message: error.message } });
+  }
+};
+
 export const liveTalkingOffer = async (req, res) => {
   try {
-    const { sdp, type = 'offer', avatarId = 'ananya-deshmukh' } = req.body || {};
+    const { sdp, type = 'offer', avatarId = 'ananya-deshmukh', prefer = 'auto' } = req.body || {};
     if (!sdp) {
       return res.status(400).json({ success: false, error: { message: 'SDP offer is required.' } });
     }
-    const data = await createLiveTalkingOffer({ sdp, type, avatarId });
+    const data = await createLiveTalkingOffer({ sdp, type, avatarId, prefer });
     return res.status(200).json({ success: true, data });
   } catch (error) {
     logger.warn({ err: error.message }, 'LiveTalking WebRTC offer failed');
@@ -678,7 +700,10 @@ export const finalizeInterview = async (req, res) => {
 export const getSessionById = async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user?.uid || req.user?.id || req.query?.userId || null;
+    const isPrivileged = req.user?.admin === true || req.user?.role === 'admin';
+    const userId = isPrivileged && req.query?.userId
+      ? req.query.userId
+      : req.user?.uid || req.user?.id || null;
     const session = await getInterviewSession(id, userId);
 
     if (!session) {
@@ -705,7 +730,15 @@ export const getSessionById = async (req, res) => {
  */
 export const getUserHistory = async (req, res) => {
   try {
-    const userId = req.user?.uid || req.query?.studentId || 'guest';
+    const isPrivileged = req.user?.admin === true || req.user?.role === 'admin';
+    const requestedId = req.query?.studentId;
+    if (requestedId && requestedId !== req.user?.uid && !isPrivileged) {
+      return res.status(403).json({
+        success: false,
+        error: { message: 'Access denied: cannot view another user\'s interview history.', code: 'FORBIDDEN_OWNERSHIP' },
+      });
+    }
+    const userId = isPrivileged && requestedId ? requestedId : req.user?.uid || 'guest';
     const history = userInterviewHistory.get(userId) || [];
 
     return res.status(200).json({

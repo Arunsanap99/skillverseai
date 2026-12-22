@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { voiceAgentEngine } from '../../services/voiceAgentEngine';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { resolveSkillioIntent, parseConfirmationReply } from '../../config/skillioActionRegistry';
+import { SKILLIO_ROUTE_MAP, parseBackCommand, parseConfirmationReply } from '../../config/skillioActionRegistry';
 import { executeActionSequence, getPageContext, getFullScreenSnapshot } from '../../services/skillioActionEngine';
 import { subscribeScreenDataChanged } from '../../services/skillioCapabilityRegistry';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
@@ -35,11 +35,11 @@ import {
   Clock,
   ShieldCheck,
 } from 'lucide-react';
-import { useAIAssistantStore } from '../../stores/useAIAssistantStore';
+import { cleanAssistantText, useAIAssistantStore } from '../../stores/useAIAssistantStore';
 import { useAptitudeStore } from '../../stores/useAptitudeStore';
 import { auth } from '../../services/firebase';
 import { MermaidRenderer } from '../career/MermaidRenderer';
-import { SkillioVoiceMode, MinimizedVoiceOrb } from './SkillioVoiceMode';
+import { SkillioVoiceMode, MinimizedVoiceOrb, drawSkillioOrbFrame } from './SkillioVoiceMode';
 import { SkillioFloatingButton, SkillioBrandMark } from './SkillioFloatingButton';
 import { highlightSyntax, getLanguageMeta } from '../../utils/codeHighlighter.js';
 import { skillioMemoryService } from '../../services/skillioMemoryService';
@@ -428,7 +428,7 @@ const VisualLayoutWireframe = ({ rawContent }) => {
 
         <div className="flex items-center gap-1.5">
           {/* View Toggle */}
-          <div className="flex items-center bg-slate-800/80 dark:bg-[#1B2436] p-0.5 rounded-lg border border-slate-700/60 dark:border-[#303C50] text-[11px]">
+          <div className="choice-buttons flex items-center text-[11px]">
             <button
               type="button"
               onClick={() => setViewMode('visual')}
@@ -716,7 +716,7 @@ const FormattedMessage = ({ content, onRetry = null }) => {
   const parts = cleanContent.split(/(```[\s\S]*?```|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|<svg[\s\S]*?<\/svg>)/gi);
 
   return (
-    <div className="w-full min-w-0 max-w-full space-y-2.5 text-[12.5px] sm:text-[13px] leading-[1.6] break-words font-sans selection:bg-emerald-500/20">
+    <div className="w-full min-w-0 max-w-full space-y-3 text-sm leading-relaxed break-words font-sans selection:bg-indigo-500/20">
       {parts.map((part, pIdx) => {
         if (!part) return null;
 
@@ -980,9 +980,9 @@ const FormattedMessage = ({ content, onRetry = null }) => {
                     key={bIdx}
                     className="overflow-x-auto my-3.5 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/80 dark:bg-[#161D2E]/80 backdrop-blur-md shadow-sm"
                   >
-                    <table className="w-full min-w-[320px] text-left border-collapse text-[12px] sm:text-[12.5px]">
+                    <table className="w-full min-w-[18rem] text-left border-collapse text-[13px] leading-5 [&_td]:align-top [&_td:first-child]:font-medium [&_tbody_tr:nth-child(even)]:bg-indigo-500/5">
                       <thead>
-                        <tr className="bg-slate-100/90 dark:bg-[#1B2436] border-b border-[#DCE3EE] dark:border-[#303C50]">
+                        <tr className="bg-indigo-50 dark:bg-indigo-400/10 border-b border-[#DCE3EE] dark:border-[#303C50]">
                           {headers.map((h, hIdx) => (
                             <th
                               key={hIdx}
@@ -1034,7 +1034,30 @@ const FormattedMessage = ({ content, onRetry = null }) => {
   );
 };
 
-export const FloatingAIAssistant = ({ assistantSlot }) => {
+function WelcomeOrb({ onClick }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const ctx = canvas.current.getContext('2d');
+    if (!ctx) return;
+    const draw = () => drawSkillioOrbFrame(ctx, {
+      cssSize: 96, restR: 32, dpr: 2, reducedMotion: true,
+      isDark: document.documentElement.classList.contains('dark'),
+    });
+    draw();
+    const observer = new MutationObserver(draw);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <button type="button" onClick={onClick} aria-label="Start voice chat with Skillio"
+      className="mx-auto block rounded-full transition-transform motion-safe:hover:scale-105 focus-visible:ring-2 focus-visible:ring-indigo-500">
+      <canvas ref={canvas} width={192} height={192} className="size-20 sm:size-16" aria-hidden="true" />
+    </button>
+  );
+}
+
+export const FloatingAIAssistant = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const handledActionMsgIdsRef = useRef(new Set());
@@ -1287,11 +1310,12 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
       setActiveContext(pageCtx);
     }
     // Keep active Gemini Live voice session synchronized with current route & capabilities
-    voiceAgentEngine?.sendContextUpdate?.(getPageContext(location.pathname));
-  }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, setActiveContext]);
+    if (isVoiceCallActive) voiceAgentEngine.sendContextUpdate(includeActiveContext ? getPageContext(location.pathname) : null);
+  }, [isTestActive, currentTest, currentIndex, testResult, location.pathname, location.search, setActiveContext, includeActiveContext, isVoiceCallActive]);
 
   // Event-driven reactive screen awareness (data provider updates + <main> DOM mutations)
   useEffect(() => {
+    if (!includeActiveContext || (!isOpen && !isVoiceCallActive) || isTestActive) return;
     let throttleTimer = null;
     let lastHash = '';
     const syncReactiveContext = () => {
@@ -1300,29 +1324,31 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
         throttleTimer = null;
         try {
           const freshCtx = getPageContext(location.pathname);
-          const nextHash = `${freshCtx.route}|${freshCtx.screenData?.visibleText?.slice(0, 120) || ''}|${JSON.stringify(freshCtx.screenData?.registeredData || {}).slice(0, 240)}`;
+          const nextHash = JSON.stringify(freshCtx);
           if (nextHash !== lastHash) {
             lastHash = nextHash;
             setActiveContext(freshCtx);
-            voiceAgentEngine?.sendContextUpdate?.(freshCtx);
+            if (isVoiceCallActive) voiceAgentEngine.sendContextUpdate(freshCtx);
           }
         } catch {}
-      }, 400);
+      }, 120);
     };
 
+    syncReactiveContext();
     const unsubRegistry = subscribeScreenDataChanged(syncReactiveContext);
     let observer = null;
     const mainEl = typeof document !== 'undefined' ? document.querySelector('main') : null;
     if (mainEl && typeof MutationObserver !== 'undefined') {
       observer = new MutationObserver(syncReactiveContext);
-      observer.observe(mainEl, { childList: true, subtree: true, characterData: false });
+      observer.observe(mainEl, { childList: true, subtree: true, characterData: true, attributes: true,
+        attributeFilter: ['aria-selected', 'aria-expanded', 'aria-pressed', 'hidden'] });
     }
     return () => {
       if (throttleTimer) clearTimeout(throttleTimer);
       if (typeof unsubRegistry === 'function') unsubRegistry();
       if (observer) observer.disconnect();
     };
-  }, [location.pathname, setActiveContext]);
+  }, [location.pathname, location.search, setActiveContext, includeActiveContext, isOpen, isVoiceCallActive, isTestActive]);
 
   const [pendingSkillioAction, setPendingSkillioAction] = useState(null);
   const [isExecutingAction, setIsExecutingAction] = useState(false);
@@ -1395,10 +1421,10 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
       ];
     }
     return [
-      { text: 'Open Jobs', desc: 'Explore verified roles', Icon: Target },
+      { text: 'Open Jobs', desc: 'Explore openings', Icon: Target },
       { text: 'Open DSA Practice', desc: 'Solve coding problems', Icon: Code2 },
       { text: 'Open Resume Builder', desc: 'Templates & ATS check', Icon: GitBranch },
-      { text: 'Analyze placement readiness', desc: 'Cross-module audit', Icon: Calculator },
+      { text: 'Analyze placement readiness', desc: 'Find practice gaps', Icon: Calculator },
     ];
   };
 
@@ -1497,10 +1523,24 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
       if (navActs.length === 1 && actions.length === 1 && outcome.ok) {
         lastExecutedNavRef.current = { route: navActs[0].route, ts: Date.now() };
       }
+      if (outcome.results.some(result => result.type === 'go_back')) {
+        lastExecutedNavRef.current = { route: '', ts: 0 };
+        const store = useAIAssistantStore.getState();
+        if (store.includeActiveContext && !useAptitudeStore.getState().isTestActive) {
+          const snapshot = getFullScreenSnapshot();
+          store.setActiveContext(snapshot);
+          if (isVoiceCallActive) voiceAgentEngine.sendContextUpdate(snapshot);
+          if (actions.some(action => action.readAfterBack)) {
+            const text = snapshot.screenData.visibleText.slice(0, 1600) || 'No readable text on this page yet.';
+            appendVoiceTurn('assistant', text);
+            if (isVoiceCallActive && !toolCallId) speakSkillioResponse(text);
+          }
+        }
+      }
       voiceAgentEngine?.sendToolVerification?.({ toolCallId, ok: true, results: outcome.results });
       return outcome;
     },
-    [navigate, appendVoiceTurn, speakSkillioResponse]
+    [navigate, appendVoiceTurn, speakSkillioResponse, isVoiceCallActive]
   );
 
   useEffect(() => {
@@ -1609,7 +1649,6 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
 
   const handleSend = async (modifier = null) => {
     const text = inputVal;
-    const intent = resolveSkillioIntent(text, location.pathname);
     if (isLoading) {
       return;
     }
@@ -1642,7 +1681,6 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
         }
         const execResult = await executeClientActions(actionsToRun, { confirmed: true });
         if (execResult?.ok) {
-          await new Promise((r) => setTimeout(r, 220));
           const afterSnap = getFullScreenSnapshot(window.location.pathname);
           const visibleOpts = (afterSnap?.screenData?.visibleButtons || []).slice(0, 3).join(', ');
           const pageDesc = `${completionMsg} Now on ${afterSnap?.title || 'this page'}${visibleOpts ? ` (visible: ${visibleOpts})` : ''}.`;
@@ -1671,8 +1709,32 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
       // Changed command or unrelated message invalidates any previous unapproved pending action
       setPendingSkillioAction(null);
     }
-    const needsFullScreen = true;
-    setActiveContext(needsFullScreen ? getFullScreenSnapshot(location.pathname) : getPageContext(location.pathname));
+    const command = text.trim().toLowerCase().replace(/[.!?]+$/, '');
+    const back = parseBackCommand(command);
+    if (back && !modifier && !isTestActive) {
+      appendVoiceTurn('user', text);
+      const result = await executeClientActions([{ type: 'go_back', readAfterBack: back.read }]);
+      if (!result?.ok) return;
+      const store = useAIAssistantStore.getState();
+      const page = store.includeActiveContext && store.activeContext;
+      const label = page?.screenData?.headings?.[0] || page?.title || 'the previous page';
+      if (!back.read) appendVoiceTurn('assistant', `Back on ${label}.`);
+      if (back.read && !page) appendVoiceTurn('assistant', 'Enable page context to read this page.');
+      return;
+    }
+    const target = command.match(/^(?:please )?(?:open|go to|show me) (.+)$/)?.[1]
+      || command.match(/^(.+?) (?:kholo|open karo|dikhao)$/)?.[1];
+    const destination = target && SKILLIO_ROUTE_MAP.find(entry => entry.keywords.includes(target));
+    if (destination && !modifier && !isTestActive && !pendingSkillioAction) {
+      appendVoiceTurn('user', text);
+      const result = await executeClientActions([{ type: 'navigate', route: destination.route }]);
+      if (result?.ok) {
+        if (includeActiveContext) setActiveContext(getFullScreenSnapshot());
+        appendVoiceTurn('assistant', `${destination.label} opened.`);
+      }
+      return;
+    }
+    if (includeActiveContext && !isTestActive) setActiveContext(getFullScreenSnapshot());
     sendMessage(text, modifier);
   };
 
@@ -1809,7 +1871,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
 
   return (
     <MotionConfig reducedMotion="user">
-      {assistantSlot && createPortal(
+      {createPortal(
         isMinimized || (isVoiceCallActive && !isOpen) ? (
           <div className="skillio-fab-dock" data-testid="skillo-minimized-orb">
             <MinimizedVoiceOrb
@@ -1824,7 +1886,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
         ) : (
           <SkillioFloatingButton isOpen={isOpen} isChatLoading={isLoading} onToggleOpen={toggleOpen} />
         ),
-        assistantSlot
+        document.body
       )}
 
       {/* Skillio Workspace Drawer */}
@@ -1842,11 +1904,11 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
             }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className="fixed right-3 sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden transition-[width,height] duration-200 ease-out w-[calc(100vw-1.5rem)] sm:w-[480px] max-w-[calc(100vw-1.5rem)] h-[min(640px,calc(100dvh-9.25rem))] lg:h-[min(640px,calc(100vh-4.5rem))]"
+            className="fixed right-3 sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#0E1422] backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden w-[calc(100vw-1.5rem)] sm:w-[448px] max-w-[calc(100vw-1.5rem)] h-[min(710px,calc(100dvh-6.25rem))] sm:max-h-[580px] lg:h-[min(580px,calc(100dvh-2rem))]"
           >
             {/* Header Bar */}
             <div
-              className={`relative z-30 px-3 py-1 sm:py-2.5 bg-app-card border-b border-app-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between sm:gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+              className={`relative z-30 px-3 py-2 gap-1 bg-app-card border-b border-app-border flex flex-col sm:flex-row items-stretch sm:items-center justify-between sm:gap-2 shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
                 }`}
               onClick={isMinimized ? toggleMinimize : undefined}
             >
@@ -1860,13 +1922,13 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                     }}
                   />
                 ) : (
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-500/20 dark:to-cyan-500/10 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-400/25 flex items-center justify-center shrink-0">
-                    <SkillioBrandMark className="w-4 h-4" />
+                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center shrink-0">
+                    <SkillioBrandMark className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0 flex flex-1 sm:block items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
+                    <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
                       Skillio AI
                     </h3>
                     <span
@@ -1874,7 +1936,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                       title={isOnline ? 'Online' : 'Offline'}
                     />
                     {(isVoiceCallActive || isExecutingAction || pendingSkillioAction) && (
-                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-slate-200 truncate">
+                      <span className="text-[11px] font-medium text-indigo-700 dark:text-indigo-300 truncate">
                         {displayVoiceStatus}
                       </span>
                     )}
@@ -1950,7 +2012,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
               </div>
 
               {/* Header Action Controls */}
-              <div className="flex justify-between sm:justify-end items-center gap-1 text-app-muted shrink-0 max-sm:[&>button]:min-w-8">
+              <div className="flex justify-between sm:justify-end items-center gap-0.5 text-app-muted shrink-0 max-sm:[&>button]:min-w-8">
                 {!isMinimized && (
                   <>
                     <button
@@ -1960,13 +2022,13 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                         if (isVoiceCallActive) endVoiceCall();
                         else startVoiceCall();
                       }}
-                      className={`h-7 px-2.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
+                      className={`h-9 px-2.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
                         ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/25'
                         : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] border border-[#DCE3EE] dark:border-[#303C50]'
                         }`}
                       title={isVoiceCallActive ? 'Exit voice conversation' : 'Start voice conversation'}
                     >
-                      <AudioLines className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <AudioLines className="w-3.5 h-3.5 shrink-0" />
                       <span>{isVoiceCallActive ? 'Exit voice' : 'Voice'}</span>
                     </button>
                     <button
@@ -1975,7 +2037,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                         e.stopPropagation();
                         startNewChat();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="New chat"
                       aria-label="New chat"
                     >
@@ -1987,7 +2049,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                         e.stopPropagation();
                         openHistory();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="Chat history"
                       aria-label="Chat history"
                     >
@@ -1999,7 +2061,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                         e.stopPropagation();
                         openMemoryTab();
                       }}
-                      className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                       title="30-Day Memory"
                       aria-label="30-Day Memory"
                     >
@@ -2013,7 +2075,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                     e.stopPropagation();
                     toggleMinimize();
                   }}
-                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title={isMinimized ? 'Expand' : 'Minimize'}
                   aria-label={isMinimized ? 'Expand' : 'Minimize'}
                 >
@@ -2030,7 +2092,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                       setIsOpen(false);
                     }
                   }}
-                  className="w-7 h-7 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   title="Close"
                   aria-label="Close"
                 >
@@ -2075,7 +2137,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                     {activeContext && (
                       <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-[#101622] border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#A8B5CA] shrink-0">
                         <div className="flex items-center gap-2 truncate">
-                          <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                          <Layers className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-300 shrink-0" />
                           <span className="font-medium truncate">
                             {activeContext.type === 'aptitude_question'
                               ? `Aptitude: ${activeContext.topic} (Q${activeContext.questionNumber} of ${activeContext.totalQuestions})`
@@ -2089,9 +2151,10 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                             type="checkbox"
                             checked={includeActiveContext}
                             onChange={(e) => setIncludeActiveContext(e.target.checked)}
-                            className="rounded accent-emerald-600 cursor-pointer"
+                            className="peer sr-only"
                           />
-                          <span>Page Awareness</span>
+                          <span aria-hidden="true" className="h-5 w-9 rounded-full bg-slate-400 dark:bg-slate-600 peer-checked:bg-indigo-600 dark:peer-checked:bg-indigo-500 peer-focus-visible:ring-2 ring-indigo-400 ring-offset-2 after:block after:m-0.5 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+                          <span>Use page context</span>
                         </label>
                       </div>
                     )}
@@ -2099,12 +2162,29 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                     {/* Messages Area + Centered Unobtrusive Minimized Voice Orb */}
                     <div className="relative flex-1 min-h-0 flex flex-col">
                       <div
-                        className={`flex-1 overflow-y-auto px-3.5 py-4 sm:px-4 space-y-4 bg-white dark:bg-[#0E1422] ${
+                        className={`flex-1 overflow-y-auto px-3.5 py-4 sm:px-3 sm:py-2 space-y-5 sm:space-y-3 overscroll-contain bg-white dark:bg-[#0E1422] ${
                           isVoiceCallActive && isVoiceMinimized ? 'pb-16' : ''
                         }`}
                       >
                       <AnimatePresence initial={false}>
-                        {messages.map((msg) => {
+                        {messages.map((message) => {
+                          if (message.id?.startsWith?.('welcome_')) {
+                            if (messages.length > 1) return null;
+                            return (
+                              <div key={message.id} className="text-center">
+                                {!isVoiceCallActive && <WelcomeOrb onClick={startVoiceCall} />}
+                                <h2 className="text-xl sm:text-lg font-semibold tracking-tight text-app-text">What are you working on?</h2>
+                                <p className="mt-1 text-sm text-app-muted max-sm:text-xs">
+                                  {isVoiceCallActive ? 'Voice chat is active.' : 'Tap the orb to talk or type below.'}
+                                </p>
+                                <p className="mt-1 text-xs text-app-muted">English · Hindi · Marathi</p>
+                              </div>
+                            );
+                          }
+                          const msg = message.role === 'assistant'
+                            ? { ...message, content: cleanAssistantText(message.content ?? '') }
+                            : message;
+                          if (!msg.content) return null;
                           const isUser = msg.role === 'user';
                           const isCopied = copiedMsgId === msg.id;
                           const isVoiceTurn = msg.model === 'Skillio Realtime Voice';
@@ -2123,14 +2203,14 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                               className={`flex flex-col min-w-0 ${isUser ? 'items-end' : 'items-start'} space-y-1`}
                             >
                               {isUser ? (
-                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white dark:from-indigo-600/90 dark:to-purple-600/90 dark:text-[#F4F6FC] dark:border dark:border-indigo-400/25 px-3.5 py-2 text-[12.5px] leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
+                                <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-3.5 py-2 text-sm leading-[1.55] break-words whitespace-pre-wrap shadow-sm">
                                   {msg.content
                                     ?.replace(/\[Action:\s*visualize_solution\]/gi, 'Visualize solution as a flowchart')
                                     ?.replace(/\[Action:\s*([^\]]+)\]/gi, '$1')
                                     ?.trim() || msg.content}
                                 </div>
                               ) : (
-                                <div className="w-full min-w-0 max-w-full text-[12.5px] sm:text-[13px] leading-relaxed text-slate-800 dark:text-[#E6EDF3] break-words">
+                                <div className="w-full min-w-0 max-w-full text-sm leading-relaxed text-slate-800 dark:text-[#E6EDF3] break-words">
                                   <FormattedMessage content={msg.content} onRetry={regenerateLastMessage} />
                                 </div>
                               )}
@@ -2144,8 +2224,8 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                                       <span>Voice</span>
                                     </span>
                                   ) : (
-                                    <span className="text-[10.5px] font-medium text-slate-400 dark:text-[#77869D]">
-                                      {msg.model || 'Skillio'}
+                                    <span title={msg.model} className="text-xs font-medium text-app-muted">
+                                      Skillio
                                     </span>
                                   )}
                                   {canVisualize && (
@@ -2166,7 +2246,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                                   <button
                                     type="button"
                                     onClick={() => handleCopyMessage(msg)}
-                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    className="p-2 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                     title="Copy response"
                                     aria-label="Copy response"
                                   >
@@ -2182,7 +2262,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                                       if (isSpeaking) stopSpeaking();
                                       else speakText(msg.content);
                                     }}
-                                    className="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                    className="p-2 rounded-md hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                     title={isSpeaking ? 'Stop audio' : 'Read aloud'}
                                     aria-label={isSpeaking ? 'Stop audio' : 'Read aloud'}
                                   >
@@ -2266,26 +2346,25 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                         </div>
                       )}
 
-                      {messages.length <= 1 && (
+                      {(!messages.length || (messages.length === 1 && String(messages[0].id).startsWith('welcome_'))) && (
                         <div className="pb-2 space-y-2">
-                          <h4 className="text-xs font-medium text-app-muted">Try a prompt</h4>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {[
-                              'Show me internships',
-                              'Help me prepare for an interview',
-                              'Open Two Sum',
-                              ...getContextualSuggestions(activeContext, location.pathname).slice(0, 1).map((s) => s.text),
-                            ].map((example, idx) => (
+                          <h4 className="text-xs font-medium text-app-muted">
+                            {includeActiveContext && activeContext?.title ? `Quick actions · ${activeContext.title}` : 'Quick actions'}
+                          </h4>
+                          <div className="grid grid-cols-2 gap-2">
+                            {getContextualSuggestions(includeActiveContext ? activeContext : null, includeActiveContext ? location.pathname : '').map(({ text, desc, Icon }, idx) => (
                               <motion.button
-                                key={example}
+                                key={text}
                                 type="button"
                                 initial={{ opacity: 0, y: 4 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.2, delay: idx * 0.04 }}
-                                onClick={() => sendMessage(example)}
-                                className="px-3 py-2 rounded-lg border border-app-border bg-app-input hover:border-indigo-400 text-xs text-app-text transition-colors cursor-pointer"
+                                onClick={() => sendMessage(text)}
+                                className="flex min-w-0 max-sm:items-center sm:flex-col sm:items-start gap-1.5 p-2 text-left rounded-xl border border-app-border bg-app-input hover:border-indigo-400 hover:bg-indigo-500/10 text-xs text-app-text transition-colors cursor-pointer"
                               >
-                                {example}
+                                <Icon className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
+                                <span className="font-semibold">{text}</span>
+                                <span className="hidden sm:block text-app-muted">{desc}</span>
                               </motion.button>
                             ))}
                           </div>
@@ -2352,7 +2431,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
 
                     {/* Unified Modern Message Composer */}
                     <div className="px-3 pt-2.5 pb-2.5 bg-white/90 dark:bg-[#161D2E]/90 backdrop-blur-md border-t border-[#DCE3EE] dark:border-[#303C50] shrink-0 space-y-2">
-                      <div className="flex items-end gap-1.5 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/90 dark:bg-[#161D2E] focus-within:border-blue-500/60 dark:focus-within:border-blue-500/45 focus-within:ring-2 focus-within:ring-blue-500/15 px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
+                      <div className="flex items-end gap-1.5 rounded-2xl shadow-sm border border-[#DCE3EE] dark:border-[#303C50] bg-slate-50/90 dark:bg-[#161D2E] focus-within:border-indigo-500/60 dark:focus-within:border-indigo-500/45 focus-within:ring-2 focus-within:ring-indigo-500/15 px-2.5 py-1.5 transition-[border-color,box-shadow] duration-150">
                         {/* Input Field */}
                         <textarea
                           ref={inputRef}
@@ -2377,7 +2456,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                               ? 'Listening...'
                               : 'Ask Skillio…'
                           }
-                          className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-[12.5px] bg-transparent border-0 text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
+                          className="flex-1 min-w-0 resize-none px-1.5 py-1.5 text-base sm:text-sm bg-transparent border-0 text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none max-h-24 leading-snug"
                         />
 
                         {/* Composer Actions */}
@@ -2410,7 +2489,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                               type="button"
                               onClick={() => handleSend()}
                               disabled={!inputVal.trim()}
-                              className="w-8 h-8 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-200 dark:disabled:bg-white/[0.08] disabled:text-slate-400 dark:disabled:text-slate-500 text-white transition-colors active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                              className="w-8 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-200 dark:disabled:bg-white/[0.08] disabled:text-slate-400 dark:disabled:text-slate-500 text-white transition-colors active:scale-95 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                               title="Send message"
                               aria-label="Send message"
                             >
@@ -2424,11 +2503,11 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                       <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#B4BFD6] px-0.5">
                         <button
                           type="button"
-                          onClick={startVoiceCall}
+                          onClick={isVoiceCallActive ? restoreVoiceCall : startVoiceCall}
                           className="flex items-center gap-1.5 text-[#64748B] dark:text-[#A8B5CA] hover:text-emerald-600 dark:hover:text-emerald-400 font-medium cursor-pointer transition-colors"
                         >
                           <AudioLines className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          <span>Live voice conversation</span>
+                          <span>{isVoiceCallActive ? 'Return to voice' : 'Start voice chat'}</span>
                         </button>
 
                         <div className="flex items-center gap-2.5">
@@ -2443,7 +2522,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                               <span>Regenerate</span>
                             </button>
                           )}
-                          <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-[#DCE3EE] dark:border-[#303C50] bg-slate-100/80 dark:bg-[#1B2436] text-slate-400 dark:text-[#77869D]">
+                          <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-[#DCE3EE] dark:border-[#303C50] bg-slate-100/80 dark:bg-[#1B2436] text-slate-400 dark:text-[#77869D]">
                             Ctrl+Shift+K
                           </kbd>
                         </div>
@@ -2468,7 +2547,7 @@ export const FloatingAIAssistant = ({ assistantSlot }) => {
                 >
                   {/* Top Bar with Dual Tabs */}
                   <div className="flex items-center justify-between border-b border-[#DCE3EE] dark:border-[#303C50] pb-2.5">
-                    <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1B2436] p-0.5 rounded-lg border border-[#DCE3EE] dark:border-[#303C50]">
+                    <div className="choice-buttons flex items-center">
                       <button
                         type="button"
                         onClick={() => setModalTab('history')}

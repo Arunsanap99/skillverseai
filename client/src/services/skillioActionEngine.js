@@ -26,27 +26,16 @@ const VERIFIED_APP_ROUTES = SKILLIO_ROUTE_MAP.map((r) => ({
   capabilities: ['Navigate', 'Search', 'Scroll'],
 }));
 
-// Actions that require user confirmation before execution
-const CONFIRMATION_REQUIRED_ACTIONS = new Set([
-  'navigate',
-  'go_back',
-  'close_active_modal',
-  'search_jobs',
-  'apply_filter',
-  'clear_filters',
-  'search_dsa',
-  'select_template',
-  'click_visible_control',
-  'fill_field',
-  'open_dialog',
-  'scroll',
-  'minimize_assistant',
-  'module_action',
-  'select',
+// Only routine, reversible actions may run without confirmation.
+const ROUTINE_ACTIONS = new Set([
+  'inspect_page_context', 'go_back', 'search_jobs', 'apply_filter', 'clear_filters',
+  'search_dsa', 'open_dialog', 'scroll', 'minimize_assistant',
 ]);
 
 function requiresConfirmation(action) {
-  return action && CONFIRMATION_REQUIRED_ACTIONS.has(action.type);
+  if (action.requiresConfirmation || action.sensitive) return true;
+  if (action.type === 'navigate') return !/^\/app(?:\/|$)/.test(action.route || '');
+  return !ROUTINE_ACTIONS.has(action.type);
 }
 
 // Cache for DOM queries to avoid repeated selector scans
@@ -80,21 +69,26 @@ function waitMs(ms) {
   });
 }
 
-// Fast path for navigation - 1500ms timeout to allow lazy-loaded routes to load
-async function waitForRouteAndDom(expectedRoute, timeoutMs = 1500) {
+async function waitForRouteAndDom(expectedRoute, previousIndex) {
   if (typeof window === 'undefined') return true;
   const start = Date.now();
-  const baseRoute = expectedRoute?.split('?')[0] || '';
-  while (Date.now() - start < timeoutMs) {
-    if (!baseRoute || window.location.pathname.startsWith(baseRoute)) {
-      // Single rAF wait for DOM to settle
-      await waitMs(16);
-      return true;
-    }
-    // Poll every 30ms
-    await waitMs(30);
+  const target = expectedRoute && new URL(expectedRoute, window.location.href);
+  clearDOMCache();
+  while (Date.now() - start < 5000) {
+    await waitMs(25);
+    const current = new URL(window.location.href);
+    if (target) {
+      if (current.pathname !== target.pathname ||
+          [...target.searchParams].some(([key, value]) => current.searchParams.get(key) !== value)) continue;
+    } else if (window.history.state?.idx !== previousIndex - 1) continue;
+    const main = document.querySelector('main');
+    if (!main || main.hasAttribute('data-skillio-loading') || main.querySelector('[data-skillio-loading]')) continue;
+    if (main?.dataset.skillioRoute && main.dataset.skillioRoute !== current.pathname + current.search) continue;
+    if (!target && main.dataset.skillioKey && main.dataset.skillioKey !== (window.history.state?.key || 'default')) continue;
+    clearDOMCache();
+    return true;
   }
-  return !baseRoute || window.location.pathname.startsWith(baseRoute);
+  return false;
 }
 
 // Helper to check if element is visible
@@ -216,50 +210,30 @@ async function applySelectOrFilter(key, val) {
   return false;
 }
 
-// Optimized screen data extraction - reduced text capture, parallel operations
-export async function extractVisibleScreenData({ full = false } = {}) {
+// Callers serialize this synchronously for both chat and voice.
+export function extractVisibleScreenData({ full = false } = {}) {
   if (typeof document === 'undefined') {
     return { headings: [], visibleText: '', visibleJobs: [], visibleButtons: [] };
   }
-  const openDialog = document.querySelector('[role="dialog"], [aria-modal="true"]');
-  const main = document.querySelector('main') || document.body;
-  const scopeRoots = openDialog ? [openDialog, main] : [main];
-
-  // Parallel extraction of headings and buttons
-  const [headings, visibleButtons] = await Promise.all([
-    Promise.resolve().then(() => 
-      scopeRoots
-        .flatMap(root => Array.from(root.querySelectorAll('h1, h2, h3')))
-        .filter(el => isElementVisible(el))
-        .map(el => el.textContent?.replace(/\s+/g, ' ').trim())
-        .filter(Boolean)
-        .slice(0, full ? 30 : 6)
-    ),
-    Promise.resolve().then(() => 
-      Array.from(new Set(
-        scopeRoots
-          .flatMap(root => Array.from(root.querySelectorAll('button, [role="tab"], [role="button"]')))
-          .filter(el => isElementVisible(el))
-          .map(el => getConciseControlLabel(el))
-          .filter(t => t && t.length <= 60)
-      )).slice(0, full ? 60 : 12)
-    )
-  ]);
-
-  const visibleInputs = full
-    ? Array.from(main.querySelectorAll('input, select, textarea'))
-        .filter(el => el.offsetParent !== null)
-        .map(el => ({
-          tag: el.tagName.toLowerCase(),
-          label: el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.name || el.id || '',
-          value: String(el.value || '').slice(0, 60),
-        }))
-        .slice(0, 20)
-    : undefined;
-
-  // Reduced text capture: 200 chars instead of 400/4000
-  const rawText = (main.innerText || '').replace(/\s+/g, ' ').trim().slice(0, full ? 2000 : 200);
+  const main = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).find(isElementVisible)
+    || document.querySelector('main');
+  if (!main) return { headings: [], visibleButtons: [], visibleText: '' };
+  const visible = selector => Array.from(main.querySelectorAll(selector)).filter(isElementVisible);
+  const headings = visible('h1,h2,h3,h4').map(el => el.innerText.trim()).filter(Boolean).slice(0, full ? 30 : 8);
+  const visibleButtons = [...new Set(visible('button,a[href],[role="tab"],[role="button"]')
+    .map(el => getConciseControlLabel(el)).filter(label => label && label.length <= 80))].slice(0, full ? 60 : 18);
+  const visibleInputs = full ? visible('input:not([type="password"]),select,textarea').slice(0, 20).map(el => ({
+    tag: el.tagName.toLowerCase(),
+    label: el.getAttribute('aria-label') || el.placeholder || el.name || el.id || '',
+  })) : undefined;
   const registeredData = getRegisteredScreenData();
+  const page = main.querySelector('.pdf-panes') && registeredData.pdf_workspace;
+  const layer = page && main.querySelector('[data-current-pdf-page]');
+  const pageText = page && (page.text || layer?.dataset.pageText || layer?.innerText || '');
+  const rawText = (page
+    ? [`${page.title} · Page ${page.currentPage}`, pageText || 'No readable text available for this page.', ...visibleButtons]
+    : [main.innerText])
+    .filter(Boolean).join('\n').replace(/\s+/g, ' ').trim().slice(0, full ? 6000 : 2400);
 
   return {
     headings,
@@ -270,10 +244,12 @@ export async function extractVisibleScreenData({ full = false } = {}) {
   };
 }
 
-// Make getPageContext async for parallel operations
-export async function getPageContext(pathname = '', { full = false } = {}) {
+export function getPageContext(pathname = '', { full = false } = {}) {
   const path = pathname || (typeof window !== 'undefined' ? window.location.pathname : '/app/dashboard');
-  const exact = VERIFIED_APP_ROUTES.find((r) => path === r.route);
+  const view = typeof window !== 'undefined' && path === window.location.pathname
+    ? new URLSearchParams(window.location.search).get('view') : null;
+  const exact = (view && VERIFIED_APP_ROUTES.find(r => r.route === path + '?view=' + view))
+    || VERIFIED_APP_ROUTES.find((r) => path === r.route);
   const prefix = exact || VERIFIED_APP_ROUTES.find((r) => r.route !== '/app/recruitment' && path.startsWith(r.route));
   const fallback = prefix || VERIFIED_APP_ROUTES.find((r) => path.startsWith(r.route)) || {
     route: path,
@@ -284,25 +260,23 @@ export async function getPageContext(pathname = '', { full = false } = {}) {
 
   const filters = {};
   if (typeof document !== 'undefined') {
-    const searchInput = findSearchInput(['search']);
-    if (searchInput?.value) filters.search = searchInput.value;
-    document.querySelectorAll('select').forEach((sel, idx) => {
+    const searchInput = document.querySelector('main input[type="search"]');
+    if (searchInput?.value && isElementVisible(searchInput)) filters.search = searchInput.value.slice(0, 150);
+    document.querySelectorAll('main select').forEach((sel, idx) => {
+      if (!isElementVisible(sel)) return;
       if (sel.value && !/^(all|)$/i.test(sel.value)) {
         filters[sel.name || sel.id || `filter_${idx}`] = sel.value;
       }
     });
   }
 
-  // Parallel: discover capabilities and extract screen data
-  const [liveDiscovered, screenData] = await Promise.all([
-    Promise.resolve(discoverCapabilitiesFromDom()),
-    extractVisibleScreenData({ full }),
-  ]);
+  const liveDiscovered = discoverCapabilitiesFromDom(full);
+  const screenData = extractVisibleScreenData({ full });
 
   const mergedCapabilities = Array.from(new Set([...(fallback.capabilities || []), ...liveDiscovered])).slice(0, full ? 40 : 12);
 
   return {
-    route: path,
+    route: exact?.route || path,
     title: fallback.title,
     type: fallback.type,
     filters,
@@ -312,7 +286,7 @@ export async function getPageContext(pathname = '', { full = false } = {}) {
   };
 }
 
-export async function getFullScreenSnapshot(pathname = '') {
+export function getFullScreenSnapshot(pathname = '') {
   return getPageContext(pathname, { full: true });
 }
 
@@ -385,26 +359,20 @@ export async function executeSingleAction(action, helpers = {}) {
         await waitMs(25);
         return { ok: true, closed: 'escape' };
       }
-      if (typeof window !== 'undefined' && window.history.length > 1) {
-        window.history.back();
-        await waitMs(40);
-        return { ok: true, closed: 'back' };
-      }
-      return { ok: false, error: 'No open modal or dialog found to close.' };
+      return executeSingleAction({ type: 'go_back' }, helpers);
     }
 
     case 'go_back': {
-      if (typeof navigate === 'function') {
-        navigate(-1);
-        await waitMs(40);
-        return { ok: true, verifiedRoute: window.location.pathname };
+      const index = typeof window !== 'undefined' && window.history.state?.idx;
+      if (!Number.isInteger(index) || index < 1) {
+        return { ok: false, error: 'No previous page in this tab. Which page should I open?' };
       }
-      if (typeof window !== 'undefined') {
-        window.history.back();
-        await waitMs(40);
-        return { ok: true, verifiedRoute: window.location.pathname };
+      if (typeof navigate === 'function') navigate(-1);
+      else window.history.back();
+      if (!await waitForRouteAndDom(null, index)) {
+        return { ok: false, error: 'I could not verify the previous page. Please try again.' };
       }
-      return { ok: false, error: 'Navigation history unavailable.' };
+      return { ok: true, verifiedRoute: window.location.pathname };
     }
 
     case 'search_jobs': {
@@ -702,7 +670,7 @@ export async function executeSingleAction(action, helpers = {}) {
     }
 
     case 'inspect_page_context': {
-      const context = await getPageContext();
+      const context = getFullScreenSnapshot();
       return { ok: true, context };
     }
 
@@ -723,17 +691,12 @@ export async function executeSingleAction(action, helpers = {}) {
 export async function executeActionSequence(actions = [], helpers = {}) {
   const results = [];
   for (const act of actions) {
-    if (act && act.type !== 'inspect_page_context' && !helpers?.confirmed) {
-      helpers?.requestConfirmation?.(act);
-      results.push({ type: act?.type, ok: false, pendingConfirmation: true, action: act });
-      break;
-    }
     const res = await executeSingleAction(act, helpers);
     results.push({ type: act?.type, ...res });
     if (!res.ok || res.pendingConfirmation) break;
   }
   return {
-    ok: results.length > 0 && results.every((r) => r.ok),
+    ok: results.length > 0 && results.every((r) => r.ok && !r.pendingConfirmation),
     results,
   };
 }

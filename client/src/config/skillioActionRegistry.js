@@ -4,6 +4,12 @@
  * State-changing actions require explicit confirmation once per approved plan.
  */
 
+export function parseBackCommand(text) {
+  const command = text.trim().toLowerCase().replace(/^(?:hey )?skilli?o[, ]+/, '').replace(/[.!?।]+$/, '');
+  const match = command.match(/^(?:please )?(?:go back|navigate back|previous page|back(?: jao| karo| chalo)?|(?:piche|peeche|wapas|vapas) (?:jao|chalo)|(?:pichle|pichhle) page (?:pe|par) jao|वापस जाओ|पीछे जाओ)(?:,? (?:and |aur |और )?(read (?:it|the page|this page)|(?:ye |is )?page (?:ko )?(?:padho|read karo)|पेज पढ़ो))?$/);
+  return match ? { read: Boolean(match[1]) } : null;
+}
+
 export const SKILLIO_ROUTE_MAP = [
   { keywords: ['dsa practice', 'dsa platform', 'coding practice', 'dsa', 'डीएसए', 'कोडिंग'], route: '/app/learning/dsa-platform', label: 'DSA Practice' },
   { keywords: ['my resume', 'resume builder', 'build resume', 'resume', 'रिज्यूमे', 'रेज़्यूमे'], route: '/app/career/resume-builder', label: 'Resume Builder' },
@@ -16,8 +22,12 @@ export const SKILLIO_ROUTE_MAP = [
   { keywords: ['recruiter portal', 'recruiter'], route: '/app/recruitment/recruiter-portal', label: 'Recruiter Portal' },
   { keywords: ['recruitment', 'global recruitment', 'jobs portal', 'job section', 'jobs section', 'jobs', 'जॉब सेक्शन', 'जॉब्स', 'नौकरी'], route: '/app/recruitment', label: 'Recruitment Portal' },
   { keywords: ['mock interview', 'interviews', 'interview', 'मॉक इंटरव्यू', 'इंटरव्यू'], route: '/app/career/mock-interviews', label: 'AI Mock Interviews' },
-  { keywords: ['study studio', 'study assistant', 'study ai', 'pdf', 'स्टडी'], route: '/app/learning/study-assistant', label: 'Study Studio' },
-  { keywords: ['aptitude', 'appti', 'apti', 'actitude', 'app two', 'एप्टीट्यूड', 'ऐप्टीट्यूड', 'एटीट्यूड', 'एफटी'], route: '/app/learning/aptitude', label: 'Aptitude Practice' },
+  { keywords: ['study studio', 'study assistant', 'study ai', 'स्टडी'], route: '/app/learning/study-assistant', label: 'Study Studio' },
+  { keywords: ['pdf', 'pdf workspace', 'pdf assistant'], route: '/app/learning/study-assistant?view=workspace', label: 'PDF Workspace' },
+  { keywords: ['deep research'], route: '/app/learning/study-assistant?view=research', label: 'Deep Research' },
+  { keywords: ['ai video teacher', 'video teacher'], route: '/app/learning/study-assistant?view=videos', label: 'AI Video Teacher' },
+  { keywords: ['smart notes'], route: '/app/learning/study-assistant?view=notes', label: 'Smart Notes' },
+  { keywords: ['aptitude', 'appti', 'apti', 'actitude', 'app two', 'एप्टीट्यूड', 'ऐप्टीट्यूड', 'एटीट्यूड', 'एफटी'], route: '/app/placement/aptitude', label: 'Aptitude Practice' },
   { keywords: ['skill assessment', 'assessments'], route: '/app/learning/skill-assessments', label: 'Skill Assessments' },
   { keywords: ['student profile', 'my profile', 'profile'], route: '/app/learning/student-profile', label: 'Student Profile' },
   { keywords: ['career advisor', 'career guidance'], route: '/app/learning/career-advisor', label: 'Career Advisor' },
@@ -56,6 +66,10 @@ export function resolveSkillioIntent(input = '', currentPath = '/') {
     .trim();
   const lower = q.toLowerCase();
   if (!q) return null;
+  const back = parseBackCommand(q);
+  if (back) {
+    return { kind: 'go_back', requiresConfirmation: false, actions: [{ type: 'go_back', readAfterBack: back.read }] };
+  }
 
   // 1. Read-only status ("where am I?" / "where are you?")
   if (/\b(where am i|where are you|current page|kahan hu|main kahan)\b/i.test(lower)) {

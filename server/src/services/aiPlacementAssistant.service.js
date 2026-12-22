@@ -1,3 +1,4 @@
+import { requestedLanguage, romanHindiRule } from './replyLanguage.js';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { db, isFirebaseInitialized } from '../config/firebase.js';
@@ -10,6 +11,7 @@ import {
   requiresActionConfirmation,
   runPlatformTool,
   enforceActiveAptitudeGuard,
+  screenEvidence,
 } from './skillioPlatformTools.service.js';
 
 const SYSTEM_PROMPT = `You are "Skillo" ("Skillio"), the intelligent, context-aware AI learning and career assistant for SkillVerse AI.
@@ -65,7 +67,7 @@ INTENT-BASED RESPONSE RULES:
 
 5. DETAILED & DRY RUN REQUESTS:
    Examples: "Explain binary search in detail with Python code and dry run.", "Explain DFS in detail with complexity."
-   - Deliver the requested comprehensive walkthrough: concept overview, working code, step-by-step dry run / trace table, and time & space complexity ($O(\\dots)$).
+   - Deliver the requested comprehensive walkthrough: concept overview, working code, numbered dry run, and time & space complexity ($O(\\dots)$).
 
 6. MATHEMATICS & APTITUDE QUESTIONS:
    Examples: "What is 15% of 200?", "Find the next number: 2, 4, 6, 8, ?", "A car travels 60 km in 1.5 hours. Find speed."
@@ -127,15 +129,7 @@ PLATFORM TUTOR & INTEGRITY RULES:
 
 10. CONCEPT COMPARISONS & TRADE-OFFS:
     Examples: "Difference between SQL and NoSQL", "Coding vs decoding", "REST vs GraphQL", "BFS vs DFS"
-    - ALWAYS format the core differences into a clean, responsive Markdown table:
-      | Feature / Aspect | Concept A | Concept B |
-      | :--- | :--- | :--- |
-      | Definition | ... | ... |
-      | Primary Purpose | ... | ... |
-      | Key Mechanism | ... | ... |
-      | Real-World Example | ... | ... |
-    - Follow the table with a crisp 1–2 sentence takeaway on when to choose each.
-    - DO NOT write only unformatted bullet point paragraphs for comparison questions.
+    - Lead with the key difference. For several criteria use a compact Markdown table with a header and divider row. For a single distinction use plain prose. Respect explicit format and length requests.
 
 11. AI PROMPT TEMPLATE REQUESTS:
     Examples: "Give me a prompt for an e-commerce website", "System prompt for code review", "Prompt to prepare for TCS NQT"
@@ -166,6 +160,10 @@ PLATFORM TUTOR & INTEGRITY RULES:
 
 CHATGPT-STYLE FORMATTING & CLEANLINESS:
 - Format responses as clean, natural conversational text.
+- Match the latest question, including a change of topic, language or requested depth. For a follow-up, answer the new part without repeating the prior answer.
+- For debugging, identify the likely cause, show the smallest relevant fix and how to check it. Ask for missing error details when needed.
+- For recommendations, lead with the best fit for the user's constraints, then explain the trade-off. For a list, give each option a distinct use case. Never invent links or verification.
+- For a page action, briefly report the actual result or blocker. For instructions use numbered steps. For a worked example show concrete inputs and the result.
 - NEVER display normal text inside cards, boxes, ascii tables, or bordered containers.
 - NEVER use repetitive form labels on every bullet (e.g. "• Topic:", "• Why:", "• Goal:", "• Tip:").
 - NEVER start with robotic conversational throat-clearing ("Sure!", "Certainly!", "Here is a classic example of...").
@@ -260,9 +258,12 @@ export class AIPlacementAssistantService {
     let language = 'english';
     const devanagariRegex = /[\u0900-\u097F]/;
     const marathiKeywords = /\b(कसे|आहेस|काय|सांगा|समजून|करा|आहे|नाही|झाले)\b/i;
-    const hinglishKeywords = /\b(kya|kaise|kyun|batao|samjhao|karo|hoga|hota|hai|bhai|sir|kijiye|pehle|dusra|wala|aasan|bhasha|mein|yeh|woh|karna|chahiye|nahi)\b/i;
+    const hinglishKeywords = /\b(kya|kaise|kyun|batao|samjhao|karo|hoga|hota|hai|bhai|kro|btao|banao|chhiye|kijiye|pehle|dusra|wala|aasan|bhasha|mein|yeh|woh|karna|chahiye|nahi)\b/i;
 
-    if (devanagariRegex.test(raw)) {
+    const requested = requestedLanguage(raw);
+    if (requested) {
+      language = requested;
+    } else if (devanagariRegex.test(raw)) {
       language = marathiKeywords.test(raw) ? 'marathi' : 'hindi';
     } else if (hinglishKeywords.test(lower)) {
       language = 'hinglish';
@@ -320,6 +321,7 @@ export class AIPlacementAssistantService {
       return { type: 'COMPARISON_REQUEST', language };
     }
     if (
+      /\b(farak|fark|antar)\b|अंतर|फर्क/i.test(lower) ||
       /\b(difference|differences|diff)\s+(?:in|of)\s+/i.test(lower) ||
       /\b(pros and cons|advantages and disadvantages|which is better|trade[\s-]*offs?)\b/i.test(lower) ||
       /\b[a-z0-9_+#.-]+\s+(?:vs\.?|v\/s|versus)\s+[a-z0-9_+#.-]+\b/i.test(lower) ||
@@ -444,16 +446,7 @@ export class AIPlacementAssistantService {
         break;
 
       case 'COMPARISON_REQUEST':
-        directive = `[HIGH PRIORITY DIRECTIVE: The student is asking for a comparison. You MUST present the core differences using a clean, comprehensive Markdown comparison table:
-
-| Feature / Aspect | Concept A | Concept B |
-| :--- | :--- | :--- |
-| Core Definition | Concise definition | Concise definition |
-| Primary Purpose | Main goal / application | Main goal / application |
-| Mechanism / Working | How it operates | How it operates |
-| Concrete Examples | Real-world example | Real-world example |
-
-STRICTLY format the comparison as a Markdown table (| Feature | A | B |) with a divider row (| :--- | :--- | :--- |). Follow the table with a crisp 1-2 sentence takeaway of when to use which.]`;
+        directive = `[Start with the main difference. For a brief question give a short direct answer. For multiple criteria use a compact Markdown table with one row per criterion. When choosing between options explain when to pick each. Follow the user's explicit format and length first.]`;
         break;
 
       case 'ROADMAP_REQUEST':
@@ -532,7 +525,7 @@ Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram speci
     if (intent.language === 'hindi') {
       languageDirective = `\n[LANGUAGE: Respond naturally in Hindi (Devanagari script), keeping technical terms in English or phonetics.]`;
     } else if (intent.language === 'hinglish') {
-      languageDirective = `\n[LANGUAGE: Respond in clear, natural Hinglish (conversational Hindi written in English/Latin script) mixed with standard technical terms.]`;
+      languageDirective = `\n[LANGUAGE: ${romanHindiRule}]`;
     } else if (intent.language === 'marathi') {
       languageDirective = `\n[LANGUAGE: Respond naturally and encouragingly in Marathi.]`;
     }
@@ -584,6 +577,7 @@ Output a valid, clean, logically accurate \`\`\`mermaid ... \`\`\` diagram speci
 
     const lowerPrompt = effectiveUserPrompt.toLowerCase();
     const isContextualQuestion =
+      Boolean(activeContext?.screenData) ||
       Boolean(actionModifier) ||
       Boolean(activeContext?.type && ['dsa_editor', 'aptitude_question', 'aptitude_result', 'resume_builder', 'career_roadmap'].includes(activeContext.type)) ||
       /\b(this|here|current|my|question|problem|code|line|bug|error|option|formula|solution|solve|hint|resume|summary|roadmap|plan|progress|q\d+)\b/i.test(lowerPrompt);
@@ -604,7 +598,7 @@ Numbered Editor Code:
 ${numberedCode}
 \`\`\`
 ${activeContext.lastEvaluationFeedback ? `Last Evaluation Feedback: ${activeContext.lastEvaluationFeedback}\n` : ''}[DSA TUTOR PROTOCOL:
-- Follow clear incremental tutoring: (1) Understand the problem & current code, (2) Identify mistakes cleanly, (3) Emit exact marker [[HIGHLIGHT_LINE:<lineNumber>]] on its own line if a clear faulty line exists in the numbered code above, (4) Give a small hint, (5) Explain correct approach step by step, (6) Include a compact Mermaid flowchart only if helpful, (7) Provide a concise dry run table, (8) State Time & Space complexity ($O(\\dots)$), (9) Provide optimized ${activeContext.language || targetLanguage || 'Java'} code when requested or appropriate (prefer Java for generic DSA code requests).
+- Follow clear incremental tutoring: (1) Understand the problem & current code, (2) Identify mistakes cleanly, (3) Emit exact marker [[HIGHLIGHT_LINE:<lineNumber>]] on its own line if a clear faulty line exists in the numbered code above, (4) Give a small hint, (5) Explain correct approach step by step, (6) Include a compact Mermaid flowchart only if helpful, (7) Show a concise numbered dry run, (8) State Time & Space complexity ($O(\\dots)$), (9) Provide optimized ${activeContext.language || targetLanguage || 'Java'} code when requested or appropriate (prefer Java for generic DSA code requests).
 - NEVER invent compiler execution outputs. Never tell the user their editor was modified automatically; if providing a fixed replacement for the editor, wrap it in \`\`\`proposed_code\n...\n\`\`\` so the user can approve before applying.]\n`;
       } else if (activeContext.type === 'aptitude_question' || activeContext.isTestActive) {
         contextBlock = `\n\n[ACTIVE APTITUDE TEST CONTEXT — EXAM RESTRICTIONS ENFORCED]
@@ -637,6 +631,7 @@ Upcoming Tasks: ${JSON.stringify((activeContext.upcomingTasks || []).slice(0, 6)
       } else {
         contextBlock = `\n\n[SCREEN CONTEXT (Use ONLY if directly relevant to what the student is asking):
 Module: ${activeContext.title || activeContext.type || 'SkillVerse AI'}
+${screenEvidence(activeContext)}
 ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${activeContext.topic ? `Topic: ${activeContext.topic}\n` : ''}${activeContext.solvedCount !== undefined ? `Solved: ${activeContext.solvedCount}, Attempting: ${activeContext.attemptingCount || 0}\n` : ''}]\n`;
       }
     }
@@ -662,7 +657,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
         actionInstruction = `\n[INSTRUCTION: Provide clean, compilable ${targetLanguage} code with brief comments.]`;
         break;
       case 'show_dry_run':
-        actionInstruction = '\n[INSTRUCTION: Provide a clear dry run trace table on a concrete sample input.]';
+        actionInstruction = '\n[INSTRUCTION: Provide a short numbered dry run on a concrete sample input.]';
         break;
       case 'visualize_solution':
         actionInstruction = '\n[INSTRUCTION: Output a valid, clean ```mermaid flowchart TD ``` diagram with double-quoted node labels. Start/End in stadium (["..."]), steps in rectangles ["..."], decision diamonds in {"...?"} with -->|Yes| and -->|No|. No generic placeholders. No preamble or concluding text.]';
@@ -754,11 +749,7 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
     // 5. Purge unnecessary ASCII card wrappers / decorative box borders
     cleaned = cleaned
       .replace(/^\+[-=+]+\+$/gm, '')
-      .replace(/^\|[\s\S]*?\|$/gm, (match) => {
-        // Keep markdown tables (| a | b |), but remove box headers like | ========= |
-        if (/^\|[-=\s|]+\|$/.test(match)) return '';
-        return match;
-      })
+      .replace(/^\|[ \t]*=+[ \t]*\|$/gm, '')
       .trim();
 
     // 6. Purge robotic conversational throat-clearing safely without losing content
@@ -1358,17 +1349,11 @@ ${activeContext.question ? `Question: ${activeContext.question}\n` : ''}${active
     // 2b. Comparison Request Fallback
     if (intent.type === 'COMPARISON_REQUEST' || (lower.includes('coding') && lower.includes('decoding'))) {
       return {
-        content: `### Comparison: Coding vs. Decoding
-
-| Feature / Aspect | Coding (Encoding) | Decoding |
-| :--- | :--- | :--- |
-| **Core Definition** | Process of converting source data into an encoded format for transmission or storage. | Process of converting encoded data back into its original, readable format. |
-| **Direction** | Source Data $\\rightarrow$ Encoded Symbols (e.g. Text $\\rightarrow$ Binary). | Encoded Symbols $\\rightarrow$ Source Data (e.g. Binary $\\rightarrow$ Text). |
-| **Primary Objective** | Data compression, encryption, standardized protocols, error checking. | Data comprehension, information extraction, message interpretation. |
-| **Real-World Example** | Converting ASCII \`'A'\` to binary \`01000001\`, MP3 compression, Base64 encoding. | Converting binary \`01000001\` back to character \`'A'\`, audio decompression. |
-| **Key Operations** | Character mapping, bit-packing, mathematical transformation. | Table lookups, bit unpacking, inverse transformation. |
-
-**Key Takeaway:** Coding transforms information into an efficient or secure format for transit/storage, while decoding reconstructs the original payload for end-user interpretation.`,
+        content: /\b(?:coding|encoding)\b/.test(lower) && /\bdecoding\b/.test(lower)
+          ? /\b(short|brief|one line|ek line|one sentence|no table)\b/i.test(lower)
+            ? '**Encoding** converts data into another representation. **Decoding** reads it back.'
+            : '**Encoding** changes the representation of data. **Decoding** reverses that process.\n\n| Feature / Aspect | Coding (Encoding) | Decoding |\n| :--- | :--- | :--- |\n| **Core Definition** | Apply a code | Interpret the code |\n| ASCII example | A → 01000001 | 01000001 → A |'
+          : 'I couldn’t reach the model to compare these options. Please retry in a moment.',
         model: 'Skillio Core',
         provider: 'skillverse_local',
       };
@@ -1811,6 +1796,7 @@ flowchart TD
     if (activeContext && typeof activeContext === 'object') {
       const ctxParts = [
         activeContext.title && `Screen: ${activeContext.title}`,
+        screenEvidence(activeContext),
         activeContext.topic && `Topic: ${activeContext.topic}`,
         activeContext.question && `Question on screen: ${activeContext.question}`,
       ].filter(Boolean);

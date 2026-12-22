@@ -17,7 +17,7 @@ export function WeeklyProgress({ stats, today, partial, onRetry, children }) {
   return (
     <section className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <h2 className="text-lg font-semibold tracking-tight xl:text-xl">Your progress</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Your progress</h2>
         <Dialog.Root>
           <Dialog.Trigger className="flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-purple-primary hover:bg-app-hover">
             <History className="size-4" /> History <ChevronRight className="size-3.5" />
@@ -36,21 +36,20 @@ export function WeeklyProgress({ stats, today, partial, onRetry, children }) {
         </Dialog.Root>
       </div>
       <p className="mt-3 text-sm leading-relaxed text-app-muted lg:mt-[clamp(4px,3svh-14px,16px)]">
-        {partial ? 'Limited practice data' : activeDays
-          ? `${activeDays} active ${activeDays === 1 ? 'day' : 'days'} this week`
-          : 'Your practice week starts here.'}
+        {activeDays ? `${activeDays} of 7 days active` : 'No activity this week'}
+        {partial && ' · Limited data'}
         {partial && <button className="ml-2 font-medium text-purple-primary hover:underline" onClick={onRetry}>Retry</button>}
       </p>
-      <ol className="my-5 grid grid-cols-7 gap-1 lg:my-[clamp(9px,4svh-15px,28px)]">
+      <ol className="my-4 grid grid-cols-7 gap-1 lg:my-[clamp(9px,4svh-15px,20px)]">
         {week.map(({ key, date, count }) => (
           <li key={key} aria-current={key === today ? 'date' : undefined} className="flex flex-col items-center gap-2">
             <span className={key === today ? 'text-xs font-semibold text-purple-primary' : 'text-xs text-app-muted'}>
               {date.toLocaleDateString(undefined, { weekday: 'short' })}
             </span>
-            <span title={date.toLocaleDateString()} className={`grid size-7 place-items-center rounded-full text-[13px] font-medium tabular-nums min-[400px]:size-9 lg:max-xl:size-8 ${
+            <span title={`${date.toLocaleDateString()} · ${count} activities`} className={`grid size-7 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums min-[400px]:size-9 lg:max-xl:size-8 ${
               count ? 'bg-primary text-white' : key === today ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-purple-primary' : 'bg-app-input text-app-muted'
             }`}>
-              {count ? <><Check className="size-4" /><span className="sr-only">{date.getDate()}, practice recorded</span></> : date.getDate()}
+              {count ? <><Check className="size-4" /><span className="sr-only">{date.getDate()}, {count} activities</span></> : date.getDate()}
             </span>
           </li>
         ))}

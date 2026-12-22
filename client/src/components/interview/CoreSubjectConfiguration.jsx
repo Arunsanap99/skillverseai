@@ -528,7 +528,7 @@ export const CoreSubjectConfiguration = () => {
               <div
                 role="radiogroup"
                 aria-label="Topic coverage mode"
-                className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-[#192234] border border-[#DCE3EE] dark:border-[#303C50] gap-1"
+                className="choice-buttons inline-flex"
               >
                 {[
                   { id: 'entire', label: 'Entire Subject' },

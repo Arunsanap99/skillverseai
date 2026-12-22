@@ -52,7 +52,7 @@ const TAB_META = {
   },
   jobs: {
     title: 'Job Management',
-    subtitle: 'Manage job listings, import from multiple sources, and track sync status.',
+    subtitle: 'Review compensation, check employer links and manage published roles.',
     breadcrumbs: ['Admin', 'Recruitment', 'Job Management'],
   },
   sources: {
@@ -85,7 +85,7 @@ export default function RecruitmentAdminPage() {
   );
   const [loading, setLoading] = useState(true);
   const [globalSearch, setGlobalSearch] = useState('');
-  const [jobsInitialSubTab, setJobsInitialSubTab] = useState('manage');
+  const [jobsInitialSubTab, setJobsInitialSubTab] = useState('list');
 
   const [data, setData] = useState({
     stats: {},
@@ -132,6 +132,7 @@ export default function RecruitmentAdminPage() {
   }, [searchParams]);
 
   const handleTabChange = (nextTab) => {
+    if (nextTab !== 'jobs') setJobsInitialSubTab('list');
     setActiveTab(nextTab);
     if (nextTab === 'dashboard') {
       setSearchParams({}, { replace: true });
@@ -145,7 +146,7 @@ export default function RecruitmentAdminPage() {
     try {
       const [ov, jobsRes, compRes, anRes, usrRes, pricingRes] = await Promise.all([
         recruitmentService.getAdminOverview(),
-        recruitmentService.getJobs({ limit: 100, includeAllStatuses: true }),
+        recruitmentService.getJobs({ limit: 1500, includeAllStatuses: true }),
         recruitmentService.getCompanies({ limit: 120 }),
         recruitmentService.getAdminAnalytics(),
         recruitmentService.getAdminUsers(),
@@ -303,35 +304,26 @@ export default function RecruitmentAdminPage() {
           </>
         );
       case 'jobs':
+        return null;
+      case 'sources':
         return (
           <>
             <Button
-              variant="outline"
               size="sm"
-              onClick={() => setJobsInitialSubTab('manual')}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <Edit3 className="w-3.5 h-3.5" /> Manual Form
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setJobsInitialSubTab('bulk')}
+              onClick={() => handleTriggerScan('platform', { platform: 'hiredoor' })}
               className="h-8 gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
             >
-              <Sparkles className="w-3.5 h-3.5" /> AI Bulk Parser
+              <Play className="w-3.5 h-3.5 fill-current" /> Scrape HireDoor
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowScraperSettingsModal(true)}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Scraper Settings
             </Button>
           </>
-        );
-      case 'sources':
-        return (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowScraperSettingsModal(true)}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" /> Scraper Settings
-          </Button>
         );
       case 'automation':
         return (
@@ -462,8 +454,8 @@ export default function RecruitmentAdminPage() {
         {activeTab === 'jobs' && (
           <JobsManagementTab
             jobsList={jobsList}
-            stats={stats}
-            analytics={analytics}
+            search={globalSearch}
+            setSearch={setGlobalSearch}
             initialSubTab={jobsInitialSubTab}
             onCreateJob={async (payload) => {
               await recruitmentService.createAdminJob(payload);
@@ -477,7 +469,7 @@ export default function RecruitmentAdminPage() {
             }}
             onBulkParse={async (rawText) => {
               const res = await recruitmentService.bulkParseJobs(rawText);
-              toast.success(`Imported ${res?.insertedCount || 0} jobs`);
+              toast.info(`Published ${res.publishedCount} · Duplicates ${res.duplicateCount} · Skipped ${res.skipped || 0}`);
               loadAdmin();
               return res;
             }}
@@ -489,6 +481,8 @@ export default function RecruitmentAdminPage() {
             sources={data.sources || []}
             stats={stats}
             scans={data.scans || []}
+            offline={Boolean(data.offline)}
+            errorMessage={data.errorMessage || ''}
             onToggleSource={(src) =>
               recruitmentService
                 .toggleSource(src.id, !src.enabled)

@@ -4,7 +4,8 @@ import {
   registerWithEmail,
   signInWithGoogle,
   logoutUser,
-  subscribeToAuth,
+  subscribeToIdToken,
+  sendVerificationEmail,
 } from '../services/firebase';
 import { api } from '../services/api';
 import { jobMatchingApi } from '../services/jobMatchingService';
@@ -37,31 +38,10 @@ const defaultStudentProfile = {
   },
 };
 
-const getDemoUser = (role = 'student') => ({
-  id: `usr_${role}_alpha`,
-  email: `${role}.user@skillverse.edu`,
-  displayName:
-    role === 'admin'
-      ? 'Platform Admin'
-      : role === 'recruiter'
-        ? 'Sarah Recruiter'
-        : role === 'faculty'
-          ? 'Prof. David Vance'
-          : 'Alex Chen',
-  photoURL: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
-  role: role,
-  admin: role === 'admin',
-  isActive: true,
-  emailVerified: true,
-  preferredLanguage: 'en',
-  theme: 'dark',
-  createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString(),
-});
-
 // Helper to update preferences store and student profile with current user
 const syncPreferences = (user) => {
   if (!user) {
+    useStudentProfileStore.getState().syncWithAuthUser(null);
     usePreferencesStore.setState({
       user: {
         name: 'Guest',
@@ -90,25 +70,51 @@ const syncPreferences = (user) => {
   }
 };
 
+const ROLE_PERMISSIONS = {
+  student: [
+    'profile:read:own',
+    'profile:write:own',
+    'assessment:take',
+    'ai:use',
+    'portfolio:manage:own',
+    'study:manage:own',
+    'jobs:save:own',
+  ],
+  admin: ['*'],
+};
+
+const clearLegacyDemoSession = () => {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      clearLegacyDemoSession();
+    }
+  } catch {
+    // ignore storage errors
+  }
+};
+
 export const useAuthStore = create((set, get) => ({
-  user: getDemoUser('student'),
-  profile: defaultStudentProfile,
-  token: 'demo-student-token',
-  isAuthenticated: true,
-  isLoading: false,
+  user: null,
+  profile: null,
+  token: null,
+  isAuthenticated: false,
+  isLoading: true,
   authInitialized: false,
   error: null,
 
-  setUser: (user) => {
-    syncPreferences(user);
-    if (user) {
-      try {
-        useStudentProfileStore.getState().syncWithAuthUser(user);
-      } catch (err) {
-        console.warn('Student profile sync warning:', err);
-      }
-    }
-    set({ user });
+  hasRole: (allowedRoles = []) => {
+    const user = get().user;
+    if (!user) return false;
+    if ((user.admin === true || user.role === 'admin') && allowedRoles.includes('admin')) return true;
+    return allowedRoles.includes(user.role);
+  },
+
+  hasPermission: (permission) => {
+    const user = get().user;
+    if (!user) return false;
+    if (user.admin === true || user.role === 'admin') return true;
+    const perms = ROLE_PERMISSIONS[user.role] || [];
+    return perms.includes('*') || perms.includes(permission);
   },
 
   setUser: (user) => {
@@ -127,24 +133,11 @@ export const useAuthStore = create((set, get) => ({
   initializeAuth: () => {
     if (get().authInitialized) return;
 
-    // Check for an active demo session first
-    const savedDemo = sessionStorage.getItem('skillverse_demo_role');
-    if (savedDemo) {
-      const demoUser = getDemoUser(savedDemo);
-      syncPreferences(demoUser);
-      set({
-        user: demoUser,
-        profile: defaultStudentProfile,
-        token: `demo-${savedDemo}-token`,
-        isAuthenticated: true,
-        isLoading: false,
-        authInitialized: true,
-      });
-      return;
-    }
+    // Always clear any legacy demo session keys from previous builds
+    clearLegacyDemoSession();
 
-    // Subscribe to Firebase Auth
-    const unsubscribe = subscribeToAuth(async (firebaseUser) => {
+    // Subscribe to Firebase ID Token changes (covers sign-in, sign-out, and silent token refresh)
+    const unsubscribe = subscribeToIdToken(async (firebaseUser) => {
       if (firebaseUser) {
         try {
           const token = await firebaseUser.getIdToken();
@@ -188,6 +181,7 @@ export const useAuthStore = create((set, get) => ({
           });
         } catch (err) {
           console.error('Auth initialization error:', err);
+          syncPreferences(null);
           set({
             user: null,
             token: null,
@@ -197,18 +191,16 @@ export const useAuthStore = create((set, get) => ({
           });
         }
       } else {
-        // Only clear if not in a demo session
-        if (!sessionStorage.getItem('skillverse_demo_role')) {
-          syncPreferences(null);
-          set({
-            user: null,
-            profile: null,
-            token: null,
-            isAuthenticated: false,
-            isLoading: false,
-            authInitialized: true,
-          });
-        }
+        clearLegacyDemoSession();
+        syncPreferences(null);
+        set({
+          user: null,
+          profile: null,
+          token: null,
+          isAuthenticated: false,
+          isLoading: false,
+          authInitialized: true,
+        });
       }
     });
 
@@ -220,7 +212,7 @@ export const useAuthStore = create((set, get) => ({
    */
   loginWithCredentials: async (email, password) => {
     set({ isLoading: true, error: null });
-    sessionStorage.removeItem('skillverse_demo_role');
+    clearLegacyDemoSession();
 
     const { user: firebaseUser, error } = await loginWithEmail(email, password);
     if (error || !firebaseUser) {
@@ -268,14 +260,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /**
-   * Register with Email, Password, Name, and Role
+   * Register with Email, Password, and Name (server always assigns default `student` role)
    */
-  registerUser: async ({ email, password, displayName, role = 'student' }) => {
+  registerUser: async ({ email, password, displayName }) => {
     set({ isLoading: true, error: null });
-    sessionStorage.removeItem('skillverse_demo_role');
-
-    const validRoles = ['student', 'faculty', 'recruiter'];
-    const safeRole = validRoles.includes(role) ? role : 'student';
+    clearLegacyDemoSession();
 
     const { user: firebaseUser, error } = await registerWithEmail(email, password, displayName);
     if (error || !firebaseUser) {
@@ -291,7 +280,6 @@ export const useAuthStore = create((set, get) => ({
       try {
         const response = await api.post('/auth/sync-session', {
           displayName,
-          role: safeRole,
           photoURL: firebaseUser.photoURL,
         });
         userData = response.data?.user || response.data;
@@ -300,7 +288,8 @@ export const useAuthStore = create((set, get) => ({
           id: firebaseUser.uid,
           email: firebaseUser.email,
           displayName,
-          role: safeRole,
+          role: 'student',
+          admin: false,
           photoURL: firebaseUser.photoURL,
           emailVerified: firebaseUser.emailVerified,
         };
@@ -324,14 +313,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /**
-   * Sign In with Google
+   * Sign In with Google (server assigns default `student` role for new accounts)
    */
-  loginWithGoogle: async (role = 'student') => {
+  loginWithGoogle: async () => {
     set({ isLoading: true, error: null });
-    sessionStorage.removeItem('skillverse_demo_role');
-
-    const validRoles = ['student', 'faculty', 'recruiter'];
-    const safeRole = validRoles.includes(role) ? role : 'student';
+    clearLegacyDemoSession();
 
     const { user: firebaseUser, error } = await signInWithGoogle();
     if (error || !firebaseUser) {
@@ -348,7 +334,6 @@ export const useAuthStore = create((set, get) => ({
         const response = await api.post('/auth/sync-session', {
           displayName: firebaseUser.displayName,
           photoURL: firebaseUser.photoURL,
-          role: safeRole,
         });
         userData = response.data?.user || response.data;
       } catch (backendErr) {
@@ -357,7 +342,8 @@ export const useAuthStore = create((set, get) => ({
           email: firebaseUser.email,
           displayName: firebaseUser.displayName,
           photoURL: firebaseUser.photoURL,
-          role: safeRole,
+          role: 'student',
+          admin: false,
           emailVerified: firebaseUser.emailVerified,
         };
       }
@@ -380,27 +366,10 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /**
-   * One-Click Demo Mode Sign-In
+   * Resend email verification link for the active Firebase user
    */
-  loginAsDemo: (role = 'student') => {
-    const validRoles = ['student', 'admin'];
-    const safeRole = validRoles.includes(role) ? role : 'student';
-    const demoUser = getDemoUser(safeRole);
-
-    sessionStorage.setItem('skillverse_demo_role', safeRole);
-    syncPreferences(demoUser);
-
-    set({
-      user: demoUser,
-      profile: defaultStudentProfile,
-      token: `demo-${safeRole}-token`,
-      isAuthenticated: true,
-      isLoading: false,
-      authInitialized: true,
-      error: null,
-    });
-
-    return { success: true, user: demoUser };
+  sendVerificationEmail: async () => {
+    return sendVerificationEmail();
   },
 
   /**
@@ -418,7 +387,7 @@ export const useAuthStore = create((set, get) => ({
       console.warn('Firebase logout warning:', err);
     }
 
-    sessionStorage.removeItem('skillverse_demo_role');
+    clearLegacyDemoSession();
     localStorage.removeItem('skillverse_token');
 
     syncPreferences(null);

@@ -1136,6 +1136,20 @@
         "topicMatched": true
       },
       {
+        "videoId": "vK13QtOlyI0",
+        "title": "Arrays from Scratch | 1D & 2D Arrays, Dynamic Arrays & Amortized Cost",
+        "description": "📚 Arrays notes, code examples, and practice questions\nhttps://www.gatesmashers.com/dsa\n\n00:00 Introduction to Arrays\n00:38 1D Arrays and Address Calculation\n10:12 2D Arrays and Row-Major Order\n12:00 Column-Major Order\n21:46 Insertion in an Array\n28:49 Deletion from an Array\n32:23 Dynamic Array Resizing\n39:27 Amortized Cost \n\n🚀 MASTER COMPUTER SCIENCE | INTERVIEWS | EXAMS\nGate Smashers — Learn Co",
+        "channelTitle": "Gate Smashers",
+        "publishedAt": "2026-12-11T13:32:32Z",
+        "thumbnail": "https://i.ytimg.com/vi/vK13QtOlyI0/mqdefault.jpg",
+        "durationSeconds": 2840,
+        "durationFormatted": "47:20",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=vK13QtOlyI0",
+        "relevanceScore": 13,
+        "topicMatched": true
+      },
+      {
         "videoId": "h5Gc1n8ZuU8",
         "title": "CS50x - Lecture 2 - Arrays",
         "description": "Assista a esta palestra em português em https://youtu.be/vdCJU-1mB-A, graças ao lingopal.ai.\nMira esta conferencia en español en https://youtu.be/G7erq8mRYdk, gracias a lingopal.ai.\n\n***\n\nThis is CS50, Harvard University's introduction to the intellectual enterprises of computer science and the art of programming.\n\n***\n\nTABLE OF CONTENTS\n00:00:00 - Introduction\n00:00:43 – Reading Levels\n00:05:49 –",
@@ -1146,6 +1160,20 @@
         "durationFormatted": "2:25:35",
         "embeddable": true,
         "watchUrl": "https://www.youtube.com/watch?v=h5Gc1n8ZuU8",
+        "relevanceScore": 13,
+        "topicMatched": true
+      },
+      {
+        "videoId": "BEfs1ooCb0s",
+        "title": "Arrays | Lecture 1 | ICSE X | Complete Course Series | Anjali Ma'am",
+        "description": "In this video we will learn about arrays in Java.\n.\nThis video is a part of the new complete course series for ICSE X session 20-21\n.\nLink to the PDF mentioned in the video:\nhttps://drive.google.com/file/d/1MN36zoWnLIWwxTaf25XNz7E1mMq2Y1KE/view?usp=sharing\n.\nLink to our Instagram handle: https://www.instagram.com/leaf_classes/\n.\nI hope you all find this video helpful. Please do comment below in ca",
+        "channelTitle": "Leaf Classes",
+        "publishedAt": "2020-04-21T05:16:25Z",
+        "thumbnail": "https://i.ytimg.com/vi/BEfs1ooCb0s/mqdefault.jpg",
+        "durationSeconds": 1373,
+        "durationFormatted": "22:53",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=BEfs1ooCb0s",
         "relevanceScore": 13,
         "topicMatched": true
       },
@@ -1164,16 +1192,16 @@
         "topicMatched": true
       },
       {
-        "videoId": "vK13QtOlyI0",
-        "title": "Arrays from Scratch | 1D & 2D Arrays, Dynamic Arrays & Amortized Cost",
-        "description": "📚 Arrays notes, code examples, and practice questions\nhttps://www.gatesmashers.com/dsa\n\n00:00 Introduction to Arrays\n00:38 1D Arrays and Address Calculation\n10:12 2D Arrays and Row-Major Order\n12:00 Column-Major Order\n21:46 Insertion in an Array\n28:49 Deletion from an Array\n32:23 Dynamic Array Resizing\n39:27 Amortized Cost \n\n🚀 MASTER COMPUTER SCIENCE | INTERVIEWS | EXAMS\nGate Smashers — Learn Co",
-        "channelTitle": "Gate Smashers",
-        "publishedAt": "2026-12-11T13:32:32Z",
-        "thumbnail": "https://i.ytimg.com/vi/vK13QtOlyI0/mqdefault.jpg",
-        "durationSeconds": 2840,
-        "durationFormatted": "47:20",
+        "videoId": "qlvlFeSNOdU",
+        "title": "90% Array Problems Need These Patterns |  தமிழ்",
+        "description": "Sets while solving Arrays\nLearn how to use Sets to efficiently store unique elements, detect duplicates, and solve array problems where fast lookup and uniqueness are important.\nMaps while solving Arrays\nLearn how HashMaps help store elements along with their frequencies or indexes, making many array problems easier to solve with efficient lookups.\nKadane's Algorithm\nLearn Kadane’s Algorithm to fi",
+        "channelTitle": "Karthik M",
+        "publishedAt": "2026-08-22T13:37:43Z",
+        "thumbnail": "https://i.ytimg.com/vi/qlvlFeSNOdU/mqdefault.jpg",
+        "durationSeconds": 4412,
+        "durationFormatted": "1:13:32",
         "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=vK13QtOlyI0",
+        "watchUrl": "https://www.youtube.com/watch?v=qlvlFeSNOdU",
         "relevanceScore": 13,
         "topicMatched": true
       },
@@ -1188,20 +1216,6 @@
         "durationFormatted": "5:24",
         "embeddable": true,
         "watchUrl": "https://www.youtube.com/watch?v=55l-aZ7_F24",
-        "relevanceScore": 13,
-        "topicMatched": true
-      },
-      {
-        "videoId": "qlvlFeSNOdU",
-        "title": "90% Array Problems Need These Patterns |  தமிழ்",
-        "description": "Sets while solving Arrays\nLearn how to use Sets to efficiently store unique elements, detect duplicates, and solve array problems where fast lookup and uniqueness are important.\nMaps while solving Arrays\nLearn how HashMaps help store elements along with their frequencies or indexes, making many array problems easier to solve with efficient lookups.\nKadane's Algorithm\nLearn Kadane’s Algorithm to fi",
-        "channelTitle": "Karthik M",
-        "publishedAt": "2026-08-22T13:37:43Z",
-        "thumbnail": "https://i.ytimg.com/vi/qlvlFeSNOdU/mqdefault.jpg",
-        "durationSeconds": 4412,
-        "durationFormatted": "1:13:32",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=qlvlFeSNOdU",
         "relevanceScore": 13,
         "topicMatched": true
       },
@@ -1274,23 +1288,9 @@
         "watchUrl": "https://www.youtube.com/watch?v=8wmn7k1TTcI",
         "relevanceScore": 11,
         "topicMatched": true
-      },
-      {
-        "videoId": "gqr-On-0l64",
-        "title": "Why Do Arrays Start at 0? (It's Not Random) #programming #coding",
-        "description": "continuous block of memory 0:20 Address 1000, 4 bytes an integer 0:26 Not somewhere random: simply 4 bytes ahead 0:33 The part that changes everything: \"how far?\" 0:42 An index is an offset 0:49 address = base + index × size 0:58 The first element: zero bytes away 1:06 base + 0 × size = base 1:12 One step, two steps 1:17 Every element, no special cases 1:23 What if arrays started at 1? 1:31 Billio",
-        "channelTitle": "calculusphile",
-        "publishedAt": "2026-11-22T00:02:32Z",
-        "thumbnail": "https://i.ytimg.com/vi/gqr-On-0l64/mqdefault.jpg",
-        "durationSeconds": 123,
-        "durationFormatted": "2:03",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=gqr-On-0l64",
-        "relevanceScore": 11,
-        "topicMatched": true
       }
     ],
-    "updatedAt": 1797420704597,
+    "updatedAt": 1797788890686,
     "cacheKey": "array|english|any|intermediate"
   },
   "number series|english|any|intermediate": {
@@ -2486,20 +2486,6 @@
         "topicMatched": true
       },
       {
-        "videoId": "AZAFLlQ4fa4",
-        "title": "Contiguous Memory Allocation in OS Explained | First Fit, Best Fit, Worst Fit with Handwritten Notes",
-        "description": "Download Notes :  https://shorturl.at/EOxD3\nin this video, we will understand Contiguous Memory Allocation in Operating System in the easiest way possible.\n\nThis topic is very important for OS exams, placements, viva, and competitive exams. I have explained everything step by step with clear examples so that you can easily write answers in exams and solve numerical questions confidently.\n\nTopics C",
-        "channelTitle": "Code Hacker",
-        "publishedAt": "2026-02-26T13:15:31Z",
-        "thumbnail": "https://i.ytimg.com/vi/AZAFLlQ4fa4/mqdefault.jpg",
-        "durationSeconds": 905,
-        "durationFormatted": "15:05",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=AZAFLlQ4fa4",
-        "relevanceScore": 8,
-        "topicMatched": true
-      },
-      {
         "videoId": "LjSuqIQwyA8",
         "title": "Contiguous Memory Allocation ll Variable / Dynamic Partitioning Explained with Example in Hindi",
         "description": "📚📚📚📚📚📚📚📚\nGOOD NEWS FOR COMPUTER ENGINEERS\nINTRODUCING \n5 MINUTES ENGINEERING \n🎓🎓🎓🎓🎓🎓🎓🎓\nSUBJECT :-\n\nDiscrete Mathematics (DM) \n\nTheory Of Computation (TOC) \n\nArtificial Intelligence(AI) \n\nDatabase Management System(DBMS)\n\nSoftware Modeling and Designing(SMD)\n\nSoftware Engineering and Project Planning(SEPM) \n\nData mining and Warehouse(DMW)\n\nData analytics(DA)\n\nMobile Communication(MC",
@@ -2510,20 +2496,6 @@
         "durationFormatted": "8:01",
         "embeddable": true,
         "watchUrl": "https://www.youtube.com/watch?v=LjSuqIQwyA8",
-        "relevanceScore": 8,
-        "topicMatched": true
-      },
-      {
-        "videoId": "LLhgnIYpQaI",
-        "title": "6.2 Contiguous vs Non Contiguous Memory Allocation in OS",
-        "description": "Check  notes on Operating System in the course: https://www.knowledgegate.ai/go/kgl_000171\n\n💻 KnowledgeGate Website: https://www.knowledgegate.ai\n📝For any queries, please message us on WhatsApp: https://wa.me/918000121313\n\nSocial Links:\n📸 Instagram: https://www.instagram.com/knowledgegate.ai/\n💼 LinkedIn: https://www.linkedin.com/company/knowledge-gate/\n\n➡ Contact Us: \n🟩 WhatsApp Chat: support",
-        "channelTitle": "KnowledgeGATE by Sanchit Sir",
-        "publishedAt": "2016-09-22T10:23:33Z",
-        "thumbnail": "https://i.ytimg.com/vi/LLhgnIYpQaI/mqdefault.jpg",
-        "durationSeconds": 679,
-        "durationFormatted": "11:19",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=LLhgnIYpQaI",
         "relevanceScore": 8,
         "topicMatched": true
       },
@@ -2542,6 +2514,34 @@
         "topicMatched": true
       },
       {
+        "videoId": "AZAFLlQ4fa4",
+        "title": "Contiguous Memory Allocation in OS Explained | First Fit, Best Fit, Worst Fit with Handwritten Notes",
+        "description": "Download Notes :  https://shorturl.at/EOxD3\nin this video, we will understand Contiguous Memory Allocation in Operating System in the easiest way possible.\n\nThis topic is very important for OS exams, placements, viva, and competitive exams. I have explained everything step by step with clear examples so that you can easily write answers in exams and solve numerical questions confidently.\n\nTopics C",
+        "channelTitle": "Code Hacker",
+        "publishedAt": "2026-02-26T13:15:31Z",
+        "thumbnail": "https://i.ytimg.com/vi/AZAFLlQ4fa4/mqdefault.jpg",
+        "durationSeconds": 905,
+        "durationFormatted": "15:05",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=AZAFLlQ4fa4",
+        "relevanceScore": 8,
+        "topicMatched": true
+      },
+      {
+        "videoId": "LLhgnIYpQaI",
+        "title": "6.2 Contiguous vs Non Contiguous Memory Allocation in OS",
+        "description": "Check  notes on Operating System in the course: https://www.knowledgegate.ai/go/kgl_000171\n\n💻 KnowledgeGate Website: https://www.knowledgegate.ai\n📝For any queries, please message us on WhatsApp: https://wa.me/918000121313\n\nSocial Links:\n📸 Instagram: https://www.instagram.com/knowledgegate.ai/\n💼 LinkedIn: https://www.linkedin.com/company/knowledge-gate/\n\n➡ Contact Us: \n🟩 WhatsApp Chat: support",
+        "channelTitle": "KnowledgeGATE by Sanchit Sir",
+        "publishedAt": "2016-09-22T10:23:33Z",
+        "thumbnail": "https://i.ytimg.com/vi/LLhgnIYpQaI/mqdefault.jpg",
+        "durationSeconds": 679,
+        "durationFormatted": "11:19",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=LLhgnIYpQaI",
+        "relevanceScore": 8,
+        "topicMatched": true
+      },
+      {
         "videoId": "FrTttJLN7Kw",
         "title": "L-5.2: Memory management  Techniques | Contiguous and non-Contiguous | Operating System",
         "description": "Complete OS Roadmap 🚀: https://www.gatesmashers.com/roadmaps/operating-systems A method in the operating system to manage operations between main memory and disk during process execution is called Memory management. The main aim of memory management is to achieve efficient utilization of memory. In this video, Varun sir will discuss about various memory management techniques in detail. #operating",
@@ -2552,20 +2552,6 @@
         "durationFormatted": "11:46",
         "embeddable": true,
         "watchUrl": "https://www.youtube.com/watch?v=FrTttJLN7Kw",
-        "relevanceScore": 8,
-        "topicMatched": true
-      },
-      {
-        "videoId": "39DxqHPJIQ4",
-        "title": "Contiguous Memory Allocation | Single CMA in Operating System",
-        "description": "In this video i will explain what is Single in Operating System in Hindi.\nmemory management technique in Hindi.\n\nNotes: https://csegyan.com/\nor Mail : csegyanquery@gmail.com\n\nFollow us on Instagram : https://www.instagram.com/csegyan_official/\n\n-- csegyan_official (Instagram) --\n\nPlease Like Share and Subscribe  \nCSE Gyan\nCs Engineering Gyan\nTeacher: Kailash Joshi \nEditor: Bipin Chandra\nThank You\n",
-        "channelTitle": "CS Engineering Gyan",
-        "publishedAt": "2023-08-18T14:41:49Z",
-        "thumbnail": "https://i.ytimg.com/vi/39DxqHPJIQ4/mqdefault.jpg",
-        "durationSeconds": 536,
-        "durationFormatted": "8:56",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=39DxqHPJIQ4",
         "relevanceScore": 8,
         "topicMatched": true
       },
@@ -2584,17 +2570,59 @@
         "topicMatched": true
       },
       {
-        "videoId": "W-WhijnLkGE",
-        "title": "Primary vs Secondary Memory in Hindi: Computer Storage Explained 💻",
-        "description": "क्या आपने कभी सोचा है कि कंप्यूटर बंद होते ही कुछ डेटा गायब क्यों हो जाता है, जबकि कुछ हमेशा सेव रहता है? 99% लोग Primary और Secondary Memory के बीच कंफ्यूज रहते हैं। इस वीडियो में हम इन दोनों के बीच के असली अंतर को बहुत ही आसान तरीके से समझेंगे!\n\n[What you will learn]\nByteMate के इस वीडियो में हम इन मुख्य पॉइंट्स को गहराई से समझेंगे:\n\nNature: Primary Memory (RAM/ROM) vs Secondary Memory (HDD/SSD/",
-        "channelTitle": "ByteMate",
-        "publishedAt": "2026-08-24T12:30:25Z",
-        "thumbnail": "https://i.ytimg.com/vi/W-WhijnLkGE/mqdefault.jpg",
-        "durationSeconds": 265,
-        "durationFormatted": "4:25",
+        "videoId": "39DxqHPJIQ4",
+        "title": "Contiguous Memory Allocation | Single CMA in Operating System",
+        "description": "In this video i will explain what is Single in Operating System in Hindi.\nmemory management technique in Hindi.\n\nNotes: https://csegyan.com/\nor Mail : csegyanquery@gmail.com\n\nFollow us on Instagram : https://www.instagram.com/csegyan_official/\n\n-- csegyan_official (Instagram) --\n\nPlease Like Share and Subscribe  \nCSE Gyan\nCs Engineering Gyan\nTeacher: Kailash Joshi \nEditor: Bipin Chandra\nThank You\n",
+        "channelTitle": "CS Engineering Gyan",
+        "publishedAt": "2023-08-18T14:41:49Z",
+        "thumbnail": "https://i.ytimg.com/vi/39DxqHPJIQ4/mqdefault.jpg",
+        "durationSeconds": 536,
+        "durationFormatted": "8:56",
         "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=W-WhijnLkGE",
+        "watchUrl": "https://www.youtube.com/watch?v=39DxqHPJIQ4",
         "relevanceScore": 8,
+        "topicMatched": true
+      },
+      {
+        "videoId": "bGGxfrPIKkQ",
+        "title": "Contiguous Memory Management in Operating System | Memory Management | Operating System ",
+        "description": "Contiguous Memory Management in Operating System | Memory Management\n\nAre you a computer science student or preparing for exams like GATE, University Semester, or IT interviews? This video explains Contiguous Memory Management in Memory Management in the most simple and beginner-friendly way.\n\n🎯 This video is designed specially for:\n• BCA / BTech / MCA / Diploma Students\n• GATE / UGC-NET Aspirant",
+        "channelTitle": "Tutor Abhi",
+        "publishedAt": "2025-11-14T11:36:28Z",
+        "thumbnail": "https://i.ytimg.com/vi/bGGxfrPIKkQ/mqdefault.jpg",
+        "durationSeconds": 1045,
+        "durationFormatted": "17:25",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=bGGxfrPIKkQ",
+        "relevanceScore": 8,
+        "topicMatched": true
+      },
+      {
+        "videoId": "d4nGjLPeG-A",
+        "title": "#7 Contiguous & Non-Contiguous Memory Management Technique | Lecture 9 in Urdu/Hindi",
+        "description": "What is Contiguous Memory Management Technique?\nWhat is Non-Contiguous Memory Management Technique?\nWhat is the difference between Contiguous and Non-Contiguous Memory Management Technique?\nOperating system Lecture for Bsc, Msc, Mphil, Ms IT, Bs IT, Ms IT classes.",
+        "channelTitle": "THE FACT SCHOOL",
+        "publishedAt": "2019-06-15T10:18:55Z",
+        "thumbnail": "https://i.ytimg.com/vi/d4nGjLPeG-A/mqdefault.jpg",
+        "durationSeconds": 391,
+        "durationFormatted": "6:31",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=d4nGjLPeG-A",
+        "relevanceScore": 8,
+        "topicMatched": true
+      },
+      {
+        "videoId": "95aVn8ccarA",
+        "title": "Difference between Contiguous and Non-Contiguous Memory Allocation in operating system",
+        "description": "In this video i will explain what are the main difference between Contiguous and Non-Contiguous Memory Allocation in OS in Hindi.\n\nNotes: https://csegyan.com/\nor Mail : csegyanquery@gmail.com\n\nFollow us on Instagram : https://www.instagram.com/csegyan_official/\n\n-- csegyan_official (Instagram) --\n\nPlease Like Share and Subscribe  \nCSE Gyan\nCs Engineering Gyan\nTeacher: Kailash Joshi \nEditor: Bipin ",
+        "channelTitle": "CS Engineering Gyan",
+        "publishedAt": "2023-09-03T06:37:34Z",
+        "thumbnail": "https://i.ytimg.com/vi/95aVn8ccarA/mqdefault.jpg",
+        "durationSeconds": 355,
+        "durationFormatted": "5:55",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=95aVn8ccarA",
+        "relevanceScore": 6,
         "topicMatched": true
       },
       {
@@ -2610,23 +2638,9 @@
         "watchUrl": "https://www.youtube.com/watch?v=AjwDkafsh6E",
         "relevanceScore": 4,
         "topicMatched": true
-      },
-      {
-        "videoId": "odvoudC00H0",
-        "title": "Mobile Memory Full Ho Jaye To Kya Kare | Mobile Ki Storage Full Ho Gaya To Kya Karen",
-        "description": "Hello everyone in this video i will tell you mobile storage full problem and also tell you about mobile storage full problem solve. So i think you can enjoy this video.\n\nMost Quarries :\nhow to solve mobile storage problem\nmobile storage full problem solve\nhow to solve storage problem\nhow to solve phone storage problem\n\nmobile storage full problem\nhow to solve android phone storage problem\nhow to s",
-        "channelTitle": "Mobile Update",
-        "publishedAt": "2025-08-18T10:50:10Z",
-        "thumbnail": "https://i.ytimg.com/vi/odvoudC00H0/mqdefault.jpg",
-        "durationSeconds": 26,
-        "durationFormatted": "0:26",
-        "embeddable": true,
-        "watchUrl": "https://www.youtube.com/watch?v=odvoudC00H0",
-        "relevanceScore": 2,
-        "topicMatched": true
       }
     ],
-    "updatedAt": 1797424715417,
+    "updatedAt": 1797932456080,
     "cacheKey": "contiguous memory storage|hinglish|any|intermediate"
   },
   "index-based access 0-based indexing|hinglish|any|intermediate": {
@@ -2716,6 +2730,20 @@
         "topicMatched": true
       },
       {
+        "videoId": "yIX4L7yc9l8",
+        "title": "Why Does Array Indexing Start at 0?!",
+        "description": "Ever wondered why arr[0] gives you the first element, not arr[1]? This isn't a coding convention, it's rooted in how memory actually works.\n\nIn this reel, you'll learn:\n\n- Why arrays are contiguous memory blocks\n- How the address formula (base + index × size) actually works\n- Why 0-based indexing saves CPU cycles over 1-based\n- Which languages still break this convention\n\n#ChaiCode #JavaScript #We",
+        "channelTitle": "Chai aur Clips",
+        "publishedAt": "2026-08-19T06:30:33Z",
+        "thumbnail": "https://i.ytimg.com/vi/yIX4L7yc9l8/mqdefault.jpg",
+        "durationSeconds": 180,
+        "durationFormatted": "3:00",
+        "embeddable": true,
+        "watchUrl": "https://www.youtube.com/watch?v=yIX4L7yc9l8",
+        "relevanceScore": 7,
+        "topicMatched": true
+      },
+      {
         "videoId": "S6lLRz7SQUw",
         "title": "L-7.6: Indexed File Allocation in Operating System",
         "description": "Complete OS Roadmap 🚀: https://www.gatesmashers.com/roadmaps/operating-systems There was a requirement for an allocation approach that would allow disc blocks to be utilized effectively while simultaneously reducing the access time. This is when indexed allocation comes in handy. It is a hybrid of connected and contiguous allocation that is more efficient in terms of space and time. In this video",
@@ -2772,7 +2800,7 @@
         "topicMatched": true
       }
     ],
-    "updatedAt": 1797568346920,
+    "updatedAt": 1797783334326,
     "cacheKey": "index-based access 0-based indexing|hinglish|any|intermediate"
   },
   "javascript|hinglish|any|intermediate": {

@@ -72,52 +72,52 @@ export const CareerInsightsTab = () => {
   const notAssessedSkills = skillGaps?.notAssessed || [];
 
   return (
-    <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+    <div className="space-y-4 pb-4 animate-in fade-in duration-200">
       {/* 1. Executive Summary Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Selected Goal */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-2.5">
-          <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 text-xs font-medium">
+        <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-2.5">
+          <div className="flex items-center justify-between text-app-muted text-xs font-medium">
             <span>Selected Career Goal</span>
             <Target className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
+          <p className="text-lg font-bold text-app-text tracking-tight leading-snug">
             {currentRoleObj.title}
           </p>
           <div className="flex items-center gap-2 pt-0.5">
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-[#DCE3EE] dark:border-[#303C50] text-emerald-600 dark:text-emerald-400">
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 border border-app-border text-emerald-600 dark:text-emerald-400">
               {currentRoleObj.category}
             </span>
-            <span className="text-xs text-slate-600 dark:text-zinc-300">
+            <span className="text-xs text-app-muted">
               {careerPreferences.expectedCtc ? 'Target: ' + careerPreferences.expectedCtc.split('(')[0] : 'Tier-1 Target'}
             </span>
           </div>
         </div>
 
         {/* Card 2: Readiness Score */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-2.5">
-          <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 text-xs font-medium">
+        <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-2.5">
+          <div className="flex items-center justify-between text-app-muted text-xs font-medium">
             <span>Placement Readiness</span>
             <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight font-mono">
-            {readiness.overallScore}% <span className="text-xs text-slate-500 dark:text-zinc-400 font-normal">Readiness Index</span>
+          <p className="text-3xl font-semibold text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">
+            {readiness.overallScore}% <span className="text-xs text-app-muted font-normal">Readiness Index</span>
           </p>
-          <p className="text-xs text-slate-600 dark:text-zinc-300">
+          <p className="text-xs text-app-muted">
             Based on {readiness.completedItems} of {readiness.totalItems} verified milestones
           </p>
         </div>
 
         {/* Card 3: Action Plan Velocity */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-2.5">
-          <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 text-xs font-medium">
+        <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-2.5">
+          <div className="flex items-center justify-between text-app-muted text-xs font-medium">
             <span>Milestones Velocity</span>
             <Layers className="w-4 h-4 text-emerald-400" />
           </div>
-          <p className="text-3xl font-black text-[#0F172A] dark:text-[#F8FAFC] tracking-tight font-mono">
-            {completedMilestones} <span className="text-xs text-slate-500 dark:text-zinc-400 font-normal">/ {totalMilestones} Completed</span>
+          <p className="text-3xl font-semibold text-app-text tracking-tight tabular-nums">
+            {completedMilestones} <span className="text-xs text-app-muted font-normal">/ {totalMilestones} Completed</span>
           </p>
-          <div className="w-full h-2 bg-slate-100 dark:bg-[#161D2E] rounded-full overflow-hidden border border-[#DCE3EE] dark:border-[#303C50]">
+          <div className="w-full h-2 bg-slate-100 dark:bg-app-card rounded-full overflow-hidden border border-app-border">
             <div
               className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full"
               style={{ width: `${milestoneProgressPct}%` }}
@@ -126,8 +126,8 @@ export const CareerInsightsTab = () => {
         </div>
 
         {/* Card 4: Assessment Status */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-2.5">
-          <div className="flex items-center justify-between text-slate-500 dark:text-zinc-400 text-xs font-medium">
+        <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-2.5">
+          <div className="flex items-center justify-between text-app-muted text-xs font-medium">
             <span>Discovery Diagnostic</span>
             <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
@@ -141,7 +141,7 @@ export const CareerInsightsTab = () => {
               {isAssessmentCompleted ? 'Assessment Verified' : 'Action Recommended'}
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-zinc-300">
+          <p className="text-xs text-app-muted">
             {isAssessmentCompleted
               ? `Completed on ${new Date(completedAt || Date.now()).toLocaleDateString()}`
               : '8-question technical diagnostic pending'}
@@ -150,16 +150,16 @@ export const CareerInsightsTab = () => {
       </section>
 
       {/* 2. Main Analytics Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Left Column: Skill Gap Breakdown (2 Cols) */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-5">
+          <div className="p-6 sm:p-7 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-5">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+                <h3 className="text-base sm:text-lg font-semibold text-app-text tracking-tight">
                   Skill Gap Matrix for {currentRoleObj.title}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">
+                <p className="text-xs text-app-muted mt-0.5">
                   Deterministic breakdown of your verified competencies versus role requirements.
                 </p>
               </div>
@@ -167,7 +167,7 @@ export const CareerInsightsTab = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setActiveTab('gap-analysis')}
-                className="text-xs border-slate-300 dark:border-[#303C50] text-slate-700 dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
+                className="text-xs border-slate-300 dark:border-app-border text-app-muted hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl bg-slate-50 dark:bg-transparent shadow-xs"
               >
                 Full Matrix
               </Button>
@@ -176,20 +176,20 @@ export const CareerInsightsTab = () => {
             {/* Status Pills Summary */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/35 text-center">
-                <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">{achievedSkills.length}</p>
+                <p className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">{achievedSkills.length}</p>
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">Achieved</p>
               </div>
               <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/35 text-center">
-                <p className="text-2xl font-black text-amber-600 dark:text-amber-400 font-mono">{weakSkills.length}</p>
+                <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tabular-nums">{weakSkills.length}</p>
                 <p className="text-[11px] text-amber-700 dark:text-amber-300 font-bold">Needs Polish</p>
               </div>
               <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/35 text-center">
-                <p className="text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">{missingSkills.length}</p>
+                <p className="text-2xl font-semibold text-rose-600 dark:text-rose-400 tabular-nums">{missingSkills.length}</p>
                 <p className="text-[11px] text-rose-700 dark:text-rose-300 font-bold">Missing</p>
               </div>
-              <div className="p-4 rounded-2xl bg-slate-100 dark:bg-[#161D2E]/60 border border-[#DCE3EE] dark:border-[#303C50] text-center">
-                <p className="text-2xl font-black text-slate-700 dark:text-zinc-300 font-mono">{notAssessedSkills.length}</p>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-300 font-bold">Not Assessed</p>
+              <div className="p-4 rounded-2xl bg-app-card border border-app-border text-center">
+                <p className="text-2xl font-semibold text-app-muted tabular-nums">{notAssessedSkills.length}</p>
+                <p className="text-[11px] text-app-muted font-bold">Not Assessed</p>
               </div>
             </div>
 
@@ -216,7 +216,7 @@ export const CareerInsightsTab = () => {
             {/* Action Plan Milestone Checklist View */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
+                <h4 className="text-sm font-semibold tracking-tight text-app-muted">
                   Active Action Plan Sprints
                 </h4>
                 <button
@@ -234,33 +234,33 @@ export const CareerInsightsTab = () => {
                   return (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] text-xs shadow-xs"
+                      className="flex items-center justify-between p-3.5 rounded-2xl bg-app-input border border-app-border text-xs shadow-xs"
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className={cn(
-                            'w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-bold border',
+                            'w-7 h-7 rounded-xl flex items-center justify-center text-[11px] font-bold border',
                             mDone
                               ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-[#303C50] text-emerald-600 dark:text-emerald-400'
+                              : 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-app-border text-emerald-600 dark:text-emerald-400'
                           )}
                         >
                           {mDone ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
                         </div>
                         <div>
-                          <p className="font-bold text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-sm">{m.title}</p>
-                          <p className="text-[11px] text-slate-500 dark:text-zinc-400">{m.estimatedDuration}</p>
+                          <p className="font-bold text-app-text text-xs sm:text-sm">{m.title}</p>
+                          <p className="text-[11px] text-app-muted">{m.estimatedDuration}</p>
                         </div>
                       </div>
 
                       <span
                         className={cn(
-                          'text-[10px] font-bold px-2.5 py-0.5 rounded-full border',
+                          'text-[11px] font-bold px-2.5 py-0.5 rounded-full border',
                           mDone
                             ? 'bg-emerald-100 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                             : m.status === 'In Progress'
-                            ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-[#303C50] text-emerald-600 dark:text-emerald-400'
-                            : 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-[#303C50] text-slate-600 dark:text-zinc-400'
+                            ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/30 dark:border-app-border text-emerald-600 dark:text-emerald-400'
+                            : 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-app-border text-app-muted'
                         )}
                       >
                         {m.status}
@@ -276,10 +276,10 @@ export const CareerInsightsTab = () => {
         {/* Right Column: Recommended Next Actions & Career Activity Log */}
         <div className="space-y-6">
           {/* Recommended Next Actions */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-4">
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+              <h3 className="text-base font-semibold text-app-text tracking-tight">
                 Recommended Next Actions
               </h3>
             </div>
@@ -287,14 +287,14 @@ export const CareerInsightsTab = () => {
             <div className="space-y-3">
               {/* Action 1: Skill Gap */}
               {missingSkills.length > 0 && (
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1.5 shadow-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                <div className="p-3.5 rounded-2xl bg-app-input border border-app-border space-y-1.5 shadow-xs">
+                  <span className="text-xs font-semibold tracking-normal text-rose-600 dark:text-rose-400">
                     High Placement Impact
                   </span>
-                  <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <p className="text-xs font-bold text-app-text">
                     Benchmark: {typeof missingSkills[0] === 'string' ? missingSkills[0] : missingSkills[0].name}
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-zinc-300 leading-normal">
+                  <p className="text-[11px] text-app-muted leading-normal">
                     Demonstrate proficiency to increase your ATS keyword score and pass role screening.
                   </p>
                   <Link
@@ -307,14 +307,14 @@ export const CareerInsightsTab = () => {
               )}
 
               {/* Action 2: Resume */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1.5 shadow-xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <div className="p-3.5 rounded-2xl bg-app-input border border-app-border space-y-1.5 shadow-xs">
+                <span className="text-xs font-semibold tracking-normal text-emerald-600 dark:text-emerald-400">
                   Recruiter Screening
                 </span>
-                <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <p className="text-xs font-bold text-app-text">
                   Audit ATS Heuristic Resume
                 </p>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-300 leading-normal">
+                <p className="text-[11px] text-app-muted leading-normal">
                   Verify action verbs, bullet density, and technical skills match for {currentRoleObj.title}.
                 </p>
                 <Link
@@ -326,14 +326,14 @@ export const CareerInsightsTab = () => {
               </div>
 
               {/* Action 3: Chat with Coach */}
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] space-y-1.5 shadow-xs">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+              <div className="p-3.5 rounded-2xl bg-app-input border border-app-border space-y-1.5 shadow-xs">
+                <span className="text-xs font-semibold tracking-normal text-emerald-400">
                   AI Guidance
                 </span>
-                <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                <p className="text-xs font-bold text-app-text">
                   Consult AI Career Coach
                 </p>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-300 leading-normal">
+                <p className="text-[11px] text-app-muted leading-normal">
                   Ask tailored questions about placement rounds, projects, or internship readiness.
                 </p>
                 <button
@@ -348,12 +348,12 @@ export const CareerInsightsTab = () => {
           </div>
 
           {/* Career Activity Audit Log */}
-          <div className="p-6 rounded-3xl bg-white dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-sm dark:shadow-md space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-app-card border border-app-border shadow-sm dark:shadow-none space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+              <h3 className="text-base font-semibold text-app-text tracking-tight">
                 Career Activity Log
               </h3>
-              <Clock className="w-4 h-4 text-slate-400 dark:text-zinc-400" />
+              <Clock className="w-4 h-4 text-app-muted" />
             </div>
 
             <div className="space-y-3.5">
@@ -362,8 +362,8 @@ export const CareerInsightsTab = () => {
                   <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 mt-1 flex-shrink-0 shadow-xs" />
                   <div className="space-y-0.5 flex-1">
                     <p className="font-bold text-slate-900 dark:text-zinc-100">{act.title}</p>
-                    <p className="text-[11px] text-slate-600 dark:text-zinc-300 leading-snug">{act.desc}</p>
-                    <p className="text-[10px] text-slate-400 dark:text-zinc-500 pt-0.5">{act.date}</p>
+                    <p className="text-[11px] text-app-muted leading-snug">{act.desc}</p>
+                    <p className="text-[11px] text-slate-400 dark:text-zinc-500 pt-0.5">{act.date}</p>
                   </div>
                 </div>
               ))}

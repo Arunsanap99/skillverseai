@@ -128,7 +128,7 @@ export function AdminShell({
 
       {/* Centralized Admin Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white dark:bg-[#11192E] border-r border-slate-200 dark:border-[#24324D] flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 h-dvh lg:sticky lg:top-0 lg:h-screen shrink-0 bg-white dark:bg-[#11192E] border-r border-slate-200 dark:border-[#24324D] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -237,7 +237,7 @@ export function AdminShell({
                 <p className="text-xs font-semibold truncate max-w-[110px]">
                   {user?.displayName || user?.email?.split('@')[0] || 'Admin'}
                 </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">Super Admin</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">Administrator</p>
               </div>
             </div>
           </div>
@@ -257,6 +257,48 @@ export function AdminShell({
                 {subtitle && <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
               </div>
               {headerActions && <div className="flex flex-wrap items-center gap-2 shrink-0">{headerActions}</div>}
+            </div>
+          )}
+
+          {/* Mobile search input */}
+          {onSearchChange && (
+            <div className="relative sm:hidden">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                value={searchValue}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder="Search companies, jobs, users..."
+                className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-[#24324D] bg-white dark:bg-[#11192E] text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
+
+          {/* Mobile quick tab switcher (horizontal scroll) */}
+          {mode === 'project' && onTabChange && (
+            <div
+              role="tablist"
+              aria-label="Admin sections"
+              className="lg:hidden -mx-4 px-4 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {workspaceItems.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => onTabChange(item.id)}
+                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           )}
 

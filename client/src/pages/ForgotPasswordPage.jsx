@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, KeyRound } from 'lucide-react';
+import { Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
@@ -46,23 +46,28 @@ export const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-app-text flex flex-col justify-center pt-16 pb-10 px-4 sm:px-6 relative">
-      <ThemeToggle className="absolute top-3 right-4 sm:top-5 sm:right-6" />
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center mb-6 relative z-10 space-y-2">
-        <Link to="/" className="inline-block hover:opacity-95 transition-opacity">
-          <BrandLogo size="lg" />
+    <div className="min-h-screen bg-app-bg text-app-text flex flex-col justify-center px-6 sm:px-10 pt-20 pb-12 relative">
+      <div className="absolute top-4 left-4 right-4 sm:top-6 sm:left-8 sm:right-8 flex items-center justify-between">
+        <Link to="/" className="inline-flex items-center hover:opacity-90 transition-opacity">
+          <BrandLogo size="md" />
         </Link>
-        <h1 className="text-2xl sm:text-3xl font-bold text-app-text tracking-tight">
-          Reset Your Password
-        </h1>
-        <p className="text-sm leading-relaxed text-app-muted">
-          Enter your registered email address and we will dispatch a secure recovery link.
-        </p>
+        <ThemeToggle />
       </div>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="bg-app-card border border-app-border rounded-2xl p-5 sm:p-8 shadow-sm">
+      <div className="w-full max-w-md mx-auto space-y-6">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+            Account Recovery
+          </p>
+          <h1 className="text-3xl font-bold text-app-text tracking-[-0.03em]">
+            Reset your password
+          </h1>
+          <p className="text-sm leading-relaxed text-app-muted">
+            Enter your registered email address and we will send a recovery link.
+          </p>
+        </div>
+
+        <div className="pt-6 border-t border-app-border">
           {isSent ? (
             <div className="text-center py-4 space-y-4 animate-in fade-in zoom-in-95 duration-200">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">

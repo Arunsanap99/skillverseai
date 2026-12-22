@@ -24,6 +24,8 @@ import { TemplateGallery } from '../components/portfolio/TemplateGallery';
 import { AIPortfolioGenerator } from '../components/portfolio/ai/AIPortfolioGenerator';
 import { PortfolioEditorPage } from '../components/portfolio/editor/PortfolioEditorPage';
 import { PortfolioAnalytics } from '../components/portfolio/PortfolioAnalytics';
+import { StudioLayout } from '../components/portfolio/v2/StudioLayout';
+import { DualOnboardingPanel } from '../components/portfolio/v2/DualOnboardingPanel';
 import { Sparkles, Wand2, Plus, Monitor, Eye, Clock } from 'lucide-react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -52,7 +54,8 @@ export const PortfolioBuilderPage = () => {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = Boolean(user);
 
-  const [tab, setTab] = useState('hub'); // hub | ai | editor | analytics
+  const [tab, setTab] = useState('hub'); // hub | ai | editor | analytics | v2_onboarding | v2_studio
+  const [v2InitialDoc, setV2InitialDoc] = useState(null);
   const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const [brief, setBrief] = useState('');
@@ -63,7 +66,7 @@ export const PortfolioBuilderPage = () => {
   const [searchParams] = useSearchParams();
   const { portfolioId } = useParams();
   const editId = searchParams.get('edit') || portfolioId;
-  const { loadPortfolio, activePortfolioId } = usePortfolioStore();
+  const { loadPortfolio, activePortfolioId, switchTemplate } = usePortfolioStore();
 
   useEffect(() => {
     if (editId) {
@@ -84,11 +87,13 @@ export const PortfolioBuilderPage = () => {
   };
 
   const handlePreview = (template) => {
+    switchTemplate(template.id);
     setTab('editor');
     toast.success(`Template "${template.name}" selected — opening live editor.`);
   };
 
   const handleUse = (template) => {
+    switchTemplate(template.id);
     setTab('editor');
     toast.success(`Template "${template.name}" applied to the live editor.`);
   };
@@ -104,13 +109,43 @@ export const PortfolioBuilderPage = () => {
     },
   });
 
+  if (tab === 'v2_onboarding') {
+    return (
+      <DualOnboardingPanel
+        onBack={() => setTab('hub')}
+        onStartStudio={(doc) => {
+          setV2InitialDoc(doc);
+          setTab('v2_studio');
+        }}
+      />
+    );
+  }
+
+  if (tab === 'v2_studio') {
+    return (
+      <StudioLayout
+        initialDoc={v2InitialDoc}
+        onBack={() => setTab('hub')}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6 pb-16">
       <PageHeader
         title="Build a new portfolio"
         subtitle="Import your real profile, résumé, or GitHub data, generate copy with AI, then refine in the visual editor."
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {tab !== 'hub' && (
+            <Button
+              onClick={() => setTab('hub')}
+              variant="outline"
+              className="px-3 py-2 text-sm font-medium"
+            >
+              Back to Hub
+            </Button>
+          )}
           <Button onClick={() => setTab('ai')} className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 text-sm font-medium transition-colors">
             <Sparkles className="h-4 w-4 mr-2" /> Generate with AI
           </Button>
@@ -131,8 +166,25 @@ export const PortfolioBuilderPage = () => {
       {tab === 'hub' ? (
         <>
           {/* AI generation entry */}
+          <Card className="space-y-3 p-4 sm:p-5 border-sky-500/30 bg-sky-500/5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-sky-400" />
+                  <h2 className="text-sm font-bold">Canva-Style Portfolio Studio V2.0</h2>
+                </div>
+                <p className="text-xs text-app-muted mt-0.5">
+                  Upload a PDF/DOCX resume for instant Gemini population, or customize 20 zero-loss templates with per-card styling.
+                </p>
+              </div>
+              <Button onClick={() => setTab('v2_onboarding')}>
+                <Sparkles className="h-4 w-4" /> Launch V2.0 Studio
+              </Button>
+            </div>
+          </Card>
+
           <Card className="space-y-3 p-4 sm:p-5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Wand2 className="h-4 w-4 text-purple-primary" />
               <h2 className="text-sm font-bold">Create portfolio with AI</h2>
             </div>
@@ -174,7 +226,7 @@ export const PortfolioBuilderPage = () => {
 
           {isAuthenticated && (
             <Card className="space-y-3 p-4 sm:p-5">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Plus className="h-4 w-4 text-indigo-600" />
                 <h2 className="text-sm font-bold">Start from a template</h2>
               </div>

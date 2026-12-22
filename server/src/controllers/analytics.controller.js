@@ -6,10 +6,35 @@
  */
 
 import { portfolioAnalyticsService } from '../services/portfolioAnalytics.service.js';
+import { db } from '../config/firebase.js';
 import { logger } from '../config/logger.js';
-import { authenticate } from '../middleware/authenticate.js';
+import { isAdminUser } from '../middleware/authorize.js';
 
-const requireAuth = (handler) => (req, res) => authenticate(req, res, () => handler(req, res));
+const verifyPortfolioOwner = async (req, portfolioId) => {
+  if (!req.user?.uid) {
+    return { ok: false, status: 401, message: 'Authentication required.' };
+  }
+  if (isAdminUser(req.user)) {
+    return { ok: true };
+  }
+  if (!db) {
+    return { ok: false, status: 503, message: 'Portfolio authorization service unavailable.' };
+  }
+  const uid = req.user.uid;
+  const userPortfolioSnap = await db.collection('users').doc(uid).collection('portfolios').doc(portfolioId).get();
+  if (userPortfolioSnap.exists) {
+    return { ok: true };
+  }
+  const v2Snap = await db.collection('portfolios').doc(portfolioId).get();
+  if (!v2Snap.exists) {
+    return { ok: false, status: 404, message: 'Portfolio not found.' };
+  }
+  const data = v2Snap.data() || {};
+  if (data.ownerUid === uid || data.userId === uid) {
+    return { ok: true };
+  }
+  return { ok: false, status: 403, message: 'Access denied. You do not own this portfolio.' };
+};
 
 /**
  * POST /api/v1/analytics/event — Record an analytics event (no auth).
@@ -53,6 +78,10 @@ export const recordEvent = async (req, res) => {
 export const getStats = async (req, res) => {
   try {
     const { id } = req.params;
+    const ownerCheck = await verifyPortfolioOwner(req, id);
+    if (!ownerCheck.ok) {
+      return res.status(ownerCheck.status).json({ success: false, error: { message: ownerCheck.message } });
+    }
     const { dateFrom, dateTo } = req.query || {};
     const stats = await portfolioAnalyticsService.getStats(id, dateFrom, dateTo);
     if (stats === null) {
@@ -71,6 +100,10 @@ export const getStats = async (req, res) => {
 export const getRecentEvents = async (req, res) => {
   try {
     const { id } = req.params;
+    const ownerCheck = await verifyPortfolioOwner(req, id);
+    if (!ownerCheck.ok) {
+      return res.status(ownerCheck.status).json({ success: false, error: { message: ownerCheck.message } });
+    }
     const limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
     const events = await portfolioAnalyticsService.getRecentEvents(id, limit);
     return res.status(200).json({ success: true, data: { events } });

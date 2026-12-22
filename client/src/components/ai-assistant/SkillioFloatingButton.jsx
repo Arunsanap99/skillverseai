@@ -193,21 +193,20 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {!isOpen && (
-          <motion.div className="skillio-fab-dock flex">
+          <motion.div className="skillio-fab-dock skillio-launcher flex">
             <motion.button
               type="button"
               onClick={onToggleOpen}
-              whileTap={{ scale: 0.97 }}
-              className="relative h-9 w-9 sm:w-auto sm:px-3 flex items-center justify-center gap-2 rounded-lg text-purple-primary bg-app-hover hover:bg-indigo-500/15 transition-colors"
+              className="relative inline-flex items-center justify-center gap-2 font-semibold"
               title={ariaLabel}
               aria-label={ariaLabel}
               data-voice-state={buttonState}
             >
-              <span className="relative w-5 h-5 flex items-center justify-center shrink-0">
+              <span className="relative w-[22px] h-[22px] flex items-center justify-center shrink-0">
                 {buttonState === 'processing' && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-[2px] rounded-lg border-2 border-transparent border-t-current border-r-current animate-spin"
+                    className="pointer-events-none absolute -inset-[2px] rounded-full border-2 border-transparent border-t-current border-r-current motion-safe:animate-spin"
                   />
                 )}
 
@@ -247,12 +246,12 @@ export const SkillioFloatingButton = React.memo(function SkillioFloatingButton({
                     <SkillioBrandMark className="w-4 h-4" />
                   </motion.span>
                 ) : (
-                  <SkillioBrandMark className="w-5 h-5" />
+                  <SkillioBrandMark className="w-full h-full" />
                 )}
               </span>
-              <span className="hidden sm:inline text-[13px] font-semibold">Skillio</span>
+              <span className="skillio-launcher-label">Skillio</span>
               {buttonState !== 'idle' && (
-                <span aria-hidden="true" className={`absolute top-1 right-1 h-1.5 w-1.5 rounded-full ${dotClass}`} />
+                <span aria-hidden="true" className={`absolute top-0.5 right-0.5 h-2.5 w-2.5 border-2 border-white rounded-full ${dotClass}`} />
               )}
             </motion.button>
           </motion.div>

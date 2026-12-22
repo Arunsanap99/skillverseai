@@ -676,7 +676,7 @@ export const ResumeLandingHero = () => {
                 </div>
 
                 {/* Alignment Toggle Buttons */}
-                <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50]">
+                <div className="choice-buttons flex items-center">
                   {[
                     { id: 'left', Icon: AlignLeft, label: 'Align left' },
                     { id: 'center', Icon: AlignCenter, label: 'Align center' },

@@ -3,9 +3,9 @@ import { fetchJobsFromAts } from '../ats/index.js';
 import { extractJobsFromXmlFeed } from '../jobExtractor.service.js';
 import { makeCompanyId } from '../security.js';
 import { scrapeVerifiedCareerPages } from './careerPageScraper.service.js';
-import { scrapeHireDoorJobs } from './hiredoor.service.js';
 import { scrapeLinkedInJobs } from './linkedin.service.js';
 import { scrapeInternshalaJobs } from './internshala.service.js';
+import { discoverHireDoorJobs } from './hiredoor.service.js';
 import { scrapeWellfoundJobs } from './wellfound.service.js';
 import { scrapeRemoteCoJobs } from './remoteCo.service.js';
 import { scrapeBuiltInJobs } from './builtin.service.js';
@@ -22,7 +22,19 @@ import { searchOttaJobs } from './otta.service.js';
 import { searchYCombinatorJobs } from './ycombinator.service.js';
 import { ACCESS_STATUS, UNIVERSAL_SOURCE_REGISTRY } from './sourceRegistry.js';
 
-export const GLOBAL_PLATFORM_REGISTRY = UNIVERSAL_SOURCE_REGISTRY;
+const DISCOVERY_SOURCES = new Set([
+  'linkedin', 'internshala', 'hiredoor', 'wellfound', 'remote_co', 'builtin',
+  'unstop', 'foundit', 'dare2compete', 'geeksforgeeks', 'prepinsta', 'techgig',
+  'codechef', 'codeforces', 'hirect', 'otta', 'ycombinator',
+  'remotive', 'arbeitnow', 'remoteok', 'himalayas', 'himalayas_search',
+  'jobicy', 'themuse', 'weworkremotely', 'workingnomads', 'hackernews',
+]);
+
+export const isDiscoverySource = id => DISCOVERY_SOURCES.has(String(id || '').toLowerCase());
+
+export const GLOBAL_PLATFORM_REGISTRY = UNIVERSAL_SOURCE_REGISTRY.filter(
+  s => s.category === 'ATS Provider' || isDiscoverySource(s.id) || s.id === 'company_careers_chromium'
+);
 
 const runtimeSourceOverrides = new Map();
 
@@ -40,8 +52,11 @@ export const setSourceEnabled = (sourceId, enabled) => {
 export const validateConfiguredCredentials = () => {
   return GLOBAL_PLATFORM_REGISTRY.filter((s) => Array.isArray(s.envKeys) || s.optionalEnv).map((s) => {
     const keys = Array.isArray(s.envKeys) ? s.envKeys : [s.optionalEnv];
-    const presentKeys = keys.filter(isRealEnvVal);
-    const missingKeys = keys.filter((k) => !isRealEnvVal(k));
+    const effectiveKeys = s.id === 'internshala' && !keys.some(isRealEnvVal)
+      ? ['HIREDOOR_EMAIL', 'HIREDOOR_PASSWORD']
+      : keys;
+    const presentKeys = effectiveKeys.filter(isRealEnvVal);
+    const missingKeys = effectiveKeys.filter((k) => !isRealEnvVal(k));
     const valid = s.authRequired
       ? (s.requireAllKeys ? missingKeys.length === 0 : presentKeys.length > 0)
       : true;
@@ -120,11 +135,6 @@ export const fetchJobsFromPlatform = async (platformId, options = {}) => {
     return res?.jobs || [];
   }
 
-  if (id === 'hiredoor') {
-    const res = await scrapeHireDoorJobs({ maxJobs: options.limit || 50, headless: true });
-    return res?.jobs || [];
-  }
-
   if (id === 'linkedin') {
     const res = await scrapeLinkedInJobs({ maxJobs: options.limit || 30, headless: true });
     return res?.jobs || [];
@@ -133,6 +143,10 @@ export const fetchJobsFromPlatform = async (platformId, options = {}) => {
   if (id === 'internshala') {
     const res = await scrapeInternshalaJobs({ maxJobs: options.limit || 30, headless: true });
     return res?.jobs || [];
+  }
+
+  if (id === 'hiredoor') {
+    return discoverHireDoorJobs(options.limit || 30);
   }
 
   if (id === 'wellfound') {

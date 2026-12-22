@@ -115,16 +115,7 @@ export const useCareerAdvisorStore = create((set, get) => ({
       createdAt: '2026-11-05T14:30:00.000Z',
     },
   ],
-  optionalPreferences: {
-    education: 'B.Tech Computer Science',
-    experienceLevel: 'Beginner / Student',
-    targetRole: 'Full-Stack Developer',
-    targetCompanies: 'Google, Microsoft, Amazon, Top Unicorns',
-    dailyHours: '2-4 hours/day',
-    timeline: '6 months',
-    preferredLanguage: 'JavaScript / TypeScript',
-    learningStyle: 'Hands-on Projects & DSA First',
-  },
+  optionalPreferences: {},
   updateOptionalPreferences: (patch) =>
     set((state) => ({
       optionalPreferences: { ...state.optionalPreferences, ...patch },
@@ -150,9 +141,10 @@ export const useCareerAdvisorStore = create((set, get) => ({
         studentProfile,
       });
 
-      // Persist plan locally
-      savePlanLocal(planData);
-      const allSaved = loadSavedPlansLocal();
+      const userId = get().userId;
+      // Persist plan locally scoped by user
+      savePlanLocal(planData, userId);
+      const allSaved = loadSavedPlansLocal(userId);
 
       set({
         activeCareerPlan: planData,
@@ -173,7 +165,7 @@ export const useCareerAdvisorStore = create((set, get) => ({
   },
 
   deleteSavedPlan: (planId) => {
-    const updated = deleteSavedPlanLocal(planId);
+    const updated = deleteSavedPlanLocal(planId, get().userId);
     set((state) => ({
       savedCareerPlans: updated,
       activeCareerPlan: state.activeCareerPlan?.id === planId ? null : state.activeCareerPlan,
@@ -207,11 +199,11 @@ export const useCareerAdvisorStore = create((set, get) => ({
       });
 
       plan.progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-      savePlanLocal(plan);
+      savePlanLocal(plan, state.userId);
 
       return {
         activeCareerPlan: plan,
-        savedCareerPlans: loadSavedPlansLocal(),
+        savedCareerPlans: loadSavedPlansLocal(state.userId),
       };
     });
   },
@@ -261,10 +253,8 @@ export const useCareerAdvisorStore = create((set, get) => ({
     const profilePrefs = useStudentProfileStore.getState().careerPreferences;
     const basePrefs = profilePrefs?.targetRoles?.length ? profilePrefs : INITIAL_PREFERENCES;
 
-    const localSaved = loadSavedPlansLocal();
-    if (localSaved && localSaved.length > 0) {
-      set({ savedCareerPlans: localSaved });
-    }
+    const localSaved = loadSavedPlansLocal(userId);
+    set({ savedCareerPlans: localSaved && localSaved.length > 0 ? localSaved : [] });
 
     const savedData = await loadCareerAdvisorData(userId);
 
@@ -282,7 +272,15 @@ export const useCareerAdvisorStore = create((set, get) => ({
       });
     } else {
       set({
+        assessmentResponses: {},
+        assessmentStep: 0,
+        isAssessmentCompleted: false,
+        completedAt: null,
         careerPreferences: basePrefs,
+        activities: INITIAL_ACTIVITIES,
+        actionPlans: {},
+        chatMessages: INITIAL_CHAT_MESSAGES,
+        activeCareerPlan: null,
         userId,
         isInitialized: true,
       });

@@ -31,7 +31,7 @@ export const EditProfileModal = ({ isOpen, onClose, initialTab = 'personal' }) =
     college: education.college || '',
     degree: education.degree || '',
     specialization: education.specialization || '',
-    cgpa: education.cgpa || 8.92,
+    cgpa: education.cgpa ?? '',
     targetRoles: careerPreferences.targetRoles?.join(', ') || '',
     expectedCtc: careerPreferences.expectedCtc || '',
     preferredLocations: careerPreferences.preferredLocations?.join(', ') || '',
@@ -64,7 +64,7 @@ export const EditProfileModal = ({ isOpen, onClose, initialTab = 'personal' }) =
         college: education.college || '',
         degree: education.degree || '',
         specialization: education.specialization || '',
-        cgpa: education.cgpa || 8.92,
+        cgpa: education.cgpa ?? '',
         targetRoles: careerPreferences.targetRoles?.join(', ') || '',
         expectedCtc: careerPreferences.expectedCtc || '',
         preferredLocations: careerPreferences.preferredLocations?.join(', ') || '',
@@ -107,7 +107,7 @@ export const EditProfileModal = ({ isOpen, onClose, initialTab = 'personal' }) =
       college: formData.college,
       degree: formData.degree,
       specialization: formData.specialization,
-      cgpa: parseFloat(formData.cgpa) || education.cgpa,
+      cgpa: formData.cgpa === '' ? '' : Number(formData.cgpa),
     });
 
     updateCareerPreferences({

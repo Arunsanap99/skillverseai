@@ -1,0 +1,153 @@
+.notes-progress { container-type: size; }
+.notes-progress > :first-child { flex-shrink: 0; }
+.notes-progress [role="status"] { overflow-wrap: anywhere; margin-bottom: 0; }
+@container (max-height: 30rem) {
+  .notes-progress > :first-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: .5rem;
+    text-align: left;
+    width: min(100%, 28rem);
+  }
+  .notes-progress .sv-knowledge-orb {
+    grid-row: 1 / 3;
+    max-width: clamp(4rem, 24cqh, 6rem);
+    max-height: clamp(4rem, 24cqh, 6rem);
+    margin: 0;
+  }
+  .notes-progress h3 { align-self: end; font-size: 1rem; line-height: 1.25; }
+  .notes-progress [role="status"] { align-self: start; max-height: 3rem; overflow-y: auto; }
+}
+
+@media screen and (max-width: 1023px) {
+  .min-h-screen:has(> main .notes-reader[data-reading="true"]) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  main:has(.notes-reader[data-reading="true"]),
+  .study-page:has(.notes-reader[data-reading="true"]),
+  .study-page > div:has(> .notes-reader[data-reading="true"]),
+  .study-page .notes-reader[data-reading="true"] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  main:has(.study-page .notes-reader[data-reading="true"]) { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+  .study-page > div:has(> .notes-reader[data-reading="true"]) > :first-child { flex-shrink: 0; margin-bottom: .25rem; }
+  .notes-reader[data-reading="true"][data-editing="false"] .notes-tools { display: none; }
+  .notes-reader[data-reading="true"] .notes-tools { max-height: 55%; overflow-y: auto; }
+  .notes-reader[data-reading="true"] .notes-tools > .notes-library,
+  .notes-reader[data-reading="true"] .notes-tools > button:last-child { display: none; }
+  .notes-reader [data-reader-controls] {
+    gap: .25rem;
+    white-space: nowrap;
+    padding: .25rem;
+  }
+  .notes-reader [data-reader-controls] > div { gap: .25rem; }
+  .notes-reader [data-reader-controls] > div:last-child { display: contents; }
+  .notes-reader [data-reader-controls] > button { order: 2; }
+  .notes-reader [data-reader-controls] > div:last-child > div { order: 1; }
+  .notes-reader [data-reader-controls] > div:last-child > :is(button,select) { order: 3; }
+  .notes-reader [data-reader-controls="false"] > div:last-child > :is(button,select) { display: none; }
+  .notes-reader [data-reader-controls="true"] { max-height: 45%; overflow-y: auto; }
+  .notes-reader [data-reader-controls] span { padding-inline: .25rem; }
+  .notes-reader [data-reader-controls] > div:first-child > button:first-child { display: none; }
+  .notes-reader [data-reader-controls="true"] > div:first-child > button:first-child { display: inline-flex; align-items: center; }
+  .notes-reader [data-reader-controls] button { min-width: 2.25rem; min-height: 2.5rem; }
+  .notes-reader [data-reader-controls] button svg { margin-inline: auto; }
+  main:has(.study-page) {
+    min-width: 0;
+    padding: 0 .75rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  .study-page, .study-page > div { min-width: 0; }
+  main:has(.study-page:is(.research-page, .pdf-workspace-page)) {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+  main:has(.study-page.research-page) { padding-inline: 0; }
+  body:has(main .study-page) > .skillio-fab-dock {
+    right: .75rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  .study-page > div > :first-child {
+    position: sticky;
+    top: 3.5rem;
+    z-index: 30;
+    background: var(--app-bg);
+  }
+  /* Let the last item scroll clear of the floating button. */
+  body:has(> .skillio-fab-dock) main:has(.study-page:not(.research-page, .pdf-workspace-page)):not(:has(.notes-reader[data-reading="true"])) {
+    padding-bottom: calc(8.25rem + env(safe-area-inset-bottom));
+  }
+  body:has(> .skillio-fab-dock) .study-page .research-workspace .research-dock { padding-right: 3.75rem; }
+  body:has(> .skillio-fab-dock) .notes-reader .overflow-auto:has(.sv-a4-page),
+  body:has(> .skillio-fab-dock) .pdf-panes > div:nth-child(2) .overflow-y-auto:has([data-pdf-page]) {
+    padding-bottom: 3.5rem;
+  }
+  .study-page.research-page > div > :first-child { margin: 0; padding-inline: .75rem; }
+  .study-page .research-workspace { border: 0; border-radius: 0; }
+  .study-page .research-workspace header { height: 2.75rem; padding-inline: .75rem; }
+  .study-page .research-workspace .research-home {
+    padding: .75rem .75rem clamp(1rem, 7dvh, 4rem);
+  }
+  .study-page .research-home > :first-child { margin-bottom: .875rem; }
+  .study-page .research-mark { height: 3rem; }
+  .study-page .research-home h2 { font-size: 1.2rem; line-height: 1.3; }
+  .study-page form.research-prompt { padding: .625rem; }
+  .study-page .research-controls { gap: .25rem; }
+  .study-page .research-controls > div { gap: .25rem; }
+  .study-page .research-controls > :first-child > .relative > button {
+    width: 2.25rem;
+    min-height: 2.5rem;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .study-page .research-controls > :first-child > .relative > button :is(span, .lucide-chevron-down) { display: none; }
+  .study-page .research-controls .relative > button svg { flex-shrink: 0; }
+  .study-page .research-controls > :last-child { align-self: flex-end; }
+  .study-page .plan-metrics > div { padding: .75rem; gap: .625rem; align-items: flex-start; }
+  .plan-metrics > div > span { width: 2rem; height: 2rem; }
+  .plan-metrics > div > div > .flex { flex-direction: column; align-items: start; gap: .125rem; }
+  .plan-metrics .truncate { white-space: normal; padding: 0; border: 0; }
+  .plan-metrics .text-lg { font-size: 1rem; font-variant-numeric: tabular-nums; }
+}
+
+@media screen and (max-width: 639px) {
+  .study-page .plan-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .plan-actions > select { grid-column: 1 / -1; width: 100%; max-width: none; }
+  .plan-actions > button { justify-content: center; padding-inline: .375rem; }
+  .study-page .notes-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: .625rem;
+    gap: .5rem;
+  }
+  .notes-library { grid-area: 1 / 2; justify-self: end; }
+  .notes-topic, .notes-tools .choice-buttons { grid-column: 1 / -1; }
+  .notes-topic input { min-width: 0; height: 2.75rem; }
+  .notes-tools .choice-buttons { grid-row: 3; }
+  .notes-tools .choice-buttons button { flex: 1; }
+  .notes-tools button { justify-content: center; padding-inline: .375rem; }
+  .notes-style > button { width: 100%; }
+  .notes-style > button span:first-child { display: none; }
+  .notes-style > div { max-width: calc(100vw - 3rem); max-height: 38dvh; }
+  .study-page .notes-tools > .notes-style { grid-area: 4 / 1; }
+  .notes-tools .notes-style > div { left: 0; right: auto; }
+  .notes-tools .notes-library { padding-inline: .5rem; }
+}
+
+@media screen and (max-width: 374px) {
+  .study-page .plan-metrics > div { padding: .625rem; gap: .375rem; }
+  .plan-metrics > div > span { display: none; }
+  .notes-tools .notes-library svg { display: none; }
+  .study-page .research-controls { flex-wrap: wrap; gap: .125rem; }
+  .study-page .research-controls > div { gap: .125rem; }
+  .study-page .research-controls > :first-child > .relative > button { width: 2rem; }
+  .study-page .research-controls button[type="submit"] { width: 2rem; }
+  .study-page .research-controls > :last-child { margin-left: auto; }
+}

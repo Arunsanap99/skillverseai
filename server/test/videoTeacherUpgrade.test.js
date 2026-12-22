@@ -4,10 +4,25 @@ import assert from 'node:assert/strict';
 import { executeCodeVerified } from '../src/services/codeExecution.service.js';
 import {
   analyzeTopicForVideoOutline,
+  buildWebVtt,
   classifySubjectDomain,
   validateTeachingPlan,
 } from '../src/services/studyWhiteboardEngine.service.js';
 import { normalizeNarrationForTts } from '../src/services/narrationPipeline.service.js';
+
+test('Video captions break long narration into readable cues within each scene', () => {
+  const narration = 'We start with a sorted list. Compare the middle value with the target. If the target is larger, discard the left half and search the remaining values.';
+  const vtt = buildWebVtt([{ startSec: 58, endSec: 70, narration }]);
+  const cues = vtt.trim().split('\n\n').slice(1).map(cue => cue.split('\n'));
+  assert.ok(cues.length >= 3);
+  assert.equal(cues.flatMap(c => c.slice(2)).join(' '), narration);
+  assert.match(cues[0][1], /^00:00:58.000 --> /);
+  assert.match(cues.at(-1)[1], / --> 00:01:10.000$/);
+  cues.forEach((cue, i) => {
+    assert.ok(cue.length <= 4 && cue.slice(2).every(line => line.length <= 42));
+    if (i) assert.equal(cue[1].split(' --> ')[0], cues[i - 1][1].split(' --> ')[1]);
+  });
+});
 
 test('executeCodeVerified executes real Python and JavaScript code and never fabricates unavailable runtimes', async () => {
   const pyRes = await executeCodeVerified({

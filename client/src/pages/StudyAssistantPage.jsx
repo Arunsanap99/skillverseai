@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import '../components/study/StudyMobile.css';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useAIAssistantStore } from '../stores/useAIAssistantStore';
 import {
@@ -38,7 +39,7 @@ export const StudyAssistantPage = () => {
         ? 'videos'
         : rawView;
 
-  const [activeView, setActiveView] = useState(VALID_VIEWS.has(mappedInitial) ? mappedInitial : 'dashboard');
+  const activeView = VALID_VIEWS.has(mappedInitial) ? mappedInitial : 'dashboard';
   const [pendingVideoNotePayload, setPendingVideoNotePayload] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -73,11 +74,17 @@ export const StudyAssistantPage = () => {
               ? 'videos'
               : viewId;
       const next = VALID_VIEWS.has(normalized) ? normalized : 'dashboard';
-      setActiveView(next);
-      setSearchParams(next === 'dashboard' ? {} : { view: next }, { replace: true });
+      if (next !== activeView) setSearchParams(next === 'dashboard' ? {} : { view: next });
     },
-    [setSearchParams]
+    [activeView, setSearchParams]
   );
+
+  const refreshVideos = useCallback(async () => {
+    await Promise.all([
+      studyStudioApi.getVideoLessonsAndJobs().then(setVideoData).catch(() => {}),
+      studyStudioApi.getPlaylists().then(setPlaylists).catch(() => {}),
+    ]);
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
@@ -170,11 +177,11 @@ export const StudyAssistantPage = () => {
   };
 
   if (loading) {
-    return <LoadingState fullPage message="Loading AI Study Studio..." />;
+    return <div data-skillio-loading><LoadingState fullPage message="Loading AI Study Studio..." /></div>;
   }
 
   return (
-    <div className={`${activeView === 'notes' ? 'pb-1' : 'pb-16'} animate-in fade-in duration-200`}>
+    <div className={`study-page ${activeView === 'workspace' ? 'pdf-workspace-page' : activeView === 'research' ? 'research-page' : activeView === 'notes' ? 'pb-1' : 'lg:pb-16'} animate-in fade-in duration-200`}>
       <div>
         <StudyStudioTopNav
           activeView={activeView}
@@ -195,7 +202,7 @@ export const StudyAssistantPage = () => {
             videoJobs={videoData.jobs || []}
             onSwitchView={switchView}
             onOpenVideoLesson={(lessonId) => {
-              setSelectedVideoId(lessonId);
+              setTargetVideoLessonId(lessonId);
               switchView('videos');
             }}
             onTogglePlanTask={async (planId, task) => {
@@ -229,6 +236,7 @@ export const StudyAssistantPage = () => {
             initialNotePayload={pendingVideoNotePayload}
             onClearInitialNotePayload={() => setPendingVideoNotePayload(null)}
             onRefresh={loadAll}
+            onPoll={refreshVideos}
             onAskTutorContext={handleAskTutorContext}
             onOpenQuizForTopic={(tp) => {
               setTargetQuizTopic(tp);
@@ -314,6 +322,19 @@ export const StudyAssistantPage = () => {
             sessions={researchSessions}
             onRefresh={loadAll}
             onAskTutorContext={handleAskTutorContext}
+            onOpenQuizForTopic={(tp) => {
+              setTargetQuizTopic(tp);
+              switchView('quiz_flashcards');
+            }}
+            onOpenFlashcardsForTopic={(ctx) => {
+              const payload = typeof ctx === 'string' ? { topic: ctx } : (ctx || {});
+              setTargetFlashcardContext({ ...payload, _ts: Date.now() });
+              switchView('quiz_flashcards');
+            }}
+            onOpenVideoFromNote={(notePayload) => {
+              setPendingVideoNotePayload(notePayload);
+              switchView('videos');
+            }}
           />
         )}
       </div>

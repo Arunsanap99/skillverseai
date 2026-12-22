@@ -1,3 +1,4 @@
+import { validEmployer } from './posting.js';
 import { isSafeExternalUrl } from './security.js';
 
 const ACCESSIBILITY_OR_NAV_RX =
@@ -38,7 +39,6 @@ const TRUSTED_ATS_SOURCES = new Set([
   'themuse',
   'adzuna',
   'jooble',
-  'hiredoor',
 ]);
 
 const FABRICATED_DESC_RX = /^official career opening at\s+.+\(.+\)\.?$/i;
@@ -60,7 +60,7 @@ export const validateJobRecord = (job = {}) => {
   if (!title || title.length < 4 || title.length > 220) {
     reasons.push('invalid_title_length');
   }
-  if (!companyName || /^(unknown|n\/a|none)$/i.test(companyName)) {
+  if (!validEmployer(companyName) || /^(unknown|n\/a|none)$/i.test(companyName)) {
     reasons.push('missing_employer_identity');
   }
   const isTrustedStructuredSource =

@@ -30,6 +30,44 @@ const ACTIVITY_PREFIX = 'skillverse_study_activity_';
 const sessionFileUrls = new Map();
 
 // ─── Study Studio Phase 1 Authenticated Backend APIs ───────────────────────────
+async function readStudyStream(path, payload, signal, onEvent) {
+   const token = await auth?.currentUser?.getIdToken?.().catch(() => '');
+   const base = (api?.defaults?.baseURL || '/api/v1').replace(/\/$/, '');
+   const res = await fetch(`${base}/study/research/${path}?stream=1`, {
+     method: 'POST',
+     headers: {
+       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+       Accept: 'text/event-stream',
+       'Content-Type': 'application/json',
+     },
+     body: JSON.stringify(payload),
+     signal,
+   });
+   if (!res.ok) {
+     let msg = `Research failed (${res.status})`;
+     try {
+       const j = await res.json();
+       msg = j?.error?.message || msg;
+     } catch {}
+     throw new Error(msg);
+   }
+   const reader = res.body.getReader();
+   const decoder = new TextDecoder();
+   let buffer = '';
+   while (true) {
+     const { value, done } = await reader.read();
+     if (done) break;
+     buffer += decoder.decode(value, { stream: true });
+     const parts = buffer.split('\n\n');
+     buffer = parts.pop() || '';
+     for (const chunk of parts) {
+       const line = chunk.split('\n').find((l) => l.startsWith('data:'));
+       if (!line) continue;
+       onEvent?.(JSON.parse(line.slice(5).trim()));
+     }
+   }
+}
+
 export const studyStudioApi = {
   getDashboard: async () => {
     const res = await api.get('/study/dashboard');
@@ -268,13 +306,10 @@ export const studyStudioApi = {
       const token = useAuthStore.getState()?.token;
       if (token) {
         headers.Authorization = `Bearer ${token}`;
-      } else if (typeof sessionStorage !== 'undefined') {
-        const demoRole = sessionStorage.getItem('skillverse_demo_role');
-        if (demoRole && import.meta.env.DEV) {
-          headers.Authorization = `Bearer demo-${demoRole}-local`;
-        }
       }
-    } catch (_) { }
+    } catch {
+      // ignore
+    }
 
     const base = String(env.api.baseURL || '/api/v1').replace(/\/$/, '');
     const response = await fetch(`${base}/study/chat/stream`, {
@@ -527,18 +562,115 @@ export const studyStudioApi = {
     const res = await api.delete(`/study/videos/${lessonId}`);
     return res?.data;
   },
-  fetchAuthorizedVideoBlobUrl: async (lessonId, kind = 'stream') => {
+  fetchAuthorizedVideoBlobUrl: async (lessonId, kind = 'stream', signal) => {
     const res = await api.get(`/study/videos/${lessonId}/${kind}`, {
+      signal,
       responseType: 'blob',
       timeout: 120000,
     });
     const blob = res instanceof Blob ? res : res?.data;
     return URL.createObjectURL(blob);
   },
-  // Phase 3: Deep Research
-  getResearchSessions: async () => {
-    const res = await api.get('/study/research');
+  // Phase 3: Deep Research Studio (Autonomous + Streaming + Follow-up + PDF)
+  getResearchProviders: async () => {
+    const res = await api.get('/study/research/providers');
+    return res?.data || { providers: [], extractors: [], models: [], budgets: null };
+  },
+  getResearchModels: async (refresh = false) => {
+    const res = await api.get('/study/research/models', { params: refresh ? { refresh: 1 } : undefined });
+    return res?.data || { models: [], groups: [], defaultModel: 'auto', imageModel: null };
+  },
+  searchResearchImages: async (query, opts = {}) => {
+    const res = await api.post('/study/research/images/search', { query, ...opts }, { timeout: 20000 });
+    return res?.data?.images || [];
+  },
+  generateResearchImage: async (prompt) => {
+    const res = await api.post('/study/research/images/generate', { prompt }, { timeout: 45000 });
+    return res?.data?.image ? { ...res.data.image, quota: res.data.quota } : null;
+  },
+  exportResearchArtifactBlob: async (id, format = 'pdf') => {
+    const token = await auth?.currentUser?.getIdToken?.().catch(() => '');
+    const base = (api?.defaults?.baseURL || '/api/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/study/research/${id}/artifact/${encodeURIComponent(format)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      const failure = await res.json().catch(() => null);
+      throw new Error(failure?.error?.message || `${format.toUpperCase()} export failed`);
+    }
+    return await res.blob();
+  },
+  getResearchSessions: async (q = '') => {
+    const res = await api.get('/study/research', { params: q ? { q } : undefined });
     return res?.data?.sessions || [];
+  },
+  getResearchSession: async (id) => {
+    const res = await api.get(`/study/research/${id}`);
+    return res?.data?.session || null;
+  },
+  answerStudyChat: async (payload, onDelta, signal, onActivity) => {
+    if (onDelta) {
+      let session;
+      await readStudyStream('chat', payload, signal, event => {
+        if (event.type === 'error') throw new Error(event.message);
+        if (event.type === 'activity') onActivity?.(event.activity);
+        if (event.type === 'delta') onDelta(event.chunk, event.reset);
+        if (event.type === 'completed') session = event.session;
+      });
+      return session;
+    }
+    const res = await api.post('/study/research/chat', payload, { timeout: 90000 });
+    return res?.data?.session;
+  },
+  createResearchPlan: async (payload) => {
+    const res = await api.post('/study/research/plan', payload, { timeout: 30000 });
+    return res?.data || null;
+  },
+  updateResearchSession: async (id, payload) => {
+    const res = await api.patch(`/study/research/${id}`, payload);
+    return res?.data?.session || null;
+  },
+  parseResearchAttachmentFile: async (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await api.post('/study/research/attachments/parse', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    });
+    return res?.data?.attachment || null;
+  },
+  parseResearchAttachmentUrl: async (url) => {
+    const res = await api.post('/study/research/attachments/parse', { url }, { timeout: 25000 });
+    return res?.data?.attachment || null;
+  },
+  runResearchStream: async (id, { plan = null, signal, onEvent } = {}) => {
+    await readStudyStream(id + '/run', plan ? { plan } : {}, signal, onEvent);
+  },
+  stopResearchRun: async (id) => {
+    const res = await api.post(`/study/research/${id}/stop`);
+    return res?.data || { stopped: true };
+  },
+  runResearchFollowUp: async (id, { prompt = '', action = 'followup', selectedModel, mode, sourceScopes } = {}) => {
+    const res = await api.post(`/study/research/${id}/followup`, { prompt, action, selectedModel, mode, sourceScopes }, { timeout: 60000 });
+    return res?.data || null;
+  },
+  exportResearchPdfBlob: async (id) => {
+    const token = await auth?.currentUser?.getIdToken?.().catch(() => '');
+    const base = (api?.defaults?.baseURL || '/api/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/study/research/${id}/pdf`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('PDF export failed');
+    return await res.blob();
+  },
+  exportResearchDocxBlob: async (id) => {
+    const token = await auth?.currentUser?.getIdToken?.().catch(() => '');
+    const base = (api?.defaults?.baseURL || '/api/v1').replace(/\/$/, '');
+    const res = await fetch(`${base}/study/research/${id}/docx`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('DOCX export failed');
+    return await res.blob();
   },
   runDeepResearch: async (payload) => {
     const res = await api.post('/study/research', payload, { timeout: 60000 });

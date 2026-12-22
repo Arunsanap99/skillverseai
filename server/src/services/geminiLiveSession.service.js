@@ -11,6 +11,7 @@ import {
   requiresActionConfirmation,
   runPlatformTool,
   SKILLIO_GEMINI_FUNCTION_DECLARATIONS,
+  screenEvidence,
 } from './skillioPlatformTools.service.js';
 
 const GEMINI_LIVE_WS_ENDPOINT =
@@ -387,6 +388,7 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
     if (sessionState.activeContext && typeof sessionState.activeContext === 'object') {
       const ctxParts = [
         sessionState.activeContext.title && `Screen: ${sessionState.activeContext.title}`,
+        screenEvidence(sessionState.activeContext),
         sessionState.activeContext.route && `Route: ${sessionState.activeContext.route}`,
         sessionState.activeContext.topic && `Topic: ${sessionState.activeContext.topic}`,
         sessionState.activeContext.question && `Visible Question: ${sessionState.activeContext.question}`,
@@ -645,6 +647,7 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
             : null;
           if (detectedCmd) {
             sessionState.executedToolForTurn = true;
+            if (detectedCmd.toolName === 'go_back') sessionState.backRequested = true;
             runPlatformTool({
               toolName: detectedCmd.toolName,
               args: detectedCmd.args,
@@ -858,6 +861,13 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
                 const toolName = String(call?.name || '').trim();
                 const args = call?.args && typeof call.args === 'object' ? call.args : {};
 
+                if (toolName === 'go_back') {
+                  if (sessionState.backRequested) {
+                    return { id: callId, name: toolName, response: { deduplicated: true, result: 'Back already requested this turn. Check the current page before responding.' } };
+                  }
+                  sessionState.backRequested = true;
+                }
+
                 if (sessionState.handledToolCallIds.has(callId)) {
                   return {
                     id: callId,
@@ -1024,6 +1034,7 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
                           ? {
                               title: afterSnap.title,
                               route: afterSnap.route,
+                              pageEvidence: screenEvidence(afterSnap),
                               headings: afterSnap.screenData?.headings?.slice(0, 4) || [],
                               visibleButtons: afterSnap.screenData?.visibleButtons?.slice(0, 6) || [],
                             }
@@ -1363,6 +1374,7 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
             sessionState.turnStartedAt = 0;
             sessionState.eosTimestamp = 0;
             sessionState.executedToolForTurn = false;
+            sessionState.backRequested = false;
           }
         });
 
@@ -1515,12 +1527,16 @@ You have native function-calling tools for SkillVerse AI UI actions (navigate_mo
           return;
         }
 
+        if (payload.type === 'context_update' && payload.activeContext === null) {
+          sessionState.activeContext = null;
+          return;
+        }
         if (payload.type === 'context_update' && payload.activeContext && typeof payload.activeContext === 'object') {
           const ctx = { ...payload.activeContext };
           if (ctx.screenData && typeof ctx.screenData === 'object') {
             ctx.screenData = { ...ctx.screenData };
-            if (typeof ctx.screenData.visibleText === 'string' && ctx.screenData.visibleText.length > 900) {
-              ctx.screenData.visibleText = ctx.screenData.visibleText.slice(0, 900);
+            if (typeof ctx.screenData.visibleText === 'string' && ctx.screenData.visibleText.length > 6000) {
+              ctx.screenData.visibleText = ctx.screenData.visibleText.slice(0, 6000);
             }
             if (Array.isArray(ctx.screenData.visibleJobs) && ctx.screenData.visibleJobs.length > 8) {
               ctx.screenData.visibleJobs = ctx.screenData.visibleJobs.slice(0, 8);

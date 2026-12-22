@@ -1,3 +1,5 @@
+import { useActiveJobs } from '../../hooks/useActiveJobs';
+import { checkedAt, employerLink, salaryLabel } from '../../components/recruitment/jobDisplay';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -24,7 +26,8 @@ import { toast } from 'sonner';
 export default function JobDetailsPage() {
   const { jobId } = useParams();
   const [loading, setLoading] = useState(true);
-  const [job, setJob] = useState(null);
+  const [listing, setJob] = useState(null);
+  const [job] = useActiveJobs(listing ? [listing] : []);
   const [company, setCompany] = useState(null);
   const [savedIds, setSavedIds] = useState(() => recruitmentService.getSavedJobIds());
   const profileSkills = useStudentProfileStore((s) => s.skills || s.profile?.skills || []);
@@ -141,35 +144,13 @@ export default function JobDetailsPage() {
                   )}
                 </div>
 
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-app-border pt-4 text-sm">
+                  <strong className="font-semibold">Pay · {salaryLabel(job)}</strong>
+                  {checkedAt(job) && <span className="text-app-muted">Last seen {checkedAt(job)}</span>}
+                </div>
                 <div className="flex flex-wrap gap-3 pt-2">
                   {(() => {
-                    const isSpecificUrl = (u) => {
-                      if (!u || !/^https?:\/\//i.test(u)) return false;
-                      try {
-                        const parsed = new URL(u);
-                        if ((!parsed.pathname || parsed.pathname === '/') && !parsed.search) return false;
-                        if (
-                          /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:company\/)?(?:careers?|jobs?|join-us|openings?|work-with-us)\/?$/i.test(
-                            parsed.pathname || ''
-                          ) &&
-                          !/[?&](?:gh_jid|jobId|ashby_jid|lever)=/i.test(parsed.search || '')
-                        ) {
-                          return false;
-                        }
-                        return true;
-                      } catch {
-                        return false;
-                      }
-                    };
-                    const candidateUrl =
-                      [job.originalApplyUrl, job.directApplyUrl, job.companyApplyUrl, job.applyUrl].find(isSpecificUrl) ||
-                      job.applyUrl ||
-                      job.careersUrl ||
-                      job.sourceUrl ||
-                      job.officialWebsite ||
-                      '';
-                    const directUrl = /^https?:\/\//i.test(candidateUrl) ? candidateUrl : '';
-
+                    const directUrl = employerLink(job.directApplyUrl);
                     if (directUrl) {
                       return (
                         <a

@@ -6,7 +6,6 @@ import {
   Star,
   RotateCcw,
   Flame,
-  TrendingUp,
   ArrowRight,
   ExternalLink,
   Target,
@@ -34,61 +33,41 @@ const CURATED_TRACKS = [
     id: 'blind75',
     title: 'Blind 75 Sheet',
     category: 'Essential',
-    desc: 'The iconic 75 problems covering core algorithmic patterns for technical interviews.',
+    desc: 'Practise the core patterns behind common coding interviews.',
     count: 75,
     icon: Compass,
-    accentColor: '#10B981',
-    badgeClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-emerald-500/30',
     iconBoxClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-500/20',
-    titleClasses: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    gradient: 'from-emerald-500/10 via-transparent to-transparent',
   },
   {
     id: 'neetcode150',
     title: 'NeetCode 150 Master',
     category: 'Comprehensive',
-    desc: 'Structured progression covering Arrays, Two Pointers, Trees, Graphs, and DP.',
+    desc: 'Work from arrays and two pointers through graphs and dynamic programming.',
     count: 150,
     icon: Layers,
-    accentColor: '#6366F1',
-    badgeClasses: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-indigo-500/30',
     iconBoxClasses: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20',
-    titleClasses: 'group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-indigo-600 dark:group-hover:text-indigo-400',
-    gradient: 'from-indigo-500/10 via-transparent to-transparent',
   },
   {
     id: 'top100',
-    title: 'Top 100 Liked Questions',
+    title: 'Top 100 by frequency',
     category: 'Community',
-    desc: 'The highest-rated interview challenges with complete testcase suites.',
+    desc: 'Practise questions ranked by how often they appear in interviews.',
     count: 100,
     icon: Trophy,
-    accentColor: '#F59E0B',
-    badgeClasses: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-amber-500/30',
     iconBoxClasses: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border border-amber-500/20',
-    titleClasses: 'group-hover:text-amber-600 dark:group-hover:text-amber-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-amber-600 dark:group-hover:text-amber-400',
-    gradient: 'from-amber-500/10 via-transparent to-transparent',
   },
   {
     id: 'faang2026',
     title: 'Campus High-Frequency',
     category: 'Placement',
-    desc: 'Most frequently asked coding challenges across top software engineering drives.',
+    desc: 'Review frequently asked problems from campus placement rounds.',
     count: 65,
     icon: Sparkles,
-    accentColor: '#8B5CF6',
-    badgeClasses: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-purple-500/30',
     iconBoxClasses: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20',
-    titleClasses: 'group-hover:text-purple-600 dark:group-hover:text-purple-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-purple-600 dark:group-hover:text-purple-400',
-    gradient: 'from-purple-500/10 via-transparent to-transparent',
   },
   {
     id: 'dp_mastery',
@@ -97,13 +76,8 @@ const CURATED_TRACKS = [
     desc: 'Memoization, tabulation, knapsack, LCS, LIS, and grid state transitions.',
     count: 45,
     icon: Zap,
-    accentColor: '#06B6D4',
-    badgeClasses: 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 border-cyan-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-cyan-500/30',
     iconBoxClasses: 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 border border-cyan-500/20',
-    titleClasses: 'group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-cyan-600 dark:group-hover:text-cyan-400',
-    gradient: 'from-cyan-500/10 via-transparent to-transparent',
   },
   {
     id: 'graphs_trees',
@@ -112,13 +86,8 @@ const CURATED_TRACKS = [
     desc: 'BFS, DFS, Dijkstra, Union-Find, topological sort, and tree traversals.',
     count: 55,
     icon: GitBranch,
-    accentColor: '#10B981',
-    badgeClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/25',
     cardBgClasses: 'bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#151E35] border-slate-200/90 dark:border-[#24324E] hover:border-slate-300 dark:hover:border-emerald-500/30',
     iconBoxClasses: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-500/20',
-    titleClasses: 'group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    bottomLinkClasses: 'border-slate-100 dark:border-[#24324E] text-app-muted group-hover:text-emerald-600 dark:group-hover:text-emerald-400',
-    gradient: 'from-emerald-500/10 via-transparent to-transparent',
   },
 ];
 
@@ -431,7 +400,7 @@ export const CodingDashboardTab = () => {
         .sort((a, b) => (parseFloat(b.frequency) || 0) - (parseFloat(a.frequency) || 0))
         .slice(0, 100);
       setActiveWorkspaceView({
-        title: 'Top 100 Liked Questions',
+        title: 'Top 100 by frequency',
         type: 'solved',
         subtitle: 'Highest-frequency technical interview challenges',
         customQuestions: top100,
@@ -496,24 +465,24 @@ export const CodingDashboardTab = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. TOP ROW: Unified Executive Overview Hub */}
-      <div className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs overflow-hidden">
+      <div className="progress-overview rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-xs overflow-hidden">
         {/* Hub Header Bar */}
-        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#24324E] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="progress-heading px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-[#24324E] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 text-purple-primary flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
+            <div className="progress-icon w-8 h-8 rounded-xl bg-[#5064F5]/10 border border-[#5064F5]/20 text-purple-primary flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
               <Code2 className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  Problem Solving Progress
+                <h3 className="text-lg font-semibold leading-6 text-app-text tracking-tight">
+                  Problem-solving progress
                 </h3>
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#5064F5]/10 text-purple-primary border border-[#5064F5]/25 whitespace-nowrap shrink-0">
+                <span className="text-xs tabular-nums font-bold px-2 py-0.5 rounded-md bg-[#5064F5]/10 text-purple-primary border border-[#5064F5]/25 whitespace-nowrap shrink-0">
                   {stats.percent}% completed
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
-                {(problems.length || 3392).toLocaleString()} authentic LeetCode problems indexed &amp; curated for FAANG interviews
+              <p className="text-[13px] text-app-muted mt-0.5">
+                Select a difficulty to review solved problems.
               </p>
             </div>
           </div>
@@ -529,23 +498,23 @@ export const CodingDashboardTab = () => {
                   subtitle: `Complete archive of ${stats.solved} solved algorithmic interview challenges across FAANG & top tech`,
                 })
               }
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl bg-[#5064F5]/10 hover:bg-[#5064F5]/15 border border-[#5064F5]/30 text-purple-primary text-[11px] sm:text-xs font-semibold transition-all cursor-pointer shadow-2xs group whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-lg bg-[#5064F5]/10 hover:bg-[#5064F5]/15 border border-[#5064F5]/30 text-purple-primary text-[13px] font-semibold transition-all cursor-pointer shadow-2xs group whitespace-nowrap"
               title="Click to view all solved problems list"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>View Solved Archive ({stats.solved})</span>
+              <span>Solved problems ({stats.solved})</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
         </div>
 
         {/* Hub Body: 2 Columns (Gauge on Left, 4 Metric Tiles on Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-[#24324E]">
+        <div className="progress-columns grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-[#24324E]">
           {/* Left: Tri-Concentric Gauge + Difficulty Progress Rows (Span 7) */}
-          <div className="lg:col-span-7 p-4 sm:p-6 flex flex-col justify-between space-y-4 sm:space-y-5">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-8">
+          <div className="practice-panel lg:col-span-7 p-3 sm:px-6 sm:py-4 flex flex-col justify-center space-y-4 sm:space-y-5">
+            <div className="difficulty-summary flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-6">
               {/* SVG Tri-Concentric Gauge */}
-              <div
+              <button type="button"
                 onClick={() =>
                   setActiveWorkspaceView({
                     title: 'All Solved Problems',
@@ -553,14 +522,14 @@ export const CodingDashboardTab = () => {
                     subtitle: `Complete archive of ${stats.solved} solved algorithmic interview challenges across FAANG & top tech`,
                   })
                 }
-                className="relative flex items-center justify-center flex-shrink-0 cursor-pointer group/gauge"
+                className="relative flex items-center justify-center flex-shrink-0 cursor-pointer group/gauge rounded-full focus-visible:outline-indigo-400"
                 title="Click to view all solved problems"
               >
-                <svg width="176" height="176" viewBox="0 0 200 200" className="transform -rotate-90 sm:w-[190px] sm:h-[190px]">
+                <svg width="176" height="176" viewBox="0 0 200 200" className="size-36 -rotate-90 sm:size-44">
                   {/* Background Tracks */}
-                  <circle cx="100" cy="100" r={rEasy} className="stroke-slate-100 dark:stroke-white/[0.06]" strokeWidth="7" fill="transparent" />
-                  <circle cx="100" cy="100" r={rMed} className="stroke-slate-100 dark:stroke-white/[0.06]" strokeWidth="7" fill="transparent" />
-                  <circle cx="100" cy="100" r={rHard} className="stroke-slate-100 dark:stroke-white/[0.06]" strokeWidth="7" fill="transparent" />
+                  <circle cx="100" cy="100" r={rEasy} className="stroke-slate-100 dark:stroke-white/[0.12]" strokeWidth="7" fill="transparent" />
+                  <circle cx="100" cy="100" r={rMed} className="stroke-slate-100 dark:stroke-white/[0.12]" strokeWidth="7" fill="transparent" />
+                  <circle cx="100" cy="100" r={rHard} className="stroke-slate-100 dark:stroke-white/[0.12]" strokeWidth="7" fill="transparent" />
 
                   {/* Outer Ring: Easy (#00B8A3) */}
                   <circle
@@ -606,22 +575,19 @@ export const CodingDashboardTab = () => {
                 </svg>
 
                 <div className="absolute flex flex-col items-center justify-center text-center">
-                  <span className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-slate-900 dark:text-[#F4F6FC] leading-none group-hover/gauge:text-emerald-600 dark:group-hover/gauge:text-emerald-400 transition-colors">
+                  <span className="gauge-value text-3xl sm:text-4xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-[#F4F6FC] leading-none group-hover/gauge:text-emerald-600 dark:group-hover/gauge:text-emerald-400 transition-colors">
                     {stats.solved}
                   </span>
-                  <span className="text-xs font-mono text-app-muted font-medium mt-1">
-                    /{stats.total} Solved
-                  </span>
-                  <span className="text-[10px] font-mono font-bold text-emerald-800 dark:text-emerald-400 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                    {stats.percent}% rate
+                  <span className="gauge-total text-xs tabular-nums text-app-muted font-medium mt-1">
+                    of {stats.total.toLocaleString()} solved
                   </span>
                 </div>
-              </div>
+              </button>
 
               {/* 3 Difficulty Progress Rows (Clickable to view filtered problems) */}
-              <div className="flex-1 w-full space-y-3">
+              <div className="difficulty-list flex-1 w-full space-y-3">
                 {/* Easy */}
-                <div
+                <button type="button"
                   onClick={() =>
                     setActiveWorkspaceView({
                       title: 'Easy Problems (Solved)',
@@ -630,27 +596,27 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.easy.solved} of ${stats.easy.total} solved Easy problems`,
                     })
                   }
-                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row w-full px-2 py-2.5 text-left focus-visible:outline-indigo-400 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Easy problems"
                 >
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex items-center justify-between text-sm mb-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#00B8A3]" />
                       <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-teal-800 dark:group-hover/row:text-teal-300 transition-colors">
                         Easy
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
+                    <div className="flex items-center gap-2 tabular-nums">
+                      <span className="text-[13px] font-semibold text-app-text tabular-nums">
                         {stats.easy.solved}
                         <span className="text-app-muted font-normal ml-0.5">/{stats.easy.total}</span>
                       </span>
-                      <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-[#00B8A3]/10 px-1.5 py-0.5 rounded border border-[#00B8A3]/25">
+                      <span className="difficulty-percent text-xs font-semibold text-teal-800 dark:text-teal-300 bg-[#00B8A3]/10 px-1.5 py-0.5 rounded border border-[#00B8A3]/25">
                         {((stats.easy.solved / stats.easy.total) * 100).toFixed(1)}%
                       </span>
                     </div>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#151E35] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#27334a] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#00B8A3] rounded-full transition-all duration-700 ease-out"
                       style={{
@@ -661,10 +627,10 @@ export const CodingDashboardTab = () => {
                       }}
                     />
                   </div>
-                </div>
+                </button>
 
                 {/* Medium */}
-                <div
+                <button type="button"
                   onClick={() =>
                     setActiveWorkspaceView({
                       title: 'Medium Problems (Solved)',
@@ -673,27 +639,27 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.medium.solved} of ${stats.medium.total} solved Medium problems`,
                     })
                   }
-                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row w-full px-2 py-2.5 text-left focus-visible:outline-indigo-400 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Medium problems"
                 >
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex items-center justify-between text-sm mb-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
                       <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-amber-800 dark:group-hover/row:text-amber-300 transition-colors">
                         Medium
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
+                    <div className="flex items-center gap-2 tabular-nums">
+                      <span className="text-[13px] font-semibold text-app-text tabular-nums">
                         {stats.medium.solved}
                         <span className="text-app-muted font-normal ml-0.5">/{stats.medium.total}</span>
                       </span>
-                      <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 bg-[#FFB800]/10 px-1.5 py-0.5 rounded border border-[#FFB800]/25">
+                      <span className="difficulty-percent text-xs font-semibold text-amber-800 dark:text-amber-300 bg-[#FFB800]/10 px-1.5 py-0.5 rounded border border-[#FFB800]/25">
                         {((stats.medium.solved / stats.medium.total) * 100).toFixed(1)}%
                       </span>
                     </div>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#151E35] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#27334a] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#FFB800] rounded-full transition-all duration-700 ease-out"
                       style={{
@@ -704,10 +670,10 @@ export const CodingDashboardTab = () => {
                       }}
                     />
                   </div>
-                </div>
+                </button>
 
                 {/* Hard */}
-                <div
+                <button type="button"
                   onClick={() =>
                     setActiveWorkspaceView({
                       title: 'Hard Problems (Solved)',
@@ -716,27 +682,27 @@ export const CodingDashboardTab = () => {
                       subtitle: `${stats.hard.solved} of ${stats.hard.total} solved Hard problems`,
                     })
                   }
-                  className="group/row py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
+                  className="group/row w-full px-2 py-2.5 text-left focus-visible:outline-indigo-400 rounded-xl hover:bg-slate-50 dark:hover:bg-[#1A2540] transition-all cursor-pointer"
                   title="Click to view solved Hard problems"
                 >
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex items-center justify-between text-sm mb-2">
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-[#FF385C]" />
                       <span className="font-semibold text-slate-800 dark:text-slate-200 group-hover/row:text-rose-800 dark:group-hover/row:text-rose-300 transition-colors">
                         Hard
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono">
-                      <span className="text-xs font-bold text-slate-900 dark:text-[#F4F6FC] tabular-nums">
+                    <div className="flex items-center gap-2 tabular-nums">
+                      <span className="text-[13px] font-semibold text-app-text tabular-nums">
                         {stats.hard.solved}
                         <span className="text-app-muted font-normal ml-0.5">/{stats.hard.total}</span>
                       </span>
-                      <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300 bg-[#FF385C]/10 px-1.5 py-0.5 rounded border border-[#FF385C]/25">
+                      <span className="difficulty-percent text-xs font-semibold text-rose-800 dark:text-rose-300 bg-[#FF385C]/10 px-1.5 py-0.5 rounded border border-[#FF385C]/25">
                         {((stats.hard.solved / stats.hard.total) * 100).toFixed(1)}%
                       </span>
                     </div>
                   </div>
-                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#151E35] rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-slate-100 dark:bg-[#27334a] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#FF385C] rounded-full transition-all duration-700 ease-out"
                       style={{
@@ -747,189 +713,52 @@ export const CodingDashboardTab = () => {
                       }}
                     />
                   </div>
-                </div>
+                </button>
               </div>
             </div>
 
-            {/* Micro Summary Footer */}
-            <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-app-muted font-mono">
-              <span className="flex items-center gap-1.5">
-                <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Completion Rate: <strong className="text-slate-900 dark:text-[#F4F6FC]">{stats.percent}%</strong></span>
-              </span>
-              <span className="text-[11px]">
-                Daily Target: <strong className="text-emerald-800 dark:text-emerald-400 font-bold">3 / day</strong>
-              </span>
-            </div>
           </div>
 
-          {/* Right: 4 High-Density Interactive Metric Tiles (Compact 2x2 Grid on Android & Desktop) */}
-          <div className="lg:col-span-5 p-3.5 sm:p-5 bg-slate-50/60 dark:bg-[#151E35] grid grid-cols-2 gap-2.5 sm:gap-3.5 items-stretch">
-            {/* Tile 1: Active Streak */}
-            <div className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs hover:border-amber-500/40 hover:shadow-xs transition-all flex flex-col justify-between min-w-0">
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
-                  Active Streak
-                </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 fill-amber-500/25" />
-                </div>
-              </div>
-              <div className="my-2">
-                <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {realStreak.current} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Days</span>
-                </div>
-                <div className="text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-400 font-mono mt-0.5 font-medium truncate">
-                  Best: {realStreak.best} {realStreak.best === 1 ? 'day' : 'days'}
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono text-app-muted">
-                <span className="truncate">Status</span>
-                {realStreak.current > 0 ? (
-                  <span className="text-emerald-800 dark:text-emerald-400 font-bold shrink-0">Active</span>
-                ) : (
-                  <span className="text-app-muted font-normal shrink-0">Start</span>
-                )}
-              </div>
+          <div className="practice-panel practice-shortcuts lg:col-span-5 flex flex-col justify-center gap-1 bg-slate-50/70 p-3 sm:px-5 dark:bg-[#0f1729]">
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 text-sm">
+              <Flame className="size-[18px] text-orange-600 dark:text-orange-400" />
+              <span className="font-semibold text-app-text">{realStreak.current}-day streak</span>
+              <span className="ml-auto text-[13px] tabular-nums text-app-muted">Best · {realStreak.best} {realStreak.best === 1 ? 'day' : 'days'}</span>
             </div>
-
-            {/* Tile 2: Daily Goal */}
-            <div
-              onClick={() => {
-                const el = document.getElementById('daily-challenge-section');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs hover:border-[#5064F5]/45 hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer group min-w-0"
-              title="Click to view daily challenge"
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
-                  Daily Goal
-                </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#5064F5]/10 border border-[#5064F5]/20 text-purple-primary flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                  <Target className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </div>
-              </div>
-              <div className="my-2">
-                <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {Math.min(todaySolvedCount, 3)}/3 <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Today</span>
-                </div>
-                <div className="flex items-center gap-1 mt-1 min-w-0">
-                  <span
-                    className={cn(
-                      'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-colors shrink-0',
-                      todaySolvedCount >= 1
-                        ? 'bg-emerald-500'
-                        : 'bg-slate-200 dark:bg-white/[0.15]'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-colors shrink-0',
-                      todaySolvedCount >= 2
-                        ? 'bg-emerald-500'
-                        : 'bg-slate-200 dark:bg-white/[0.15]'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full transition-colors shrink-0',
-                      todaySolvedCount >= 3
-                        ? 'bg-emerald-500'
-                        : 'bg-slate-200 dark:bg-white/[0.15]'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'text-[10px] sm:text-[11px] font-mono font-bold ml-0.5 truncate',
-                      todaySolvedCount >= 3
-                        ? 'text-emerald-800 dark:text-emerald-400'
-                        : todaySolvedCount > 0
-                        ? 'text-purple-primary'
-                        : 'text-app-muted font-normal'
-                    )}
-                  >
-                    {todaySolvedCount >= 3
-                      ? 'Goal Met'
-                      : todaySolvedCount > 0
-                      ? `${todaySolvedCount}/3 done`
-                      : '0/3 today'}
-                  </span>
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-purple-primary">
-                <span className="truncate">Daily target</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              </div>
-            </div>
-
-            {/* Tile 3: Revision Queue */}
-            <div
-              onClick={() =>
-                setActiveWorkspaceView({
-                  title: 'Starred & Saved Challenges',
-                  type: 'saved',
+            <div className="mx-3 my-1 border-t border-app-border" />
+            {[
+              {
+                label: 'Daily challenge', icon: Target, color: 'text-indigo-600 dark:text-indigo-300',
+                value: `${Math.min(todaySolvedCount, 3)} / 3 today`,
+                open: () => document.getElementById('daily-challenge-section')?.scrollIntoView({
+                  behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                }),
+              },
+              {
+                label: 'Revision', icon: Star, color: 'text-amber-700 dark:text-amber-400',
+                value: `${bookmarkedCount} saved`,
+                open: () => setActiveWorkspaceView({
+                  title: 'Starred & Saved Challenges', type: 'saved',
                   subtitle: `${bookmarkedCount} interview problems bookmarked for targeted revision`,
-                })
-              }
-              className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs hover:border-amber-500/40 hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer group min-w-0"
-              title="Click to view starred problems"
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
-                  Revision
-                </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                  <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </div>
-              </div>
-              <div className="my-2">
-                <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {bookmarkedCount} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Saved</span>
-                </div>
-                <div className="text-[10px] sm:text-[11px] text-app-muted font-mono mt-0.5 truncate">
-                  Starred items
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-amber-800 dark:text-amber-400 group-hover:text-amber-500">
-                <span className="truncate">Open list</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              </div>
-            </div>
-
-            {/* Tile 4: Active Drafts */}
-            <div
-              onClick={() =>
-                setActiveWorkspaceView({
-                  title: 'In Progress Drafts',
-                  type: 'in_progress',
+                }),
+              },
+              {
+                label: 'Drafts', icon: RotateCcw, color: 'text-sky-700 dark:text-sky-400',
+                value: `${stats.attempting} active`,
+                open: () => setActiveWorkspaceView({
+                  title: 'In Progress Drafts', type: 'in_progress',
                   subtitle: `${stats.attempting} algorithmic challenges currently under active practice`,
-                })
-              }
-              className="p-3 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs hover:border-cyan-500/40 hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer group min-w-0"
-              title="Click to view in-progress problems"
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-app-muted truncate">
-                  Drafts
-                </span>
-                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-800 dark:text-cyan-400 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
-                  <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                </div>
-              </div>
-              <div className="my-2">
-                <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                  {stats.attempting} <span className="text-[11px] sm:text-xs font-sans font-medium text-app-muted">Active</span>
-                </div>
-                <div className="text-[10px] sm:text-[11px] text-app-muted font-mono mt-0.5 truncate">
-                  In progress
-                </div>
-              </div>
-              <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-cyan-800 dark:text-cyan-400 group-hover:text-cyan-700 dark:group-hover:text-cyan-300">
-                <span className="truncate">Resume</span>
-                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              </div>
-            </div>
+                }),
+              },
+            ].map(({ label, icon: Icon, color, value, open }) => (
+              <button type="button" key={label} onClick={open}
+                className="group flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium text-app-text hover:bg-indigo-50 focus-visible:outline-indigo-500 motion-safe:transition-colors dark:hover:bg-[#1b2640]">
+                <Icon className={cn('size-[18px] shrink-0', color)} />
+                {label}
+                <span className="ml-auto text-[13px] tabular-nums text-app-muted">{value}</span>
+                <ArrowRight className="size-4 shrink-0 text-app-muted motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+              </button>
+            ))}
           </div>
         </div>
       </div>
@@ -942,21 +771,21 @@ export const CodingDashboardTab = () => {
               <Compass className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
-                Curated Technical Tracks
+              <h3 className="text-xl font-semibold tracking-tight text-app-text">
+                Practice tracks
               </h3>
-              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
-                FAANG-pattern curated problem lists designed for high-yield algorithmic interview prep.
+              <p className="text-[13px] text-app-muted mt-0.5">
+                Pick a set by topic or interview goal.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={handlePickRandomProblem}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#1A2540] border border-slate-200/90 dark:border-[#24324E] text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-[#5064F5] dark:hover:text-[#748BFF] transition-all cursor-pointer shadow-2xs self-start sm:self-auto whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white dark:bg-[#11182B] hover:bg-slate-50 dark:hover:bg-[#1A2540] border border-slate-200/90 dark:border-[#24324E] text-[13px] font-semibold text-slate-800 dark:text-slate-200 hover:text-[#5064F5] dark:hover:text-[#748BFF] transition-all cursor-pointer shadow-2xs self-start sm:self-auto whitespace-nowrap"
           >
             <Shuffle className="w-3.5 h-3.5 text-purple-primary" />
-            <span>Pick Random Problem</span>
+            <span>Random problem</span>
           </button>
         </div>
 
@@ -964,78 +793,40 @@ export const CodingDashboardTab = () => {
           {CURATED_TRACKS.map((track) => {
             const Icon = track.icon;
             return (
-              <div
+              <button type="button"
                 key={track.id}
                 onClick={() => handleStartTrack(track.id)}
                 className={cn(
-                  'group p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border transition-all duration-150 cursor-pointer flex flex-col justify-between space-y-3 sm:space-y-4 relative overflow-hidden shadow-2xs hover:shadow-xs hover:-translate-y-0.5',
+                  'action-card practice-card text-left group p-4 sm:p-5 rounded-xl sm:rounded-2xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-3 relative overflow-hidden',
                   track.cardBgClasses
                 )}
               >
-                {/* Subtle Ambient Sheen */}
-                <div
-                  className={cn(
-                    'absolute top-0 right-0 w-36 h-36 rounded-full blur-2xl opacity-10 pointer-events-none group-hover:opacity-20 transition-opacity',
-                    track.gradient
-                  )}
-                />
 
-                <div className="space-y-2.5 sm:space-y-3 relative z-10">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        'text-[9.5px] sm:text-[10px] font-mono font-extrabold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg uppercase tracking-wider border shadow-2xs whitespace-nowrap',
-                        track.badgeClasses
-                      )}
-                    >
-                      {track.category}
-                    </span>
-                    <span className="text-[11px] sm:text-xs font-mono text-slate-800 dark:text-slate-200 font-bold bg-slate-100/80 dark:bg-white/[0.08] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg border border-slate-200/90 dark:border-[#24324E] shadow-2xs whitespace-nowrap">
-                      {track.count} Qs
-                    </span>
+
+                <div className="flex items-center gap-3">
+                  <span className={cn('practice-icon grid size-10 shrink-0 place-items-center rounded-xl', track.iconBoxClasses)}>
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium text-app-muted dark:hidden">{track.category}</span>
+                    <h4 className="text-[17px] font-semibold leading-6 tracking-tight text-app-text">{track.title}</h4>
                   </div>
-
-                  <div className="flex items-center gap-2.5 sm:gap-3 pt-0.5">
-                    <div
-                      className={cn(
-                        'w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-xs',
-                        track.iconBoxClasses
-                      )}
-                    >
-                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
-                    <h4
-                      className={cn(
-                        'text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] transition-colors tracking-tight truncate',
-                        track.titleClasses
-                      )}
-                    >
-                      {track.title}
-                    </h4>
-                  </div>
-
-                  <p className="text-[11.5px] sm:text-xs text-[#64748B] dark:text-[#A8B5CA] leading-relaxed font-normal line-clamp-2">
-                    {track.desc}
-                  </p>
                 </div>
-
-                <div
-                  className={cn(
-                    'flex items-center justify-between pt-2.5 sm:pt-3 border-t text-[11px] sm:text-xs font-bold transition-colors relative z-10',
-                    track.bottomLinkClasses
-                  )}
-                >
-                  <span>Explore Curated Track</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <p className="flex-1 text-sm leading-[1.55] text-app-muted">{track.desc}</p>
+                <div className="practice-footer flex flex-wrap items-center justify-between gap-2 border-t border-app-border pt-3 text-[13px]">
+                  <span className="practice-count font-medium tabular-nums text-app-muted">{track.count} problems<span className="hidden dark:inline text-app-muted"> · {track.category}</span></span>
+                  <span className="practice-link inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300">
+                    Open track <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                  </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
 
       {/* 3. 365-Day Activity Heatmap Matrix */}
-      <div className="rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5 relative overflow-hidden">
+      <div className="practice-panel rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5 relative overflow-hidden">
         {/* Ambient background sheen */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-[#5064F5]/5 via-teal-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
@@ -1045,16 +836,16 @@ export const CodingDashboardTab = () => {
               <Flame className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight">
+              <h3 className="text-xl font-semibold tracking-tight text-app-text">
                 365-Day Submission Heatmap
               </h3>
-              <p className="text-[11px] sm:text-xs text-app-muted mt-0.5">
+              <p className="text-[13px] text-app-muted mt-0.5">
                 Yearly submission frequency and streak records
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono flex-wrap self-start sm:self-auto">
+          <div className="flex items-center gap-2 text-[13px] tabular-nums flex-wrap self-start sm:self-auto">
             <div className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-white dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] text-slate-700 dark:text-[#A8B5CA] shadow-2xs font-bold whitespace-nowrap">
               Active Days: <strong className="text-emerald-800 dark:text-emerald-400 font-extrabold">{activeDays}</strong>
             </div>
@@ -1065,7 +856,7 @@ export const CodingDashboardTab = () => {
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-slate-800 dark:text-slate-200 rounded-lg sm:rounded-xl px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold cursor-pointer focus:outline-none focus:border-[#5064F5] shadow-2xs"
+              className="bg-white dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] text-slate-800 dark:text-slate-200 rounded-lg sm:rounded-xl px-2.5 py-1 sm:py-1.5 text-[13px] font-bold cursor-pointer focus:outline-none focus:border-[#5064F5] shadow-2xs"
             >
               <option value="2026" className="bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC]">2026</option>
               <option value="2025" className="bg-white dark:bg-[#11182B] text-slate-900 dark:text-[#F4F6FC]">2025</option>
@@ -1077,7 +868,7 @@ export const CodingDashboardTab = () => {
         <div className="relative overflow-x-auto no-scrollbar pt-2 pb-1 z-10">
           <div className="inline-block min-w-[960px] w-full">
             {/* Mathematically Aligned Month Labels Row (Alings with 53 Week Columns) */}
-            <div className="relative h-5 mb-2 ml-[2.625rem] font-mono text-xs text-app-muted font-medium">
+            <div className="relative h-5 mb-2 ml-[2.625rem] tabular-nums text-xs text-app-muted font-medium">
               {monthLabels.map((m, idx) => (
                 <span
                   key={idx}
@@ -1092,7 +883,7 @@ export const CodingDashboardTab = () => {
             {/* Days Rows (GitHub/LeetCode Cadence: Mon, Wed, Fri) */}
             <div className="flex gap-2.5 items-start">
               {/* Day Labels on Left */}
-              <div className="flex flex-col gap-1 text-[10px] text-app-muted font-mono w-8 text-right pr-2 pt-[1px] font-medium select-none">
+              <div className="flex flex-col gap-1 text-[10px] text-app-muted tabular-nums w-8 text-right pr-2 pt-[1px] font-medium select-none">
                 <span className="h-[12px] sm:h-[13px] opacity-0">Sun</span>
                 <span className="h-[12px] sm:h-[13px] leading-[12px] sm:leading-[13px]">Mon</span>
                 <span className="h-[12px] sm:h-[13px] opacity-0">Tue</span>
@@ -1140,7 +931,7 @@ export const CodingDashboardTab = () => {
 
             {/* Hover Tooltip & Legend Footer */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#64748B] dark:text-[#A8B5CA] mt-4 pt-3 border-t border-slate-100 dark:border-[#24324E]">
-              <div className="font-mono">
+              <div className="tabular-nums">
                 {hoveredDay ? (
                   <span>
                     <strong className="text-emerald-800 dark:text-emerald-400 font-bold text-sm">
@@ -1155,7 +946,7 @@ export const CodingDashboardTab = () => {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 font-mono text-xs">
+              <div className="flex items-center gap-2 tabular-nums text-xs">
                 <span className="text-app-muted">Less</span>
                 <div className="w-3 h-3 rounded-[3px] bg-slate-200/60 dark:bg-[#151E35] border border-slate-300/40 dark:border-[#24324E]" />
                 <div className="w-3 h-3 rounded-[3px] bg-emerald-500/40" />
@@ -1174,7 +965,7 @@ export const CodingDashboardTab = () => {
         {nextRecommended && (
           <div
             id="daily-challenge-section"
-            className="lg:col-span-7 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 flex flex-col justify-between shadow-xs relative overflow-hidden group"
+            className="lg:col-span-7 practice-panel rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 flex flex-col justify-between shadow-xs relative overflow-hidden group"
           >
             <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#5064F5]/10 via-transparent to-transparent rounded-full blur-3xl pointer-events-none" />
 
@@ -1188,12 +979,12 @@ export const CodingDashboardTab = () => {
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight truncate">
                       Curated Daily Challenge
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-app-muted mt-0.5 truncate">
+                    <p className="text-[13px] text-app-muted mt-0.5 truncate">
                       Selected algorithmic interview problem for daily momentum
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg shadow-2xs whitespace-nowrap shrink-0">
+                <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg shadow-2xs whitespace-nowrap shrink-0">
                   Daily Pick
                 </span>
               </div>
@@ -1202,7 +993,7 @@ export const CodingDashboardTab = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
                     className={cn(
-                      'px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-bold font-mono border shadow-2xs',
+                      'px-2 py-0.5 rounded-md text-[10.5px] sm:text-xs font-bold tabular-nums border shadow-2xs',
                       nextRecommended.difficulty === 'Hard'
                         ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
                         : nextRecommended.difficulty === 'Medium'
@@ -1212,7 +1003,7 @@ export const CodingDashboardTab = () => {
                   >
                     {nextRecommended.difficulty}
                   </span>
-                  <span className="text-[11px] sm:text-xs font-mono text-app-muted font-semibold">
+                  <span className="text-[13px] tabular-nums text-app-muted font-semibold">
                     {nextRecommended.acceptanceRate || '59.9%'} acceptance rate
                   </span>
                 </div>
@@ -1222,11 +1013,11 @@ export const CodingDashboardTab = () => {
                 </h4>
 
                 <div className="flex items-center gap-1.5 text-xs text-app-muted pt-1 flex-wrap">
-                  <span className="text-[10.5px] sm:text-[11px] font-medium text-app-muted font-mono">Patterns:</span>
+                  <span className="text-[10.5px] sm:text-xs font-medium text-app-muted tabular-nums">Patterns:</span>
                   {['Hash Table', 'Two Pointers', 'Math'].map((pattern, idx) => (
                     <span
                       key={idx}
-                      className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] text-app-muted border border-slate-200/90 dark:border-[#24324E]"
+                      className="text-[10px] tabular-nums px-2 py-0.5 rounded bg-slate-100 dark:bg-[#151E35] text-app-muted border border-slate-200/90 dark:border-[#24324E]"
                     >
                       {pattern}
                     </span>
@@ -1283,8 +1074,8 @@ export const CodingDashboardTab = () => {
           </div>
         )}
 
-        {/* Right: Weekly Velocity Sprint (Span 5) */}
-        <div className="lg:col-span-5 rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 flex flex-col justify-between shadow-xs relative overflow-hidden">
+        {/* Right: Weekly practice (Span 5) */}
+        <div className="lg:col-span-5 practice-panel rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 sm:p-6 flex flex-col justify-between shadow-xs relative overflow-hidden">
           <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-[#5064F5]/10 via-transparent to-transparent rounded-full blur-3xl pointer-events-none" />
 
           <div className="space-y-3.5 sm:space-y-4 relative z-10">
@@ -1297,12 +1088,12 @@ export const CodingDashboardTab = () => {
                   <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight truncate">
                     Weekly Velocity Sprint
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-app-muted mt-0.5 truncate">
-                    Consistency across 7-day milestones
+                  <p className="text-[13px] text-app-muted mt-0.5 truncate">
+                    Your activity over the last seven days
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-bold text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg whitespace-nowrap shrink-0">
+              <span className="text-[10px] tabular-nums font-bold text-purple-primary bg-[#5064F5]/10 border border-[#5064F5]/25 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md sm:rounded-lg whitespace-nowrap shrink-0">
                 {weeklyMilestones.daysActiveThisWeek}/{weeklyMilestones.weekTarget} target
               </span>
             </div>
@@ -1324,7 +1115,7 @@ export const CodingDashboardTab = () => {
                   )}
                   title={`${slot.date}: ${slot.count} solved`}
                 >
-                  <span className="text-[9.5px] sm:text-[10px] font-mono font-semibold uppercase">{slot.day}</span>
+                  <span className="text-[9.5px] sm:text-[10px] tabular-nums font-semibold uppercase">{slot.day}</span>
                   <div className="my-1 sm:my-1.5">
                     {slot.status === 'done' ? (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-800 dark:text-emerald-400" />
@@ -1338,7 +1129,7 @@ export const CodingDashboardTab = () => {
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-white/[0.1] inline-block" />
                     )}
                   </div>
-                  <span className="text-[8.5px] sm:text-[9px] font-mono font-bold truncate max-w-full">
+                  <span className="text-[8.5px] sm:text-[9px] tabular-nums font-bold truncate max-w-full">
                     {slot.count > 0 ? `${slot.count}` : slot.status === 'today' ? 'Live' : '–'}
                   </span>
                 </div>
@@ -1346,7 +1137,7 @@ export const CodingDashboardTab = () => {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-app-muted font-mono mt-4 relative z-10">
+          <div className="pt-3 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between text-xs text-app-muted tabular-nums mt-4 relative z-10">
             <span>
               Pace:{' '}
               <strong className="text-emerald-800 dark:text-emerald-400 font-bold">
@@ -1355,7 +1146,7 @@ export const CodingDashboardTab = () => {
                   : `${weeklyMilestones.pacePercent}% On Track`}
               </strong>
             </span>
-            <span className="text-[11px]">Daily Target: <strong className="text-slate-900 dark:text-[#F4F6FC]">3 / day</strong></span>
+            <span className="text-xs">Daily Target: <strong className="text-slate-900 dark:text-[#F4F6FC]">3 / day</strong></span>
           </div>
         </div>
       </div>

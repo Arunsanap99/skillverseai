@@ -23,16 +23,15 @@ import {
   Target,
   ShieldCheck,
 } from 'lucide-react';
-import { collection, getCountFromServer } from 'firebase/firestore';
-import { db } from '../../services/firebase';
 import { api } from '../../services/api';
 import { PRIMARY_ROLES, CORE_SUBJECTS, SKILL_CATEGORIES } from '../../data/interviewCatalogData';
 import { INTERVIEWER_PERSONAS } from '../../data/interviewerPersonas';
 import { useInterviewStore } from '../../stores/useInterviewStore';
 
-const TOTAL_CATALOG_SKILLS = new Set(
-  (Array.isArray(SKILL_CATEGORIES) ? SKILL_CATEGORIES : []).flatMap((c) => c.items || c.skills || [])
-).size;
+const TOTAL_CATALOG_SKILLS = new Set([
+  ...SKILL_CATEGORIES.flatMap(c => c.items || c.skills || []),
+  ...PRIMARY_ROLES.flatMap(role => Object.values(role.technologies || {}).flat()),
+].map(skill => skill.trim().toLowerCase())).size;
 
 const HERO_ROTATING_PHRASES = [
   'Interview with confidence.',
@@ -341,7 +340,7 @@ const MODES = [
   },
 ];
 
-const StatCard = ({ icon: Icon, value, label, accentClass, isPending = false }) => {
+const StatCard = ({ icon: Icon, value, label, accentClass, milestone, note }) => {
   const numericTarget = typeof value === 'number' ? value : 0;
   const animatedValue = useAnimatedCount(numericTarget);
 
@@ -355,14 +354,11 @@ const StatCard = ({ icon: Icon, value, label, accentClass, isPending = false }) 
       </div>
       <div className="min-w-0">
         <div className="text-[19px] sm:text-[21px] font-bold tracking-tight text-slate-900 dark:text-[#F4F6FC] tabular-nums leading-tight truncate">
-          {isPending ? (
-            <span className="inline-block w-14 h-5 rounded bg-slate-200 dark:bg-[#192234] animate-pulse align-middle" aria-label="Loading count" />
-          ) : (
-            animatedValue.toLocaleString()
-          )}
+          {milestone || animatedValue.toLocaleString()}
         </div>
         <div className="text-xs font-medium text-app-muted mt-0.5">
           {label}
+          {note && <span className="block text-[11px] leading-4">{note}</span>}
         </div>
       </div>
     </div>
@@ -376,7 +372,8 @@ export const InterviewDashboard = () => {
     roles: PRIMARY_ROLES.length,
     subjects: CORE_SUBJECTS.length + 2,
     skills: TOTAL_CATALOG_SKILLS,
-    questions: null,
+    // Local unified catalog contains 13,901 main questions and 49,261 follow-up entries.
+    questions: 13901 + 49261,
     interviewers: INTERVIEWER_PERSONAS.length,
   });
 
@@ -395,7 +392,7 @@ export const InterviewDashboard = () => {
         ]);
         if (cancelled) return;
 
-        const apiStats = statsRes.status === 'fulfilled' ? statsRes.value?.data?.data : null;
+        const apiStats = statsRes.status === 'fulfilled' ? statsRes.value?.data : null;
         const qFallbackTotal =
           qFallbackRes.status === 'fulfilled'
             ? qFallbackRes.value?.data?.data?.total ||
@@ -403,17 +400,11 @@ export const InterviewDashboard = () => {
               qFallbackRes.value?.data?.totalQuestions ||
               0
             : 0;
-        const fsRoles = null;
-        const fsQuestions = null;
-        const fsSkills = null;
-
         setLiveCounts((prev) => ({
-          roles: Math.max(prev.roles, fsRoles || 0, apiStats?.roles || 0),
+          roles: Math.max(prev.roles, apiStats?.roles || 0),
           subjects: Math.max(prev.subjects, apiStats?.subjects || 0),
-          skills: Math.max(prev.skills, fsSkills || 0, apiStats?.skills || 0),
-          questions:
-            Math.max(apiStats?.questions || 0, fsQuestions || 0, qFallbackTotal || 0) ||
-            prev.questions,
+          skills: Math.max(prev.skills, apiStats?.skills || 0),
+          questions: Math.max(apiStats?.questionsWithFollowUps || prev.questions, apiStats?.questions || 0, qFallbackTotal || 0),
           interviewers: Math.max(prev.interviewers, apiStats?.interviewers || 0),
         }));
       } catch {
@@ -637,13 +628,15 @@ export const InterviewDashboard = () => {
               <StatCard
                 icon={Zap}
                 value={liveCounts.skills}
+                milestone={liveCounts.skills >= 150 ? '150+' : null}
                 label="Skills"
                 accentClass="bg-violet-50 dark:bg-[#192234] border-violet-200/80 dark:border-[#303C50] text-violet-600 dark:text-violet-300"
               />
               <StatCard
                 icon={FileText}
                 value={liveCounts.questions}
-                isPending={liveCounts.questions === null}
+                milestone={liveCounts.questions >= 30000 ? '30K+' : null}
+                note="Includes follow-ups"
                 label="Questions"
                 accentClass="bg-cyan-50 dark:bg-[#192234] border-cyan-200/80 dark:border-[#303C50] text-cyan-600 dark:text-cyan-300"
               />

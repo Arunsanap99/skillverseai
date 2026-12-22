@@ -632,7 +632,8 @@ class VoiceAgentEngine {
       return { reused: true };
     }
 
-    this.stopSession();
+    // Release stale resources without dismissing the voice panel being opened.
+    this.stopSession({ restarting: true });
 
     const attemptId = ++this.sessionAttemptId;
     this.isStopping = false;
@@ -1176,7 +1177,7 @@ class VoiceAgentEngine {
 
     if (msg.type === 'request_screen_snapshot' && msg.requestId) {
       try {
-        const snapshot = getFullScreenSnapshot();
+        const snapshot = this.activeContext ? getFullScreenSnapshot() : null;
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           this.ws.send(JSON.stringify({
             type: 'screen_snapshot_response',
@@ -1529,7 +1530,8 @@ class VoiceAgentEngine {
   }
 
   sendContextUpdate(activeContext) {
-    if (!activeContext || !this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    this.activeContext = activeContext;
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
     try {
       this.ws.send(JSON.stringify({ type: 'context_update', activeContext }));
       return true;
@@ -1548,7 +1550,7 @@ class VoiceAgentEngine {
     }
   }
 
-  stopSession() {
+  stopSession({ restarting = false } = {}) {
     this.sessionAttemptId += 1;
     this.isStopping = true;
     if (typeof this.clearThinkingWatchdog === 'function') {
@@ -1616,7 +1618,7 @@ class VoiceAgentEngine {
     } else {
       this.state = 'idle';
     }
-    this.emit('session_stopped');
+    if (!restarting) this.emit('session_stopped');
   }
 }
 

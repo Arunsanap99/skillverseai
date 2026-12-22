@@ -334,7 +334,7 @@ export const ResumeDesignWorkspace = () => {
     <div className="space-y-6 pb-12 animate-in fade-in duration-150">
       {/* 1. Top Sub-Tabs */}
       <div className="flex items-center justify-between gap-2 sticky top-0 bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md z-10 pb-2 border-b border-[#DCE3EE] dark:border-[#303C50]">
-        <div className="flex items-center gap-1 p-1 rounded-[11px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] overflow-x-auto no-scrollbar scroll-smooth">
+        <div className="choice-buttons flex items-center overflow-x-auto no-scrollbar scroll-smooth">
           {['Customization', 'Template & Colors', 'Text', 'Layout'].map((tab) => {
             const isActive = activeSubTab === tab;
             return (

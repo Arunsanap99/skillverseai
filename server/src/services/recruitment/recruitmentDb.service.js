@@ -1,3 +1,5 @@
+import { isHiringExpired, jobExpiryMs } from './deadline.js';
+import { placeholderDomain, officialPosting, salaryFields, validEmployer } from './posting.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -6,6 +8,7 @@ import { isFirebaseInitialized } from '../../config/firebase.js';
 import { logger } from '../../config/logger.js';
 import {
   computeAlphabet,
+  isSafeExternalUrl,
   makeCompanyId,
   makeJobFingerprint,
   makeJobId,
@@ -52,11 +55,69 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SNAPSHOT_PATH = path.resolve(__dirname, '../../data/recruitment_snapshot.json');
 let firestoreCooldownUntil = 0;
 
+function preparePosting(input) {
+  const job = enrichExtractedJob(input);
+  const company = memoryStore.companies.get(job.companyId);
+  const strictLink = officialPosting(job, company);
+  const candidate = job.directApplyUrl || job.originalApplyUrl || '';
+  const link = strictLink || (
+    job.source === 'hiredoor' && isSafeExternalUrl(candidate) &&
+    !/hiredoor\.|linkedin\.|whatsapp\.|wa\.me|t\.me/i.test(candidate)
+      ? candidate
+      : ''
+  );
+  return {
+    ...job,
+    ...salaryFields(job, job.description),
+    applyUrl: link,
+    directApplyUrl: link,
+    originalApplyUrl: link,
+    applicationType: strictLink ? (job.applicationType || 'direct_employer') : (link ? 'company_website' : job.applicationType),
+  };
+}
+
+function publicationFields(job, existing) {
+  return {
+    ...salaryFields(job),
+    companyDomain: job.companyDomain || '',
+    atsIdentifier: job.atsIdentifier || '',
+    directApplyUrl: job.applyUrl,
+    originalApplyUrl: job.applyUrl,
+    applicationDeadline: job.applicationDeadline || job.deadline || job.validThrough || existing?.applicationDeadline || existing?.deadline || null,
+  };
+}
+
+function postingChanged(old, next) {
+  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'salaryText',
+    'salaryPeriod', 'salaryMin', 'salaryMax', 'currency', 'applicationDeadline', 'employmentType', 'workMode']
+    .some(key => old[key] !== next[key]);
+}
+
+function employerSites(company = {}) {
+  const domain = normalizeDomain(company.officialDomain || company.domain || '');
+  if (!domain || placeholderDomain(domain)) return {};
+  const owner = Array.from(memoryStore.companies.values()).find(c =>
+    c.verified && c.officialWebsite && normalizeDomain(c.officialWebsite) === domain &&
+    c.name?.toLowerCase() === company.name?.toLowerCase());
+  const officialWebsite = [company.officialWebsite, owner?.officialWebsite].find(url =>
+    url?.startsWith('https://') && normalizeDomain(url) === domain);
+  return { officialWebsite: officialWebsite || '', careersUrl: company.careersUrl || company.careerUrl || owner?.careersUrl || '' };
+}
+
+function publicPosting(job) {
+  job = { ...job, expiresAtMs: jobExpiryMs(job) };
+  if (job.status === 'published' && isHiringExpired(job)) job.status = 'expired';
+  const url = officialPosting(job, memoryStore.companies.get(job.companyId));
+  const company = memoryStore.companies.get(job.companyId);
+  return { ...job, ...employerSites(company), companyDomain: job.companyDomain || company?.domain || '', atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '', ...salaryFields(job, job.description), applyUrl: url, originalApplyUrl: url, directApplyUrl: url };
+}
+
 const isJobVisible = (j) => {
-  const st = String(j?.status || 'published').toLowerCase();
-  if (['closed', 'expired', 'archived', 'deleted', 'hidden', 'quarantined', 'invalid', 'rejected'].includes(st)) {
-    return false;
-  }
+  const company = memoryStore.companies.get(j.companyId);
+  if (placeholderDomain(company?.domain) || placeholderDomain(j.applyUrl) || placeholderDomain(j.companyDomain)) return false;
+  if (j.status && j.status !== 'published') return false;
+  if (isHiringExpired(j)) return false;
+  if (!officialPosting(j, memoryStore.companies.get(j.companyId))) return false;
   return validateJobRecord(j).valid;
 };
 
@@ -129,7 +190,7 @@ const hydrateFromSnapshot = () => {
 };
 hydrateFromSnapshot();
 
-const getDb = () => (isFirebaseInitialized ? admin.firestore() : null);
+const getDb = () => (!isTestRun() && isFirebaseInitialized ? admin.firestore() : null);
 
 const DEFAULT_FS_TIMEOUT = process.env.NODE_ENV === 'test' ? 1500 : 10000;
 const withTimeout = (promise, ms = DEFAULT_FS_TIMEOUT) =>
@@ -208,7 +269,10 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
     }
     const snap = await withTimeout(q.limit(limit).get(), readTimeout);
     if (snap.empty) return mem;
-    const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const items = snap.docs.map((d) => ({
+      ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
+      id: d.id, ...d.data(),
+    }));
     for (const item of items) {
       const idKey = getRecordKey(collectionName, item);
       if (idKey && memoryStore[collectionName]) {
@@ -326,8 +390,9 @@ export const upsertCompany = async (input) => {
 };
 
 export const upsertJobWithDeduplication = async (rawJobInput) => {
-  const rawJob = enrichExtractedJob(rawJobInput);
+  const rawJob = preparePosting(rawJobInput);
   const now = new Date().toISOString();
+  if (!rawJob.applyUrl || !validEmployer(rawJob.companyName)) throw new Error('Official employer posting required');
   const companyId = rawJob.companyId || makeCompanyId(rawJob.companyName || rawJob.source || 'unknown');
   const sourceJobId = String(rawJob.sourceJobId || '').trim();
   const jobId = rawJob.jobId || makeJobId(companyId, sourceJobId || rawJob.applyUrl || rawJob.title);
@@ -364,18 +429,16 @@ export const upsertJobWithDeduplication = async (rawJobInput) => {
     workMode: rawJob.workMode || existing?.workMode || 'onsite',
     location: String(rawJob.location || '').trim(),
     country: String(rawJob.country || '').trim(),
-    salaryMin: rawJob.salaryMin ?? existing?.salaryMin,
-    salaryMax: rawJob.salaryMax ?? existing?.salaryMax,
-    currency: rawJob.currency ?? existing?.currency,
+    ...publicationFields(rawJob, existing),
     requirements: Array.isArray(rawJob.requirements) ? rawJob.requirements : existing?.requirements || [],
     applyUrl: rawJob.applyUrl || existing?.applyUrl || '',
     source: rawJob.source || existing?.source || 'ats',
     sourceJobId,
-    postedAt: rawJob.postedAt || existing?.postedAt || now,
+    postedAt: rawJob.postedAt || existing?.postedAt || null,
     firstSeenAt: existing?.firstSeenAt || now,
     lastSeenAt: now,
     lastVerifiedAt: now,
-    applicationDeadline: rawJob.applicationDeadline ?? existing?.applicationDeadline,
+
     programTags: rawJob.programTags || existing?.programTags || {},
     qualityFlags: rawJob.qualityFlags || [],
     status: rawJob.status || existing?.status || 'published',
@@ -383,11 +446,7 @@ export const upsertJobWithDeduplication = async (rawJobInput) => {
   });
 
   if (existing) {
-    const changed =
-      existing.title !== nextDoc.title ||
-      existing.location !== nextDoc.location ||
-      existing.description !== nextDoc.description ||
-      existing.applyUrl !== nextDoc.applyUrl;
+    const changed = postingChanged(existing, nextDoc);
 
     if (!changed) {
       await chunkedBatchWrite([
@@ -439,7 +498,7 @@ export const upsertJobsBatch = async (rawJobs = []) => {
   let rejectedInvalid = 0;
 
   for (const rawJobInput of rawJobs) {
-    const rawJob = enrichExtractedJob(rawJobInput);
+    const rawJob = preparePosting(rawJobInput);
     const validation = validateJobRecord(rawJob);
     if (!validation.valid) {
       rejectedInvalid += 1;
@@ -481,14 +540,12 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       workMode: rawJob.workMode || existing?.workMode || 'onsite',
       location: String(rawJob.location || '').trim(),
       country: String(rawJob.country || '').trim(),
-      salaryMin: rawJob.salaryMin ?? existing?.salaryMin,
-      salaryMax: rawJob.salaryMax ?? existing?.salaryMax,
-      currency: rawJob.currency ?? existing?.currency,
+      ...publicationFields(rawJob, existing),
       requirements: Array.isArray(rawJob.requirements) ? rawJob.requirements : existing?.requirements || [],
       applyUrl: rawJob.applyUrl || existing?.applyUrl || '',
       sourceUrl: rawJob.sourceUrl || existing?.sourceUrl || '',
-      originalApplyUrl: rawJob.originalApplyUrl ?? existing?.originalApplyUrl ?? '',
-      directApplyUrl: rawJob.directApplyUrl ?? existing?.directApplyUrl ?? '',
+
+
       careersUrl: rawJob.careersUrl ?? existing?.careersUrl ?? '',
       officialWebsite: rawJob.officialWebsite ?? existing?.officialWebsite ?? '',
       companyEmails: rawJob.companyEmails || existing?.companyEmails || [],
@@ -496,11 +553,11 @@ export const upsertJobsBatch = async (rawJobs = []) => {
       applyUrlVerifiedAt: rawJob.applyUrlVerifiedAt || existing?.applyUrlVerifiedAt || undefined,
       source: rawJob.source || existing?.source || 'ats',
       sourceJobId,
-      postedAt: rawJob.postedAt || existing?.postedAt || now,
+      postedAt: rawJob.postedAt || existing?.postedAt || null,
       firstSeenAt: existing?.firstSeenAt || now,
       lastSeenAt: now,
       lastVerifiedAt: now,
-      applicationDeadline: rawJob.applicationDeadline ?? existing?.applicationDeadline,
+
       programTags: rawJob.programTags || existing?.programTags || {},
       qualityFlags: rawJob.qualityFlags || [],
       status: rawJob.status || existing?.status || 'published',
@@ -509,19 +566,11 @@ export const upsertJobsBatch = async (rawJobs = []) => {
 
     jobIds.push(nextDoc.jobId);
     if (existing) {
-      const changed =
-        existing.title !== nextDoc.title ||
-        existing.location !== nextDoc.location ||
-        existing.description !== nextDoc.description ||
-        existing.applyUrl !== nextDoc.applyUrl ||
-        (nextDoc.originalApplyUrl && existing.originalApplyUrl !== nextDoc.originalApplyUrl);
+      const changed = postingChanged(existing, nextDoc);
 
       if (!changed) {
         duplicates += 1;
-        const lastVerifiedMs = existing.lastVerifiedAt ? new Date(existing.lastVerifiedAt).getTime() : 0;
-        if (!lastVerifiedMs || nowMs - lastVerifiedMs > 12 * 3600000) {
-          ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
-        }
+        ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
         memoryStore.jobs.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
       } else {
         updated += 1;
@@ -558,15 +607,16 @@ export const upsertJobsBatch = async (rawJobs = []) => {
 };
 
 const JOB_LIST_FIELDS = [
+  'expiresAtMs', 'deadline', 'validThrough',
   'jobId', 'companyId', 'companyName', 'logoUrl', 'primaryColor', 'companyVerified',
   'title', 'category', 'skills', 'experienceLevel', 'experienceMin', 'experienceMax',
   'eligibleDegrees', 'eligibleBatches', 'employmentType', 'workMode', 'location',
-  'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
+  'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
   'postedAt', 'firstSeenAt', 'lastSeenAt', 'status', 'programTags', 'qualityFlags',
 ];
 
 export const queryJobs = async (params = {}) => {
-  const all = await listCollection(COLLECTIONS.jobs, 600, JOB_LIST_FIELDS);
+  const [all] = await Promise.all([listCollection(COLLECTIONS.jobs, 1500), listAllCompaniesRaw()]);
   const {
     q = '',
     company = '',
@@ -629,12 +679,21 @@ export const queryJobs = async (params = {}) => {
   const isFresherBoost = (j) =>
     j.experienceLevel === 'fresher' || j.experienceLevel === 'internship' || j.employmentType === 'internship';
 
+  const withPay = new Set();
+  if (sort === 'pay_listed') {
+    for (const job of filtered) {
+      const pay = salaryFields(job, job.description);
+      if (pay.salaryText || pay.salaryMin != null || pay.salaryMax != null) withPay.add(job);
+    }
+  }
+
   if (sort === 'salary_desc') {
     filtered.sort((a, b) => Number(b.salaryMax || b.salaryMin || 0) - Number(a.salaryMax || a.salaryMin || 0));
   } else if (sort === 'title_asc') {
     filtered.sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
   } else {
     filtered.sort((a, b) => {
+      if (withPay.has(a) !== withPay.has(b)) return withPay.has(a) ? -1 : 1;
       if (prioritizeFresher === true || prioritizeFresher === 'true') {
         const diff = Number(isFresherBoost(b)) - Number(isFresherBoost(a));
         if (diff !== 0) return diff;
@@ -643,7 +702,7 @@ export const queryJobs = async (params = {}) => {
     });
   }
 
-  const limitNum = Math.min(60, Math.max(1, Number(limit) || 18));
+  const limitNum = Math.min(includeAllStatuses ? 1500 : 60, Math.max(1, Number(limit) || 18));
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / limitNum));
 
@@ -652,7 +711,10 @@ export const queryJobs = async (params = {}) => {
     const idx = filtered.findIndex((j) => (j.jobId || j.id) === cursor);
     if (idx >= 0) startIdx = idx + 1;
   }
-  const items = filtered.slice(startIdx, startIdx + limitNum);
+  const items = filtered.slice(startIdx, startIdx + limitNum).map(row => {
+    const job = publicPosting(row);
+    return includeAllStatuses ? job : Object.fromEntries(JOB_LIST_FIELDS.filter(key => key !== 'description').map(key => [key, job[key]]));
+  });
   const nextCursor = items.length === limitNum && startIdx + limitNum < total ? items[items.length - 1].jobId : null;
 
   return { items, total, page: Math.floor(startIdx / limitNum) + 1, limit: limitNum, totalPages, nextCursor };
@@ -673,12 +735,11 @@ export const queryCompanies = async (params = {}) => {
         companyId: cid,
         name: c.name || c.companyName || fallbackName,
         domain: c.domain || c.officialDomain || '',
-        officialWebsite: c.officialWebsite || c.website || '',
-        careersUrl: c.careersUrl || c.careerUrl || '',
+        ...employerSites(c),
         alphabet: c.alphabet || computeAlphabet(c.name || fallbackName),
       };
     })
-    .filter((c) => Boolean(c.name));
+    .filter((c) => validEmployer(c.name) && !placeholderDomain(c.domain) && !/hiredoor/i.test(c.domain || c.officialWebsite || ''));
 
   const filtered = normalized
     .filter((c) => {
@@ -711,7 +772,7 @@ export const getJobAndCompany = async (jobId) => {
   if (!job) return { job: null, company: null };
   const allCompanies = await listCollection(COLLECTIONS.companies, 1500);
   const company = allCompanies.find((c) => (c.companyId || c.id) === job.companyId) || null;
-  return { job, company };
+  return isJobVisible(job) ? { job: publicPosting(job), company } : { job: null, company: null };
 };
 
 export const getCompanyAndJobs = async (companyId) => {
@@ -719,7 +780,7 @@ export const getCompanyAndJobs = async (companyId) => {
   const needleLower = needle.toLowerCase();
   const [allCompanies, allJobs] = await Promise.all([
     listCollection(COLLECTIONS.companies, 1500),
-    listCollection(COLLECTIONS.jobs, 1500, JOB_LIST_FIELDS),
+    listCollection(COLLECTIONS.jobs, 1500),
   ]);
 
   let company =
@@ -735,14 +796,15 @@ export const getCompanyAndJobs = async (companyId) => {
   const resolvedId = company?.companyId || company?.id || needle;
   const resolvedNameLower = String(company?.name || '').toLowerCase();
 
-  const jobs = allJobs.filter((j) => {
-    if (j.status !== 'published') return false;
+  const visibleJobs = allJobs.filter((j) => {
+    if (!isJobVisible(j)) return false;
     if (j.companyId === needle || j.companyId === resolvedId) return true;
     if (resolvedNameLower && String(j.companyName || '').toLowerCase() === resolvedNameLower) return true;
     if (!company && needleLower && String(j.companyName || '').toLowerCase() === needleLower) return true;
     return false;
   });
 
+  const jobs = visibleJobs.map(publicPosting);
   if (!company && jobs.length > 0) {
     const first = jobs[0];
     company = {
@@ -757,26 +819,42 @@ export const getCompanyAndJobs = async (companyId) => {
     };
   }
 
-  return { company, jobs };
+  return { company: company && validEmployer(company.name) && !placeholderDomain(company.domain) ? { ...company, ...employerSites(company) } : null, jobs };
 };
 
 export const getOverviewData = async () => {
   const [jobs, companies] = await Promise.all([
-    listCollection(COLLECTIONS.jobs, 1500, JOB_LIST_FIELDS),
+    listCollection(COLLECTIONS.jobs, 1500),
     listCollection(COLLECTIONS.companies, 1500),
   ]);
   const todayStr = new Date().toISOString().slice(0, 10);
   const published = jobs
-    .filter((j) => isJobVisible(j))
+    .filter(isJobVisible)
     .sort((a, b) => new Date(b.postedAt || b.firstSeenAt || 0) - new Date(a.postedAt || a.firstSeenAt || 0));
   const newJobsToday = published.filter((j) => String(j.firstSeenAt || '').startsWith(todayStr)).length;
+  const counts = new Map();
+  for (const job of published) {
+    const summary = counts.get(job.companyId) || { activeJobs: 0, payDisclosed: 0, lastSeenAt: null };
+    summary.activeJobs++;
+    const pay = salaryFields(job, job.description);
+    const disclosed = Boolean(pay.salaryText || pay.salaryMin != null || pay.salaryMax != null);
+    if (!summary.featuredJob || (disclosed && !summary.payDisclosed)) {
+      const { jobId, title, location, lastSeenAt, directApplyUrl } = publicPosting(job);
+      summary.featuredJob = { jobId, title, location, lastSeenAt, directApplyUrl, expiresAtMs: jobExpiryMs(job), ...pay };
+    }
+    if (disclosed) summary.payDisclosed++;
+    if (job.lastSeenAt && (!summary.lastSeenAt || job.lastSeenAt > summary.lastSeenAt)) summary.lastSeenAt = job.lastSeenAt;
+    counts.set(job.companyId, summary);
+  }
   const hiringCompanies = [...companies]
+    .filter(c => counts.has(c.companyId || c.id))
+    .map(c => ({ ...c, ...employerSites(c), ...counts.get(c.companyId || c.id) }))
     .map((c) => {
       const cid = c.companyId || c.id || '';
       const fallbackName = cid ? cid.replace(/[-_]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()) : '';
       return { ...c, companyId: cid, name: c.name || c.companyName || fallbackName };
     })
-    .filter((c) => Boolean(c.name))
+    .filter((c) => validEmployer(c.name) && !placeholderDomain(c.domain) && !/hiredoor/i.test(c.domain || c.officialWebsite || ''))
     .sort((a, b) => Number(b.activeJobs || 0) - Number(a.activeJobs || 0))
     .slice(0, 8);
 
@@ -787,9 +865,9 @@ export const getOverviewData = async () => {
       totalCompanies: companies.length,
       newJobsToday,
     },
-    recentJobs: published.slice(0, 6),
+    recentJobs: published.slice(0, 6).map(publicPosting),
     hiringCompanies,
-    recommendedJobs: published.slice(0, 6),
+    recommendedJobs: published.slice(0, 6).map(publicPosting),
   };
 };
 
@@ -862,8 +940,8 @@ export const getAdminDashboardData = async () => {
   ]);
   const todayStr = new Date().toISOString().slice(0, 10);
   const activeCompanies = companies.filter((c) => c.status === 'active').length;
-  const activeJobs = jobs.filter((j) => j.status === 'published').length;
-  const expiredJobs = jobs.filter((j) => j.status === 'expired' || j.status === 'closed').length;
+  const activeJobs = jobs.filter(isJobVisible).length;
+  const expiredJobs = jobs.filter(j => isHiringExpired(j)).length;
   const newJobsToday = jobs.filter((j) => String(j.firstSeenAt || '').startsWith(todayStr)).length;
   const newCompaniesToday = companies.filter((c) => String(c.firstDiscoveredAt || '').startsWith(todayStr)).length;
   const successfulScans = scans.filter((s) => s.status === 'completed').length;
@@ -900,7 +978,7 @@ export const getAdminDashboardData = async () => {
 export const updateCompanyCounts = async (companyId) => {
   const jobs = memoryStore.jobs.size > 0 ? Array.from(memoryStore.jobs.values()) : await listCollection(COLLECTIONS.jobs, 1500);
   const companyJobs = jobs.filter((j) => j.companyId === companyId);
-  const activeJobs = companyJobs.filter((j) => j.status === 'published').length;
+  const activeJobs = companyJobs.filter(isJobVisible).length;
   const todayStr = new Date().toISOString().slice(0, 10);
   const newJobsToday = companyJobs.filter((j) => String(j.firstSeenAt || '').startsWith(todayStr)).length;
   await chunkedBatchWrite([
@@ -940,6 +1018,10 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
   const all = await listAllCompaniesRaw();
   return all.filter((c) => String(c.alphabet || computeAlphabet(c.name || '')).toUpperCase() === expected);
 };
+export const listPublishedJobs = async () => {
+  const [jobs] = await Promise.all([listCollection(COLLECTIONS.jobs, 1500), listAllCompaniesRaw()]);
+  return jobs.filter(isJobVisible).map(publicPosting);
+};
 export const listAllJobsRaw = () => listCollection(COLLECTIONS.jobs, 1500);
 export const saveDiscoveryCheckpoint = async (key, payload) => {
   const id = `discovery_${key.replace(/[^a-z0-9_-]/gi, '_')}`;
@@ -977,7 +1059,7 @@ export const getSearchSuggestions = async (q = '') => {
     if (compSet.size >= 5) break;
   }
   for (const j of jobs) {
-    if (j.status !== 'published') continue;
+    if (!isJobVisible(j)) continue;
     if (String(j.title || '').toLowerCase().includes(term)) titles.add(j.title);
     if (String(j.location || '').toLowerCase().includes(term)) locations.add(j.location);
     for (const s of j.skills || []) {
@@ -1049,7 +1131,7 @@ export const getAdminAnalyticsData = async () => {
   let fresherCount = 0;
   let internshipCount = 0;
   for (const j of jobs) {
-    if (j.status !== 'published') continue;
+    if (!isJobVisible(j)) continue;
     if (j.experienceLevel === 'fresher') fresherCount += 1;
     if (j.employmentType === 'internship' || j.experienceLevel === 'internship') internshipCount += 1;
     for (const s of j.skills || []) {
@@ -1092,10 +1174,10 @@ export const getAdminAnalyticsData = async () => {
 };
 
 export const exportJobsReport = async (format = 'json', params = {}) => {
-  const { items } = await queryJobs({ ...params, limit: 1000, includeAllStatuses: true });
+  const { items } = await queryJobs({ ...params, limit: 1500, includeAllStatuses: true });
   if (format === 'csv') {
-    const headers = ['jobId', 'companyName', 'title', 'location', 'workMode', 'employmentType', 'experienceLevel', 'status', 'postedAt', 'applyUrl'];
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['jobId', 'companyName', 'title', 'location', 'workMode', 'employmentType', 'experienceLevel', 'status', 'postedAt', 'lastSeenAt', 'salaryMin', 'salaryMax', 'currency', 'salaryPeriod', 'salaryText', 'source', 'applyUrl'];
+    const esc = (v) => `"${String(v ?? '').replace(/^(?=[=+@-])/, "'").replace(/"/g, '""')}"`;
     const rows = items.map((j) => headers.map((h) => esc(j[h])).join(','));
     return { mime: 'text/csv', filename: 'recruitment_jobs.csv', body: [headers.join(','), ...rows].join('\n') };
   }

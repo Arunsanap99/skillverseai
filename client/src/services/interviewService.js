@@ -1,3 +1,4 @@
+import { alignReceivers } from '../utils/followStreamSpeech';
 import { api } from './api';
 import { env } from '../config/env';
 import { auth } from './firebase';
@@ -198,7 +199,7 @@ export const interviewService = {
    * Fetch natural speech audio from Fish Audio TTS (with fast 2.2s timeout + 60s circuit-breaker cooldown)
    */
   async getSpeechAudio(text, voice = 'alloy', geminiVoice = null) {
-    if (this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil && !env.fishAudio.apiKey) {
+    if (this._ttsCooldownUntil && Date.now() < this._ttsCooldownUntil) {
       return null;
     }
     const fetchWithTimeout = async (url, options, timeoutMs = 25000) => {
@@ -232,30 +233,7 @@ export const interviewService = {
       }
     }
 
-    // Direct Fish Audio client-side fallback
-    if (env.fishAudio.apiKey) {
-      try {
-        const fishRes = await fetchWithTimeout(
-          env.fishAudio.apiUrl,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${env.fishAudio.apiKey}`,
-              'Content-Type': 'application/json',
-              model: env.fishAudio.model,
-            },
-            body: JSON.stringify({ text: text.slice(0, 1500) }),
-          }
-        );
-
-        if (fishRes.ok) {
-          const blob = await fishRes.blob();
-          return URL.createObjectURL(blob);
-        }
-      } catch (err) {
-        console.warn('Direct Fish Audio fallback warning:', err);
-      }
-    }
+    // All TTS synthesis is proxied server-side via /api/v1/interviews/tts to keep provider keys private.
 
     return null;
   },
@@ -370,7 +348,7 @@ export const interviewService = {
         sdp: pc.localDescription.sdp,
         type: pc.localDescription.type,
         avatarId,
-      });
+      }, { timeout: 35000 });
     } catch (apiErr) {
       pc.close();
       const serverMsg = apiErr?.response?.data?.error?.message || apiErr?.response?.data?.msg || apiErr?.message || 'LiveTalking /offer request failed';
@@ -386,7 +364,9 @@ export const interviewService = {
     }
     console.info('[Wav2LipPipeline] WebRTC answer accepted', { sessionid, type });
     const closeUrl = `${env.api.baseURL}/interviews/livetalking/close`;
+    let stopAlignment;
     const cleanupSession = () => {
+      stopAlignment?.();
       try { pc.close(); } catch (_) {}
       if (typeof window !== 'undefined') {
         window.removeEventListener('pagehide', cleanupSession);
@@ -452,6 +432,7 @@ export const interviewService = {
         checkReady();
       });
     }
+    stopAlignment = alignReceivers(pc);
     return {
       pc,
       sessionid,

@@ -10,6 +10,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { RenderPortfolioTemplate } from '../components/portfolio/templateRegistry';
+import TemplateRendererBase from '../components/portfolio/v2/templates/TemplateRendererBase';
 import { portfolioApi } from '../services/portfolioApi';
 import { toast } from 'sonner';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -41,10 +42,17 @@ const injectCustomHeadHtml = (html) => {
 };
 
 const setSeoMeta = (portfolio) => {
-  const p = portfolio.personalInfo || {};
+  const heroData = Array.isArray(portfolio.sections)
+    ? portfolio.sections.find((s) => s.type === 'hero')?.data || {}
+    : {};
+  const p = portfolio.personalInfo || {
+    fullName: heroData.name || portfolio.name || '',
+    bio: heroData.bio || '',
+    headline: heroData.headline || '',
+  };
   const seo = portfolio.seo || {};
-  const title = seo.metaTitle || (p.fullName ? `${p.fullName} — Portfolio` : 'SkillVerse Portfolio');
-  const description = seo.metaDescription || p.bio || p.headline || `Professional portfolio of ${p.fullName || 'a SkillVerse user'}`;
+  const title = seo.title || seo.metaTitle || (p.fullName ? `${p.fullName} — Portfolio` : 'SkillVerse Portfolio');
+  const description = seo.description || seo.metaDescription || p.bio || p.headline || `Professional portfolio of ${p.fullName || 'a SkillVerse user'}`;
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const canonicalUrl = portfolio.slug ? `${origin}/p/${portfolio.slug}` : origin;
   const favicon = seo.favicon || '';
@@ -167,6 +175,23 @@ export const PublicPortfolioPage = () => {
     trackEvent('resume_download');
   };
 
+  useEffect(() => {
+    if (!portfolio?.id || !Array.isArray(portfolio.sections) || !portfolio.globalTheme) return;
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon(
+          '/api/v1/public/analytics/hit',
+          new Blob(
+            [JSON.stringify({ portfolioId: portfolio.id, eventType: 'page_view', referrer: document.referrer || '' })],
+            { type: 'application/json' }
+          )
+        );
+      } catch {
+        // ignore beacon errors
+      }
+    }
+  }, [portfolio?.id]);
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
@@ -191,6 +216,15 @@ export const PublicPortfolioPage = () => {
           onAction={() => navigate('/')}
         />
       </div>
+    );
+  }
+
+  if (Array.isArray(portfolio.sections) && portfolio.globalTheme) {
+    return (
+      <>
+        {portfolio.customCode?.headCss && <style>{portfolio.customCode.headCss}</style>}
+        <TemplateRendererBase doc={portfolio} />
+      </>
     );
   }
 

@@ -2,14 +2,21 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
 
-export const AuthGuard = ({ children, allowedRoles }) => {
-  const { authInitialized, isAuthenticated, user } = useAuthStore();
+export const AuthGuard = ({ children, allowedRoles, requiredPermission }) => {
+  const { authInitialized, isAuthenticated, user, hasRole, hasPermission } = useAuthStore();
   const location = useLocation();
 
   if (!authInitialized) {
     return (
-      <div role="status" className="min-h-screen grid place-items-center bg-app-bg text-sm text-app-muted">
-        Loading your workspace…
+      <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-app-bg">
+        <img
+          src="/SkillVerseLoader.svg"
+          alt="SkillVerse AI"
+          className="w-16 h-16 select-none"
+        />
+        <span className="text-sm font-medium text-app-muted tracking-tight">
+          Loading your workspace…
+        </span>
       </div>
     );
   }
@@ -18,7 +25,10 @@ export const AuthGuard = ({ children, allowedRoles }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+  const roleDenied = allowedRoles && user && !hasRole(allowedRoles);
+  const permissionDenied = requiredPermission && user && !hasPermission(requiredPermission);
+
+  if (roleDenied || permissionDenied) {
     return (
       <div className="min-h-screen bg-app-bg text-app-text flex flex-col items-center justify-center p-6 text-center">
         <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-4">

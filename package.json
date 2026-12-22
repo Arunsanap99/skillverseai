@@ -6,12 +6,16 @@
   "scripts": {
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run dev",
+    "dev:avatar": "cd LiveTalking && set \"LIVETALKING_HOST=127.0.0.1\" && venv312\\Scripts\\python.exe app.py --avatar_id ananya-deshmukh --batch_size 4 --stun \"\"",
     "dev:musetalk": "MuseTalk\\.venv\\Scripts\\python.exe MuseTalk\\skillverse_musetalk_service.py",
     "build:client": "npm --prefix client run build",
     "build:server": "npm --prefix server run build",
     "build": "npm run build:server && npm run build:client",
     "test:client": "npm --prefix client run test",
     "test:server": "npm --prefix server run test",
+    "test:rules": "node --test server/test/firestore.rules.test.js",
+    "lint": "eslint server/src/middleware server/src/controllers/auth.controller.js server/src/controllers/analytics.controller.js server/src/controllers/aptitude.controller.js server/src/services/auth.service.js server/src/routes/auth.routes.js server/src/routes/adminKnowledge.routes.js server/src/routes/resume.routes.js server/src/routes/aptitude.routes.js server/src/routes/interview.routes.js server/src/routes/domain.routes.js server/src/routes/portfolio.routes.js server/test/authSecurity.test.js server/test/firestore.rules.test.js client/src/stores/useAuthStore.js client/src/hooks/useAuthSession.js client/src/components/layout/AuthGuard.jsx client/src/components/recruitment/AdminGuard.jsx client/src/pages/RegisterPage.jsx client/src/services/firebase.js client/src/services/api.js",
+    "lint:all": "eslint server/src server/test client/src",
     "test": "npm run test:server && npm run test:client"
   },
   "keywords": [
@@ -30,6 +34,13 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "firebase-tools": "^14.27.0",
+    "globals": "^17.15.1",
     "playwright": "^1.65.1",
     "shadcn": "^4.23.0"
   }

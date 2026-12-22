@@ -9,7 +9,9 @@ import { isSafeExternalUrl } from './security.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SESSIONS_DIR = path.resolve(__dirname, '../../data/browser_sessions');
 
-const MAX_CONCURRENT_TASKS = Math.max(1, Math.min(4, Number(process.env.MAX_BROWSER_CONCURRENCY || 2)));
+const MAX_CONCURRENT_TASKS = Math.max(1, Math.min(4, Number(process.env.MAX_BROWSER_CONCURRENCY || 3)));
+const BLOCKED_RESOURCE_TYPES = new Set(['image', 'media', 'font']);
+const BLOCKED_TRACKER_RE = /(google-analytics\.com|googletagmanager\.com|doubleclick\.net|facebook\.net|hotjar\.com|clarity\.ms|segment\.io)/i;
 
 // Derive AES-256-GCM key from env or CSPRNG per runtime (never stored plaintext)
 const SESSION_KEY = process.env.BROWSER_SESSION_SECRET
@@ -175,11 +177,15 @@ export const runWithBrowserContext = async ({
           ...(savedState ? { storageState: savedState } : {}),
         });
 
-        // Block private/SSRF network requests inside browser contexts
+        // Block private/SSRF requests + heavy non-essential assets (images, media, fonts, trackers) for faster scans
         await context.route('**/*', (route) => {
-          const reqUrl = route.request().url();
+          const req = route.request();
+          const reqUrl = req.url();
           if (reqUrl.startsWith('http://') || reqUrl.startsWith('https://')) {
             if (!isSafeExternalUrl(reqUrl)) {
+              return route.abort();
+            }
+            if (BLOCKED_RESOURCE_TYPES.has(req.resourceType()) || BLOCKED_TRACKER_RE.test(reqUrl)) {
               return route.abort();
             }
           }

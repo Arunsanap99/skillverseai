@@ -24,12 +24,12 @@ const StatCard = ({ title, value, label, icon, trend }) => (
     <div className="flex items-center justify-between">
       <div>
         <p className="text-xs text-slate-500 dark:text-slate-400">{title}</p>
-        <div className="flex items-baseline gap-1">
-          <span className="text-2xl font-bold text-slate-900 dark:text-slate-100">{value}</span>
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-100">{value}</span>
           <span className="text-xs text-slate-500 dark:text-slate-400">{label}</span>
         </div>
         {trend && (
-          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">
+          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5 tabular-nums">
             {trend}
           </p>
         )}
@@ -87,8 +87,8 @@ export const PortfolioAnalytics = ({ portfolioId }) => {
           icon={<AlertCircle className="h-6 w-6 text-slate-400" />}
           title="No analytics data yet"
           description="Analytics appear once visitors view your published portfolio. Publish your portfolio and share the link to start tracking."
-          actionLabel="Publish portfolio"
-          onAction={() => {}}
+          actionLabel="Refresh"
+          onAction={load}
         />
       </div>
     );
@@ -96,27 +96,27 @@ export const PortfolioAnalytics = ({ portfolioId }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Portfolio Analytics</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Real data from your published portfolio. Bots and repeat visitors are filtered out.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Input
             placeholder="From date"
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="w-48 text-xs"
+            className="w-full sm:w-44 text-xs"
           />
           <Input
             placeholder="To date"
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="w-48 text-xs"
+            className="w-full sm:w-44 text-xs"
           />
           <Button size="sm" onClick={load} disabled={loading}>
             <Clock className="h-3 w-3 mr-1.5" /> Refresh

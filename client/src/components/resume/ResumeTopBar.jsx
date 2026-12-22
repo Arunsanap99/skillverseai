@@ -162,7 +162,7 @@ export const ResumeTopBar = ({
         {/* Center: Clean Segmented Switch (Edit vs Customize on Desktop lg+) */}
         <div className="hidden lg:flex items-center justify-center">
           {viewMode === 'editor' ? (
-            <div className="flex items-center p-1 bg-[#F8FAFC] dark:bg-[#111A29] rounded-[12px] border border-[#DCE3EE] dark:border-[#303C50]">
+            <div className="choice-buttons flex items-center">
               <button
                 type="button"
                 onClick={() => setActiveTab('editor')}
@@ -215,7 +215,7 @@ export const ResumeTopBar = ({
               </button>
 
               {/* Undo / Redo Group */}
-              <div className="hidden sm:flex items-center bg-[#F8FAFC] dark:bg-[#1B2436] p-0.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] h-9">
+              <div className="choice-buttons hidden sm:flex items-center h-9">
                 <button
                   type="button"
                   onClick={undo}
@@ -295,7 +295,7 @@ export const ResumeTopBar = ({
       {/* Mobile / Tablet 3-Tab Switcher + Compact Undo/Redo (Only shown in Editor view below lg) */}
       {viewMode === 'editor' && (
         <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#DCE3EE]/70 dark:border-[#303C50]/70 flex items-center gap-2">
-          <div className="flex-1 grid grid-cols-3 gap-1 p-1 bg-[#F8FAFC] dark:bg-[#111A29] rounded-[11px] border border-[#DCE3EE] dark:border-[#303C50]">
+          <div className="choice-buttons flex-1 grid grid-cols-3">
             <button
               type="button"
               onClick={() => {
@@ -340,7 +340,7 @@ export const ResumeTopBar = ({
             </button>
           </div>
 
-          <div className="sm:hidden flex items-center bg-[#F8FAFC] dark:bg-[#1B2436] p-0.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] h-9 shrink-0">
+          <div className="choice-buttons sm:hidden flex items-center h-9 shrink-0">
             <button
               type="button"
               onClick={undo}

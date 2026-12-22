@@ -133,9 +133,10 @@ export const TemplateGallery = ({ templates, onUseTemplate, selectedId, categori
   );
 };
 
-const TemplateCard = ({ template, isSelected, onPreview, onUse, device }) => {
+const TemplateCard = ({ template, isSelected, onPreview, onUse, device: initialDevice = 'desktop' }) => {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [device, setDevice] = useState(initialDevice);
   const thumb = getTemplateThumbnail(template.id, device);
 
   useEffect(() => {
@@ -159,14 +160,19 @@ const TemplateCard = ({ template, isSelected, onPreview, onUse, device }) => {
         'group relative flex flex-col overflow-hidden rounded-2xl border bg-app-card text-app-text transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/10',
         isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/30' : 'border-app-border'
       )}
-      onMouseEnter={() => setHoveredId(template.id)}
-      onMouseLeave={() => setHoveredId(null)}
     >
       {/* Preview area */}
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => onPreview?.(template)}
-        className="relative block w-full overflow-hidden border-b border-app-border bg-slate-100 dark:bg-slate-900"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onPreview?.(template);
+          }
+        }}
+        className="relative block w-full cursor-pointer overflow-hidden border-b border-app-border bg-slate-100 dark:bg-slate-900"
         style={{ aspectRatio: '4/3', minHeight: '180px' }}
         aria-label={`Preview ${template.name}`}
       >
@@ -194,7 +200,7 @@ const TemplateCard = ({ template, isSelected, onPreview, onUse, device }) => {
 
         {/* Hover overlay: device switcher + quick actions */}
         <div className="absolute inset-0 flex items-center justify-center gap-2 bg-slate-950/60 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          <div className="flex gap-1 rounded-lg bg-white/10 p-1 backdrop-blur-sm">
+          <div className="choice-buttons flex">
             {Object.entries(DEVICE_META).map(([key, d]) => (
               <button
                 key={key}
@@ -221,7 +227,7 @@ const TemplateCard = ({ template, isSelected, onPreview, onUse, device }) => {
             <Check className="h-3 w-3" /> Selected
           </span>
         )}
-      </button>
+      </div>
 
       {/* Card body: name + category + actions */}
       <div className="flex flex-1 flex-col gap-2.5 p-3.5">

@@ -2,9 +2,50 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (request.auth.token.admin == true || request.auth.token.role == 'admin');
+    }
+
+    // Prevent client-side privilege escalation of role/admin fields.
+    // All newly created regular user accounts default to `student`.
+    function doesNotEscalateRoleOnCreate() {
+      return !('admin' in request.resource.data && request.resource.data.admin == true)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'student');
+    }
+
+    function doesNotEscalateRoleOnUpdate() {
+      return request.resource.data.get('admin', false) == resource.data.get('admin', false)
+        && request.resource.data.get('role', 'student') == resource.data.get('role', 'student');
+    }
+
     // User Profile Documents
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && doesNotEscalateRoleOnCreate();
+      allow update: if (isOwner(userId) && doesNotEscalateRoleOnUpdate()) || isAdmin();
+      allow delete: if isAdmin();
+
+      // Allow user résumés, preferences, and synced study records
+      match /resumes/{resumeId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /preferences/{prefId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /study_documents/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /study_activities/{actId} {
+        allow read, write: if isOwner(userId);
+      }
       
       // Allow user test attempt history under user subcollection
       match /aptitudeAttempts/{attemptId} {
@@ -44,6 +85,26 @@ service cloud.firestore {
       match /communicationProfile/{docId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // AI Career Advisor settings, saved plans, assessments, and progress
+      match /careerAdvisor/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+      match /careerAdvisor/{docId}/{document=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Student Profiles (owner read/write, admin read)
+    match /studentProfiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isOwner(userId) || isAdmin();
+    }
+
+    // Interview user question history (owner read only, server writes)
+    match /interview_user_history/{userId}/{document=**} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if false;
     }
 
     // Coding Platform - Real-time DSA Problem Progress
@@ -276,13 +337,40 @@ service cloud.firestore {
     }
 
     // Portfolio Builder (owner-scoped drafts & template selections)
-    // Path: users/{userId}/portfolio/{draftId}
+    // Path: users/{userId}/portfolio/{draftId} & users/{userId}/portfolios/{portfolioId}
     match /users/{userId}/portfolio/{draftId} {
       allow read, delete: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null && request.auth.uid == userId
         && request.resource.data.userId == userId
         && request.resource.data.templateId is string
         && request.resource.data.schemaVersion is number;
+    }
+
+    match /users/{userId}/portfolios/{portfolioId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Public published portfolios (public read, owner/server write)
+    match /published_portfolios/{slug} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Custom domains (owner-scoped)
+    match /domains/{domainName} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create, update: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Portfolio daily analytics (server/Admin SDK writes; authenticated reads)
+    match /analytics/{portfolioId}/daily/{date} {
+      allow read: if request.auth != null;
+      allow write: if false; // Admin SDK / server only
     }
 
     // Public portfolio template catalog (read-only for clients; admin/server writes)
@@ -295,6 +383,35 @@ service cloud.firestore {
     match /portfolioResearch/{researchId} {
       allow read: if request.auth != null;
       allow write: if false; // Admin SDK / server only
+    }
+
+    // V2.0 Portfolio drafts (strict owner-only read/write)
+    match /portfolios/{portfolioId} {
+      allow read, update, delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid;
+
+      match /revisions/{revisionId} {
+        allow read: if request.auth != null && get(/databases/$(database)/documents/portfolios/$(portfolioId)).data.ownerUid == request.auth.uid;
+        allow write: if false; // Server Admin SDK only
+      }
+    }
+
+    // V2.0 Published portfolio snapshots (public read, server writes)
+    match /publishedPortfolios/{slug} {
+      allow read: if true;
+      allow write: if false; // Server Admin SDK only
+    }
+
+    // V2.0 Atomic slug registry (public read, server transaction writes)
+    match /slugs/{slug} {
+      allow read: if true;
+      allow write: if false; // Server Admin SDK only
+    }
+
+    // V2.0 Contact form inbox (owner read, server writes)
+    match /inboxes/{uid}/messages/{msgId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false; // Server Admin SDK only
     }
   }
 }

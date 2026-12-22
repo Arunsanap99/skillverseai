@@ -1,3 +1,5 @@
+import { useActiveJobs } from '../../hooks/useActiveJobs';
+import { salaryLabel as formatSalary, checkedAt } from '../../components/recruitment/jobDisplay';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -50,14 +52,6 @@ const formatRelativeTime = (value) => {
   return `${diffDays}d ago`;
 };
 
-const formatSalary = (job) => {
-  if (job.salaryText) return job.salaryText;
-  if (job.salaryMin && job.salaryMax) {
-    const cur = job.currency || 'INR';
-    return `${cur} ${Number(job.salaryMin).toLocaleString()}–${Number(job.salaryMax).toLocaleString()}`;
-  }
-  return null;
-};
 
 export default function RecruitmentOverviewPage() {
   const navigate = useNavigate();
@@ -114,7 +108,13 @@ export default function RecruitmentOverviewPage() {
     toast.success(res.saved ? 'Job saved to your list' : 'Removed from saved jobs');
   };
 
-  const { stats, recentJobs = [], hiringCompanies = [] } = overview;
+  const { stats, recentJobs: listings = [], hiringCompanies: companies = [] } = overview;
+  const recentJobs = useActiveJobs(listings);
+  const featured = useActiveJobs(companies.map(company => company.featuredJob).filter(Boolean));
+  const hiringCompanies = companies.map(company => {
+    if (!company.featuredJob || featured.includes(company.featuredJob)) return company;
+    return { ...company, featuredJob: null, activeJobs: company.activeJobs - 1 };
+  }).filter(company => company.activeJobs > 0);
 
   const sortedJobs = useMemo(() => {
     const list = [...recentJobs];
@@ -288,7 +288,7 @@ export default function RecruitmentOverviewPage() {
         {[
           {
             label: 'Active Jobs',
-            value: stats.activeJobs || 0,
+            value: Math.max(0, (stats.activeJobs || 0) - listings.length + recentJobs.length),
             icon: Briefcase,
             tone: 'bg-blue-500/15 text-blue-500 border-blue-500/25',
             to: '/app/recruitment/jobs',
@@ -415,19 +415,19 @@ export default function RecruitmentOverviewPage() {
               return (
                 <div
                   key={jobId}
-                  className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#131C33] hover:border-indigo-500/50 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 transition-all duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
+                  className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#131C33] hover:border-indigo-500/50 transition-colors duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 lg:w-[40%]">
                     <CompanyAvatar name={job.companyName || job.companyId} logoUrl={job.logoUrl} size="md" />
                     <div className="min-w-0 space-y-1">
                       <Link
                         to={`/app/recruitment/jobs/${encodeURIComponent(jobId)}`}
-                        className="block text-sm font-bold text-slate-900 dark:text-[#F4F6FC] hover:text-indigo-500 truncate"
+                        className="block text-sm font-semibold text-app-text hover:text-purple-primary break-words"
                       >
                         {job.title}
                       </Link>
                       <p className="text-xs text-slate-500 dark:text-[#B4BFD6] truncate flex items-center gap-1.5">
-                        <span className="truncate">{job.companyName || job.companyId} · {job.location || 'Remote'}</span>
+                        <span className="truncate">{job.companyName || job.companyId} · {job.location || 'Location not listed'}</span>
                         {job.companyVerified && (
                           <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 shrink-0">
                             Verified
@@ -452,22 +452,16 @@ export default function RecruitmentOverviewPage() {
                         )}
                         {salary && (
                           <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                            {salary}
+                            Pay · {salary}
                           </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  {/* New badge + time */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                      New
-                    </span>
-                    <span className="text-xs text-slate-400 inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatRelativeTime(job.postedAt || job.firstSeenAt)}
-                    </span>
+                  <div className="space-y-1 text-xs text-app-muted">
+                    {job.postedAt && <p>Posted {formatRelativeTime(job.postedAt)}</p>}
+                    {checkedAt(job) && <p className="inline-flex items-center gap-1"><Clock className="size-3" /> Last seen {checkedAt(job)}</p>}
                   </div>
 
                   {/* Skill Pills / Category & Source Fallback */}
@@ -545,7 +539,7 @@ export default function RecruitmentOverviewPage() {
               A–Z Directory <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
             {hiringCompanies.map((comp) => (
               <CompanyCard key={comp.companyId || comp.id} company={comp} />
             ))}

@@ -1,3 +1,5 @@
+import { useActiveJobs } from '../../hooks/useActiveJobs';
+import { checkedAt, employerLink, salaryLabel } from '../../components/recruitment/jobDisplay';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -41,7 +43,8 @@ export default function CompanyProfilePage() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [company, setCompany] = useState(null);
-  const [jobs, setJobs] = useState([]);
+  const [listings, setJobs] = useState([]);
+  const jobs = useActiveJobs(listings);
   const [savedIds, setSavedIds] = useState(() => recruitmentService.getSavedJobIds());
   const [activeTab, setActiveTab] = useState('jobs');
   const [search, setSearch] = useState('');
@@ -133,7 +136,7 @@ export default function CompanyProfilePage() {
   };
 
   const handleShareJob = (job) => {
-    const url = job.applyUrl || window.location.href;
+    const url = employerLink(job.directApplyUrl) || window.location.href;
     const text = `${job.title} at ${company?.name || job.companyName} — ${url}`;
     if (navigator.share) {
       navigator.share({ title: job.title, text, url }).catch(() => {});
@@ -212,8 +215,8 @@ export default function CompanyProfilePage() {
                 <RefreshCw className="w-3.5 h-3.5" />
                 Refresh
               </Button>
-              {company.careerUrl && (
-                <a href={company.careerUrl} target="_blank" rel="noopener noreferrer">
+              {employerLink(company.careersUrl || company.careerUrl) && (
+                <a href={employerLink(company.careersUrl || company.careerUrl)} target="_blank" rel="noopener noreferrer">
                   <Button size="sm" variant="outline" className="gap-1.5">
                     Official Careers <ExternalLink className="w-3.5 h-3.5" />
                   </Button>
@@ -363,9 +366,11 @@ export default function CompanyProfilePage() {
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               {[
-                                job.employmentType || 'Full-time',
+                                job.employmentType,
+                                'Pay · ' + salaryLabel(job),
+                                checkedAt(job) && 'Last seen ' + checkedAt(job),
                                 job.location || job.workMode,
-                                `Posted ${formatRelativeDate(job.postedAt || job.firstSeenAt)}`,
+                                job.postedAt && `Posted ${formatRelativeDate(job.postedAt)}`,
                               ]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -409,8 +414,8 @@ export default function CompanyProfilePage() {
                           >
                             <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
                           </Button>
-                          {job.applyUrl && (
-                            <a href={job.applyUrl} target="_blank" rel="noopener noreferrer">
+                          {employerLink(job.directApplyUrl) && (
+                            <a href={employerLink(job.directApplyUrl)} target="_blank" rel="noopener noreferrer">
                               <Button size="sm" className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
                                 Apply Directly <ExternalLink className="w-3 h-3" />
                               </Button>

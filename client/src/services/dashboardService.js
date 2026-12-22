@@ -5,7 +5,7 @@ import { formatLocalDate } from '../utils/dateUtils';
 
 const planKey = (uid) => `skillverse_realtime_dashboard_v2_${uid}`;
 const attemptsKey = (uid) => `skillverse_dashboard_attempts_${uid}`;
-const signedIn = (uid) => uid && auth.currentUser?.uid === uid && !sessionStorage.getItem('skillverse_demo_role');
+const signedIn = (uid) => Boolean(uid && auth.currentUser?.uid === uid);
 
 function read(key, fallback) {
   try {
@@ -80,15 +80,6 @@ function summarizeAttempt({ submittedAt, percentage, scorePercent, correctCount,
     submittedAt: submittedAt?.toDate?.() ?? submittedAt,
     score: score != null && Number.isFinite(Number(score)) ? Number(score) : null,
   };
-}
-
-// Demo tests have no Firestore user. Keep just the date and score for this role.
-export function recordDemoAttempt(result) {
-  const role = sessionStorage.getItem('skillverse_demo_role');
-  if (!role) return false;
-  const key = attemptsKey(`usr_${role}_alpha`);
-  save(key, [summarizeAttempt({ ...result, submittedAt: new Date().toISOString() }), ...read(key, [])]);
-  return true;
 }
 
 export function subscribeToPractice(uid, update) {

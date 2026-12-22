@@ -60,7 +60,7 @@ export const StudyLearningAnalyticsView = ({ tracker = {}, onSwitchView, onStart
   ];
 
   return (
-    <div className="space-y-6 pb-20 lg:pb-0">
+    <div className="space-y-3 md:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#6D4AFF] to-[#7C3AED] text-white flex items-center justify-center shadow-md shrink-0">
@@ -68,23 +68,23 @@ export const StudyLearningAnalyticsView = ({ tracker = {}, onSwitchView, onStart
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#111827] dark:text-white">
-              Learning Tracker &amp; Analytics
+              Study Analytics
             </h1>
             <p className="text-xs text-[#4B5563] dark:text-[#B4BFD6]">
-              Live progress aggregated from persisted courses, quizzes, flashcards, videos, notes, and reading sessions
+              Track your study time, quizzes and revision.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <Button size="sm" variant="outline" onClick={() => onSwitchView?.('videos')}>AI Video Teacher</Button>
           <Button size="sm" variant="primary" onClick={() => onSwitchView?.('quiz_flashcards')}>Practice Quiz</Button>
         </div>
       </div>
 
       {/* Mastery Ring + Skill Breakdown */}
-      <Card className="p-5 bg-white dark:bg-[#11182B] border-[#E6E8F5] dark:border-[#24324E] shadow-[0_6px_22px_-10px_rgba(109,74,255,0.08)]">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-          <div className="md:col-span-4 flex items-center gap-4">
+      <Card className="p-3 sm:p-5 bg-white dark:bg-[#11182B] border-[#E6E8F5] dark:border-[#24324E] shadow-[0_6px_22px_-10px_rgba(109,74,255,0.08)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-5 items-center">
+          <div className="lg:col-span-4 flex items-center gap-3">
             <div className="relative w-24 h-24 rounded-full flex items-center justify-center shrink-0" style={{ background: `conic-gradient(#6D4AFF ${overallMastery * 3.6}deg, rgba(109,74,255,0.14) 0deg)` }}>
               <div className="w-[76px] h-[76px] rounded-full bg-white dark:bg-[#11182B] flex flex-col items-center justify-center">
                 <span className="text-xl font-extrabold text-[#111827] dark:text-white">{overallMastery}%</span>
@@ -96,17 +96,17 @@ export const StudyLearningAnalyticsView = ({ tracker = {}, onSwitchView, onStart
               <div className="text-xs text-[#6B7280] dark:text-[#B4BFD6]">
                 {Math.round((m.totalStudySeconds || 0) / 60)} min reading • {m.totalNotes || 0} notes
               </div>
-              <div className="text-[11px] text-[#6D4AFF] font-semibold">
+              <div className="text-[11px] text-purple-primary font-semibold">
                 {m.dueReviewCards || 0} flashcards due for review
               </div>
             </div>
           </div>
-          <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="lg:col-span-8 grid grid-cols-2 gap-2 sm:gap-3 max-sm:[&>div]:p-2.5 max-sm:[&>div>div:first-child]:flex-col max-sm:[&>div>div:first-child]:items-start">
             {skillBars.map((sb) => (
               <div key={sb.label} className="p-3 rounded-xl bg-[#FAF9FF] dark:bg-[#161E32] border border-[#E6E8F5] dark:border-[#24324E] space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[#111827] dark:text-white">{sb.label}</span>
-                  <span className="font-bold text-[#6D4AFF]">{sb.pct}%</span>
+                  <span className="font-bold text-purple-primary">{sb.pct}%</span>
                 </div>
                 <div className="h-2 rounded-full bg-[#E6E8F5] dark:bg-[#24324E] overflow-hidden">
                   <div className="h-full rounded-full bg-gradient-to-r from-[#6D4AFF] to-[#7C3AED]" style={{ width: `${Math.min(100, sb.pct)}%` }} />
@@ -118,7 +118,7 @@ export const StudyLearningAnalyticsView = ({ tracker = {}, onSwitchView, onStart
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 max-sm:[&>div]:p-3">
         {kpis.map((k) => {
           const Icon = k.icon;
           return (

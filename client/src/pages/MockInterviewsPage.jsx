@@ -11,6 +11,7 @@ import { PRIMARY_ROLES } from '../data/interviewCatalogData';
 import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas';
 import { normalizeDurationValue } from '../components/interview/InterviewConfigPrimitives';
 import { InterviewDashboard } from '../components/interview/InterviewDashboard';
+import { AndroidBottomNav } from '../components/layout/AndroidBottomNav';
 import { InterviewTypeSelection } from '../components/interview/InterviewTypeSelection';
 import { InterviewConfiguration } from '../components/interview/InterviewConfiguration';
 import { InterviewerSelection } from '../components/interview/InterviewerSelection';
@@ -312,7 +313,12 @@ export const MockInterviewsPage = () => {
         </div>
       )}
 
-      {stage === 'dashboard' && <InterviewDashboard />}
+      {stage === 'dashboard' && (
+        <div className="pb-20 lg:pb-0">
+          <InterviewDashboard />
+          <AndroidBottomNav />
+        </div>
+      )}
       {stage === 'type-select' && <InterviewTypeSelection />}
       {stage === 'configure' && <InterviewConfiguration />}
       {stage === 'interviewer-select' && <InterviewerSelection />}

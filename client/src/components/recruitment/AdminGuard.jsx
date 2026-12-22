@@ -7,12 +7,9 @@ import { Button } from '../ui/Button';
 
 export const AdminGuard = ({ children }) => {
   const { user, isAuthenticated, authInitialized } = useAuthStore();
-  const demoRole = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('skillverse_demo_role') : null;
-  const isDevSession = Boolean(import.meta.env.DEV && demoRole);
-  const isDevAdmin = isDevSession && demoRole === 'admin';
-  const isAdmin = Boolean(user?.role === 'admin' || user?.admin === true || isDevAdmin);
+  const isAdmin = Boolean(user?.role === 'admin' || user?.admin === true);
 
-  if (!authInitialized && !isDevSession) {
+  if (!authInitialized) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0D1322] text-sm text-slate-500">
         Verifying administrator access...
@@ -20,7 +17,7 @@ export const AdminGuard = ({ children }) => {
     );
   }
 
-  if (!isAuthenticated && !isDevAdmin) {
+  if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 

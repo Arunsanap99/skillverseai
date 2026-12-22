@@ -1,3 +1,4 @@
+import { IconBrandAirbnb, IconBrandDiscordFilled } from '@tabler/icons-react';
 import React, { useState } from 'react';
 
 const FALLBACK_PALETTE = [
@@ -50,6 +51,17 @@ export const CompanyAvatar = ({
           onError={() => setFailedUrl(logoUrl)}
           className="w-full h-full object-contain"
         />
+      </div>
+    );
+  }
+
+  const brand = cleanName.toLowerCase();
+  if (brand === 'airbnb' || brand === 'discord') {
+    return (
+      <div className={`${sizeClasses} shrink-0 grid place-items-center bg-white ${className}`} role="img" aria-label={cleanName + ' logo'}>
+        {brand === 'airbnb'
+          ? <IconBrandAirbnb className="size-3/4 text-[#ff385c]" stroke={1.6} />
+          : <IconBrandDiscordFilled className="size-3/4 text-[#5865f2]" />}
       </div>
     );
   }

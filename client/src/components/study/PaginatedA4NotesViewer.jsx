@@ -35,7 +35,7 @@ export const PaginatedA4NotesViewer = ({
   currentPage = 1,
   onPageChange,
   onTotalPagesChange,
-  scrollSignal = 0,
+  scrollRequest,
 }) => {
   const containerRef = useRef(null);
   const measureRef = useRef(null);
@@ -48,7 +48,9 @@ export const PaginatedA4NotesViewer = ({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () => setViewportSize({ w: el.clientWidth || 900, h: el.clientHeight || 680 });
+    const update = () => {
+      if (el.clientWidth && el.clientHeight) setViewportSize({ w: el.clientWidth, h: el.clientHeight });
+    };
     update();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
     ro?.observe(el);
@@ -65,7 +67,8 @@ export const PaginatedA4NotesViewer = ({
       root.querySelectorAll('[data-block-idx]').forEach((node) => {
         const idx = Number(node.getAttribute('data-block-idx'));
         const h = Math.ceil(node.getBoundingClientRect().height || node.offsetHeight || 0);
-        if (h > 0) next[idx] = h + 6;
+        // Match the renderer's space-y-2.5 gap between adjacent blocks.
+        if (h > 0) next[idx] = h + 10;
       });
       if (Object.keys(next).length > 0) setMeasuredHeights(next);
     };
@@ -77,11 +80,11 @@ export const PaginatedA4NotesViewer = ({
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [blocks, noteStyle, handwritingFont]);
+  }, [blocks, noteStyle, handwritingFont, printedConfig]);
 
   const pages = useMemo(() => {
     if (blocks.length === 0) return [[]];
-    const MAX_BODY_H = 925; // 1123px A4 height - 108px margins - 36px header - 34px footer - 20px safety
+    const MAX_BODY_H = 905; // Reserve space for margins, heading, format label and footer.
     const out = [];
     let cur = [];
     let curH = 0;
@@ -107,24 +110,24 @@ export const PaginatedA4NotesViewer = ({
     onTotalPagesChange?.(totalPages);
   }, [totalPages, onTotalPagesChange]);
 
-  // Scroll to requested page when user clicks Prev/Next/Thumbnail
-  useEffect(() => {
-    if (!scrollSignal) return;
-    const target = pageRefs.current[currentPage - 1];
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [scrollSignal, currentPage]);
+  // Scroll events update the counter without triggering another scroll.
+  const scrollToPage = (page) => {
+    const target = pageRefs.current[page - 1];
+    if (target) containerRef.current?.scrollTo({ top: target.offsetTop - 8, left: 0 });
+  };
+  React.useLayoutEffect(() => {
+    if (scrollRequest) scrollToPage(scrollRequest.page);
+  }, [scrollRequest]);
 
   const handleScroll = () => {
     const sc = containerRef.current;
     if (!sc || totalPages <= 1) return;
-    const scTop = sc.getBoundingClientRect().top;
+    const center = sc.scrollTop + sc.clientHeight / 2;
     let bestIdx = 0;
     let bestDist = Infinity;
     pageRefs.current.slice(0, totalPages).forEach((el, idx) => {
       if (!el) return;
-      const dist = Math.abs(el.getBoundingClientRect().top - scTop - 20);
+      const dist = Math.abs(el.offsetTop + el.offsetHeight / 2 - center);
       if (dist < bestDist) {
         bestDist = dist;
         bestIdx = idx;
@@ -137,16 +140,16 @@ export const PaginatedA4NotesViewer = ({
 
   // Compute physical scale for Fit Page / Fit Width / Zoom
   const baseScale = useMemo(() => {
-    const availW = Math.max(300, viewportSize.w - (showThumbnails ? 128 : 20));
-    const availH = Math.max(340, viewportSize.h - 20);
+    const availW = Math.max(1, viewportSize.w - 16);
+    const availH = Math.max(1, viewportSize.h - 16);
     if (fitMode === 'width') {
       return Math.min(1.5, availW / A4_WIDTH_PX);
     }
     // Fit Page: entire 210x297mm page visible in viewport
     return Math.min(availW / A4_WIDTH_PX, availH / A4_HEIGHT_PX);
-  }, [viewportSize, fitMode, showThumbnails]);
+  }, [viewportSize, fitMode]);
 
-  const scale = Number((baseScale * (zoomPct / 100)).toFixed(3));
+  const scale = baseScale * (zoomPct / 100);
   const scaledW = Math.round(A4_WIDTH_PX * scale);
   const scaledH = Math.round(A4_HEIGHT_PX * scale);
   const isHandwritten = noteStyle === 'handwritten';
@@ -183,16 +186,18 @@ export const PaginatedA4NotesViewer = ({
       {/* Offscreen A4-width block height measurement container for accurate pagination */}
       <div
         ref={measureRef}
+        className={isHandwritten ? '' : 'sv-printed-styled'}
         aria-hidden="true"
         style={{
           position: 'fixed',
           left: '-99999px',
           top: 0,
-          width: `${A4_WIDTH_PX}px`,
+          width: `${A4_WIDTH_PX - (isHandwritten ? 4 : 2)}px`,
           padding: '54px 58px',
           visibility: 'hidden',
           pointerEvents: 'none',
           fontFamily: activeBodyFont,
+          '--sv-printed-h1-font': printedConfig?.headingFont || 'Georgia, Cambria, serif',
         }}
       >
         {blocks.map((b, bi) => (
@@ -213,7 +218,7 @@ export const PaginatedA4NotesViewer = ({
                 type="button"
                 onClick={() => {
                   onPageChange?.(idx + 1);
-                  pageRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  scrollToPage(idx + 1);
                 }}
                 className={`w-full aspect-[210/297] bg-white border text-[10px] font-bold flex flex-col items-center justify-center cursor-pointer transition-all ${
                   active ? 'border-2 border-[#6D4AFF] text-[#6D4AFF] shadow-sm' : 'border-[#CBD5E1] text-[#64748B] hover:border-[#6D4AFF]/50'
@@ -231,14 +236,14 @@ export const PaginatedA4NotesViewer = ({
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-auto py-2 px-2 sm:px-3 flex flex-col items-center gap-3"
+        className="relative flex-1 min-w-0 min-h-0 overflow-auto overscroll-contain p-2 flex flex-col gap-3"
       >
         {pages.map((pageBlocks, idx) => (
           <div
             key={idx}
             ref={(el) => { pageRefs.current[idx] = el; }}
             style={{ width: `${scaledW}px`, height: `${scaledH}px` }}
-            className="shrink-0 relative"
+            className="shrink-0 relative mx-auto overflow-clip"
           >
             <div
               className={`sv-a4-page ${isHandwritten ? '' : 'sv-printed-styled'} bg-white shadow-md border border-[#CBD5E1] dark:border-[#1E293B] relative overflow-hidden flex flex-col justify-between`}

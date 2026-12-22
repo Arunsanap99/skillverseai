@@ -1472,19 +1472,43 @@ export function buildWebVtt(timelineScenes = []) {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${s}`;
   };
   const lines = ['WEBVTT', ''];
-  timelineScenes.forEach((sc, idx) => {
-    lines.push(String(idx + 1));
-    lines.push(`${fmt(sc.startSec)} --> ${fmt(sc.endSec)}`);
-    lines.push(normalizeCaptionText(sc.narration));
-    lines.push('');
-  });
+  let number = 0;
+  for (const sc of timelineScenes) {
+    const words = normalizeCaptionText(sc.narration).trim().split(/\s+/).filter(Boolean);
+    const duration = sc.endSec - sc.startSec;
+    if (!words.length || duration <= 0) continue;
+    // Estimate phrase timings from the measured audio length of this scene.
+    const cues = [];
+    let rows = [''];
+    for (const [i, word] of words.entries()) {
+      const next = (rows.at(-1) + ' ' + word).trim();
+      if (next.length > 42 && rows.at(-1)) {
+        if (rows.length === 2) {
+          cues.push({ rows, end: i });
+          rows = [];
+        }
+        rows.push(word);
+      } else rows[rows.length - 1] = next;
+      const start = cues.at(-1)?.end || 0;
+      if (i + 1 === words.length || (/[.!?।]$/.test(word) && i - start >= 3 && words.length - i > 3)) {
+        cues.push({ rows, end: i + 1 });
+        rows = [''];
+      }
+    }
+    let start = sc.startSec;
+    for (const cue of cues) {
+      const end = sc.startSec + duration * cue.end / words.length;
+      lines.push(String(++number), `${fmt(start)} --> ${fmt(end)}`, ...cue.rows.map(row => row.replaceAll('&', '&amp;').replaceAll('<', '&lt;')), '');
+      start = end;
+    }
+  }
   return lines.join('\n');
 }
 
-export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, renderPreset = 'fast', onStage }) {
+export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, renderPreset = 'balanced', onStage }) {
   fs.mkdirSync(workDir, { recursive: true });
   const totalStart = Date.now();
-  const preset = RENDER_PRESETS[renderPreset] || RENDER_PRESETS.fast;
+  const preset = RENDER_PRESETS[renderPreset] || RENDER_PRESETS.balanced;
   const language = plan.language || 'English';
 
   await onStage?.('generating_narration', 45);
@@ -1539,10 +1563,17 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
     }
   }
 
-  const probedList = await Promise.all(wavPaths.map((wp) => probeMedia(wp)));
+  const probedList = [];
+  for (let i = 0; i < wavPaths.length; i += 3) {
+    probedList.push(...await Promise.all(wavPaths.slice(i, i + 3).map(wp => probeMedia(wp))));
+  }
   for (let i = 0; i < plan.scenes.length; i++) {
     const sc = plan.scenes[i];
-    const dur = Math.max(1.5, probedList[i]?.durationSec || 3.0);
+    if (!probedList[i].hasAudio || !(probedList[i].durationSec > 0)) {
+      fs.unlinkSync(wavPaths[i]);
+      throw new Error(`Missing narration for scene ${i + 1}`);
+    }
+    const dur = Math.max(1.5, probedList[i].durationSec);
     timedScenes.push({
       ...sc,
       narration: normalizeCaptionText(sc.narration),
@@ -1579,7 +1610,7 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
       '--fps', String(preset.fps),
       '--width', String(preset.width),
       '--height', String(preset.height),
-      '--workers', preset.id === 'fast' ? '6' : '3',
+      '--workers', preset.id === 'quality' ? '2' : '3',
       '--ffmpeg-preset', preset.ffmpegPreset,
       '--encoder-mode', preset.encoderMode || 'auto',
     ],
@@ -1594,7 +1625,8 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
   await onStage?.('validating_output', 92);
   if (!fs.existsSync(outMp4)) throw new Error('Rendered MP4 missing');
   const media = await probeMedia(outMp4);
-  if (!media.hasVideo || !media.hasAudio || media.durationSec <= 0.5 || media.width < 640) {
+  if (!media.hasVideo || !media.hasAudio || media.width !== preset.width || media.height !== preset.height ||
+      !(media.durationSec > 0.5) || Math.abs(media.durationSec - cursorSec) > 0.5 + timedScenes.length / preset.fps) {
     throw new Error(`Invalid MP4 output: ${JSON.stringify(media)}`);
   }
 
@@ -1715,7 +1747,7 @@ export async function regenerateSingleChapter({ lesson, chapterIndex, renderPres
   tempFiles.push(concatTxt);
 
   const outTmpMp4 = path.join(workDir, `lesson_regen_${idx}.mp4`);
-  await runBin(FFMPEG_EXE, ['-y', '-f', 'concat', '-safe', '0', '-i', concatTxt, '-c', 'copy', outTmpMp4], 90000);
+  await runBin(FFMPEG_EXE, ['-y', '-f', 'concat', '-safe', '0', '-i', concatTxt, '-c', 'copy', '-movflags', '+faststart', outTmpMp4], 90000);
 
   const media = await probeMedia(outTmpMp4);
   if (!media.hasVideo || !media.hasAudio || media.durationSec <= 0.5) {

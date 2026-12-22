@@ -1,0 +1,29 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.457
+Imagine looking for twelve in a sorted
+list of five numbers.
+
+2
+00:00:04.457 --> 00:00:06.078
+Start in the middle.
+
+3
+00:00:06.078 --> 00:00:09.320
+One comparison tells us which half to
+keep.
+
+4
+00:00:09.320 --> 00:00:11.436
+The middle value is eight.
+
+5
+00:00:11.436 --> 00:00:16.091
+Since twelve is larger than eight, ignore
+the first three numbers.
+
+6
+00:00:16.091 --> 00:00:19.900
+The next middle value is twelve, at index
+three.

@@ -15,6 +15,7 @@ import jobMatchingRoutes from './jobMatching.routes.js';
 import portfolioRoutes from './portfolio.routes.js';
 import analyticsRoutes from './analytics.routes.js';
 import domainRoutes from './domain.routes.js';
+import { publicPortfolioV2Router, widgetsV2Router, domainsV2Router } from './publicPortfolioV2.routes.js';
 
 const router = Router();
 
@@ -33,7 +34,10 @@ router.use('/communication-coach', communicationCoachRoutes);
 router.use('/job-matching', jobMatchingRoutes);
 router.use('/portfolio', portfolioRoutes);
 router.use('/analytics', analyticsRoutes);
+router.use('/domains', domainsV2Router);
 router.use('/domains', domainRoutes);
+router.use('/public', publicPortfolioV2Router);
+router.use('/widgets', widgetsV2Router);
 
 export default router;
 

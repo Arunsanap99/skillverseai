@@ -56,20 +56,17 @@ export const env = Object.freeze({
   }),
 
   /**
-   * ElevenLabs Voice AI
+   * ElevenLabs Voice AI (server-side proxy only; do NOT expose private API keys in browser builds)
    */
   elevenlabs: Object.freeze({
-    apiKey: getEnvVar('VITE_ELEVENLABS_API_KEY', ''),
     voiceId: getEnvVar('VITE_ELEVENLABS_VOICE_ID', ''),
   }),
 
   /**
-   * Natural Speech AI (Fish Audio TTS)
+   * Natural Speech AI (server-side proxy only; do NOT expose private API keys in browser builds)
    */
   fishAudio: Object.freeze({
-    apiKey: getEnvVar('VITE_FISH_AUDIO_API_KEY', ''),
     model: getEnvVar('VITE_FISH_AUDIO_MODEL', 's2.1-pro-free'),
-    apiUrl: getEnvVar('VITE_FISH_AUDIO_API_URL', 'https://api.fish.audio/v1/tts'),
   }),
 });
 

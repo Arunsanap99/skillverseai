@@ -325,7 +325,7 @@ export const CustomTemplateModal = ({
 
           <div className="flex items-center gap-2.5">
             {/* Clean Modern Switcher */}
-            <div className="flex items-center bg-slate-200/70 dark:bg-[#1B2436] p-1 rounded-xl text-xs font-semibold">
+            <div className="choice-buttons flex items-center text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab('upload')}

@@ -18,7 +18,7 @@ export const ResumeUtilityDock = ({ defaultTab = 'ai', onClose }) => {
     <div className="h-full flex flex-col bg-white dark:bg-[#161D2E] shadow-xs">
       {/* Dock Header Tabs */}
       <div className="px-3 pt-3 pb-2 border-b border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1B2436] p-1 rounded-xl flex-1">
+        <div className="choice-buttons flex items-center flex-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

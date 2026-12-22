@@ -68,16 +68,16 @@ export const TodayLearningPlan = ({
     <Dialog.Root open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
       <section className="min-w-0 space-y-3 lg:space-y-[clamp(4px,3svh-14px,16px)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight xl:text-xl">Today's plan</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Today's plan</h2>
           <Dialog.Trigger asChild>
             <Button variant="secondary" size="sm" className="gap-1.5 rounded-[10px] bg-app-hover px-2.5 text-purple-primary hover:bg-indigo-100 dark:hover:bg-indigo-400/20"><Plus className="w-4 h-4" /> Add task</Button>
           </Dialog.Trigger>
         </div>
         {!totalCount && <>
-          <p className="text-sm leading-relaxed text-app-muted">Start a session or plan it for later.</p>
+          <p className="text-sm leading-relaxed text-app-muted">Start now or use + to add a task.</p>
           <div className="divide-y divide-app-border">
             {suggestions.map(({ icon: Icon, color, ...task }) => (
-              <div key={task.title} className="flex items-center gap-2 py-3 lg:py-[clamp(6px,3.5svh-15px,20px)]">
+              <div key={task.title} className="flex items-center gap-2 py-3 lg:py-[clamp(6px,3.5svh-15px,15px)]">
                 <Link to={destinations[task.category]} className="group flex min-w-0 flex-1 items-center gap-3">
                   <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl lg:max-xl:size-8', color)}><Icon className="size-5" /></span>
                   <span className="min-w-0">
@@ -95,10 +95,13 @@ export const TodayLearningPlan = ({
           </div>
         </>}
         {totalCount > 0 && <>
-          <p className="text-sm text-app-muted">{completedCount} of {totalCount} done</p>
-          <div className="w-full bg-app-input rounded-full h-1.5 overflow-hidden">
+          <p className="flex justify-between text-sm tabular-nums text-app-muted">
+            {completedCount} of {totalCount} done
+            <span className="font-medium text-app-text">{progressPercent}%</span>
+          </p>
+          <div role="progressbar" aria-label="Tasks completed" aria-valuenow={completedCount} aria-valuemax={totalCount} className="h-2 overflow-hidden rounded-full bg-app-input">
             <div
-              className="bg-emerald-500 h-full rounded-full transition-all duration-300"
+              className="bg-emerald-500 h-full rounded-full motion-safe:transition-[width] motion-safe:duration-200"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

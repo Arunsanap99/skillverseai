@@ -610,7 +610,7 @@ export const QuestionsWorkspaceView = ({
         {/* Filter Pills & Actions */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Difficulty Filter */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] rounded-xl p-1 text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
+          <div className="choice-buttons flex items-center text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
             {['All', 'Easy', 'Medium', 'Hard'].map((diff) => (
               <button
                 key={diff}
@@ -638,7 +638,7 @@ export const QuestionsWorkspaceView = ({
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center bg-slate-100 dark:bg-[#11182B] border border-slate-200/90 dark:border-[#24324E] rounded-xl p-1 text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
+          <div className="choice-buttons flex items-center text-[11px] sm:text-xs overflow-x-auto no-scrollbar max-w-full">
             {[
               { id: 'All', label: 'All' },
               { id: 'NotStarted', label: 'Not Started' },

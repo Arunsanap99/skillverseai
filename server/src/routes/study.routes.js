@@ -1,3 +1,5 @@
+import { db as imageQuotaDb } from '../config/firebase.js';
+import { withImageQuota } from '../services/researchImageQuota.service.js';
 import fs from 'fs';
 import { Router } from 'express';
 import multer from 'multer';
@@ -53,6 +55,31 @@ import {
   sanitizeVideoLessonDto,
 } from '../services/studyVideoQueue.service.js';
 import { generateIntelligentStudyPlan, runDeepResearch } from '../services/studyPhase3Extras.service.js';
+import {
+  clearActiveRun,
+  createResearchDraft,
+  executeAutonomousResearch,
+  exportResearchPdfBuffer,
+  generateResearchPlan,
+  answerStudyChat,
+  registerActiveRun,
+  runFollowUpResearch,
+  stopActiveRun,
+} from '../services/deepResearchEngine.service.js';
+import {
+  extractUrlContent,
+  getProviderHealthReport,
+  parseUploadedAttachment,
+} from '../services/deepResearchProviders.service.js';
+import { buildResearchDocxBuffer } from '../services/deepResearchDocx.service.js';
+import { getDynamicModelCatalog } from '../services/deepResearchModels.service.js';
+import {
+  buildResearchCsvBuffer,
+  buildResearchPptxBuffer,
+  buildResearchXlsxBuffer,
+  generateImageWithCloudflare,
+  searchImages,
+} from '../services/deepResearchMultimodal.service.js';
 import {
   generateAiStudyPlanPreview,
   saveStudyPlan,
@@ -2138,14 +2165,310 @@ router.get('/videos/:lessonId/captions', async (req, res) => {
   }
 });
 
-// ─── PHASE 3: DEEP RESEARCH ───────────────────────────────────────────────────
+// ─── PHASE 3: DEEP RESEARCH STUDIO (AUTONOMOUS + STREAMING) ─────────────────
+router.get('/research/providers', (req, res) => {
+  const uid = getUid(req);
+  return res.json({ data: getProviderHealthReport(uid) });
+});
+
+router.get('/research/models', async (req, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    const catalog = await getDynamicModelCatalog({ forceRefresh });
+    return res.json({ data: catalog });
+  } catch (err) {
+    return res.status(500).json({ error: { message: err.message || 'Failed to discover models' } });
+  }
+});
+
+router.post('/research/images/search', async (req, res) => {
+  try {
+    const { query, limit = 6, license = 'any' } = req.body || {};
+    if (!query || !String(query).trim()) {
+      return res.status(400).json({ error: { message: 'Image search query is required' } });
+    }
+    const images = await searchImages(String(query).trim(), { limit: Math.min(12, Number(limit) || 6), license });
+    return res.json({ data: { images } });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Image search failed' } });
+  }
+});
+
+router.post('/research/images/generate', async (req, res) => {
+  try {
+    const { prompt } = req.body || {};
+    if (!req.firebaseVerified) return res.status(401).json({ error: { message: 'Sign in with a verified account to generate images.' } });
+    if (!String(prompt || '').trim()) return res.status(400).json({ error: { message: 'Image prompt is required' } });
+    const data = await withImageQuota({
+      db: imageQuotaDb, uid: getUid(req), admin: isAdminUser(req),
+    }, () => generateImageWithCloudflare(prompt));
+    return res.status(201).json({ data });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Image generation failed' } });
+  }
+});
+
+router.post('/research/attachments/parse', upload.single('file'), async (req, res) => {
+  try {
+    if (req.file) {
+      const attachment = await parseUploadedAttachment(req.file);
+      return res.status(201).json({ data: { attachment } });
+    }
+    const { url } = req.body || {};
+    if (!url || !String(url).trim()) {
+      return res.status(400).json({ error: { message: 'Provide a file or website URL' } });
+    }
+    const extracted = await extractUrlContent(String(url).trim(), { maxChars: 6000 });
+    return res.status(201).json({
+      data: {
+        attachment: {
+          id: `url_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          kind: 'url',
+          url: String(url).trim(),
+          name: extracted?.title || String(url).trim(),
+          charCount: extracted?.text?.length || 0,
+          excerpt: extracted?.text || '',
+        },
+      },
+    });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to parse attachment' } });
+  }
+});
+
+router.post('/research/chat', async (req, res) => {
+  try {
+    if (req.query.stream === '1') {
+      const controller = new AbortController();
+      res.on('close', () => controller.abort());
+      res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
+      res.flushHeaders();
+      const send = event => {
+        if (res.destroyed) return;
+        res.write('data: ' + JSON.stringify(event) + '\n\n');
+        res.flush?.();
+      };
+      try {
+        const session = await answerStudyChat(getUid(req), req.body || {}, {
+          signal: controller.signal,
+          onActivity: activity => send({ type: 'activity', activity }),
+          onChunk: (chunk, reset = false) => send({ type: 'delta', chunk, reset }),
+        });
+        send({ type: 'completed', session });
+      } catch (err) {
+        send({ type: 'error', message: err.statusCode ? err.message : 'Chat interrupted. Please retry.' });
+      }
+      return res.end();
+    }
+    const session = await answerStudyChat(getUid(req), req.body || {});
+    return res.json({ data: { session } });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.statusCode ? err.message : 'Could not answer this message.' } });
+  }
+});
+
+router.post('/research/plan', async (req, res) => {
+  try {
+    const uid = getUid(req);
+    const { question, mode = 'deep', language = 'auto', documentId = '', workspaceId = '', attachments = [], options = {} } = req.body || {};
+    if (!question || !String(question).trim()) {
+      return res.status(400).json({ error: { message: 'Research question is required' } });
+    }
+    if (documentId) {
+      const doc = await studyRepository.getDocById('studyDocuments', documentId);
+      const err = assertOwner(doc, uid);
+      if (err) return res.status(err.status).json({ error: { message: err.message } });
+    }
+    const plan = await generateResearchPlan({ question, mode, language, attachments });
+    const session = await createResearchDraft(uid, { question, mode, language, documentId, workspaceId, attachments, plan, options });
+    return res.status(201).json({ data: { session, plan } });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Failed to generate plan' } });
+  }
+});
+
 router.get('/research', async (req, res) => {
   const uid = getUid(req);
+  const q = String(req.query.q || '').trim().toLowerCase();
   const sessions = await studyRepository.listUserDocs('studyResearchSessions', uid);
-  const sorted = [...sessions].sort(
-    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  const filtered = q
+    ? sessions.filter((s) => `${s.title || ''} ${s.question || ''}`.toLowerCase().includes(q))
+    : sessions;
+  const sorted = [...filtered].sort(
+    (a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
   );
   return res.json({ data: { sessions: sorted } });
+});
+
+router.get('/research/:id', async (req, res) => {
+  const uid = getUid(req);
+  const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+  const err = assertOwner(s, uid);
+  if (err) return res.status(err.status).json({ error: { message: err.message } });
+  return res.json({ data: { session: s } });
+});
+
+router.patch('/research/:id', async (req, res) => {
+  const uid = getUid(req);
+  const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+  const err = assertOwner(s, uid);
+  if (err) return res.status(err.status).json({ error: { message: err.message } });
+  const { title, plan, language, mode } = req.body || {};
+  const updated = await studyRepository.saveDoc('studyResearchSessions', s.id, {
+    ...s,
+    ...(title !== undefined && String(title).trim() ? { title: String(title).trim().slice(0, 120) } : {}),
+    ...(plan !== undefined && typeof plan === 'object' ? { plan } : {}),
+    ...(language !== undefined ? { language: String(language) } : {}),
+    ...(mode !== undefined && ['quick', 'deep', 'academic'].includes(mode) ? { mode } : {}),
+  });
+  return res.json({ data: { session: updated } });
+});
+
+router.post('/research/:id/run', async (req, res) => {
+  const uid = getUid(req);
+  const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+  const err = assertOwner(s, uid);
+  if (err) return res.status(err.status).json({ error: { message: err.message } });
+
+  const useStream = String(req.headers.accept || '').includes('text/event-stream') || req.query.stream === '1';
+  const controller = registerActiveRun(s.id, uid);
+  req.on('close', () => {
+    if (!res.writableEnded) stopActiveRun(s.id, uid);
+  });
+
+  if (useStream) {
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+    const writeEvent = (evt) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(evt)}\n\n`);
+      }
+    };
+    try {
+      await executeAutonomousResearch({
+        uid,
+        sessionId: s.id,
+        overridePlan: req.body?.plan || null,
+        signal: controller.signal,
+        onEvent: writeEvent,
+      });
+    } catch (runErr) {
+      if (runErr?.name !== 'AbortError') {
+        writeEvent({ type: 'error', message: runErr.message || 'Research failed' });
+      }
+    } finally {
+      clearActiveRun(s.id, controller);
+      if (!res.writableEnded) res.end();
+    }
+    return;
+  }
+
+  try {
+    const session = await executeAutonomousResearch({
+      uid,
+      sessionId: s.id,
+      overridePlan: req.body?.plan || null,
+      signal: controller.signal,
+    });
+    return res.json({ data: { session } });
+  } catch (runErr) {
+    return res.status(runErr.statusCode || 500).json({ error: { message: runErr.message || 'Research failed' } });
+  } finally {
+    clearActiveRun(s.id, controller);
+  }
+});
+
+router.post('/research/:id/stop', async (req, res) => {
+  const uid = getUid(req);
+  const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+  const err = assertOwner(s, uid);
+  if (err) return res.status(err.status).json({ error: { message: err.message } });
+  const stopped = stopActiveRun(s.id, uid);
+  if (!stopped && s.status === 'running') {
+    await studyRepository.saveDoc('studyResearchSessions', s.id, {
+      ...s,
+      status: 'cancelled',
+      progress: { ...(s.progress || {}), stage: 'cancelled', message: 'Research stopped by user.' },
+    });
+  }
+  return res.json({ data: { stopped: true, id: s.id } });
+});
+
+router.post('/research/:id/followup', async (req, res) => {
+  try {
+    const uid = getUid(req);
+    const { prompt = '', action = 'followup' } = req.body || {};
+    const result = await runFollowUpResearch({ uid, sessionId: req.params.id, prompt, action, mode: req.body.mode, sourceScopes: req.body.sourceScopes, selectedModel: typeof req.body.selectedModel === 'string' ? req.body.selectedModel : undefined });
+    return res.json({ data: result });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Follow-up failed' } });
+  }
+});
+
+function exportContent(session) {
+  if (session.report?.trim()) return session;
+  const answer = session.conversation?.findLast(turn => turn.role === 'assistant' && turn.content?.trim());
+  if (!answer) throw Object.assign(new Error('There is no answer to export yet.'), { statusCode: 422 });
+  return { ...session, report: answer.content.replace('---ANSWERS---', '## Answers') };
+}
+
+router.get('/research/:id/pdf', async (req, res) => {
+  try {
+    const uid = getUid(req);
+    const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+    const err = assertOwner(s, uid);
+    if (err) return res.status(err.status).json({ error: { message: err.message } });
+    const pdfBuf = await exportResearchPdfBuffer(exportContent(s));
+    const safeName = String(s.title || 'research-report').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}.pdf"`);
+    return res.send(pdfBuf);
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'PDF export failed' } });
+  }
+});
+
+router.get('/research/:id/docx', async (req, res) => {
+  try {
+    const uid = getUid(req);
+    const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+    const err = assertOwner(s, uid);
+    if (err) return res.status(err.status).json({ error: { message: err.message } });
+    const docxBuf = buildResearchDocxBuffer(s);
+    const safeName = String(s.title || 'research-report').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}.docx"`);
+    return res.send(docxBuf);
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'DOCX export failed' } });
+  }
+});
+
+router.get('/research/:id/artifact/:format', async (req, res) => {
+  try {
+    const uid = getUid(req);
+    const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
+    const err = assertOwner(s, uid);
+    if (err) return res.status(err.status).json({ error: { message: err.message } });
+    const fmt = String(req.params.format || '').toLowerCase();
+    const safeName = String(s.title || 'research-report').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60);
+    const map = {
+      pdf: async () => ({ buf: await exportResearchPdfBuffer(exportContent(s)), mime: 'application/pdf', ext: 'pdf' }),
+      docx: async () => ({ buf: buildResearchDocxBuffer(s), mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext: 'docx' }),
+      xlsx: async () => ({ buf: buildResearchXlsxBuffer(s), mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ext: 'xlsx' }),
+      pptx: async () => ({ buf: await buildResearchPptxBuffer(exportContent(s)), mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ext: 'pptx' }),
+      csv: async () => ({ buf: buildResearchCsvBuffer(s), mime: 'text/csv; charset=utf-8', ext: 'csv' }),
+    };
+    if (!map[fmt]) return res.status(400).json({ error: { message: 'Unsupported artifact format' } });
+    const out = await map[fmt]();
+    res.setHeader('Content-Type', out.mime);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeName}.${out.ext}"`);
+    return res.send(out.buf);
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({ error: { message: err.message || 'Artifact generation failed' } });
+  }
 });
 
 router.post('/research', async (req, res) => {
@@ -2169,6 +2492,7 @@ router.delete('/research/:id', async (req, res) => {
   const s = await studyRepository.getDocById('studyResearchSessions', req.params.id);
   const err = assertOwner(s, uid);
   if (err) return res.status(err.status).json({ error: { message: err.message } });
+  stopActiveRun(s.id, uid);
   await studyRepository.deleteDocById('studyResearchSessions', s.id);
   return res.json({ data: { deleted: true, id: s.id } });
 });

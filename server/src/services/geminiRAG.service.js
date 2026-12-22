@@ -964,7 +964,7 @@ Generate exactly ${count} unique questions.`;
     const historySnippet = Array.isArray(conversationHistory) && conversationHistory.length > 0
       ? conversationHistory
           .slice(-4)
-          .map((t) => `Q: ${String(t.questionText || t.question || '').slice(0, 140)} -> A: ${String(t.candidateAnswer || '').slice(0, 180)}`)
+          .map((t) => `Q: ${String(t.questionText || t.question || '').slice(0, 140)} -> A: ${String(t.candidateAnswer || t.content || '').slice(0, 180)}`)
           .join('\n')
       : '';
 
@@ -989,6 +989,10 @@ Provide:
     const systemPrompt = `${personaInstruction ? `${personaInstruction}\n` : ''}You are ${personaName}, an experienced, encouraging human interviewer conducting a live real-time ${difficulty}-level ${roleSpec.name} interview in ${language}.
 Speak naturally like a real human engineer (conversational, warm, clear spoken cadence, never robotic boilerplate).
 Evaluate the candidate's actual meaning against the question and reference points.
+For an answer, respond to a specific claim or example in their own words. Never assume a result, praise an unsupported claim, or treat initial uncertainty as a refusal if reasoning follows.
+If the answer is sufficient, use one short spoken sentence that names the decision, example or trade-off the candidate described. Vary the opening. Avoid generic praise or scoring aloud. Let the room introduce the next question. Do not invent a new question.
+If one detail is missing, probe that detail only. For a project ask about their personal decision or outcome, for code try a concrete input, and for a design change one constraint. Do not repeat a probe already answered.
+When probing, end spokenFeedback with the exact followUpQuestion. Keep the spoken turn under 40 words.
 ${coachingInstructions}`;
 
     const userPrompt = `Interview Question: "${question}"
@@ -1041,14 +1045,19 @@ Respond in strict JSON:
         ? 'क्या आप अपने दृष्टिकोण के मुख्य ट्रेड-ऑफ़ या एज केसेस के बारे में थोड़ा और स्पष्ट कर सकते हैं?'
         : langNorm === 'marathi'
         ? 'तुमच्या दृष्टिकोनातील मुख्य ट्रेड-ऑफ किंवा एज केसेसबाबत थोडे अधिक स्पष्ट कराल का?'
-        : 'Could you clarify the main trade-offs or edge cases in that approach?';
+        : /project|experience|tell me about|describe a time/i.test(question)
+          ? 'What did you personally do, and what changed as a result?'
+          : /algorithm|code|array|implement|function/i.test(question)
+            ? 'Could you walk me through one small input using your approach?'
+            : 'Could you give a concrete example of what you mean?';
+    const probe = followUpsEnabled && isBrief && remainingSeconds > 60;
     return {
-      spokenFeedback: intent === 'hint' ? localizedHint : isBrief ? `${localizedHint} ${localizedProbe}` : 'Thank you — solid direction. Include measurable trade-offs and failure handling as we continue.',
-      encouragement: intent === 'hint' ? 'Take your time — break the answer into 3 quick points.' : 'Nice start! Your explanation covers the primary concept.',
-      instructionalTip: localizedHint,
-      missingKeyPoint: rubricPoints?.[0] || 'Core trade-offs & edge cases',
-      needsFollowUp: intent === 'hint' || isBrief,
-      followUpQuestion: intent === 'hint' ? null : (isBrief ? localizedProbe : null),
+      spokenFeedback: intent === 'hint' ? localizedHint : probe ? localizedProbe : '',
+      encouragement: '',
+      instructionalTip: trainingMode ? localizedHint : '',
+      missingKeyPoint: null,
+      needsFollowUp: intent === 'hint' || probe,
+      followUpQuestion: intent !== 'hint' && probe ? localizedProbe : null,
       reasoning: 'Grounded rubric coaching fallback',
       understandingScore: intent === 'hint' ? 70 : (isBrief ? 62 : 82),
     };

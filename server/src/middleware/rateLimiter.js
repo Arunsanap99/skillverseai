@@ -29,3 +29,18 @@ export const authRateLimiter = rateLimit({
   },
 });
 
+export const aiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.uid || req.ip,
+  message: {
+    success: false,
+    error: {
+      message: 'Too many AI requests. Please slow down and try again shortly.',
+      code: 'AI_RATE_LIMIT_EXCEEDED',
+    },
+  },
+});
+

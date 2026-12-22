@@ -149,7 +149,13 @@ export const submitAptitudeTest = async (req, res, next) => {
   try {
     const { testId } = req.params;
     const { userAnswers, timeSpentSeconds } = req.body;
-    const userId = req.user?.uid || req.user?.id || 'anonymous_student';
+    const userId = req.user?.uid || req.user?.id;
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: { message: 'Authentication required.', code: 'UNAUTHORIZED' },
+      });
+    }
 
     const result = await aptitudeService.submitTest(testId, {
       userAnswers: userAnswers || {},
@@ -169,7 +175,13 @@ export const submitAptitudeTest = async (req, res, next) => {
 export const getAptitudeTestAttempts = async (req, res, next) => {
   try {
     const { testId } = req.params;
-    const userId = req.user?.uid || req.user?.id || 'anonymous_student';
+    const userId = req.user?.uid || req.user?.id;
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: { message: 'Authentication required.', code: 'UNAUTHORIZED' },
+      });
+    }
     const attempts = await aptitudeService.getUserAttempts(userId, testId);
     res.json({
       success: true,

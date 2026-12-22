@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Maximize2,
 } from 'lucide-react';
+import { AlphabetDirectory } from '../AlphabetDirectory';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
@@ -85,7 +86,7 @@ export function GlobalScannerTab({
     <div className="space-y-4">
       {/* Mode Switch Pills */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] gap-1">
+        <div className="choice-buttons inline-flex">
           <button
             type="button"
             onClick={() => setSubTab('scanner')}
@@ -212,24 +213,9 @@ export function GlobalScannerTab({
               />
             </div>
 
-            <div className="lg:col-span-7 space-y-1">
+            <div className="lg:col-span-7 space-y-1.5">
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Company Alphabet</label>
-              <div className="flex flex-wrap gap-1">
-                {['All', ...LETTERS, '#'].map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setAlphabet(l)}
-                    className={`h-7 min-w-[26px] px-1.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                      alphabet === l
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 dark:bg-[#1B243C] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#24324D]'
-                    }`}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
+              <AlphabetDirectory selected={alphabet} onSelect={setAlphabet} />
             </div>
 
             <div className="lg:col-span-2 flex justify-end">

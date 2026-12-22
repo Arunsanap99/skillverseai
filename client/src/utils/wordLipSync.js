@@ -412,13 +412,9 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
       };
     }
 
-    let vis = cue.viseme || 'DD';
+    const vis = cue.viseme || 'DD';
     const progress = (clampedT - cue.startSec) / Math.max(0.03, cue.endSec - cue.startSec);
     const openness = vis === 'MBP' || vis === 'REST' ? 0.16 : 0.62 + 0.34 * Math.sin(Math.min(1, progress) * Math.PI);
-    // Articulate clearly across visible open tiles (AA / EH / OH / EE / OO) instead of subtle closed stops
-    if (openness > 0.54 && (vis === 'DD' || vis === 'KK' || vis === 'TH' || vis === 'FV')) {
-      vis = openness > 0.8 ? 'AA' : 'EH';
-    }
     return {
       viseme: vis,
       openness,
@@ -459,13 +455,15 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
 
   let viseme = cues[idx]?.viseme || 'DD';
 
-  // Acoustic guardrails: ensure high RMS vowels open clearly and quiet sibilants don't over-open
-  if (normEnergy > 0.65 && (viseme === 'DD' || viseme === 'KK' || viseme === 'TH')) {
-    viseme = normEnergy > 0.82 ? 'AA' : 'EH';
-  } else if (normEnergy < 0.2 && (viseme === 'AA' || viseme === 'EH')) {
+  // Loud consonants retain their shape. Quiet vowels close toward neutral.
+  if (normEnergy < 0.2 && ['AA', 'EH', 'OH', 'OO', 'EE'].includes(viseme)) {
     viseme = 'DD';
   } else if (hiRatio > 1.3 && (viseme === 'AA' || viseme === 'OH')) {
     viseme = 'EE';
+  } else if (normEnergy < 0.52) {
+    // Use a smaller opening on the shoulders of a vowel, retaining rounded lips.
+    if (viseme === 'AA') viseme = 'EH';
+    else if (viseme === 'OH' || viseme === 'OO') viseme = 'CH';
   }
 
   return {

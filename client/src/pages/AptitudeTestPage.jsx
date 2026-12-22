@@ -611,7 +611,7 @@ export const AptitudeTestPage = () => {
             </div>
 
             {/* Segmented Filter Control: All 4 filters on one sleek row */}
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#151E35] border border-slate-200/90 dark:border-[#24324E] gap-1 shrink-0 overflow-x-auto self-start lg:self-auto">
+            <div className="choice-buttons inline-flex items-center shrink-0 overflow-x-auto self-start lg:self-auto">
               {[
                 { id: 'all', label: `All (${totalQuestions})` },
                 { id: 'correct', label: `Correct (${correctCount})` },

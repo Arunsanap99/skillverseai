@@ -19,6 +19,8 @@ export function SourcesTab({
   sources = [],
   stats = {},
   scans = [],
+  offline = false,
+  errorMessage = '',
   onToggleSource,
   onTestSource,
   onScanSource,
@@ -31,11 +33,16 @@ export function SourcesTab({
   const [statusFilter, setStatusFilter] = useState('all');
   const [busyAction, setBusyAction] = useState('');
 
+  const isChromiumSource = (s) =>
+    s.collectionMethod === 'chromium_authorized' ||
+    s.collectionMethod === 'chromium_public' ||
+    s.id === 'hiredoor';
+
   const activeCount = sources.filter((s) => s.enabled).length;
   const disabledCount = sources.filter((s) => !s.enabled).length;
   const atsCount = sources.filter((s) => s.category === 'ATS Provider').length;
   const platformCount = sources.filter((s) => s.category !== 'ATS Provider').length;
-  const chromiumCount = sources.filter((s) => s.collectionMethod === 'chromium_authorized').length;
+  const chromiumCount = sources.filter(isChromiumSource).length;
   const readyCount = sources.filter((s) => !s.authRequired || s.configured).length;
   const latestScanTime = scans[0]?.startedAt ? new Date(scans[0].startedAt).toLocaleString() : '—';
 
@@ -45,7 +52,7 @@ export function SourcesTab({
       if (catTab === 'ready' && s.authRequired && !s.configured) return false;
       if (catTab === 'ats' && s.category !== 'ATS Provider') return false;
       if (catTab === 'platform' && s.category === 'ATS Provider') return false;
-      if (catTab === 'chromium' && s.collectionMethod !== 'chromium_authorized') return false;
+      if (catTab === 'chromium' && !isChromiumSource(s)) return false;
       if (catTab === 'needs_key' && (!s.authRequired || s.configured)) return false;
       if (statusFilter === 'enabled' && !s.enabled) return false;
       if (statusFilter === 'disabled' && s.enabled) return false;
@@ -56,6 +63,19 @@ export function SourcesTab({
 
   return (
     <div className="space-y-4">
+      {(offline || errorMessage) && sources.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
+          <span>
+            <strong>Could not load sources:</strong> {errorMessage || 'Backend API did not respond or requires Admin authentication.'}
+          </span>
+          {onRefresh && (
+            <Button size="sm" variant="outline" onClick={onRefresh}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* 5 KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Card className="p-3.5 flex items-center gap-3">
@@ -107,7 +127,7 @@ export function SourcesTab({
 
       {/* Category Pills + Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap p-1 rounded-xl bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] gap-1">
+        <div className="choice-buttons inline-flex flex-wrap">
           {[
             { id: 'ready', label: `Active / Ready (${readyCount})` },
             { id: 'chromium', label: `Chromium (${chromiumCount})` },
@@ -190,7 +210,7 @@ export function SourcesTab({
                   <td className="py-2.5 pr-3">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <Badge variant="outline" className="text-[10px]">{src.category}</Badge>
-                      {src.collectionMethod === 'chromium_authorized' && (
+                      {isChromiumSource(src) && (
                         <Badge variant="outline" className="text-[10px] border-indigo-500/40 text-indigo-400 bg-indigo-500/10">Chromium</Badge>
                       )}
                       {src.collectionMethod === 'public_api' && (

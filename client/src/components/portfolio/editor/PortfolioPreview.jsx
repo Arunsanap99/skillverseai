@@ -34,7 +34,16 @@ const DESIGN_VARIABLES = (design) => {
   };
 };
 
-export const PortfolioPreview = ({ content, design, visibleSections, device = 'desktop', className = '' }) => {
+export const PortfolioPreview = ({
+  content,
+  design,
+  visibleSections,
+  device = 'desktop',
+  zoom = 1,
+  activeSectionId = null,
+  onSelectSection = null,
+  className = '',
+}) => {
   const containerRef = useRef(null);
   const templateId = design.templateId;
 
@@ -46,23 +55,61 @@ export const PortfolioPreview = ({ content, design, visibleSections, device = 'd
       root.style.setProperty(key, value);
     });
 
-    // Hide/show sections based on visibleSections
+    // Hide/show sections and attach interactive Canva-style selection outlines
+    const cleanups = [];
     PORTFOLIO_SECTIONS.forEach((sectionId) => {
       const el = root.querySelector(`#${sectionId}`);
-      if (el) {
-        el.style.display = visibleSections.includes(sectionId) ? '' : 'none';
+      if (!el) return;
+      el.style.display = visibleSections.includes(sectionId) ? '' : 'none';
+      el.style.position = 'relative';
+      el.style.cursor = onSelectSection ? 'pointer' : '';
+      el.style.transition = 'outline 0.15s ease';
+      const isSelected = activeSectionId === sectionId;
+      el.style.outline = isSelected ? '2px solid #6366f1' : 'none';
+      el.style.outlineOffset = isSelected ? '4px' : '0px';
+      el.style.borderRadius = isSelected ? '8px' : '';
+
+      if (onSelectSection) {
+        const onClick = (e) => {
+          e.stopPropagation();
+          onSelectSection(sectionId);
+        };
+        const onEnter = () => {
+          if (activeSectionId !== sectionId) {
+            el.style.outline = '1.5px dashed rgba(99, 102, 241, 0.55)';
+            el.style.outlineOffset = '3px';
+          }
+        };
+        const onLeave = () => {
+          if (activeSectionId !== sectionId) {
+            el.style.outline = 'none';
+          }
+        };
+        el.addEventListener('click', onClick);
+        el.addEventListener('mouseenter', onEnter);
+        el.addEventListener('mouseleave', onLeave);
+        cleanups.push(() => {
+          el.removeEventListener('click', onClick);
+          el.removeEventListener('mouseenter', onEnter);
+          el.removeEventListener('mouseleave', onLeave);
+        });
       }
     });
-  }, [content, design, visibleSections, device]);
+    return () => cleanups.forEach((fn) => fn());
+  }, [content, design, visibleSections, device, activeSectionId, onSelectSection]);
 
   const width = DEVICE_WIDTHS[device] || DEVICE_WIDTHS.desktop;
 
   return (
-    <div className={className}>
+    <div className={className} style={{ display: 'flex', justifyContent: 'center' }}>
       <div
         ref={containerRef}
-        className="relative mx-auto w-full max-w-[1024px] rounded-2xl border border-slate-200 shadow-xl dark:border-slate-700 overflow-hidden"
-        style={{ maxWidth: `${width}px` }}
+        className="relative mx-auto w-full max-w-[1024px] rounded-2xl border border-slate-200 shadow-xl dark:border-slate-700 overflow-hidden transition-transform duration-150"
+        style={{
+          maxWidth: `${width}px`,
+          transform: `scale(${zoom})`,
+          transformOrigin: 'top center',
+        }}
       >
         {/* Device chrome */}
         <div className="flex items-center justify-between px-4 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
@@ -83,7 +130,7 @@ export const PortfolioPreview = ({ content, design, visibleSections, device = 'd
           </div>
         </div>
 
-        <div className={`p-6 ${design.colors.background === 'white' ? 'bg-white text-slate-900' : 'bg-slate-950 text-slate-100'}`}>
+        <div className={`p-6 ${design.colors.background === 'white' ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100' : 'bg-slate-950 text-slate-100'}`}>
           <RenderPortfolioTemplate templateId={templateId} data={content} />
         </div>
       </div>

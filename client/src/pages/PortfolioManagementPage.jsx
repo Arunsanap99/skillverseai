@@ -13,7 +13,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ExternalLink, Eye, Edit2, Trash2, CopyCheck, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { ExternalLink, Eye, Edit2, Trash2, Plus, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../utils/cn';
 
@@ -108,14 +108,14 @@ export const PortfolioManagementPage = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">My Portfolios</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">Manage your saved, draft, and published portfolios.</p>
         </div>
         <Link to="/app/career/portfolio-builder">
           <Button variant="primary">
-            <CopyCheck className="h-4 w-4 mr-2" /> New Portfolio
+            <Plus className="h-4 w-4 mr-1.5" /> New Portfolio
           </Button>
         </Link>
       </div>

@@ -1,6 +1,7 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useActiveJobs } from '../../hooks/useActiveJobs';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Briefcase, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -27,12 +28,12 @@ export default function ExploreJobsPage({
     experienceLevel: presetExperience,
     workMode: presetWorkMode,
     employmentType: presetEmploymentType,
-    sort: 'newest',
+    sort: 'pay_listed',
     page: 1,
     limit: 20,
   }));
 
-  const [state, setState] = useState({
+  const [results, setState] = useState({
     items: [],
     total: 0,
     page: 1,
@@ -40,6 +41,8 @@ export default function ExploreJobsPage({
     loading: true,
     offline: false,
   });
+  const items = useActiveJobs(results.items);
+  const state = { ...results, items, total: Math.max(0, results.total - results.items.length + items.length) };
   const [savedIds, setSavedIds] = useState(() => recruitmentService.getSavedJobIds());
 
   useEffect(() => {
@@ -52,9 +55,16 @@ export default function ExploreJobsPage({
     }));
   }, [presetExperience, presetWorkMode, presetEmploymentType]);
 
-  const loadJobs = useCallback(async () => {
-    setState((s) => ({ ...s, loading: true }));
+  const request = useRef(0);
+  const loadJobs = useCallback(async (background = false) => {
+    const id = ++request.current;
+    if (!background) setState((s) => ({ ...s, loading: true }));
     const res = await recruitmentService.getJobs(filters);
+    if (request.current !== id) return;
+    if (background && res.offline) {
+      setState(s => ({ ...s, offline: true }));
+      return;
+    }
     setState({
       items: res.items,
       total: res.total,
@@ -67,7 +77,14 @@ export default function ExploreJobsPage({
 
   useEffect(() => {
     const t = setTimeout(loadJobs, 180);
-    return () => clearTimeout(t);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') loadJobs(true);
+    }, 60000);
+    return () => {
+      request.current++;
+      clearTimeout(t);
+      clearInterval(interval);
+    };
   }, [loadJobs]);
 
   const handleReset = () => {
@@ -79,7 +96,7 @@ export default function ExploreJobsPage({
       experienceLevel: presetExperience,
       workMode: presetWorkMode,
       employmentType: presetEmploymentType,
-      sort: 'newest',
+      sort: 'pay_listed',
       page: 1,
       limit: 20,
     });
@@ -150,18 +167,24 @@ export default function ExploreJobsPage({
         filters={filters}
         onChange={setFilters}
         onReset={handleReset}
-        hideExperience={presetExperience !== 'all'}
+        hideExperience={presetExperience !== 'all' || presetEmploymentType === 'internship'}
         hideWorkMode={presetWorkMode !== 'all'}
         hideEmploymentType={presetEmploymentType !== 'all'}
       />
 
-      <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-        <span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] tabular-nums text-app-muted pt-0.5">
+        <span className="font-medium text-slate-700 dark:text-slate-200">
           {state.loading ? 'Loading opportunities...' : `${state.total.toLocaleString()} opportunities found`}
         </span>
-        <span>
-          Page {state.page} of {Math.max(1, state.totalPages)}
-        </span>
+        <div className="flex items-center gap-2.5">
+          {state.offline && state.items.length > 0 && <span role="status">Offline · Last results</span>}
+          <span className="text-xs">Page {state.page} of {Math.max(1, state.totalPages)}</span>
+          <button type="button" onClick={() => loadJobs()} disabled={state.loading}
+            title="Refresh listings" aria-label="Refresh listings"
+            className="grid size-8 place-items-center rounded-lg border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-500 hover:text-indigo-600 hover:border-indigo-300 dark:hover:border-indigo-500/50 transition-colors focus-visible:outline-indigo-500 disabled:opacity-50">
+            <RefreshCw className={`size-3.5 ${state.loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {!state.loading && state.items.length === 0 ? (
@@ -185,7 +208,7 @@ export default function ExploreJobsPage({
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:auto-rows-fr md:grid-cols-2 min-[1152px]:grid-cols-3 gap-4">
           {state.items.map((job) => (
             <JobCard
               key={job.jobId || job.id}

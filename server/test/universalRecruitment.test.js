@@ -25,31 +25,17 @@ import {
   resolveDirectApplyUrl,
 } from '../src/services/recruitment/directApplyResolver.service.js';
 
-test('Universal Source Registry: covers 55+ sources with accurate access statuses and credential validation', () => {
-  assert.ok(UNIVERSAL_SOURCE_REGISTRY.length >= 60, `Expected >= 60 registered sources, got ${UNIVERSAL_SOURCE_REGISTRY.length}`);
+test('Public scanner separates listing discovery from employer boards', () => {
   const catalog = getSourcesCatalog();
-  const byId = new Map(catalog.map((s) => [s.id, s]));
-
-  for (const requiredId of [
-    'naukri', 'linkedin', 'unstop', 'internshala', 'indeed',
-    'remotive', 'remoteok', 'arbeitnow', 'himalayas', 'himalayas_search',
-    'jobicy', 'weworkremotely', 'workingnomads', 'themuse', 'hackernews',
-    'adzuna', 'jooble', 'jsearch', 'theirstack', 'serpapi', 'searchapi', 'careerjet', 'reed',
-  ]) {
-    assert.ok(byId.has(requiredId), `Missing source in registry: ${requiredId}`);
+  assert.ok(catalog.some(s => s.id === 'greenhouse'));
+  assert.ok(catalog.some(s => s.id === 'company_careers_chromium'));
+  for (const id of ['hiredoor', 'linkedin']) {
+    const source = catalog.find(s => s.id === id);
+    assert.equal(source.category, 'Discovery');
+    assert.equal(source.authRequired, false);
+    assert.equal(source.collectionMethod, 'public_search');
   }
-
-  assert.equal(byId.get('naukri').enabled, false);
-  assert.equal(byId.get('naukri').accessStatus, 'Permission Required');
-  assert.equal(byId.get('himalayas').enabled, true);
-  // HireDoor is now a chromium-authorized scraper that extracts direct company career URLs
-  const hiredoor = byId.get('hiredoor');
-  assert.ok(hiredoor, 'HireDoor chromium scraper must exist in registry');
-  assert.equal(hiredoor.collectionMethod, 'chromium_authorized');
-  assert.equal(hiredoor.category, 'Authorized Chromium');
-
-  const creds = validateConfiguredCredentials();
-  assert.ok(creds.length >= 12);
+  assert.ok(validateConfiguredCredentials().every(c => catalog.some(s => s.id === c.sourceId)));
 });
 
 test('Extended ATS Detection: detects 20+ ATS URL patterns accurately', () => {

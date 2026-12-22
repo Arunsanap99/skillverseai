@@ -1,16 +1,11 @@
 import { z } from 'zod';
 
+// Every regular account is automatically assigned the default `student` role server-side.
+// Admin privileges are assigned exclusively via Firebase Admin SDK custom claims.
 export const syncSessionSchema = z.object({
   displayName: z.string().min(1).max(100).nullish(),
-  role: z
-    .enum(['student', 'faculty', 'recruiter', 'placement_officer', 'admin'])
-    .default('student'),
   photoURL: z.string().url().nullish(),
   preferredLanguage: z.enum(['en', 'hi', 'mr']).default('en'),
-});
-
-export const switchRoleSchema = z.object({
-  role: z.enum(['student', 'faculty', 'recruiter', 'placement_officer', 'admin']),
 });
 
 export const updateProfileSchema = z.object({

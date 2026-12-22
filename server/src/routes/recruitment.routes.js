@@ -70,6 +70,7 @@ router.get('/admin/analytics', authenticate, authorize(['admin']), getAdminAnaly
 router.get('/admin/export', authenticate, authorize(['admin']), exportAdminReport);
 router.patch('/admin/sources/:sourceId', authenticate, authorize(['admin']), toggleAdminSource);
 router.post('/admin/sources/:sourceId/test', authenticate, authorize(['admin']), testAdminSource);
+router.get('/admin/jobs', authenticate, authorize(['admin']), listRecruitmentJobs);
 router.post('/admin/jobs', authenticate, authorize(['admin']), createAdminJob);
 router.patch('/admin/jobs/:jobId', authenticate, authorize(['admin']), updateAdminJob);
 router.post('/admin/companies', authenticate, authorize(['admin']), createAdminCompany);

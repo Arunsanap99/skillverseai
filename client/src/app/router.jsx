@@ -1,11 +1,11 @@
 import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
-import { AppLayout } from '../components/layout/AppLayout';
 import { AuthGuard } from '../components/layout/AuthGuard';
 import { LoadingState } from '../components/common/LoadingState';
 
 // Lazy-loaded page components for route-level code splitting & performance
 const LandingPage = lazy(() => import('../pages/LandingPage'));
+const AppLayout = lazy(() => import('../components/layout/AppLayout'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const RegisterPage = lazy(() => import('../pages/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
@@ -22,8 +22,7 @@ const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 const HelpSupportPage = lazy(() => import('../pages/HelpSupportPage'));
 const DocumentWorkspacePage = lazy(() => import('../pages/DocumentWorkspacePage'));
 const JobMatchingPage = lazy(() => import('../pages/JobMatchingPage'));
-const ProjectWorkspacePage = lazy(() => import('../pages/ProjectWorkspacePage'));
-const PortfolioBuilderPage = lazy(() => import('../pages/PortfolioBuilderPage'));
+const ComingSoonPage = lazy(() => import('../pages/ComingSoonPage'));
 const PlacementDashboardPage = lazy(() => import('../pages/PlacementDashboardPage'));
 const RecruiterPortalPage = lazy(() => import('../pages/RecruiterPortalPage'));
 const RecruitmentOverviewPage = lazy(() => import('../pages/recruitment/RecruitmentOverviewPage'));
@@ -101,7 +100,7 @@ export const router = createBrowserRouter([
     path: '/app',
     element: (
       <AuthGuard>
-        <AppLayout />
+        {withSuspense(AppLayout, 'Loading workspace...')}
       </AuthGuard>
     ),
     errorElement: withSuspense(NotFoundPage),
@@ -204,15 +203,15 @@ export const router = createBrowserRouter([
       },
       {
         path: 'career/project-workspace',
-        element: <ProjectWorkspacePage />,
+        element: <ComingSoonPage title="Project Workspace" />,
       },
       {
         path: 'career/portfolio-builder',
-        element: <PortfolioBuilderPage />,
+        element: <ComingSoonPage title="Portfolio Builder" />,
       },
       {
         path: 'career/portfolio-builder/editor/:portfolioId',
-        element: <PortfolioBuilderPage />,
+        element: <ComingSoonPage title="Portfolio Builder" />,
       },
       {
         path: 'portfolio/management',

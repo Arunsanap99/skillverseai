@@ -26,6 +26,7 @@ export const createJobSchema = z.object({
 });
 
 export const updateJobStatusSchema = z.object({
+  applyUrl: z.string().url().optional(),
   title: z.string().min(2).max(200).optional(),
   description: z.string().max(30000).optional(),
   location: z.string().max(200).optional(),

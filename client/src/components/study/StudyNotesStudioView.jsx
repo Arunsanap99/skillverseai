@@ -149,7 +149,10 @@ export const StudyNotesStudioView = ({
     }
   };
   const [showThumbnails, setShowThumbnails] = useState(false);
-  const [scrollSignal, setScrollSignal] = useState(0);
+  const [scrollRequest, setScrollRequest] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const reading = Boolean(markdownContent && !generating);
   const [searchQuery, setSearchQuery] = useState('');
   const [notesTab, setNotesTab] = useState('all'); // 'all' | 'favorites'
   const [activeFolder, setActiveFolder] = useState('all');
@@ -171,7 +174,7 @@ export const StudyNotesStudioView = ({
   const goToPage = (pg) => {
     const clamped = Math.max(1, Math.min(totalPages, pg));
     setCurrentPage(clamped);
-    setScrollSignal((s) => s + 1);
+    setScrollRequest({ page: clamped });
   };
 
   const toggleFullscreen = () => {
@@ -233,6 +236,8 @@ export const StudyNotesStudioView = ({
       setSubject(nextSubject);
       setNotesFormatLabel(res?.format || 'Detailed Academic Notes');
       setMarkdownContent(content);
+      setEditing(false);
+      setScrollRequest({ page: 1 });
       setCitations(res?.citations || []);
       setCurrentPage(1);
 
@@ -512,6 +517,8 @@ export const StudyNotesStudioView = ({
   };
 
   const openSavedNote = (n) => {
+    setEditing(false);
+    setScrollRequest({ page: 1 });
     setSelectedNoteId(n.id);
     setTitle(n.title || 'Study Notes');
     setTopicInput(n.title || '');
@@ -529,24 +536,38 @@ export const StudyNotesStudioView = ({
   };
 
   return (
-    <div ref={viewerContainerRef} className="relative flex flex-col gap-1.5 h-[calc(100vh-112px)] min-h-[560px]">
+    <div ref={viewerContainerRef} data-reading={reading} data-editing={editing} className="notes-reader relative flex flex-col gap-2 h-[calc(100dvh-12rem-env(safe-area-inset-bottom))] lg:h-[calc(100vh-112px)] min-h-[26rem] lg:min-h-[35rem]">
       <audio ref={audioRef} onEnded={() => setTtsPlaying(false)} className="hidden" />
+      {reading && (
+        <div className="flex items-center gap-2 shrink-0 lg:hidden [&>button]:min-h-11">
+          <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}
+            className="rounded-lg border border-app-border bg-app-card px-3 text-xs font-semibold">
+            {editing ? 'Done' : 'Edit'}
+          </button>
+          <button type="button" onClick={() => openSidebarTab('notes')} className="flex-1 min-w-0 flex items-center justify-center gap-1 text-xs font-medium">
+            <FolderOpen className="size-4" /> My Notes
+          </button>
+          <button type="button" disabled={exportingPdf} onClick={handleDownloadPdf} className="rounded-lg bg-primary px-3 text-xs font-semibold text-white">
+            {exportingPdf ? 'Exporting…' : 'Download PDF'}
+          </button>
+        </div>
+      )}
 
       {/* Compact Single-Row Top Toolbar Matching Finalized Design */}
-      <div className="rounded-xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 shrink-0">
+      <div className="notes-tools rounded-xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 shrink-0">
         <div className="flex items-center gap-2 mr-1">
           <BookOpen className="w-4 h-4 text-[#6D4AFF]" />
           <span className="text-sm font-bold text-[#111827] dark:text-white whitespace-nowrap">AI Smart Notes</span>
         </div>
 
         {/* Topic Input + Small Optional Import Reference */}
-        <div className="relative flex-1 min-w-[200px] flex items-center gap-1.5">
+        <div className="notes-topic relative flex-1 min-w-0 sm:min-w-[200px] flex items-center gap-1.5">
           <input
             type="text"
             value={topicInput}
             onChange={(e) => setTopicInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !generating) handleGenerateNotes(); }}
-            placeholder="Enter topic (e.g. Operating System, DBMS, Photosynthesis)..."
+            placeholder="Enter a topic"
             aria-label="Academic Topic"
             className="w-full px-3 py-1.5 rounded-lg bg-[#FAF9FF] dark:bg-[#161E32] text-[#111827] dark:text-white placeholder:text-[#6B7280] dark:placeholder:text-[#94A3B8] text-xs font-medium border border-[#DCE0F2] dark:border-[#2D3A54] focus:outline-none focus:border-[#6D4AFF] focus:ring-1 focus:ring-[#6D4AFF]"
           />
@@ -602,7 +623,7 @@ export const StudyNotesStudioView = ({
         </button>
 
         {/* Printed | Handwritten Toggle + Compact Style Selector with Live Previews */}
-        <div className="inline-flex rounded-lg border border-[#DCE0F2] dark:border-[#2D3A54] bg-[#FAF9FF] dark:bg-[#161E32] p-0.5">
+        <div className="choice-buttons inline-flex">
           <button
             type="button"
             onClick={() => setNoteStyle('printed')}
@@ -623,7 +644,7 @@ export const StudyNotesStudioView = ({
           </button>
         </div>
 
-        <div className="relative">
+        <div className="notes-style relative">
           <button
             type="button"
             onClick={() => setShowStyleMenu((v) => !v)}
@@ -707,7 +728,7 @@ export const StudyNotesStudioView = ({
         <button
           type="button"
           onClick={() => openSidebarTab('notes')}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+          className={`notes-library inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
             myNotesOpen && rightPanelTab === 'notes'
               ? 'bg-[#6D4AFF] border-[#6D4AFF] text-white'
               : 'border-[#DCE0F2] dark:border-[#2D3A54] bg-[#FAF9FF] dark:bg-[#161E32] text-[#111827] dark:text-white hover:border-[#6D4AFF]'
@@ -717,9 +738,10 @@ export const StudyNotesStudioView = ({
           <span>My Notes{cleanNotes.length ? ` (${cleanNotes.length})` : ''}</span>
         </button>
 
+        {markdownContent && <>
         <button
           type="button"
-          disabled={saving || !markdownContent}
+          disabled={saving}
           onClick={handleSaveNote}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCE0F2] dark:border-[#2D3A54] bg-[#FAF9FF] dark:bg-[#161E32] text-xs font-semibold text-[#111827] dark:text-white hover:border-[#6D4AFF] cursor-pointer disabled:opacity-50"
         >
@@ -736,14 +758,15 @@ export const StudyNotesStudioView = ({
           {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
           <span>Download PDF</span>
         </button>
+        </>}
       </div>
 
       {/* Main Workspace Area: Document Viewer + Docked 310px Collapsible Right Sidebar */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 overflow-hidden">
-      <div className="flex-1 min-w-0 min-h-0 rounded-2xl bg-white dark:bg-[#0D1323] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col overflow-hidden relative">
+      <div className={`flex-1 min-w-0 min-h-0 rounded-2xl bg-white dark:bg-[#0D1323] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col overflow-hidden relative ${myNotesOpen ? 'max-lg:hidden' : ''}`}>
         {/* Sub-toolbar when note is loaded */}
         {markdownContent && !generating && (
-          <div className="px-2.5 py-1 border-b border-[#E6E8F5] dark:border-[#24324E] bg-[#FAF9FF] dark:bg-[#11182B] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+          <div data-reader-controls={toolsOpen} role="group" aria-label="Page and zoom controls" className="px-2.5 py-1 border-b border-[#E6E8F5] dark:border-[#24324E] bg-[#FAF9FF] dark:bg-[#11182B] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -764,7 +787,7 @@ export const StudyNotesStudioView = ({
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <span className="px-2.5 py-0.5 rounded-md bg-white dark:bg-[#161E32] border border-[#DCE0F2] dark:border-[#2D3A54] text-xs font-semibold text-[#111827] dark:text-white">
-                Page {currentPage} of {totalPages}
+                <span className="hidden sm:inline">Page </span>{currentPage} / {totalPages}
               </span>
               <button
                 type="button"
@@ -780,10 +803,14 @@ export const StudyNotesStudioView = ({
               )}
             </div>
 
+            <button type="button" aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}
+              className="lg:hidden text-xs font-semibold text-purple-primary px-1">
+              {toolsOpen ? 'Less' : 'Tools'}
+            </button>
             <div className="flex items-center gap-2">
               <select
                 value={fitMode}
-                onChange={(e) => setFitMode(e.target.value)}
+                onChange={(e) => { setFitMode(e.target.value); setZoomPct(100); goToPage(currentPage); }}
                 aria-label="Page Fit Mode"
                 className="px-2 py-1 rounded-md border border-[#DCE0F2] dark:border-[#2D3A54] bg-white dark:bg-[#161E32] text-xs text-[#111827] dark:text-white"
               >
@@ -794,7 +821,7 @@ export const StudyNotesStudioView = ({
               <div className="inline-flex items-center rounded-md border border-[#DCE0F2] dark:border-[#2D3A54] bg-white dark:bg-[#161E32]">
                 <button
                   type="button"
-                  onClick={() => setZoomPct((z) => Math.max(70, z - 10))}
+                  onClick={() => { setZoomPct((z) => Math.max(70, z - 10)); goToPage(currentPage); }}
                   aria-label="Zoom Out"
                   className="p-1 text-[#374151] dark:text-[#CBD5E1] cursor-pointer"
                 >
@@ -803,7 +830,7 @@ export const StudyNotesStudioView = ({
                 <span className="px-2 text-xs font-semibold text-[#111827] dark:text-white">{zoomPct}%</span>
                 <button
                   type="button"
-                  onClick={() => setZoomPct((z) => Math.min(140, z + 10))}
+                  onClick={() => { setZoomPct((z) => Math.min(250, z + 10)); goToPage(currentPage); }}
                   aria-label="Zoom In"
                   className="p-1 text-[#374151] dark:text-[#CBD5E1] cursor-pointer"
                 >
@@ -869,10 +896,10 @@ export const StudyNotesStudioView = ({
 
         {/* Content Body: Empty State | Generating Progress | Rendered A4 Pages */}
         {generating ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+          <div className="notes-progress min-h-0 flex-1 flex flex-col items-center justify-center gap-2 p-2 sm:p-3 text-center">
             <SkillVerseKnowledgeOrb stage={activeStage} statusDetail={stageDetail} size={140} />
 
-            <div className="w-full max-w-md space-y-1.5 text-left mb-5">
+            <div role="region" aria-label="Generation steps" tabIndex={0} className="min-h-0 overflow-y-auto overscroll-contain w-full max-w-md space-y-1.5 text-left">
               {STAGE_ORDER.map((st, idx) => {
                 const curIdx = STAGE_ORDER.findIndex((s) => s.id === activeStage);
                 const done = idx < curIdx;
@@ -897,19 +924,19 @@ export const StudyNotesStudioView = ({
             <button
               type="button"
               onClick={handleCancelGeneration}
-              className="px-4 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 text-xs font-semibold hover:bg-rose-500/10 cursor-pointer"
+              className="shrink-0 px-4 py-1.5 rounded-lg border border-rose-500/40 text-rose-500 text-xs font-semibold hover:bg-rose-500/10 cursor-pointer"
             >
               Cancel Generation
             </button>
           </div>
         ) : !markdownContent ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-            <div className="mb-2">
-              <SkillVerseKnowledgeOrb stage="idle" size={136} hideText />
+          <div className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 text-center overflow-y-auto [@media(max-height:700px)]:py-1">
+            <div className="shrink-0 [@media(max-height:700px)]:[&_svg]:max-h-14 [@media(max-height:700px)]:[&_svg]:mb-0">
+              <SkillVerseKnowledgeOrb stage="idle" size={88} hideText />
             </div>
-            <h3 className="text-lg font-bold text-[#111827] dark:text-white">Skillo AI Academic Notes</h3>
-            <p className="text-xs text-[#6B7280] dark:text-[#94A3B8] max-w-md mt-1 mb-4">
-              Enter any academic topic above and click <strong>Generate</strong> for research-verified Printed &amp; Handwritten A4 notes with diagrams, formulas, examples, and exam Q&amp;A.
+            <h3 className="text-base font-bold text-[#111827] dark:text-white">Create study notes</h3>
+            <p className="text-xs text-[#6B7280] dark:text-[#94A3B8] max-w-md mt-1 mb-4 [@media(max-height:700px)]:mb-2">
+              Enter a topic, choose a style and tap <strong>Generate</strong>.
             </p>
             {genError && (
               <div className="mb-4 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500">
@@ -918,8 +945,8 @@ export const StudyNotesStudioView = ({
                 <button type="button" onClick={() => handleGenerateNotes()} className="underline font-bold cursor-pointer">Retry</button>
               </div>
             )}
-            <div className="inline-flex items-center gap-2 text-xs text-[#6B7280] dark:text-[#94A3B8]">
-              <span>Language:</span>
+            <div role="group" aria-label="Note language" className="inline-flex flex-wrap justify-center items-center gap-2 text-xs text-[#6B7280] dark:text-[#94A3B8]">
+              <span className="hidden sm:inline">Language</span>
               {['English', 'Hindi', 'Hinglish'].map((lang) => (
                 <button
                   key={lang}
@@ -952,16 +979,16 @@ export const StudyNotesStudioView = ({
             currentPage={currentPage}
             onPageChange={setCurrentPage}
             onTotalPagesChange={setTotalPages}
-            scrollSignal={scrollSignal}
+            scrollRequest={scrollRequest}
           />
         )}
       </div>
 
       {/* Docked 320px Collapsible Right Sidebar: My Notes & Ask AI Tabs */}
       {myNotesOpen && (
-        <div className="no-print w-full lg:w-[320px] shrink-0 rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col p-2.5 space-y-2 overflow-hidden">
+        <div className="no-print w-full max-lg:h-full lg:w-[320px] shrink-0 rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] flex flex-col p-2.5 space-y-2 overflow-hidden">
           <div className="flex items-center justify-between gap-1.5 pb-1.5 border-b border-[#E6E8F5] dark:border-[#24324E]">
-            <div className="inline-flex rounded-lg bg-[#FAF9FF] dark:bg-[#161E32] border border-[#DCE0F2] dark:border-[#2D3A54] p-0.5">
+            <div className="choice-buttons inline-flex">
               <button
                 type="button"
                 onClick={() => setRightPanelTab('notes')}

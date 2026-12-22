@@ -58,7 +58,7 @@ export function AutomationLogsTab({
     <div className="space-y-4">
       {/* Sub-tabs + Status Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#11192E] border border-slate-200 dark:border-[#24324D] gap-1">
+        <div className="choice-buttons inline-flex">
           {[
             { id: 'scheduler', label: 'Scheduler', icon: Clock },
             { id: 'history', label: `Scan History (${scans.length})`, icon: History },

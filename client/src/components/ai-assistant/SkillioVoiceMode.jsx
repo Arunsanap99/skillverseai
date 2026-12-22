@@ -741,9 +741,7 @@ export const SkillioVoiceMode = ({
   // Start session ONLY if no live session exists yet (preserves live session across minimize/restore)
   useEffect(() => {
     const currentEngineState = voiceAgentEngine.getState();
-    if (!currentEngineState || currentEngineState === 'idle') {
-      startLiveSession();
-    }
+    if (!currentEngineState || currentEngineState === 'idle') startLiveSession();
   }, []);
 
   // Close voice dropdown on outside click or Escape
@@ -794,8 +792,8 @@ export const SkillioVoiceMode = ({
 
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const statusLabel =
-    isOffline || voiceState === 'error'
-      ? 'Offline'
+    isOffline ? 'Offline' : voiceState === 'error'
+      ? 'Voice unavailable'
       : voiceState === 'connecting'
         ? 'Connecting...'
         : voiceState === 'reconnecting'
@@ -825,7 +823,7 @@ export const SkillioVoiceMode = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="w-full h-full flex flex-col items-center justify-between bg-white dark:bg-[#161D2E] text-slate-900 dark:text-[#F4F6FC] px-4 py-5 sm:px-6 sm:py-6 select-none overflow-hidden">
+      <div className="w-full h-full flex flex-col items-center justify-between bg-white dark:bg-[#161D2E] text-slate-900 dark:text-[#F4F6FC] px-4 py-5 sm:px-6 sm:py-6 select-none overflow-y-auto overscroll-contain">
         {/* Top Bar: Minimize Control, Minimal System Status (when needed) & Custom Animated Voice Dropdown */}
         <div className="w-full flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -849,7 +847,7 @@ export const SkillioVoiceMode = ({
                 aria-live="polite"
               >
                 <span className={`w-2.5 h-2.5 rounded-full ${statusDotClass}`} aria-hidden="true" />
-                <span>{statusLabel}</span>
+                <span role="status">{statusLabel}</span>
               </div>
             )}
           </div>
@@ -918,11 +916,12 @@ export const SkillioVoiceMode = ({
         </div>
 
         {/* Central Audio-Reactive Orb & Error Recovery (No status clutter or overlapping live transcripts) */}
-        <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-3 my-2">
+        <div className="flex-1 w-full flex flex-col items-center justify-center gap-3 my-2">
           <button
             type="button"
             onClick={handleOrbTap}
-            className="relative w-[184px] h-[184px] sm:w-[200px] sm:h-[200px] rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
+            disabled={voiceState !== 'speaking' && voiceState !== 'error'}
+            className="relative w-[clamp(104px,23dvh,192px)] aspect-square rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 shrink-0"
             aria-label={
               voiceState === 'speaking'
                 ? 'Interrupt Skillio'
@@ -933,7 +932,7 @@ export const SkillioVoiceMode = ({
           >
             <canvas
               ref={canvasRef}
-              className="w-[184px] h-[184px] sm:w-[200px] sm:h-[200px] block pointer-events-none"
+              className="w-[clamp(104px,23dvh,192px)] aspect-square block pointer-events-none"
             />
           </button>
 
@@ -966,6 +965,9 @@ export const SkillioVoiceMode = ({
           )}
         </div>
 
+        {!errorMessage && <p className="text-center text-xs text-app-muted">
+          {isMicMuted ? 'Unmute to speak' : voiceState === 'speaking' ? 'Tap the orb to interrupt' : voiceState === 'listening' ? 'Speak naturally. Pause when you finish.' : ''}
+        </p>}
         {/* Bottom Controls: Tactile Mute & End Conversation */}
         <div className="w-full flex items-center justify-center gap-4 pt-2 shrink-0">
           <button

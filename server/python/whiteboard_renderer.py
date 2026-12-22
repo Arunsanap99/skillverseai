@@ -102,6 +102,8 @@ FONT_CODE = load_mono_font(18)
 FONT_CHALK_TITLE = load_handwriting_font(32, bold=True)
 FONT_CHALK_SUB = load_handwriting_font(23, bold=True)
 FONT_CHALK_BODY = load_handwriting_font(21, bold=False)
+FONT_LESSON = load_font(28)
+FONT_LESSON_TITLE = load_font(38, bold=True)
 
 
 def chalk_font(text: str, hw_font, ui_font):
@@ -142,6 +144,14 @@ def draw_chalk_underline(draw: ImageDraw.ImageDraw, x1: int, y: int, x2: int, pr
         draw.line(pts, fill=color, width=width)
 
 
+def fit_label(text, font, width):
+    if font.getlength(text) <= width:
+        return text
+    while text and font.getlength(text + "...") > width:
+        text = text[:-1]
+    return text.rstrip() + "..."
+
+
 def draw_board_base(lesson_title: str, scene_idx: int, total_scenes: int, heading: str, scene_type: str, chapter: str = ""):
     img = Image.new("RGB", (WIDTH, HEIGHT), BOARD_BG)
     draw = ImageDraw.Draw(img)
@@ -156,13 +166,11 @@ def draw_board_base(lesson_title: str, scene_idx: int, total_scenes: int, headin
 
     # Chalkboard top header
     top_label = f"{lesson_title[:48]}" + (f"  •  {chapter[:24]}" if chapter else "")
-    draw.text((34, 20), top_label, fill=CHALK_MUTED, font=FONT_SMALL)
-    draw.text((34, 44), heading[:64], fill=CHALK_YELLOW, font=FONT_SUB)
+    draw.text((34, 20), fit_label(top_label, FONT_SMALL, WIDTH - 200), fill=CHALK_MUTED, font=FONT_SMALL)
+    draw.text((34, 44), fit_label(heading[:120], FONT_SUB, WIDTH - 200), fill=CHALK_YELLOW, font=FONT_SUB)
     draw.line([(34, 80), (WIDTH - 34, 80)], fill=CHALK_MUTED, width=1)
 
-    badge = f"{scene_type.replace('_', ' ').upper()}  •  {scene_idx + 1}/{total_scenes}"
-    draw.rounded_rectangle([(WIDTH - 305, 24), (WIDTH - 30, 58)], radius=12, fill=(32, 70, 57), outline=CHALK_LAVENDER, width=1)
-    draw.text((WIDTH - 288, 32), badge[:31], fill=CHALK_LAVENDER, font=FONT_SMALL)
+    draw.text((WIDTH - 34, 42), f"{scene_idx + 1} / {total_scenes}", anchor="rt", fill=CHALK_MUTED, font=FONT_SMALL)
     return img, draw
 
 
@@ -195,31 +203,33 @@ def draw_scene_visual(draw: ImageDraw.ImageDraw, scene: dict, progress: float):
         draw.rounded_rectangle([(88, 130), (366, 162)], radius=8, fill=(32, 70, 57), outline=CHALK_CYAN, width=1)
         draw.text((104, 137), tag, fill=CHALK_CYAN, font=FONT_SMALL)
 
-        chars = max(1, int(len(main_txt) * min(1.0, progress * 7.5)))
-        y = 182
-        last_x, last_y = 88, y
-        for ln in textwrap.wrap(main_txt[:chars], width=48)[:2]:
-            draw.text((88, y), ln, fill=CHALK_YELLOW, font=chalk_font(ln, FONT_CHALK_TITLE, FONT_TITLE))
-            last_x = 88 + min(1020, len(ln) * 19)
-            last_y = y + 18
-            y += 48
-        if progress < 0.22:
-            draw_chalk_tip(draw, last_x, last_y)
+        y = 184
+        for ln in textwrap.wrap(main_txt, width=48)[:2]:
+            draw.text((88, y), fit_label(ln, FONT_LESSON_TITLE, 1090), fill=CHALK_YELLOW, font=FONT_LESSON_TITLE)
+            y += 50
         draw.line([(88, y + 8), (WIDTH - 88, y + 8)], fill=BOARD_GRID, width=2)
-        y += 30
+        y += 40
+        # Keep line breaks stable while revealing each point.
+        points = [textwrap.wrap(str(b), width=66)[:2] for b in bullets[:5]]
+        line_count = sum(map(len, points))
+        line_height = 36 if line_count <= 8 else 30
+        gap = min(32, max(4, (650 - y - line_height * line_count) // max(1, len(points))))
         total_b = sum(len(str(b)) for b in bullets[:5]) or 1
         budget = max(1, int(total_b * min(1.0, progress * 1.45)))
-        for idx_b, b in enumerate(bullets[:5]):
+        for idx_b, point in enumerate(points):
             if budget <= 0 or y > 625:
                 break
-            sb = str(b)[:budget]
-            budget -= len(str(b))
+            remaining = budget
+            budget -= len(str(bullets[idx_b]))
             draw.ellipse([(88, y + 4), (116, y + 32)], fill=VIOLET_ACCENT, outline=CHALK_LAVENDER, width=1)
             draw.text((97, y + 7), str(idx_b + 1), fill=CHALK_WHITE, font=FONT_SMALL)
-            for ln in textwrap.wrap(sb, width=72)[:2]:
-                draw.text((134, y + 2), ln, fill=CHALK_WHITE, font=chalk_font(ln, FONT_CHALK_BODY, FONT_BODY))
-                y += 32
-            y += 16
+            for ln in point:
+                if remaining <= 0:
+                    break
+                draw.text((136, y), fit_label(ln[:remaining], FONT_LESSON, 1040), fill=CHALK_WHITE, font=FONT_LESSON)
+                remaining -= len(ln) + 1
+                y += line_height
+            y += gap
         return
 
     if stype in ("title_reveal", "highlight_annotation", "shortcut_trick"):
@@ -564,7 +574,9 @@ def draw_scene_visual(draw: ImageDraw.ImageDraw, scene: dict, progress: float):
             fill_col = (20, 28, 25) if is_elim else ((44, 62, 48) if is_hi else (15, 34, 28))
             val_col = CHALK_MUTED if is_elim else CHALK_WHITE
             draw.rectangle([(x1, box_y), (x1 + box_w - 6, box_y + 82)], fill=fill_col, outline=outline_col, width=3 if is_hi else 2)
-            draw.text((x1 + box_w // 2 - 16, box_y + 26), str(arr[i])[:6], fill=val_col, font=FONT_BODY)
+            value = str(arr[i])[:6]
+            font = FONT_LESSON if FONT_LESSON.getlength(value) < box_w - 12 else FONT_BODY
+            draw.text((x1 + box_w // 2 - 3, box_y + 41), value, fill=val_col, font=font, anchor="mm")
             if is_elim:
                 draw.line([(x1 + 6, box_y + 6), (x1 + box_w - 12, box_y + 76)], fill=CHALK_CORAL, width=2)
             draw.text((x1 + box_w // 2 - 6, box_y + 92), str(i), fill=CHALK_MUTED, font=FONT_SMALL)
@@ -750,13 +762,14 @@ def draw_scene_visual(draw: ImageDraw.ImageDraw, scene: dict, progress: float):
 def render_scene_clip(ffmpeg_exe: str, lesson_title: str, scene: dict, idx: int, total: int, out_mp4: str, fps: int = 15, out_w: int = 854, out_h: int = 480, ff_preset: str = "ultrafast", use_nvenc: bool = False):
     audio_path = scene["audioPath"]
     duration = max(1.5, float(scene["durationSec"]))
-    num_keys = 16 if out_w <= 854 else 32
+    # Keep longer explanations moving without redrawing identical output frames.
+    num_keys = max(16, min(144, math.ceil(duration * (3 if out_w <= 854 else 6))))
     in_rate = num_keys / duration
 
     video_codec_args = (
-        ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "24"]
+        ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "20"]
         if use_nvenc
-        else ["-c:v", "libx264", "-preset", ff_preset, "-tune", "stillimage", "-crf", "23", "-threads", "2"]
+        else ["-c:v", "libx264", "-preset", ff_preset, "-tune", "stillimage", "-crf", "20", "-threads", "2"]
     )
 
     cmd = [
@@ -769,12 +782,13 @@ def render_scene_clip(ffmpeg_exe: str, lesson_title: str, scene: dict, idx: int,
         "-r", f"{in_rate:.6f}",
         "-i", "-",
         "-i", audio_path,
-        "-vf", f"fps={fps}",
+        "-vf", f"fps={fps},tpad=stop_mode=clone:stop_duration=1",
         *video_codec_args,
         "-pix_fmt", "yuv420p",
         "-c:a", "aac",
         "-b:a", "128k",
-        "-shortest",
+        "-af", "apad", "-ar", "48000", "-ac", "1",
+        "-t", f"{duration:.6f}",
         out_mp4,
     ]
     err_path = f"{out_mp4}.err.log"
@@ -787,13 +801,16 @@ def render_scene_clip(ffmpeg_exe: str, lesson_title: str, scene: dict, idx: int,
         base_img, _ = draw_board_base(lesson_title, idx, total, heading, stype, chapter)
         need_resize = (out_w != WIDTH or out_h != HEIGHT)
         for k in range(num_keys):
-            progress = (k + 1) / num_keys
+            progress = min(1.0, (k + 1) / (num_keys * 0.92))
             img = base_img.copy()
             draw = ImageDraw.Draw(img)
             draw_scene_visual(draw, scene, progress)
             if need_resize:
-                img = img.resize((out_w, out_h), Image.Resampling.BILINEAR)
-            proc.stdin.write(img.tobytes())
+                img = img.resize((out_w, out_h), Image.Resampling.LANCZOS)
+            try:
+                proc.stdin.write(img.tobytes())
+            except BrokenPipeError:
+                break  # Inspect the encoder exit status and retry on CPU below.
 
         proc.stdin.close()
         proc.wait(timeout=300)
@@ -869,13 +886,13 @@ def main():
     concat_txt.write_text("\n".join([f"file '{Path(c).name}'" for c in scene_clips]), encoding="utf-8")
 
     subprocess.run(
-        [args.ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c", "copy", args.output_mp4],
+        [args.ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c", "copy", "-movflags", "+faststart", args.output_mp4],
         check=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
     subprocess.run(
-        [args.ffmpeg, "-y", "-ss", "00:00:01.000", "-i", args.output_mp4, "-vframes", "1", args.thumbnail_png],
+        [args.ffmpeg, "-y", "-ss", str(float(scenes[0]["durationSec"]) * 0.85), "-i", args.output_mp4, "-vframes", "1", args.thumbnail_png],
         check=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

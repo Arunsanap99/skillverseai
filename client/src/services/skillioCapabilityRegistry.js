@@ -313,12 +313,12 @@ export function useSkillioCapabilities(moduleId, handlers) {
   }, [moduleId]);
 }
 
-export function discoverCapabilitiesFromDom() {
+export function discoverCapabilitiesFromDom(refresh = false) {
   if (typeof document === 'undefined') return [];
   
   // Return cached result if within TTL
   const now = Date.now();
-  if (capabilityDiscoveryCache && now - capabilityDiscoveryCacheTime < CAPABILITY_DISCOVERY_TTL) {
+  if (!refresh && capabilityDiscoveryCache && now - capabilityDiscoveryCacheTime < CAPABILITY_DISCOVERY_TTL) {
     return capabilityDiscoveryCache;
   }
   

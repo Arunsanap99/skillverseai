@@ -1,5 +1,6 @@
+import { officialPosting } from '../recruitment/posting.js';
 import crypto from 'crypto';
-import { listAllJobsRaw } from '../recruitment/recruitmentDb.service.js';
+import { listPublishedJobs } from '../recruitment/recruitmentDb.service.js';
 import { validateJobRecord } from '../recruitment/jobValidator.service.js';
 import {
   extractSkillsFromText,
@@ -88,11 +89,11 @@ function parseSalary(job) {
     return {
       salaryMin: job.salaryMin || null,
       salaryMax: job.salaryMax || null,
-      salaryCurrency: job.salaryCurrency || 'INR',
-      salaryText: job.salary || null,
+      salaryCurrency: job.salaryCurrency || job.currency || null,
+      salaryText: job.salaryText || job.salary || null,
     };
   }
-  const raw = String(job.salary || job.ctc || '');
+  const raw = String(job.salaryText || job.salary || job.ctc || '');
   const lpa = raw.match(/(\d+(?:\.\d+)?)\s*(?:[-–to]+\s*(\d+(?:\.\d+)?))?\s*LPA/i);
   if (lpa) {
     return {
@@ -119,7 +120,7 @@ export class JobIntelligenceService {
   static async normalizeJob(job) {
     const jobId = String(job?.id || job?.jobId || '').trim();
     if (!jobId) return null;
-    const contentSeed = `v3|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}|${job.directApplyUrl || ''}|${job.originalApplyUrl || ''}|${job.careersUrl || ''}|${job.officialWebsite || ''}|${job.applyUrl || ''}`;
+    const contentSeed = `v5|${job.salaryPeriod}|${job.salaryText}|${job.salaryMin}|${job.salaryMax}|${job.currency}|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}|${job.directApplyUrl || ''}|${job.originalApplyUrl || ''}|${job.careersUrl || ''}|${job.officialWebsite || ''}|${job.applyUrl || ''}`;
     const contentHash = crypto.createHash('sha1').update(contentSeed).digest('hex');
 
     const cached = await jobMatchingDb.getDoc(JM_COLLECTIONS.jobIntelligence, jobId);
@@ -129,7 +130,7 @@ export class JobIntelligenceService {
       Array.isArray(cached.embedding) &&
       (!cached.applicationUrl || verifyApplicationUrl(cached.applicationUrl).applicationUrl)
     ) {
-      return cached;
+      return { ...cached, lastSeenAt: job.lastSeenAt };
     }
 
     const { mandatorySkills, preferredSkills } = splitMandatoryAndPreferred(job);
@@ -145,37 +146,8 @@ export class JobIntelligenceService {
     const embedText = `${job.title || ''} ${job.company || ''} ${mandatorySkills.join(' ')} ${preferredSkills.join(' ')} ${String(job.description || '').slice(0, 1200)}`;
     const emb = await generateTextEmbedding(embedText);
 
-    // Priority 1: Verified company/ATS URLs (directApplyUrl, originalApplyUrl, companyApplyUrl, applyUrl if non-aggregator, careersUrl, officialWebsite)
-    // Priority 2: Aggregator/HireDoor fallback (applyUrl, sourceUrl, applicationUrl) — never WhatsApp/social links
-    const candidates = [
-      job.directApplyUrl,
-      job.originalApplyUrl,
-      job.companyApplyUrl,
-      job.applyUrl,
-      job.careersUrl,
-      job.officialWebsite,
-      job.sourceUrl,
-      job.applicationUrl,
-    ].filter(Boolean);
-    let applicationUrl = '';
-    let applicationUrlStatus = 'unavailable';
-    let firstAggregatorFallback = null;
-    for (const c of candidates) {
-      const checked = verifyApplicationUrl(c);
-      if (!checked.applicationUrl) continue;
-      if (checked.applicationUrlStatus === 'verified') {
-        applicationUrl = checked.applicationUrl;
-        applicationUrlStatus = checked.applicationUrlStatus;
-        break;
-      }
-      if (!firstAggregatorFallback) {
-        firstAggregatorFallback = checked;
-      }
-    }
-    if (!applicationUrl && firstAggregatorFallback) {
-      applicationUrl = firstAggregatorFallback.applicationUrl;
-      applicationUrlStatus = firstAggregatorFallback.applicationUrlStatus;
-    }
+    const applicationUrl = officialPosting(job);
+    const applicationUrlStatus = applicationUrl ? 'verified' : 'unavailable';
     const normalized = {
       id: jobId,
       jobId,
@@ -205,6 +177,8 @@ export class JobIntelligenceService {
       isRemote,
       isInternational,
       ...salary,
+      salaryPeriod: job.salaryPeriod,
+      lastSeenAt: job.lastSeenAt,
       visaSponsorship,
       industry: job.category || job.industry || 'Technology',
       applicationUrl,
@@ -227,7 +201,7 @@ export class JobIntelligenceService {
   static async getActiveNormalizedJobs({ extraJobs = null } = {}) {
     let rawJobs = Array.isArray(extraJobs) ? extraJobs : null;
     if (!rawJobs) {
-      const res = await listAllJobsRaw().catch(() => []);
+      const res = await listPublishedJobs().catch(() => []);
       rawJobs = Array.isArray(res) ? res : [];
     }
 

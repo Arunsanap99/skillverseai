@@ -177,10 +177,18 @@ export const usePortfolioStore = create(
         const base = defaultDesignForTemplate(templateId);
         set((state) => ({
           templateId,
-          design: { ...base, ...state.design, ...designOverride },
+          design: {
+            ...base,
+            ...state.design,
+            ...designOverride,
+            templateId,
+          },
           visibleSections: (designOverride.visibleSections || base.visibleSections),
         }));
         pushHistory(set, get);
+      },
+      switchTemplate: (templateId, designOverride = {}) => {
+        get().setTemplate(templateId, designOverride);
       },
       setVisibleSections: (sections) => {
         set({ visibleSections: sections });

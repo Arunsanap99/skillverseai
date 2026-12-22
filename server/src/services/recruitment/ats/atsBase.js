@@ -139,6 +139,8 @@ export const normalizeAtsJob = ({
   postedAt = null,
   workMode = null,
   employmentType = null,
+  salaryText = '',
+  salaryPeriod = '',
   salaryMin = undefined,
   salaryMax = undefined,
   currency = undefined,
@@ -168,11 +170,10 @@ export const normalizeAtsJob = ({
   const rawSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
   const resolvedSourceUrl = isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '';
   const rawDirectUrl = String(directApplyUrl || '').trim();
-  const officialCompanyUrl = [company.careersUrl, company.officialWebsite].find((u) => isSafeExternalUrl(u)) || '';
   const resolvedDirectUrl =
     (isSafeExternalUrl(rawDirectUrl) && !isAggregatorHost(rawDirectUrl) ? rawDirectUrl : '') ||
     (resolvedSourceUrl && !isAggregatorHost(resolvedSourceUrl) ? resolvedSourceUrl : '') ||
-    officialCompanyUrl;
+    '';
   const finalApplyUrl = resolvedDirectUrl || resolvedSourceUrl;
   const resolvedAppType = applicationType || (resolvedDirectUrl ? 'direct_employer' : 'aggregator_source');
 
@@ -207,6 +208,9 @@ export const normalizeAtsJob = ({
     eligibleDegrees: Array.from(new Set(degreeMatches)),
     graduationBatches: Array.from(new Set(batchMatches)),
     cgpaRequirement: cgpaMatch ? Number(cgpaMatch[1]) : undefined,
+    atsIdentifier: company.atsIdentifier || '',
+    salaryText,
+    salaryPeriod,
     salaryMin,
     salaryMax,
     currency,
@@ -227,9 +231,9 @@ export const normalizeAtsJob = ({
     valueProvenance: {
       skills: explicitSkills?.length ? 'source' : 'deterministic_rule',
       experienceLevel: 'deterministic_rule',
-      salary: salaryMin !== undefined || salaryMax !== undefined ? 'source' : 'unavailable',
+      salary: salaryText || salaryMin !== undefined || salaryMax !== undefined ? 'source' : 'unavailable',
     },
-    postedAt: postedAt || now,
+    postedAt: postedAt || null,
     firstDiscoveredAt: now,
     lastVerifiedAt: now,
     status: 'published',

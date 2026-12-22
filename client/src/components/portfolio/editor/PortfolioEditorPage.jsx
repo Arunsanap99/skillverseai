@@ -11,17 +11,20 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   DndContext, PointerSensor, useSensor, useSensors,
 } from '@dnd-kit/core';
-import { SortableContext, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable';
 import {
   Plus, Trash2, Copy, Eye, EyeOff, Save, RotateCcw, Monitor,
   Tablet, Smartphone, Palette, Sliders, GripHorizontal, Layout,
   Github, FileText, User, GraduationCap, Briefcase, Award, Link,
-  AlertCircle, Upload, ChevronLeft, X, Palette as PaletteIcon,
+  AlertCircle, Upload, ChevronLeft, ChevronDown, X, Palette as PaletteIcon,
+  ZoomIn, ZoomOut, Rocket,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../../utils/cn';
 import { usePortfolioStore } from '../../../stores/usePortfolioStore';
 import { PortfolioPreview } from './PortfolioPreview';
+import { PortfolioPublishActions } from '../PortfolioPublishActions';
+import { PORTFOLIO_TEMPLATES } from '../../../data/portfolioTemplates';
 import { portfolioApi } from '../../../services/portfolioApi';
 import { uploadImage } from '../../../services/cloudinaryService';
 import {
@@ -419,8 +422,12 @@ export const PortfolioEditorPage = () => {
     content, design, templateId, visibleSections, name, isSaving, saveStatus,
     lastSavedAt, portfolios, activePortfolioId, activeSectionId, setActiveSection,
     previewDevice, setPreviewDevice, canUndo, canRedo, undo, redo,
-    save, fetchPortfolios, error,
+    save, fetchPortfolios, switchTemplate, error,
   } = usePortfolioStore();
+
+  const [inspectorTab, setInspectorTab] = useState('content'); // content | design | publish
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  const [zoom, setZoom] = useState(0.9);
 
   useEffect(() => {
     if (portfolios.length === 0) {
@@ -428,45 +435,113 @@ export const PortfolioEditorPage = () => {
     }
   }, [fetchPortfolios, portfolios.length]);
 
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (canUndo()) { e.preventDefault(); undo(); }
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        if (canRedo()) { e.preventDefault(); redo(); }
+      } else if (key === 's') {
+        e.preventDefault();
+        save();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canUndo, canRedo, undo, redo, save]);
+
+  const implementedTemplates = PORTFOLIO_TEMPLATES.filter((t) => t.implemented !== false);
+
   return (
-    <div className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
+    <div className="h-[calc(100vh-7rem)] min-h-[640px] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Toolbar */}
-      <header className="flex items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-10">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-          >
-            <Layout className="h-4 w-4 mr-1" /> {toTitleCase(templateId)} <ChevronLeft className="h-3 w-3 ml-1" />
-          </button>
-          <div className="flex gap-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-0.5">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shrink-0 z-20">
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setTemplatePickerOpen((v) => !v)}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+            >
+              <Layout className="h-3.5 w-3.5 text-indigo-500" />
+              <span className="max-w-[150px] truncate">{toTitleCase(templateId)}</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </button>
+
+            {templatePickerOpen && (
+              <div className="absolute left-0 mt-1.5 w-72 max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-2 z-50">
+                <div className="flex items-center justify-between px-2 py-1 mb-1 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Switch Template ({implementedTemplates.length})</span>
+                  <button type="button" onClick={() => setTemplatePickerOpen(false)} className="text-slate-400 hover:text-slate-600"><X className="h-3.5 w-3.5" /></button>
+                </div>
+                <div className="space-y-1">
+                  {implementedTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        switchTemplate(tpl.id);
+                        setTemplatePickerOpen(false);
+                        toast.success(`Switched to ${tpl.name}`);
+                      }}
+                      className={cn(
+                        'w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition-colors',
+                        tpl.id === templateId
+                          ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-semibold'
+                          : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      )}
+                    >
+                      <span className="truncate">{tpl.name}</span>
+                      <span className="text-[10px] text-slate-400 ml-2 shrink-0">{tpl.category}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="choice-buttons flex">
             {[['desktop', Monitor], ['tablet', Tablet], ['mobile', Smartphone]].map(([device, Icon]) => (
               <button
                 key={device}
                 type="button"
                 onClick={() => setPreviewDevice(device)}
                 aria-pressed={previewDevice === device}
+                title={device}
                 className={cn(
-                  'flex items-center justify-center w-9 h-9 rounded transition-colors',
+                  'flex items-center justify-center w-7 h-7 rounded transition-colors',
                   previewDevice === device ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-400'
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5" />
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={undo} disabled={!canUndo()} className="p-1.5 rounded text-slate-500 disabled:opacity-40 hover:text-indigo-600 dark:hover:text-indigo-400" title="Undo">
-              <RotateCcw className="h-4 w-4" />
+
+          <div className="hidden sm:flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-1.5 py-0.5 text-xs">
+            <button type="button" onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))} className="p-1 text-slate-500 hover:text-indigo-600" title="Zoom out">
+              <ZoomOut className="h-3.5 w-3.5" />
             </button>
-            <button type="button" onClick={redo} disabled={!canRedo()} className="p-1.5 rounded text-slate-500 disabled:opacity-40 hover:text-indigo-600 dark:hover:text-indigo-400" title="Redo">
-              <RotateCcw className="h-4 w-4 rotate-180" />
+            <span className="w-10 text-center font-medium text-slate-600 dark:text-slate-300">{Math.round(zoom * 100)}%</span>
+            <button type="button" onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))} className="p-1 text-slate-500 hover:text-indigo-600" title="Zoom in">
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={undo} disabled={!canUndo()} className="p-1.5 rounded text-slate-500 disabled:opacity-40 hover:text-indigo-600 dark:hover:text-indigo-400" title="Undo (Ctrl+Z)">
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button type="button" onClick={redo} disabled={!canRedo()} className="p-1.5 rounded text-slate-500 disabled:opacity-40 hover:text-indigo-600 dark:hover:text-indigo-400" title="Redo (Ctrl+Shift+Z)">
+              <RotateCcw className="h-3.5 w-3.5 rotate-180" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 flex-1 justify-end">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-2 justify-end">
+          <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline">
             {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? `Saved ${lastSavedAt ? new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}` : 'Ready'}
           </span>
           {isSaving && <span className="flex h-3 w-3 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />}
@@ -474,38 +549,82 @@ export const PortfolioEditorPage = () => {
             type="button"
             onClick={save}
             disabled={saveStatus === 'saving'}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+            className="flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-60 transition-colors"
           >
-            <Save className="h-4 w-4" /> Save
+            <Save className="h-3.5 w-3.5" /> Save
+          </button>
+          <button
+            type="button"
+            onClick={() => setInspectorTab('publish')}
+            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+          >
+            <Rocket className="h-3.5 w-3.5" /> Publish
           </button>
         </div>
       </header>
 
-      {/* Body: split-pane editor | live preview */}
+      {/* Body: Canva-style 3-pane workspace (Sections | Live Canvas | Tabbed Inspector) */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left: editor workspace */}
-        <div className="flex flex-col h-full overflow-hidden">
-          <div className="flex-1 flex overflow-hidden">
-            <SectionList />
-            <SectionEditor sectionId={activeSectionId || 'hero'} />
-            <DesignPanel />
-          </div>
-        </div>
+        {/* Left: Section layers */}
+        <SectionList />
 
-        {/* Right: live preview */}
-        <main className="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-950 relative">
-          <div className="absolute inset-0 z-0 pointer-events-none">
-            <div className="inset-0 bg-gradient-to-br from-indigo-50 via-white to-slate-50 dark:from-slate-900 dark:via-slate-950 dark:to-slate-900" />
-          </div>
-          <div className="relative z-10 flex-1 overflow-y-auto p-8">
+        {/* Center: Live interactive canvas */}
+        <main className="flex-1 flex flex-col min-w-0 bg-slate-100/80 dark:bg-slate-950 relative overflow-hidden">
+          <div
+            className="relative z-10 flex-1 overflow-y-auto p-6"
+            style={{
+              backgroundImage: 'radial-gradient(circle, rgba(148,163,184,0.22) 1px, transparent 1px)',
+              backgroundSize: '18px 18px',
+            }}
+          >
             <PortfolioPreview
               content={content}
               design={design}
               visibleSections={visibleSections}
               device={previewDevice}
+              zoom={zoom}
+              activeSectionId={activeSectionId}
+              onSelectSection={(id) => {
+                setActiveSection(id);
+                setInspectorTab('content');
+              }}
             />
           </div>
         </main>
+
+        {/* Right: Tabbed Inspector (Content | Design | Publish) */}
+        <aside className="w-80 shrink-0 flex flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <div className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800 p-1 gap-1 bg-slate-50 dark:bg-slate-950/60">
+            {[
+              ['content', 'Content'],
+              ['design', 'Design'],
+              ['publish', 'Publish'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setInspectorTab(key)}
+                className={cn(
+                  'py-1.5 text-xs font-semibold rounded-md transition-colors',
+                  inspectorTab === key
+                    ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {inspectorTab === 'content' && <SectionEditor sectionId={activeSectionId || 'hero'} />}
+            {inspectorTab === 'design' && <DesignPanel />}
+            {inspectorTab === 'publish' && (
+              <div className="p-3">
+                <PortfolioPublishActions portfolioId={activePortfolioId} />
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
 
       {/* Errors */}

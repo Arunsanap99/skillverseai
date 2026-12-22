@@ -400,7 +400,7 @@ export const StudyLibraryUploadView = ({
             <option value="size">Sort: Size</option>
           </select>
 
-          <div className="inline-flex rounded-xl border border-slate-200 dark:border-[#303C50] bg-white dark:bg-[#11182B] p-0.5">
+          <div className="choice-buttons inline-flex">
             <button
               type="button"
               onClick={() => setViewMode('grid')}

@@ -27,8 +27,7 @@ export const UserMenu = () => {
   const isAdmin = Boolean(
     authUser?.role === 'admin' ||
       authUser?.admin === true ||
-      role === 'admin' ||
-      (import.meta.env.DEV && typeof sessionStorage !== 'undefined' && sessionStorage.getItem('skillverse_demo_role') === 'admin')
+      role === 'admin'
   );
 
   const handleLogout = async () => {
@@ -64,11 +63,17 @@ export const UserMenu = () => {
         <div
           role="menu"
           aria-label="Account menu"
-          className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-4rem)] max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-xl border border-slate-200 dark:border-[#34435E] bg-white dark:bg-[#161E32] text-slate-900 dark:text-[#EDEDED] shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150"
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              setIsOpen(false);
+              containerRef.current?.querySelector('button')?.focus();
+            }
+          }}
+          className="absolute -right-9 sm:right-0 mt-2 w-80 sm:w-72 max-w-[calc(100vw-2.5rem)] max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain rounded-2xl border border-app-border bg-app-card text-app-text shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 max-sm:[&_button]:min-h-11 max-sm:[&_button]:text-[13px]"
         >
           {/* User Info Header */}
-          <div className="px-4 py-2 border-b border-slate-100 dark:border-[#34435E]">
-            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{name}</p>
+          <div className="px-4 py-3 border-b border-app-border">
+            <p className="text-sm font-semibold text-app-text truncate">{name}</p>
             <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] truncate">{email}</p>
             <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[11px] font-medium">
               <ShieldCheck className="w-3 h-3" />
@@ -122,7 +127,7 @@ export const UserMenu = () => {
             <span className="text-[10px] text-slate-500 dark:text-[#B4BFD6] uppercase tracking-wider font-semibold block mb-1.5">
               Theme Mode
             </span>
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-app-input p-1">
               {THEME_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
                 const isSelected = (theme === 'midnight' ? 'dark' : theme === 'auto' ? 'system' : theme) === opt.id;
@@ -134,7 +139,7 @@ export const UserMenu = () => {
                     onClick={() => setTheme(opt.id)}
                     className={`flex items-center justify-center gap-1 px-1 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-app-hover text-purple-primary font-semibold'
+                        ? 'bg-app-card text-purple-primary font-semibold shadow-sm ring-1 ring-app-border'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#23314D]'
                     }`}
                   >

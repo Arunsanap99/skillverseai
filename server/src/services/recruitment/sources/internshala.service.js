@@ -77,8 +77,8 @@ function parseInternshalaCard(cardEl) {
 
 export const scrapeInternshalaJobs = async ({ maxJobs = 0, onLog = null, shouldCancel = null, maxRetries = 2, headless = true } = {}) => {
   const creds = await getRawScraperCredentials();
-  const email = creds?.internshalaEmail || process.env.INTERNSHALA_EMAIL || '';
-  const password = creds?.internshalaPassword || process.env.INTERNSHALA_PASSWORD || '';
+  const email = creds?.internshalaEmail || process.env.INTERNSHALA_EMAIL || creds?.scraperEmail || process.env.HIREDOOR_EMAIL || '';
+  const password = creds?.internshalaPassword || process.env.INTERNSHALA_PASSWORD || creds?.scraperPassword || process.env.HIREDOOR_PASSWORD || '';
 
   const log = (msg) => {
     logger.info({ source: 'internshala' }, msg);

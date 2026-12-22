@@ -23,10 +23,10 @@ export const BrandLogo = ({ size = 'md', showText = true, className = '' }) => {
         className={`${current.icon} shrink-0 drop-shadow-sm`}
       >
         <defs>
-          <linearGradient id={gradId} x1="6" y1="58" x2="58" y2="6" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#6D28D9" />
-            <stop offset="52%" stopColor="#3B82F6" />
-            <stop offset="100%" stopColor="#14F1D9" />
+          <linearGradient id={gradId} x1="4" y1="60" x2="60" y2="4" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#4F46E5" />
+            <stop offset="55%" stopColor="#7C3AED" />
+            <stop offset="100%" stopColor="#A855F7" />
           </linearGradient>
         </defs>
         <rect
@@ -34,23 +34,22 @@ export const BrandLogo = ({ size = 'md', showText = true, className = '' }) => {
           y="2"
           width="60"
           height="60"
-          rx="15"
+          rx="16"
           fill={`url(#${gradId})`}
         />
         <path
-          d="M32 16.5C33.4 25.5 38.5 30.6 47.5 32C38.5 33.4 33.4 38.5 32 47.5C30.6 38.5 25.5 33.4 16.5 32C25.5 30.6 30.6 25.5 32 16.5Z"
-          stroke="#FFFFFF"
-          strokeWidth="4.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          d="M31 15C32.7 25.2 38.8 31.3 49 33C38.8 34.7 32.7 40.8 31 51C29.3 40.8 23.2 34.7 13 33C23.2 31.3 29.3 25.2 31 15Z"
+          fill="#FFFFFF"
         />
-        <path d="M44 16.5V23.5M40.5 20H47.5" stroke="#FFFFFF" strokeWidth="3.6" strokeLinecap="round" />
-        <circle cx="19" cy="45.5" r="2.6" fill="#FFFFFF" />
+        <path
+          d="M46 13.5C46.5 16.5 48 18 51 18.5C48 19 46.5 20.5 46 23.5C45.5 20.5 44 19 41 18.5C44 18 45.5 16.5 46 13.5Z"
+          fill="#E0E7FF"
+        />
       </svg>
 
       {showText && (
-        <span className={`leading-none tracking-[-0.035em] text-app-text font-bold whitespace-nowrap ${current.text}`}>
-          SkillVerse<span className={`text-purple-primary font-semibold ${size === 'nav' ? 'hidden sm:inline' : ''}`}> AI</span>
+        <span className={`leading-none tracking-[-0.03em] text-slate-900 dark:text-white font-bold whitespace-nowrap ${current.text}`}>
+          SkillVerse<span className={`text-indigo-600 dark:text-indigo-400 font-semibold ${size === 'nav' ? 'hidden sm:inline' : ''}`}> AI</span>
         </span>
       )}
     </div>

@@ -62,29 +62,33 @@ export const PortfolioPreviewModal = ({
       className="fixed inset-0 z-[999] flex flex-col items-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6"
     >
       <div className="mb-3 flex w-full max-w-4xl flex-wrap items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-1.5 rounded-lg bg-white/10 p-1">
+        <div className="choice-buttons flex items-center">
           {Object.entries(DEVICES).map(([key, d]) => (
             <button
               key={key}
               type="button"
               onClick={() => setDevice(key)}
               aria-pressed={device === key}
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/10"
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                device === key
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-white/80 hover:bg-white/15 hover:text-white'
+              }`}
             >
               <d.Icon className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{d.label}</span>
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-white/70">
-          <span>{template.name}</span>
-          <span className="rounded bg-white/10 px-1.5 py-0.5">{template.category}</span>
+        <div className="flex items-center gap-2 text-xs text-white/80">
+          <span className="font-medium text-white">{template.name}</span>
+          <span className="rounded-md bg-white/10 px-2 py-0.5">{template.category}</span>
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1 w-full items-start justify-center overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div
-          className="w-full max-w-[1000px] overflow-hidden rounded-lg bg-white shadow-2xl ring-1 ring-white/20 transition-all duration-200"
+          className="w-full max-w-[1000px] overflow-hidden rounded-xl bg-slate-950 shadow-2xl ring-1 ring-white/15 transition-all duration-200"
           style={{ maxWidth: `${deviceWidth}px` }}
         >
           <RenderPortfolioTemplate templateId={template.id} data={previewData} />

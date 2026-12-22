@@ -105,12 +105,11 @@ export const AptitudeTopicPage = () => {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-[#F4F6FC]">
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-[#F4F6FC]">
               {topic.title}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6]">
-              Select your assessment tier below. Each test includes 15 fixed multiple-choice questions, total marks 15,
-              with a 30-minute countdown timer, no negative marking, and step-by-step explanations revealed after submission.
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B4BFD6] leading-relaxed">
+              Pick a difficulty tier below. Every test has 15 questions, a 30-minute timer, no negative marking, and step-by-step solutions after submission.
             </p>
           </div>
 
@@ -136,7 +135,7 @@ export const AptitudeTopicPage = () => {
           return (
             <div
               key={test.id}
-              className={`rounded-2xl border bg-white dark:bg-[#11182B] p-6 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md ${cfg.border}`}
+              className={`action-card rounded-2xl border bg-white dark:bg-[#11182B] p-5 shadow-xs flex flex-col justify-between ${cfg.border}`}
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -185,7 +184,7 @@ export const AptitudeTopicPage = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/app/placement/aptitude/test/${test.id}`)}
-                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98 ${cfg.btn}`}
+                  className={`w-full py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98 ${cfg.btn}`}
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Start Assessment</span>

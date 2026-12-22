@@ -397,7 +397,7 @@ export const MockInterviewQuestionSlides = () => {
 
           {/* Slide Content Segmented Tabs */}
           <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0E1422] border border-[#DCE3EE] dark:border-[#303C50] overflow-x-auto">
+            <div className="choice-buttons flex items-center overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab('expected')}

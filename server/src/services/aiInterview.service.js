@@ -217,8 +217,6 @@ const generateGeminiAIQuestions = async ({
   count = 10,
 }) => {
   const geminiKey = env.GEMINI_API_KEY || env.AI_API_KEY;
-  if (!geminiKey) return null;
-
   const avoidList = Array.isArray(previouslyAsked) && previouslyAsked.length > 0
     ? `\nDo NOT repeat or paraphrase any of these prior questions:\n${previouslyAsked.slice(0, 25).map((q, i) => `${i + 1}. ${String(q).slice(0, 140)}`).join('\n')}`
     : '';
@@ -241,12 +239,13 @@ Requirements:
 - Ask exactly ONE clear, complete, grammatically sound question per item strictly in ${language}; never combine multiple unrelated questions in one item.
 - Return ONLY a JSON array (or object with "questions" array) of objects with keys: "question", "topic", "expectedPoints" (array of 3 evaluation criteria strings), "referenceAnswer", "explanation".`;
 
+  const items = [];
   const parseGeneratedItems = (parsedRaw, sourceTag = 'ai-generated') => {
     const arr = Array.isArray(parsedRaw) ? parsedRaw : Array.isArray(parsedRaw?.questions) ? parsedRaw.questions : null;
     if (!arr || arr.length === 0) return null;
-    const items = [];
     for (let idx = 0; idx < arr.length && items.length < count; idx += 1) {
       const item = arr[idx] || {};
+      if (typeof item.question !== 'string') continue;
       const qText = sanitizeSingleQuestionText(item.question);
       const qNorm = qText.toLowerCase();
       if (!qText || seen.has(qNorm)) continue;
@@ -275,7 +274,7 @@ Requirements:
         source: sourceTag,
       });
     }
-    return items.length > 0 ? items : null;
+    return items.length === count ? items : null;
   };
 
   const seen = new Set(previouslyAsked.map((q) => String(q || '').toLowerCase().trim()));
@@ -347,7 +346,7 @@ Requirements:
       clearTimeout(timer);
     }
   }
-  return null;
+  return items.length ? items : null;
 };
 
 /**
@@ -423,7 +422,7 @@ export const generateInterviewPlan = async (config, user = null) => {
   }
 
   // Question Bank (or resilient fallback if AI Generated unavailable offline)
-  if (questions.length === 0) {
+  if (questions.length < numQuestions) {
     const dynamicPlan = await geminiRAGService.generateDynamicQuestions({
       role: roleSpec.id,
       technology: selectedSkills.length > 0 ? selectedSkills.join(', ') : technology,
@@ -435,11 +434,14 @@ export const generateInterviewPlan = async (config, user = null) => {
       studentId,
       count: numQuestions,
     });
-    questions = (dynamicPlan.questions || []).map((q) => ({
-      ...q,
-      difficulty: lockedDifficulty,
-      source: resolvedSource,
-    }));
+    const used = new Set(questions.map(q => q.question.toLowerCase().trim()));
+    for (const q of dynamicPlan.questions || []) {
+      if (questions.length >= numQuestions) break;
+      const key = q.question?.trim().toLowerCase();
+      if (!key || used.has(key)) continue;
+      used.add(key);
+      questions.push({ ...q, difficulty: lockedDifficulty, source: 'question-bank' });
+    }
   }
 
   // 2. Select appropriate coding problem if coding round enabled
@@ -494,7 +496,7 @@ export const generateInterviewPlan = async (config, user = null) => {
     });
 
     if (generatedByGemini) {
-      persistGeneratedQuestionsToFirebase(questions, {
+      persistGeneratedQuestionsToFirebase(questions.filter(q => q.source !== 'question-bank'), {
         interviewId,
         studentId,
         roleName: roleSpec.name,
@@ -767,7 +769,7 @@ export const processInterviewTurn = async ({
     };
   }
 
-  if (/^(?:skip|pass|next question|i don'?t know)\b/i.test(answerLower) && answerTrimmed.length < 45) {
+  if (/^(?:skip(?: this(?: question)?)?|pass|next question|i don'?t know)[.!?]*$/i.test(answerLower)) {
     if (session) {
       const skipEntry = {
         questionId: currentQuestion?.id || null,
@@ -845,7 +847,7 @@ export const processInterviewTurn = async ({
       });
 
       if (adaptiveResult) {
-        const score = adaptiveResult.understandingScore || 75;
+        const score = adaptiveResult.understandingScore ?? 75;
         const needsFollowUp = Boolean(followUpsEnabled && adaptiveResult.needsFollowUp && (adaptiveResult.followUpQuestion || adaptiveResult.spokenFeedback));
         const cleanSpoken =
           (adaptiveResult.spokenFeedback && String(adaptiveResult.spokenFeedback).trim()) ||
@@ -1143,12 +1145,21 @@ export const streamGeminiLiveSpeech = async ({ text, geminiVoice, onPcmChunk }) 
   return synthesizeGeminiLiveSpeech(String(text || '').trim(), geminiVoice, geminiKey, onPcmChunk);
 };
 
+const pendingSpeech = new Map();
 export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiVoice = null }) => {
   const cleanText = String(text || '').trim();
-  const cacheKey = `${voice || ''}:${geminiVoice || ''}:${cleanText.slice(0, 1500)}`;
+  const cacheKey = JSON.stringify([voice, geminiVoice, cleanText]);
   const cached = getCachedTts(cacheKey);
   if (cached) return cached;
 
+  if (pendingSpeech.has(cacheKey)) return pendingSpeech.get(cacheKey);
+  const request = synthesizeTurn(cleanText, voice, geminiVoice, cacheKey)
+    .finally(() => pendingSpeech.delete(cacheKey));
+  pendingSpeech.set(cacheKey, request);
+  return request;
+};
+
+const synthesizeTurn = async (cleanText, voice, geminiVoice, cacheKey) => {
   // 0. Prioritize Gemini Live Native Audio WebSocket (verified 1.8s latency & zero 429 across all 20 voices), with 1 retry + REST TTS fallback
   const geminiKey = env.GEMINI_API_KEY || env.AI_API_KEY;
   if (geminiVoice && geminiKey) {
@@ -1168,7 +1179,7 @@ export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiV
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: String(text).slice(0, 1500) }] }],
+            contents: [{ parts: [{ text: cleanText.slice(0, 1500) }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
@@ -1207,7 +1218,7 @@ export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiV
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          text: text.slice(0, 1500),
+          text: cleanText.slice(0, 1500),
           model_id: 'eleven_multilingual_v2',
         }),
       });
@@ -1232,7 +1243,7 @@ export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiV
           'Content-Type': 'application/json',
           model: env.FISH_AUDIO_MODEL || 's2.1-pro-free',
         },
-        body: JSON.stringify({ text: text.slice(0, 1500) }),
+        body: JSON.stringify({ text: cleanText.slice(0, 1500) }),
       });
 
       if (fishRes.ok) {
@@ -1254,7 +1265,7 @@ export const generateSpeechAudioStream = async ({ text, voice = 'alloy', geminiV
   const mp3Response = await openai.audio.speech.create({
     model: 'tts-1',
     voice: ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'].includes(voice) ? voice : 'alloy',
-    input: text.slice(0, 1000), // Protect against overly long text payloads
+    input: cleanText.slice(0, 1000), // Protect against overly long text payloads
   });
 
   const buffer = Buffer.from(await mp3Response.arrayBuffer());

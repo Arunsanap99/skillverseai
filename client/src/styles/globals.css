@@ -778,3 +778,118 @@ body[data-interview-room-active="true"] .skillio-fab-dock {
     min-height: 44px;
   }
 }
+/* Interactive cards share a quiet border and depth cue without moving the layout. */
+.action-card:focus-visible,
+.action-card:has(:focus-visible) {
+  outline: 2px solid #818cf8;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-card:hover {
+    border-color: #818cf8;
+    box-shadow: 0 5px 16px rgb(15 23 42 / 10%);
+  }
+  .dark .action-card:hover {
+    border-color: #6876c7;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action-card {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-card, .action-card * { transition: none; }
+}
+
+/* Independent options keep their own active and hover colors. */
+.choice-buttons {
+  gap: 0.5rem;
+}
+.choice-buttons > :is(button, a) {
+  outline: 1px solid var(--border-color);
+  outline-offset: -1px;
+}
+.choice-buttons > :is(button, a):hover {
+  outline-color: var(--ring);
+}
+.choice-buttons > :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Keep the launcher in the study toolbar so it never covers the composer. */
+body > .skillio-fab-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  z-index: 39;
+}
+body > .skillio-launcher button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #ffffff40;
+  --skillio-blue: #2055cd;
+  --skillio-violet: #7131ce;
+  background: repeating-linear-gradient(90deg, #4938c9 0%, var(--skillio-blue) 16%, #5942df 31%, var(--skillio-violet) 41%, #4938c9 50%);
+  background-size: 300% 100%;
+  color: white;
+  box-shadow: inset 0 1px 0 #ffffff24, 0 3px 6px #211b531a, 0 8px 22px #372f972e;
+  transition: box-shadow .18s ease, filter .18s ease;
+}
+.skillio-launcher-label { display: none; }
+.dark body > .skillio-launcher button {
+  --skillio-blue: #245cda;
+  --skillio-violet: #7939db;
+  box-shadow: inset 0 1px 0 #ffffff30, 0 6px 20px #03071b66;
+}
+body > .skillio-launcher button:focus-visible {
+  outline: 3px solid #8897ff;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  body > .skillio-launcher button:hover { filter: brightness(1.08); box-shadow: 0 6px 20px #4338ca4d; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Moving 75% of the excess width advances exactly one gradient repeat. */
+  @keyframes skillio-flow {
+    from { background-position: 75% 50%; }
+    to { background-position: 0% 50%; }
+  }
+  body > .skillio-launcher button {
+    animation: skillio-flow 6s linear infinite;
+  }
+  body > .skillio-launcher button[data-voice-state="processing"] {
+    animation: skillio-flow 6s linear infinite, skillio-processing 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes skillio-processing {
+    to { box-shadow: 0 0 0 5px #8172ff25, 0 5px 18px #4338ca42; }
+  }
+}
+@media (min-width: 1024px) {
+  body > .skillio-launcher button {
+    width: auto;
+    height: 40px;
+    padding: 0 13px 0 10px;
+    gap: 6px;
+    border-radius: 999px;
+  }
+  .skillio-launcher-label { display: inline; font-size: 13px; letter-spacing: -.02em; }
+}
+@media (min-width: 1024px) {
+  body > .skillio-fab-dock { right: 1.5rem; bottom: 1.5rem; }
+}
+
+/* Reserve space for Skillio beside the pinned research composer. */
+@media (min-width: 1024px) {
+  body:has(.research-dock) > .skillio-fab-dock { right: .9rem; bottom: 1.25rem; }
+  .research-workspace .research-dock { padding-right: 8.5rem; }
+}
+@media (max-width: 1023px) {
+  body:has(.research-page) > .skillio-fab-dock { right: .6rem; bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+  .research-workspace .research-dock { padding-right: 3.75rem; }
+  .research-workspace .research-home { padding-bottom: 3.75rem; }
+}

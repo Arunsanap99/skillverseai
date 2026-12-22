@@ -1,7 +1,7 @@
+import { basePay, officialPosting, validEmployer } from '../posting.js';
 import { normalizeAtsJob } from '../ats/atsBase.js';
 import { runWithBrowserContext } from '../browserManager.service.js';
 import { CURATED_VERIFIED_EMPLOYERS } from '../curatedEmployers.js';
-import { upsertJobsBatch } from '../recruitmentDb.service.js';
 import { isSafeExternalUrl, makeCompanyId } from '../security.js';
 import { validateJobRecord } from '../jobValidator.service.js';
 import { logger } from '../../../config/logger.js';
@@ -35,8 +35,8 @@ const extractJobPostingJsonLd = (blocks = [], company = {}) => {
             description: item.description || '',
             location: String(loc || ''),
             employmentType: Array.isArray(item.employmentType) ? item.employmentType[0] : item.employmentType,
-            applyUrl: item.url || company.careersUrl,
-            directApplyUrl: item.url || company.careersUrl,
+            ...basePay(item.baseSalary),
+            applyUrl: item.url ? new URL(item.url, company.careersUrl).href : '',
             applicationType: 'direct_employer',
             hasJsonLdJobPosting: true,
             requisitionId: item.identifier?.value || undefined,
@@ -72,6 +72,7 @@ export const scrapeVerifiedCareerPages = async ({ employers = null, limit = 8, m
     fn: async (context) => {
       const page = await context.newPage();
       for (const emp of targets) {
+        if (!isSafeExternalUrl(emp.careersUrl) || /hiredoor/i.test(emp.careersUrl)) continue;
         try {
           await page.goto(emp.careersUrl, { waitUntil: 'domcontentloaded', timeout: 20000 });
           await page.waitForTimeout(1500);
@@ -137,6 +138,6 @@ export const scrapeVerifiedCareerPages = async ({ employers = null, limit = 8, m
     },
   });
 
-  const saved = collected.length > 0 ? await upsertJobsBatch(collected) : { inserted: 0, updated: 0, duplicates: 0 };
-  return { fetched: collected.length, ...saved, summary, jobs: collected };
+  const jobs = collected.filter(j => validEmployer(j.companyName) && officialPosting(j));
+  return { fetched: jobs.length, summary, jobs };
 };

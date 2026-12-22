@@ -6,6 +6,8 @@ let currentAbortController = null;
 let speechSynthUtterance = null;
 let speechRecognitionInstance = null;
 
+export const cleanAssistantText = (text = '') => text.replace(/^\s*\[SILENCE_REMINDER\]\s*/i, '');
+
 export const useAIAssistantStore = create((set, get) => ({
   isOpen: false,
   isMinimized: false,
@@ -230,7 +232,8 @@ export const useAIAssistantStore = create((set, get) => ({
    * - Persists voice transcripts to local chat history
    */
   appendVoiceTurn: (role, content) => {
-    const clean = (content || '').replace(/\s+/g, ' ').trim();
+    const transcript = role === 'assistant' ? cleanAssistantText(content || '') : content || '';
+    const clean = transcript.replace(/\s+/g, ' ').trim();
     if (!clean) return;
 
     const { activeSessionId } = get();

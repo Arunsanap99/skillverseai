@@ -197,15 +197,15 @@ export const StudyDashboardView = ({
   const strokeOffset = circ - (overallPct / 100) * circ;
 
   return (
-    <div className="space-y-5">
-      <section aria-labelledby="studio-title" className="grid items-center gap-6 rounded-2xl bg-app-card px-5 py-6 shadow-[0_2px_8px_rgba(15,23,42,0.04)] ring-1 ring-app-border sm:px-7 md:grid-cols-[1fr_17rem] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,0.65fr)_19rem] xl:px-9 xl:py-8">
-        <div className="min-w-0">
-          <h1 id="studio-title" className="text-[28px] font-semibold leading-tight tracking-[-0.04em] text-app-text xl:text-[32px]">Study Studio</h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed text-app-muted">
+    <div className="space-y-3 md:space-y-5">
+      <section aria-labelledby="studio-title" className="grid items-center gap-2 rounded-2xl bg-app-card p-3 ring-1 ring-app-border md:gap-6 md:p-5 md:grid-cols-[1fr_17rem] lg:grid-cols-[minmax(0,1fr)_minmax(12rem,0.65fr)_19rem] xl:px-9 xl:py-8">
+        <div className="min-w-0 max-md:flex max-md:items-center max-md:justify-between max-md:gap-2">
+          <h1 id="studio-title" className="text-lg md:text-[28px] font-semibold leading-tight tracking-[-0.04em] text-app-text xl:text-[32px]">Study Studio</h1>
+          <p className="hidden md:block mt-2 max-w-md text-sm leading-relaxed text-app-muted">
             Turn your PDFs into study notes, quizzes and flashcards.
           </p>
-          <Button className="mt-5" onClick={() => onSwitchView?.('workspace')}>
-            Open PDF workspace <ArrowRight className="size-4" />
+          <Button className="md:mt-5 max-md:px-3 max-md:text-xs" onClick={() => onSwitchView?.('workspace')}>
+            <span className="md:hidden">Open PDF</span><span className="hidden md:inline">Open PDF workspace</span> <ArrowRight className="size-4" />
           </Button>
         </div>
 
@@ -235,7 +235,7 @@ export const StudyDashboardView = ({
           <path d="M231 19V37M222 28H240" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
         </svg>
 
-        <div className="border-t border-app-border pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0 xl:pl-8">
+        <div className="border-t border-app-border pt-2 text-sm md:text-base md:border-l md:border-t-0 md:pl-6 md:pt-0 xl:pl-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 title="Consecutive study days in your recent activity" className="inline-flex items-center gap-2 font-semibold tracking-tight text-app-text">
               <Flame className="size-5 fill-orange-400 text-orange-500" aria-hidden="true" />
@@ -243,13 +243,13 @@ export const StudyDashboardView = ({
             </h2>
             <span className="text-xs text-app-muted">This week</span>
           </div>
-          <ol className="mt-4 grid grid-cols-7 gap-1">
+          <ol className="mt-2 md:mt-4 grid grid-cols-7 gap-1">
             {DAYS.map((day, index) => {
               const date = week[index];
               const active = activityDates.has(date.toDateString());
               const current = date.toDateString() === today.toDateString();
               return (
-                <li key={day} aria-current={current ? 'date' : undefined} className="flex flex-col items-center gap-2">
+                <li key={day} aria-current={current ? 'date' : undefined} className="flex flex-col items-center gap-1 md:gap-2">
                   <span className={current ? 'text-xs font-semibold text-purple-primary' : 'text-xs text-app-muted'}>{day}</span>
                   <span className={`grid size-7 place-items-center rounded-full text-xs font-medium tabular-nums ${
                     active ? 'bg-primary text-white' : current ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-purple-primary' : 'bg-app-input text-app-muted'

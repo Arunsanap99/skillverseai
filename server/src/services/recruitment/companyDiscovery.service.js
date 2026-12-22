@@ -1,3 +1,4 @@
+import { validEmployer } from './posting.js';
 import { detectAtsFromUrl } from './ats/index.js';
 import { resolveCompanyBranding } from './branding.service.js';
 import {
@@ -113,10 +114,9 @@ const discoverFromGleif = async ({ alphabet = '', limit = 20, offset = 0 }) => {
   return (data?.data || []).map((r) => {
     const name = r.attributes?.entity?.legalName?.name || '';
     const country = r.attributes?.entity?.legalAddress?.country || 'Global';
-    const slug = makeCompanyId(name).split('-')[0] || 'company';
     return {
       name,
-      domain: `${slug}.com`,
+      domain: normalizeDomain(r.attributes?.entity?.website || ''),
       country,
       industry: 'Registered Entity',
       companyType: 'enterprise',
@@ -179,7 +179,7 @@ export const runCompanyDiscovery = async ({
     const data = await res.json();
     candidates = (data.items || []).map((it) => ({
       name: it.title,
-      domain: `${makeCompanyId(it.title).split('-')[0]}.co.uk`,
+      domain: normalizeDomain(it.website || ''),
       country: 'UK',
       industry: industry || 'Registered UK Company',
       companyType: 'enterprise',
@@ -194,7 +194,7 @@ export const runCompanyDiscovery = async ({
     );
     candidates = (data?.results?.companies || []).slice(0, limit).map(({ company }) => ({
       name: company.name,
-      domain: `${makeCompanyId(company.name).split('-')[0]}.com`,
+      domain: normalizeDomain(company.website || ''),
       country: company.jurisdiction_code || 'Global',
       industry: industry || 'Corporate',
       companyType: 'enterprise',
@@ -204,7 +204,7 @@ export const runCompanyDiscovery = async ({
 
   const discovered = [];
   for (const cand of candidates) {
-    if (!cand.name || !cand.domain) continue;
+    if (!validEmployer(cand.name) || !cand.domain?.includes('.') || /hiredoor/i.test(cand.domain)) continue;
     if (existingDomains.has(cand.domain)) continue;
     existingDomains.add(cand.domain);
 
@@ -223,7 +223,8 @@ export const runCompanyDiscovery = async ({
       country: cand.country,
       industry: cand.industry,
       companyType: cand.companyType || inferCompanyType(cand.industry, source),
-      careerUrl: primaryBoard?.careerUrl || cand.careerUrl || `https://${cand.domain}`,
+      officialWebsite: `https://${cand.domain}`,
+      careerUrl: primaryBoard?.careerUrl || cand.careerUrl || '',
       atsProvider: primaryBoard?.atsProvider || 'custom',
       atsIdentifier: primaryBoard?.atsIdentifier || makeCompanyId(cand.domain),
       careerBoards: boards,

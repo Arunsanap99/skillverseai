@@ -666,7 +666,7 @@ export const InterviewConfiguration = () => {
           <div
             role="tablist"
             aria-label="Filter role skills"
-            className="flex flex-wrap items-center p-1 rounded-xl bg-slate-100 dark:bg-[#192234] border border-[#DCE3EE] dark:border-[#303C50] gap-1 shrink-0"
+            className="choice-buttons flex flex-wrap items-center shrink-0"
           >
             {[
               { id: 'all', label: 'All' },

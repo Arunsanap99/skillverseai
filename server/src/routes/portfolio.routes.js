@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import {
   listPortfolios,
   getPortfolio,
@@ -13,7 +14,19 @@ import {
   getPublicPortfolio,
   listPublishedPortfolios,
 } from '../controllers/portfolio.controller.js';
-import { authenticate } from '../middleware/authenticate.js';
+import {
+  parseResume,
+  aiRewrite,
+  getDraft,
+  saveDraft,
+  publishV2,
+} from '../controllers/portfolioV2.controller.js';
+import { authenticate, requireVerifiedEmail } from '../middleware/authenticate.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 const router = Router();
 
@@ -28,8 +41,15 @@ protectedRouter.put('/:id', updatePortfolio);
 protectedRouter.delete('/:id', deletePortfolio);
 protectedRouter.post('/generate', generateContent);
 protectedRouter.post('/import/github', importGithub);
-protectedRouter.post('/:id/publish', publishPortfolio);
-protectedRouter.post('/:id/unpublish', unpublishPortfolio);
+protectedRouter.post('/parse-resume', upload.single('resume'), parseResume);
+protectedRouter.post('/ai-rewrite', aiRewrite);
+protectedRouter.get('/:id/draft', getDraft);
+protectedRouter.patch('/:id/draft', saveDraft);
+protectedRouter.post('/:id/draft', saveDraft);
+protectedRouter.post('/:id/publish', requireVerifiedEmail, (req, res, next) =>
+  req.body?.doc ? publishV2(req, res, next) : publishPortfolio(req, res, next)
+);
+protectedRouter.post('/:id/unpublish', requireVerifiedEmail, unpublishPortfolio);
 protectedRouter.post('/:id/duplicate', duplicatePortfolio);
 
 /* ---- Public portfolio routes (no auth) ---- */

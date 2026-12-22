@@ -1,3 +1,4 @@
+import { ProfileResume } from '../components/profile/ProfileResume';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   User,
@@ -6,6 +7,7 @@ import {
   Code2,
   Award,
   FileText,
+  Lock,
   Sparkles,
   ExternalLink,
   Github,
@@ -53,6 +55,11 @@ import {
 } from '../services/skillioCapabilityRegistry';
 
 export const StudentProfilePage = () => {
+  const uid = useAuthStore(state => state.user?.uid || state.user?.id);
+  return <StudentProfile key={uid || 'guest'} />;
+};
+
+const StudentProfile = () => {
   const {
     personalInfo,
     education,
@@ -62,12 +69,10 @@ export const StudentProfilePage = () => {
     certifications,
     achievements,
     careerPreferences,
-    resume,
+    ownerId, saveStatus,
     profileStrength,
-    insights,
     isEditModalOpen,
     setEditModalOpen,
-    toggleChecklistItem,
     addSkill,
     removeSkill,
     addEducationHistory,
@@ -100,8 +105,8 @@ export const StudentProfilePage = () => {
   }, [authUser, syncWithAuthUser]);
 
   // Derive effective user display information (ensuring real signed-in name always shows)
-  const effectiveName = authUser?.displayName || authUser?.name || personalInfo.fullName || 'Student User';
-  const effectiveEmail = authUser?.email || personalInfo.email || 'student@skillverse.edu';
+  const effectiveName = personalInfo.fullName || authUser?.displayName || authUser?.name || 'Student User';
+  const effectiveEmail = personalInfo.email || authUser?.email || '';
   const effectiveAvatar = authUser?.photoURL || personalInfo.avatarUrl;
 
   // Active section tab: 'overview' | 'academics' | 'skills' | 'experience' | 'projects' | 'certifications' | 'achievements' | 'preferences'
@@ -113,7 +118,7 @@ export const StudentProfilePage = () => {
       name: personalInfo?.fullName || authUser?.displayName || '',
       skillsCount: Array.isArray(skills) ? skills.length : 0,
       projectsCount: Array.isArray(projects) ? projects.length : 0,
-      profileStrength: profileStrength?.score ?? 0,
+      profileStrength: profileStrength,
     }));
     return () => unregisterScreenDataProvider('student_profile');
   }, [activeTab, personalInfo, authUser, skills, projects, profileStrength]);
@@ -139,10 +144,8 @@ export const StudentProfilePage = () => {
     },
   });
   const [copiedLink, setCopiedLink] = useState(false);
-  const [uploadMessage, setUploadMessage] = useState('');
   const [skillSearchQuery, setSkillSearchQuery] = useState('');
   const [selectedSkillCategory, setSelectedSkillCategory] = useState('All');
-  const [aiAppliedToast, setAiAppliedToast] = useState('');
 
   // EditProfileModal active tab
   const [editProfileModalTab, setEditProfileModalTab] = useState('personal');
@@ -228,19 +231,28 @@ export const StudentProfilePage = () => {
     { id: 'preferences', label: 'Career Targets', icon: Target },
   ];
 
-  const handleCopyPortfolio = () => {
-    const link = personalInfo.portfolio || window.location.href;
-    navigator.clipboard?.writeText(link);
+  const handleCopyPortfolio = async () => {
+    if (!personalInfo.portfolio) {
+      setEditProfileModalTab('links');
+      setEditModalOpen(true);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(personalInfo.portfolio);
+    } catch {
+      window.prompt('Copy your portfolio URL', personalInfo.portfolio);
+      return;
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleDownloadResume = () => {
-    const content = `SKILLVERSE AI — STUDENT VERIFIED PROFILE & RESUME
+    const content = `SKILLVERSE AI — STUDENT PROFILE & RESUME
 ============================================================
 Full Name: ${effectiveName}
 Email: ${effectiveEmail} | Phone: ${personalInfo.phone || 'Available on request'}
-Location: ${personalInfo.location || 'Bengaluru, India'}
+Location: ${personalInfo.location || 'Not provided'}
 Portfolio: ${personalInfo.portfolio}
 GitHub: ${personalInfo.github} | LinkedIn: ${personalInfo.linkedin}
 
@@ -284,19 +296,6 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
     a.download = sanitizedFileName;
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const handleSimulateResumeUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setUploadMessage(`Parsed ${file.name} successfully (ATS Score: 94/100)`);
-      setTimeout(() => setUploadMessage(''), 4500);
-    }
-  };
-
-  const handleApplyAiSuggestion = (suggestion) => {
-    setAiAppliedToast('AI suggestion applied to profile queue!');
-    setTimeout(() => setAiAppliedToast(''), 3000);
   };
 
   // Skill submit
@@ -551,224 +550,354 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
   }, [skills, selectedSkillCategory, skillSearchQuery]);
 
   return (
-    <div className="space-y-6 pb-16 animate-in fade-in duration-200 max-w-7xl mx-auto px-1 sm:px-2">
+    <div className="space-y-4 sm:space-y-5 pb-16 animate-in fade-in duration-200 max-w-6xl mx-auto px-1 sm:px-2">
       {/* =========================================================================
-          1. SIMPLIFIED & PROPERLY ALIGNED HERO PROFILE HEADER
+          1. COMPACT HERO PROFILE HEADER
           ========================================================================= */}
-      <div className="rounded-2xl border border-app-border bg-app-card overflow-hidden shadow-sm transition-all">
-        <div className="h-20 sm:h-28 md:h-32 bg-app-hover border-b border-app-border flex justify-end px-4 pt-4">
-          {personalInfo.verifiedStudent && (
-            <span className="inline-flex items-center gap-1.5 self-start text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck className="w-4 h-4" /> Verified student
-            </span>
-          )}
+      <div className="rounded-2xl border border-app-border bg-app-card px-4 py-5 sm:px-6 sm:py-5 shadow-[0_1px_2px_rgba(15,23,42,0.035)] dark:shadow-none">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+          {/* Left: Circular Avatar + Identity */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-5 min-w-0">
+            <div className="flex items-center gap-3.5 sm:block flex-shrink-0">
+              <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
+                <UserAvatar
+                  name={effectiveName}
+                  src={effectiveAvatar}
+                  className="w-16 h-16 sm:w-[78px] sm:h-[78px] rounded-full border-2 border-app-card ring-2 ring-indigo-500/60 text-xl sm:text-2xl font-bold shadow-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditProfileModalTab('personal');
+                    setEditModalOpen(true);
+                  }}
+                  className="whitespace-nowrap rounded-full border border-app-border bg-app-card px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium text-app-muted hover:border-indigo-400/60 hover:text-app-text transition-colors cursor-pointer"
+                >
+                  + Add photo
+                </button>
+              </div>
+
+              {/* Mobile-only name beside avatar to prevent dead horizontal space */}
+              <div className="min-w-0 sm:hidden space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="text-lg font-bold text-app-text tracking-tight truncate">
+                    {effectiveName}
+                  </h1>
+                  {personalInfo.verifiedStudent && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      <ShieldCheck className="w-3 h-3" /> Verified
+                    </span>
+                  )}
+                </div>
+                {personalInfo.headline && (
+                  <p className="text-xs text-app-muted font-medium line-clamp-2">
+                    {personalInfo.headline}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-2 sm:space-y-1.5 w-full">
+              <div className="hidden sm:flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-bold text-app-text tracking-tight truncate">
+                  {effectiveName}
+                </h1>
+                {personalInfo.verifiedStudent && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    <ShieldCheck className="w-3 h-3" /> Verified
+                  </span>
+                )}
+                {education.graduationYear && <Badge variant="brand" size="sm">Class of {education.graduationYear}</Badge>}
+                {education.cgpa !== '' && <Badge variant="secondary" size="sm">CGPA {education.cgpa} / 10</Badge>}
+              </div>
+
+              {(education.graduationYear || education.cgpa !== '') && (
+                <div className="flex sm:hidden flex-wrap items-center gap-1.5">
+                  {education.graduationYear && <Badge variant="brand" size="sm">Class of {education.graduationYear}</Badge>}
+                  {education.cgpa !== '' && <Badge variant="secondary" size="sm">CGPA {education.cgpa} / 10</Badge>}
+                </div>
+              )}
+
+              {personalInfo.headline && (
+                <p className="hidden sm:block text-xs text-app-muted font-medium max-w-2xl truncate">
+                  {personalInfo.headline}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-app-muted">
+                {education.college ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-app-text/90">
+                    <Building className="w-3.5 h-3.5 text-purple-primary shrink-0" />
+                    <span>{education.college}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileModalTab('academics');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 hover:text-purple-primary transition-colors cursor-pointer"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                    <span>Add college</span>
+                  </button>
+                )}
+                <span aria-hidden="true" className="hidden sm:inline text-app-border">•</span>
+                {education.degree || education.specialization ? (
+                  <span className="inline-flex items-center gap-1">
+                    <GraduationCap className="w-3.5 h-3.5 text-purple-primary shrink-0" />
+                    <span>{[education.degree, education.specialization].filter(Boolean).join(' · ')}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileModalTab('academics');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 hover:text-purple-primary transition-colors cursor-pointer"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                    <span>Add degree</span>
+                  </button>
+                )}
+                {personalInfo.location && (
+                  <>
+                    <span aria-hidden="true" className="hidden sm:inline text-app-border">•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-purple-primary shrink-0" />
+                      <span>{personalInfo.location}</span>
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {/* Inline quick-add link pills (full-width wrapping row on mobile) */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {personalInfo.portfolio ? (
+                  <a
+                    href={personalInfo.portfolio}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/70 px-2.5 py-1 text-[11px] font-medium text-app-text hover:border-indigo-400/60 transition-colors"
+                  >
+                    <Globe className="w-3 h-3 text-purple-primary" /> Portfolio
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileModalTab('links');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/50 px-2.5 py-1 text-[11px] font-medium text-app-muted hover:border-indigo-400/60 hover:text-app-text transition-colors cursor-pointer"
+                  >
+                    + Add Portfolio
+                  </button>
+                )}
+                {personalInfo.github ? (
+                  <a
+                    href={personalInfo.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/70 px-2.5 py-1 text-[11px] font-medium text-app-text hover:border-indigo-400/60 transition-colors"
+                  >
+                    <Github className="w-3 h-3 text-purple-primary" /> GitHub
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileModalTab('links');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/50 px-2.5 py-1 text-[11px] font-medium text-app-muted hover:border-indigo-400/60 hover:text-app-text transition-colors cursor-pointer"
+                  >
+                    + Add GitHub
+                  </button>
+                )}
+                {personalInfo.linkedin ? (
+                  <a
+                    href={personalInfo.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/70 px-2.5 py-1 text-[11px] font-medium text-app-text hover:border-indigo-400/60 transition-colors"
+                  >
+                    <Linkedin className="w-3 h-3 text-purple-primary" /> LinkedIn
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditProfileModalTab('links');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-app-border bg-app-input/50 px-2.5 py-1 text-[11px] font-medium text-app-muted hover:border-indigo-400/60 hover:text-app-text transition-colors cursor-pointer"
+                  >
+                    + Add LinkedIn
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Action Buttons (balanced 2+1 full-width grid on mobile) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto pt-2 border-t border-app-border lg:border-t-0 lg:pt-0">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto justify-center"
+              onClick={handleCopyPortfolio}
+              leftIcon={copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
+            >
+              {copiedLink ? 'Copied!' : personalInfo.portfolio ? 'Copy portfolio' : 'Add portfolio'}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto justify-center"
+              onClick={handleDownloadResume}
+              leftIcon={<Download className="w-3.5 h-3.5" />}
+            >
+              Export profile
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center"
+              onClick={() => {
+                setEditProfileModalTab('personal');
+                setEditModalOpen(true);
+              }}
+              leftIcon={<Edit3 className="w-3.5 h-3.5" />}
+            >
+              Edit Profile
+            </Button>
+          </div>
         </div>
 
-        {/* Profile Content Body */}
-        <div className="px-4 sm:px-6 md:px-8 pb-5 sm:pb-6 pt-0 relative">
-          {/* Top Row: Avatar on left, Action buttons on right */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 -mt-9 sm:-mt-16 md:-mt-20 mb-3 sm:mb-4">
-            <div className="relative flex-shrink-0 self-start">
-              <UserAvatar
-                name={effectiveName}
-                src={effectiveAvatar}
-                className="w-[72px] h-[72px] sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-2xl border-4 border-app-card text-2xl sm:text-4xl shadow-sm ring-1 ring-app-border"
+        {personalInfo.bio && (
+          <p className="mt-4 pt-3.5 border-t border-app-border text-xs sm:text-[13px] text-app-muted leading-relaxed max-w-3xl">
+            {personalInfo.bio}
+          </p>
+        )}
+      </div>
+
+      {/* =========================================================================
+          2. SUMMARY KPI STRIP (CIRCULAR PROGRESS RING + ACTIONABLE CARDS)
+          ========================================================================= */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" aria-label="Profile summary">
+        {/* Profile Completeness Ring Card */}
+        <button
+          type="button"
+          onClick={() => {
+            setEditProfileModalTab('personal');
+            setEditModalOpen(true);
+          }}
+          className="group flex items-center gap-3.5 rounded-2xl border border-app-border bg-app-card px-4 py-3.5 text-left transition-colors hover:border-indigo-400/60 cursor-pointer"
+        >
+          <div className="relative size-14 shrink-0">
+            <svg className="size-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="23" fill="none" stroke="currentColor" strokeWidth="5" className="text-app-input" />
+              <circle
+                cx="28"
+                cy="28"
+                r="23"
+                fill="none"
+                stroke="#6366f1"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 23}
+                strokeDashoffset={2 * Math.PI * 23 * (1 - Math.min(100, Math.max(0, profileStrength)) / 100)}
+                className="transition-all duration-300"
               />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-1 sm:pt-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyPortfolio}
-                leftIcon={copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
-              >
-                {copiedLink ? 'Copied!' : 'Share'}
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleDownloadResume}
-                leftIcon={<Download className="w-3.5 h-3.5" />}
-              >
-                Resume
-              </Button>
-
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  setEditProfileModalTab('personal');
-                  setEditModalOpen(true);
-                }}
-                leftIcon={<Edit3 className="w-3.5 h-3.5" />}
-              >
-                Edit Profile
-              </Button>
-            </div>
+            </svg>
           </div>
-
-          {/* Profile Identity Details */}
-          <div className="space-y-2 mt-2">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-app-text tracking-tight">
-                {effectiveName}
-              </h1>
-              <Badge variant="brand" size="sm">
-                Class of {education.graduationYear}
-              </Badge>
-              <Badge variant="secondary" size="sm">
-                CGPA {education.cgpa} / 10.0
-              </Badge>
-            </div>
-
-            <p className="text-xs sm:text-sm md:text-base text-app-muted font-medium max-w-3xl leading-relaxed">
-              {personalInfo.headline}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs sm:text-sm text-app-muted pt-1">
-              <span className="inline-flex items-center gap-1.5 font-medium text-app-text">
-                <Building className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                <span>{education.college}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                <span>{education.degree} ({education.specialization})</span>
-              </span>
-              {personalInfo.location && (
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-purple-primary flex-shrink-0" />
-                  <span>{personalInfo.location}</span>
-                </span>
-              )}
-            </div>
+          <div className="min-w-0">
+            <span className="block text-[11px] font-medium text-app-muted">Profile completeness</span>
+            <strong className="block text-base font-bold text-app-text tabular-nums leading-snug">
+              {profileStrength}% Complete
+            </strong>
+            <span className="block text-[11px] text-app-muted truncate">
+              {profileStrength < 100 ? 'Unlock job matches' : 'Profile ready'}
+            </span>
           </div>
+        </button>
 
-          {/* Bio & Social Links Strip */}
-          <div className="mt-5 pt-4 border-t border-app-border flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs sm:text-sm">
-            <p className="text-app-muted leading-relaxed max-w-3xl">
-              {personalInfo.bio}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-              {personalInfo.github && (
-                <a
-                  href={personalInfo.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2 rounded-lg bg-app-bg hover:bg-app-hover text-app-muted hover:text-app-text border border-app-border transition-colors"
-                  title="GitHub Profile"
-                >
-                  <Github className="w-4 h-4" />
-                </a>
-              )}
-              {personalInfo.linkedin && (
-                <a
-                  href={personalInfo.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2 rounded-lg bg-app-bg hover:bg-app-hover text-app-muted hover:text-emerald-400 border border-app-border transition-colors"
-                  title="LinkedIn Profile"
-                >
-                  <Linkedin className="w-4 h-4" />
-                </a>
-              )}
-              {personalInfo.portfolio && (
-                <a
-                  href={personalInfo.portfolio}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2 rounded-lg bg-app-bg hover:bg-app-hover text-app-muted hover:text-app-text border border-app-border transition-colors"
-                  title="Personal Portfolio"
-                >
-                  <Globe className="w-4 h-4" />
-                </a>
-              )}
-              {personalInfo.leetcode && (
-                <a
-                  href={personalInfo.leetcode}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-2 rounded-lg bg-app-bg hover:bg-app-hover text-app-muted hover:text-amber-400 border border-app-border transition-colors"
-                  title="LeetCode Profile"
-                >
-                  <Code2 className="w-4 h-4" />
-                </a>
-              )}
+        {[
+          {
+            title: 'Skills',
+            value: skills.length,
+            Icon: Code2,
+            tab: 'skills',
+            cta: skills.length ? 'Manage skills' : '+ Add skill',
+            onAction: () => {
+              setActiveTab('skills');
+              if (!skills.length) setShowAddSkillModal(true);
+            },
+          },
+          {
+            title: 'Projects',
+            value: projects.length,
+            Icon: Terminal,
+            tab: 'projects',
+            cta: projects.length ? 'View projects' : '+ Add project',
+            onAction: () => {
+              setActiveTab('projects');
+              if (!projects.length) handleOpenAddProj();
+            },
+          },
+          {
+            title: 'Career targets',
+            value: careerPreferences.targetRoles.length,
+            Icon: Target,
+            tab: 'preferences',
+            cta: careerPreferences.targetRoles.length ? 'Edit targets' : '+ Set target',
+            onAction: () => {
+              setActiveTab('preferences');
+              if (!careerPreferences.targetRoles.length) {
+                setEditProfileModalTab('career');
+                setEditModalOpen(true);
+              }
+            },
+          },
+        ].map(({ title, value, Icon, tab, cta, onAction }) => (
+          <div
+            key={title}
+            className={cn(
+              'flex flex-col justify-between gap-2.5 rounded-2xl border bg-app-card px-4 py-3.5 transition-colors',
+              activeTab === tab ? 'border-indigo-400/70' : 'border-app-border hover:border-indigo-400/50'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-purple-primary">
+                <Icon className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <strong className="block text-xl font-bold text-app-text tabular-nums leading-none">{value}</strong>
+                <span className="block text-[11px] text-app-muted mt-1 truncate">{title}</span>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onAction}
+              className="self-start rounded-md border border-app-border bg-app-input/60 px-2.5 py-1 text-[11px] font-medium text-app-text hover:border-indigo-400/60 hover:bg-app-hover transition-colors cursor-pointer"
+            >
+              {cta}
+            </button>
           </div>
-        </div>
-      </div>
+        ))}
+      </section>
 
       {/* =========================================================================
-          2. CLEAN EXECUTIVE METRICS BAR
+          3. CLEAN HORIZONTAL NAVIGATION TABS BAR
           ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="p-4 rounded-xl bg-app-card border border-app-border shadow-sm flex items-center gap-3.5 hover:border-emerald-500/30 transition-colors min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-base sm:text-lg font-bold text-app-text block leading-none mb-1 truncate">
-              {profileStrength}% All-Star
-            </span>
-            <span className="text-xs text-app-muted font-medium block truncate">Placement Readiness</span>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-app-card border border-app-border shadow-sm flex items-center gap-3.5 hover:border-emerald-500/30 transition-colors min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-            <GraduationCap className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-400 block leading-none mb-1 truncate">
-              {education.cgpa} CGPA
-            </span>
-            <span className="text-xs text-app-muted font-medium block truncate">NIT CSE • Top 3 Batch</span>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-app-card border border-app-border shadow-sm flex items-center gap-3.5 hover:border-amber-500/30 transition-colors min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-            <Terminal className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400 block leading-none mb-1 truncate">
-              140+ Solves
-            </span>
-            <span className="text-xs text-app-muted font-medium block truncate">LeetCode Knight (2048)</span>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-app-card border border-app-border shadow-sm flex items-center gap-3.5 hover:border-blue-500/30 transition-colors min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center flex-shrink-0">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-base sm:text-lg font-bold text-app-text block leading-none mb-1 truncate">
-              ₹18 - 28 LPA
-            </span>
-            <span className="text-xs text-app-muted font-medium block truncate">Target CTC (2026 Batch)</span>
-          </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          3. SIMPLIFIED NAVIGATION TABS BAR
-          ========================================================================= */}
-      <select
-        aria-label="Profile section"
-        value={activeTab}
-        onChange={(event) => setActiveTab(event.target.value)}
-        className="xl:hidden w-full px-3 h-11 rounded-lg border border-app-border bg-app-card text-app-text text-sm"
-      >
-        {tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-      </select>
-      <div className="hidden xl:block overflow-x-auto border border-app-border bg-app-card rounded-xl p-1.5 shadow-sm">
+      <nav aria-label="Profile sections" className="overflow-x-auto border-b border-app-border pb-2.5">
         <div className="flex items-center gap-1 min-w-max">
           {tabs.map((tab) => {
-            const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -777,29 +906,23 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                 aria-pressed={isActive}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer select-none',
+                  'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[13px] whitespace-nowrap transition-colors cursor-pointer select-none',
                   isActive
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-app-muted hover:text-app-text hover:bg-app-hover'
+                    ? 'bg-app-hover border border-app-border text-app-text font-semibold'
+                    : 'border border-transparent text-app-muted font-medium hover:text-app-text hover:bg-app-hover/50'
                 )}
               >
-                <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
                 {tab.count !== undefined && (
-                  <span
-                    className={cn(
-                      'text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none',
-                      isActive ? 'bg-white/20 text-white' : 'bg-app-bg text-app-muted border border-app-border'
-                    )}
-                  >
-                    {tab.count}
+                  <span className={cn('text-xs tabular-nums', isActive ? 'text-purple-primary' : 'text-app-muted')}>
+                    ({tab.count})
                   </span>
                 )}
               </button>
             );
           })}
         </div>
-      </div>
+      </nav>
 
       {/* =========================================================================
           4. TWO-COLUMN LAYOUT: MAIN SECTION (LEFT 8) + INSIGHTS (RIGHT 4)
@@ -811,37 +934,65 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Featured Projects Card */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-                      <Terminal className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-sm">Featured Projects</CardTitle>
-                      <p className="text-xs text-app-muted">Key systems engineered for scale and real-world usage</p>
-                    </div>
+              <Card className="rounded-2xl">
+                <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm font-semibold">Featured Projects</CardTitle>
+                    <p className="text-xs text-app-muted mt-0.5 truncate">Key systems engineered for scale and real-world usage</p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setActiveTab('projects')}
-                    rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                  >
-                    View All ({projects.length})
-                  </Button>
+                  {projects.length > 0 ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveTab('projects')}
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                    >
+                      View All ({projects.length})
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={handleOpenAddProj}
+                      leftIcon={<Plus className="w-3 h-3" />}
+                    >
+                      Add
+                    </Button>
+                  )}
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent>
+                  {!projects.length ? (
+                    <div className="flex items-start gap-3.5 rounded-xl border border-app-border/70 bg-app-bg/50 p-4">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-purple-primary">
+                        <Terminal className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-app-text">No projects yet</p>
+                        <p className="mt-0.5 text-xs text-app-muted leading-relaxed">
+                          Showcase your best builds, GitHub repos, or live demos to strengthen your profile.
+                        </p>
+                        <Button
+                          variant="primary"
+                          size="xs"
+                          className="mt-3"
+                          onClick={handleOpenAddProj}
+                          leftIcon={<Plus className="w-3 h-3" />}
+                        >
+                          Add your first project
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {projects.slice(0, 2).map((proj) => (
                       <div
                         key={proj.id}
-                        className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/40 transition-all flex flex-col justify-between space-y-3"
+                        className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/50 transition-all flex flex-col justify-between space-y-3"
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <h4 className="text-xs font-bold text-app-text leading-snug">{proj.title}</h4>
-                            <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400 flex items-center gap-1 flex-shrink-0">
+                            <span className="text-[11px] tabular-nums text-amber-700 dark:text-amber-400 flex items-center gap-1 flex-shrink-0">
                               <Star className="w-3 h-3 fill-amber-400" />
                               {proj.stars}
                             </span>
@@ -856,7 +1007,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                             {proj.technologies.slice(0, 4).map((tech, idx) => (
                               <span
                                 key={idx}
-                                className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-app-card text-app-muted border border-app-border"
+                                className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-app-card text-app-muted border border-app-border"
                               >
                                 {tech}
                               </span>
@@ -889,35 +1040,64 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       </div>
                     ))}
                   </div>
+                  )}
                 </CardContent>
               </Card>
 
               {/* Recent Industry Experience Snapshot */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-                      <Briefcase className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-sm">Recent Experience</CardTitle>
-                      <p className="text-xs text-app-muted">Execution in production & research environments</p>
-                    </div>
+              <Card className="rounded-2xl">
+                <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm font-semibold">Recent Experience</CardTitle>
+                    <p className="text-xs text-app-muted mt-0.5 truncate">Execution in production & research environments</p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setActiveTab('experience')}
-                    rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                  >
-                    View All ({experiences.length})
-                  </Button>
+                  {experiences.length > 0 ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveTab('experience')}
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                    >
+                      View All ({experiences.length})
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={handleOpenAddExp}
+                      leftIcon={<Plus className="w-3 h-3" />}
+                    >
+                      Add
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent>
+                  {!experiences.length ? (
+                    <div className="flex items-start gap-3.5 rounded-xl border border-app-border/70 bg-app-bg/50 p-4">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-purple-primary">
+                        <Briefcase className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-app-text">No experience added</p>
+                        <p className="mt-0.5 text-xs text-app-muted leading-relaxed">
+                          Add internships, freelance work, or research roles you have completed.
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="mt-3"
+                          onClick={handleOpenAddExp}
+                          leftIcon={<Plus className="w-3 h-3" />}
+                        >
+                          Add experience
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                   {experiences.slice(0, 1).map((exp) => (
                     <div
                       key={exp.id}
-                      className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/30 transition-all space-y-3"
+                      className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/40 transition-all space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
@@ -931,7 +1111,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                             {exp.company} <span className="text-app-muted font-normal">· {exp.location}</span>
                           </p>
                         </div>
-                        <span className="text-xs font-mono font-medium text-app-muted bg-app-card px-2.5 py-1 rounded-md border border-app-border/60 self-start sm:self-auto">
+                        <span className="text-xs tabular-nums font-medium text-app-muted bg-app-card px-2.5 py-1 rounded-md border border-app-border/60 self-start sm:self-auto">
                           {exp.duration}
                         </span>
                       </div>
@@ -948,7 +1128,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         {exp.technologies.map((tech, idx) => (
                           <span
                             key={idx}
-                            className="px-2 py-0.5 rounded text-[10px] font-medium bg-app-card text-app-muted border border-app-border"
+                            className="px-2 py-0.5 rounded text-[11px] font-medium bg-app-card text-app-muted border border-app-border"
                           >
                             {tech}
                           </span>
@@ -960,27 +1140,55 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
               </Card>
 
               {/* Mastered Skills Snapshot */}
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
-                      <Code2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-sm">Top Mastered Skills</CardTitle>
-                      <p className="text-xs text-app-muted">Verified competencies evaluated by benchmark tests</p>
-                    </div>
+              <Card className="rounded-2xl">
+                <CardHeader className="flex flex-row items-start justify-between gap-3 pb-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm font-semibold">Skills</CardTitle>
+                    <p className="text-xs text-app-muted mt-0.5 truncate">Languages, frameworks, and tools on your profile</p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setActiveTab('skills')}
-                    rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                  >
-                    All Skills ({skills.length})
-                  </Button>
+                  {skills.length > 0 ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveTab('skills')}
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                    >
+                      All Skills ({skills.length})
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setShowAddSkillModal(true)}
+                      leftIcon={<Plus className="w-3 h-3" />}
+                    >
+                      Add
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent>
+                  {!skills.length ? (
+                    <div className="flex items-start gap-3.5 rounded-xl border border-app-border/70 bg-app-bg/50 p-4">
+                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-purple-primary">
+                        <Code2 className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-app-text">No skills listed yet</p>
+                        <p className="mt-0.5 text-xs text-app-muted leading-relaxed">
+                          Add languages, frameworks, and tools to power role matching and recommendations.
+                        </p>
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          className="mt-3"
+                          onClick={() => setShowAddSkillModal(true)}
+                          leftIcon={<Plus className="w-3 h-3" />}
+                        >
+                          Add a skill
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                     {skills
                       .filter((s) => s.proficiency >= 4)
@@ -994,7 +1202,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                             <span className="text-xs font-bold text-app-text block truncate">
                               {skill.name}
                             </span>
-                            <span className="text-[10px] text-app-muted">{skill.level}</span>
+                            <span className="text-[11px] text-app-muted">{skill.level}</span>
                           </div>
                           {skill.verified && (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
@@ -1002,6 +1210,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         </div>
                       ))}
                   </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -1017,7 +1226,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   </div>
                   <div>
                     <CardTitle className="text-sm">Personal Information</CardTitle>
-                    <p className="text-xs text-app-muted">Contact details, verified identity, date of birth, and links</p>
+                    <p className="text-xs text-app-muted">Contact details, date of birth and links</p>
                   </div>
                 </div>
                 <Button
@@ -1035,12 +1244,12 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Full Legal Name</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Full Legal Name</span>
                     <p className="text-xs font-bold text-app-text truncate">{effectiveName}</p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Email Address</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Email Address</span>
                     <p className="text-xs font-semibold text-app-text flex items-center gap-1.5 truncate">
                       <Mail className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
                       <span className="truncate">{effectiveEmail}</span>
@@ -1048,31 +1257,31 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Phone Number</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Phone Number</span>
                     <p className="text-xs font-semibold text-app-text flex items-center gap-1.5 truncate">
                       <Phone className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                      <span>{personalInfo.phone || '+91 98765 43210'}</span>
+                      <span>{personalInfo.phone || 'Not added'}</span>
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Location / Base</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Location / Base</span>
                     <p className="text-xs font-semibold text-app-text flex items-center gap-1.5 truncate">
                       <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                      <span>{personalInfo.location || 'Bengaluru, Karnataka, India'}</span>
+                      <span>{personalInfo.location || 'Not added'}</span>
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Date of Birth</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Date of Birth</span>
                     <p className="text-xs font-semibold text-app-text flex items-center gap-1.5 truncate">
                       <Calendar className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                      <span>{personalInfo.dob || '2004-04-18'}</span>
+                      <span>{personalInfo.dob || 'Not added'}</span>
                     </p>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/60 border border-app-border space-y-1 min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Portfolio Link</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Portfolio Link</span>
                     <a
                       href={personalInfo.portfolio}
                       target="_blank"
@@ -1122,7 +1331,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     Add Education
                   </Button>
                   <Badge variant="brand" size="sm">
-                    CGPA {education.cgpa} / {education.maxCgpa}
+                    {education.cgpa === '' ? 'CGPA not added' : `CGPA ${education.cgpa} / ${education.maxCgpa}`}
                   </Badge>
                 </div>
               </CardHeader>
@@ -1132,11 +1341,11 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   {education.history.map((item) => (
                     <div key={item.id} className="relative group">
                       <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-app-card group-hover:scale-125 transition-transform" />
-                      <div className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/30 transition-colors space-y-2">
+                      <div className="p-4 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/40 transition-colors space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h4 className="text-xs sm:text-sm font-bold text-app-text">{item.institution}</h4>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                            <span className="text-xs tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                               {item.duration}
                             </span>
                             <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1163,7 +1372,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         <p className="text-xs text-app-muted font-medium">{item.degree}</p>
 
                         <div className="pt-0.5">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                             Score: {item.score}
                           </span>
                         </div>
@@ -1200,7 +1409,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         placeholder="e.g. Distributed Systems, Neural Networks"
                         value={newCourseworkInput}
                         onChange={(e) => setNewCourseworkInput(e.target.value)}
-                        className="flex-1 bg-app-bg border border-app-border rounded-lg px-3 py-1.5 text-xs text-app-text focus:outline-none focus:border-emerald-500"
+                        className="flex-1 bg-app-bg border border-app-border rounded-lg px-3 py-1.5 text-xs text-app-text focus:outline-none focus:border-indigo-500"
                         autoFocus
                       />
                       <Button type="submit" variant="primary" size="sm">
@@ -1221,7 +1430,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     {education.coursework.map((course) => (
                       <span
                         key={course}
-                        className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-app-bg text-app-text border border-app-border hover:border-emerald-500/30 transition-colors"
+                        className="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-app-bg text-app-text border border-app-border hover:border-indigo-400/40 transition-colors"
                       >
                         <span>{course}</span>
                         <button
@@ -1274,7 +1483,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       placeholder="Search skills..."
                       value={skillSearchQuery}
                       onChange={(e) => setSkillSearchQuery(e.target.value)}
-                      className="w-full bg-app-bg border border-app-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-app-text placeholder-app-muted/60 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-app-bg border border-app-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-app-text placeholder-app-muted/60 focus:outline-none focus:border-indigo-500"
                     />
                   </div>
 
@@ -1287,7 +1496,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         className={cn(
                           'px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer',
                           selectedSkillCategory === cat
-                            ? 'bg-emerald-500 text-white'
+                            ? 'bg-primary text-white'
                             : 'bg-app-bg text-app-muted hover:text-app-text border border-app-border'
                         )}
                       >
@@ -1303,7 +1512,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   {filteredSkills.map((skill) => (
                     <div
                       key={skill.id}
-                      className="group p-3.5 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/40 transition-all space-y-2.5"
+                      className="group p-3.5 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/50 transition-all space-y-2.5"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 min-w-0">
@@ -1335,7 +1544,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-app-muted">
-                        <span className="text-[10px] uppercase font-bold tracking-wider">{skill.category}</span>
+                        <span className="text-[11px] uppercase font-bold tracking-wider">{skill.category}</span>
                         {/* 5-dot proficiency rating */}
                         <div className="flex items-center gap-1">
                           {[1, 2, 3, 4, 5].map((dot) => (
@@ -1385,7 +1594,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                 {experiences.map((exp) => (
                   <div
                     key={exp.id}
-                    className="group p-4 sm:p-5 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/30 transition-all space-y-3"
+                    className="group p-4 sm:p-5 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/40 transition-all space-y-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
@@ -1401,7 +1610,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       </div>
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <span className="text-xs font-mono font-medium text-app-muted bg-app-card px-2.5 py-1 rounded-md border border-app-border/60">
+                        <span className="text-xs tabular-nums font-medium text-app-muted bg-app-card px-2.5 py-1 rounded-md border border-app-border/60">
                           {exp.duration}
                         </span>
                         <button
@@ -1435,7 +1644,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       {exp.technologies.map((tech, idx) => (
                         <span
                           key={idx}
-                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-app-card text-app-muted border border-app-border"
+                          className="px-2 py-0.5 rounded text-[11px] font-medium bg-app-card text-app-muted border border-app-border"
                         >
                           {tech}
                         </span>
@@ -1475,7 +1684,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   {projects.map((proj) => (
                     <div
                       key={proj.id}
-                      className="group p-4 sm:p-5 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/40 transition-all space-y-3"
+                      className="group p-4 sm:p-5 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/50 transition-all space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -1539,7 +1748,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                           {proj.technologies.map((tech, idx) => (
                             <span
                               key={idx}
-                              className="px-2 py-0.5 rounded text-[10px] font-semibold bg-app-card text-app-text border border-app-border"
+                              className="px-2 py-0.5 rounded text-[11px] font-semibold bg-app-card text-app-text border border-app-border"
                             >
                               {tech}
                             </span>
@@ -1547,7 +1756,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                         </div>
 
                         {proj.stars && (
-                          <span className="text-[11px] font-mono text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                          <span className="text-[11px] tabular-nums text-amber-700 dark:text-amber-400 flex items-center gap-1">
                             <Star className="w-3 h-3 fill-amber-400" />
                             {proj.stars} stars
                           </span>
@@ -1596,12 +1805,24 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
               <CardContent className="space-y-6">
                 {/* Certifications Grid */}
                 <div className="space-y-3">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-app-muted">Industry Certifications</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-app-muted">Industry Certifications</span>
+                  {certifications.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-app-border bg-app-bg/40 px-4 py-7 text-center">
+                      <div className="mb-2.5 flex size-10 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-purple-primary">
+                        <Award className="size-4" />
+                      </div>
+                      <p className="text-xs font-medium text-app-text">No certifications added yet</p>
+                      <p className="mt-0.5 text-[11px] text-app-muted">Add AWS, Google Cloud, or course credentials to strengthen your profile.</p>
+                      <Button variant="outline" size="xs" className="mt-3" onClick={handleOpenAddCert} leftIcon={<Plus className="w-3 h-3" />}>
+                        Add Certification
+                      </Button>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {certifications.map((cert) => (
                       <div
                         key={cert.id}
-                        className="group p-3.5 rounded-xl bg-app-bg/50 border border-app-border hover:border-emerald-500/30 transition-all space-y-2"
+                        className="group p-3.5 rounded-xl bg-app-bg/50 border border-app-border hover:border-indigo-400/50 transition-colors space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <h4 className="text-xs font-bold text-app-text leading-snug">{cert.name}</h4>
@@ -1609,7 +1830,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                             <button
                               type="button"
                               onClick={() => handleOpenEditCert(cert)}
-                              className="p-1 rounded text-app-muted hover:text-emerald-400 hover:bg-app-card transition-colors"
+                              className="p-1 rounded text-app-muted hover:text-purple-primary hover:bg-app-card transition-colors"
                               title="Edit Certification"
                             >
                               <Pencil className="w-3 h-3" />
@@ -1627,14 +1848,14 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
 
                         <p className="text-[11px] text-app-muted">{cert.issuer} · {cert.issueDate}</p>
 
-                        <div className="flex items-center justify-between pt-1 border-t border-app-border/40 text-[10px]">
-                          <span className="font-mono text-app-muted">{cert.credentialId}</span>
+                        <div className="flex items-center justify-between pt-1 border-t border-app-border/40 text-[11px]">
+                          <span className="tabular-nums text-app-muted">{cert.credentialId}</span>
                           {cert.verifyUrl && (
                             <a
                               href={cert.verifyUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-0.5 font-semibold"
+                              className="text-purple-primary hover:underline flex items-center gap-0.5 font-semibold"
                             >
                               Verify <ExternalLink className="w-2.5 h-2.5" />
                             </a>
@@ -1643,11 +1864,21 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
 
                 {/* Achievements List */}
-                <div className="space-y-3 pt-3 border-t border-app-border">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-app-muted">Honors & Competitions</span>
+                <div className="space-y-3 pt-4 border-t border-app-border">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-app-muted">Honors & Competitions</span>
+                  {achievements.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-app-border bg-app-bg/40 px-4 py-6 text-center">
+                      <p className="text-xs font-medium text-app-text">No honors or awards yet</p>
+                      <p className="mt-0.5 text-[11px] text-app-muted">Showcase hackathons, coding contests, or academic distinctions.</p>
+                      <Button variant="outline" size="xs" className="mt-3" onClick={handleOpenAddAch} leftIcon={<Plus className="w-3 h-3" />}>
+                        Add Honor
+                      </Button>
+                    </div>
+                  ) : (
                   <div className="space-y-2.5">
                     {achievements.map((ach) => (
                       <div
@@ -1661,7 +1892,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <h5 className="text-xs font-bold text-app-text">{ach.title}</h5>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-app-muted">{ach.year}</span>
+                              <span className="text-[11px] tabular-nums text-app-muted">{ach.year}</span>
                               <button
                                 type="button"
                                 onClick={() => handleOpenEditAch(ach)}
@@ -1686,6 +1917,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       </div>
                     ))}
                   </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -1720,7 +1952,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-3.5 rounded-xl bg-app-bg/50 border border-app-border space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Target Job Roles</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Target Job Roles</span>
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {careerPreferences.targetRoles.map((role, idx) => (
                         <span
@@ -1734,15 +1966,15 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/50 border border-app-border space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Expected Salary / CTC Bracket</span>
-                    <p className="text-xs font-bold text-app-text font-mono">
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Expected Salary / CTC Bracket</span>
+                    <p className="text-xs font-bold text-app-text tabular-nums">
                       {careerPreferences.expectedCtc}
                     </p>
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Top Tier Tech Placement Bracket</span>
+                    <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">Top Tier Tech Placement Bracket</span>
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/50 border border-app-border space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Preferred Locations</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Preferred Locations</span>
                     <div className="flex flex-wrap gap-1.5">
                       {careerPreferences.preferredLocations.map((loc, idx) => (
                         <span
@@ -1756,15 +1988,15 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   </div>
 
                   <div className="p-3.5 rounded-xl bg-app-bg/50 border border-app-border space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Work Mode</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Work Mode</span>
                     <p className="text-xs font-semibold text-app-text">{careerPreferences.workMode}</p>
                     {careerPreferences.relocation && (
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Open to Relocation</span>
+                      <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">Open to Relocation</span>
                     )}
                   </div>
 
                   <div className="sm:col-span-2 p-3.5 rounded-xl bg-app-bg/50 border border-app-border space-y-1.5">
-                    <span className="text-[10px] uppercase font-bold text-app-muted tracking-wider">Immediate Availability & Batch</span>
+                    <span className="text-[11px] uppercase font-bold text-app-muted tracking-wider">Immediate Availability & Batch</span>
                     <p className="text-xs font-semibold text-app-text">{careerPreferences.availability}</p>
                   </div>
                 </div>
@@ -1774,216 +2006,61 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
         </div>
 
         {/* RIGHT COLUMN: STICKY PROFILE INSIGHTS (Span 4 on desktop) */}
-        <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
-          {/* 1. Profile Strength Gauge */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Profile Strength</CardTitle>
-                <Badge variant="brand" size="sm">
-                  All-Star
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-4">
-                {/* Circular Percentage Ring */}
-                <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      className="text-app-border"
-                      strokeWidth="3.5"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                    <path
-                      className="text-emerald-700 dark:text-emerald-400 transition-all duration-500 ease-out"
-                      strokeDasharray={`${profileStrength}, 100`}
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      stroke="currentColor"
-                      fill="none"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    />
-                  </svg>
-                  <span className="absolute text-xs font-bold text-app-text">
-                    {profileStrength}%
-                  </span>
-                </div>
-
-                <div className="space-y-0.5 min-w-0">
-                  <h4 className="text-xs font-bold text-app-text">High Visibility</h4>
-                  <p className="text-[11px] text-app-muted leading-relaxed">
-                    Qualified for campus placement drives and recruiter scans.
-                  </p>
-                </div>
-              </div>
-
-              {/* Optimization Checklist */}
-              <div className="pt-3 border-t border-app-border space-y-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-app-muted">
-                  Optimization Checklist
-                </span>
-                <div className="space-y-1.5">
-                  {insights.missingItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleChecklistItem(item.id)}
-                      className="w-full flex items-center justify-between text-xs p-2 rounded-lg bg-app-bg hover:bg-app-hover border border-app-border text-left transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {item.completed ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
-                        ) : (
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 flex-shrink-0" />
-                        )}
-                        <span
-                          className={cn(
-                            'text-[11px] truncate',
-                            item.completed ? 'text-app-muted line-through' : 'text-app-text font-medium'
-                          )}
-                        >
-                          {item.label}
-                        </span>
-                      </div>
-                      <span
-                        className={cn(
-                          'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded flex-shrink-0 ml-2',
-                          item.completed
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                            : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                        )}
-                      >
-                        {item.impact}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 2. AI Placement Insights */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-emerald-500 text-white flex items-center justify-center">
-                  <Sparkles className="w-3.5 h-3.5" />
-                </div>
-                <CardTitle className="text-xs uppercase tracking-wider">AI Placement Insights</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {aiAppliedToast && (
-                <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-semibold border border-emerald-500/30 text-center animate-in fade-in">
-                  {aiAppliedToast}
-                </div>
-              )}
-              {insights.aiSuggestions.map((suggestion, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-app-bg border border-app-border text-xs text-app-text space-y-2"
+        <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+          <section className="rounded-2xl border border-app-border bg-app-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.035)] dark:shadow-none">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-app-text">Profile checklist</h2>
+              <span
+                role="status"
+                className="inline-flex items-center gap-1 rounded-full border border-app-border bg-app-input/70 px-2.5 py-0.5 text-[11px] font-medium text-app-muted"
+              >
+                <Lock className="size-3" />
+                {saveStatus}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-app-muted tabular-nums">{profileStrength}% complete</p>
+            <div className="my-3 h-1.5 w-full rounded-full bg-app-input overflow-hidden">
+              <div
+                className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.max(0, profileStrength))}%` }}
+              />
+            </div>
+            <div className="divide-y divide-app-border/60">
+              {[
+                ['Contact details', personalInfo.fullName && personalInfo.email && personalInfo.location, 'personal'],
+                ['Headline and bio', personalInfo.headline && personalInfo.bio, 'personal'],
+                ['Education', (education.college || education.history.length) && education.degree, 'education'],
+                ['Skills', skills.length, 'skills'],
+                ['Projects', projects.length, 'projects'],
+                ['Career targets', careerPreferences.targetRoles.length, 'preferences'],
+              ].map(([label, complete, tab]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab);
+                    const editor = { personal: 'personal', education: 'academics', preferences: 'career' }[tab];
+                    if (editor) { setEditProfileModalTab(editor); setEditModalOpen(true); }
+                  }}
+                  className="group flex w-full items-center justify-between rounded-lg px-2 -mx-2 py-2.5 text-xs sm:text-[13px] transition-colors hover:bg-app-hover/60 cursor-pointer"
                 >
-                  <p className="flex items-start gap-1.5 leading-relaxed">
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 flex-shrink-0 mt-0.5" />
-                    <span>{suggestion}</span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyAiSuggestion(suggestion)}
-                    className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <Sparkle className="w-3 h-3" /> Apply to Profile
-                  </button>
-                </div>
+                  <span className={cn('font-medium', complete ? 'text-app-text' : 'text-app-muted group-hover:text-app-text')}>
+                    {label}
+                  </span>
+                  {complete ? (
+                    <span className="inline-flex size-5 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-400">
+                      <Check className="size-3" />
+                    </span>
+                  ) : (
+                    <span className="rounded-md border border-app-border bg-app-input/70 px-2.5 py-0.5 text-[11px] font-medium text-app-text transition-colors group-hover:border-indigo-400/60 group-hover:bg-app-hover">
+                      + Add
+                    </span>
+                  )}
+                </button>
               ))}
-            </CardContent>
-          </Card>
-
-          {/* 3. Resume & Documents Card */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm">Verified Resume</CardTitle>
-                <Badge variant="success" size="sm">
-                  ATS Score {resume.atsScore}/100
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3.5">
-              <div className="p-3 rounded-xl bg-app-bg border border-app-border flex items-start gap-3">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-xs font-bold text-app-text truncate">{resume.fileName}</p>
-                  <p className="text-[10px] text-app-muted">
-                    {resume.fileSize} · Updated {resume.uploadedAt}
-                  </p>
-                  <span className="inline-block text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
-                    ✓ {resume.parsedSkills} technical skills parsed
-                  </span>
-                </div>
-              </div>
-
-              {uploadMessage && (
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-semibold border border-emerald-500/20 text-center animate-in fade-in">
-                  {uploadMessage}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDownloadResume}
-                  leftIcon={<Download className="w-3.5 h-3.5" />}
-                >
-                  Download
-                </Button>
-
-                <label className="inline-flex items-center justify-center font-semibold rounded-xl text-xs px-3 py-1.5 gap-1.5 bg-app-card hover:bg-app-hover text-app-text border border-app-border cursor-pointer transition-colors">
-                  <Upload className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                  <span>Upload</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.txt"
-                    className="hidden"
-                    onChange={handleSimulateResumeUpload}
-                  />
-                </label>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 4. Recruiter Engagement Analytics */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Recruiter Activity This Week</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-2.5 text-center">
-                <div className="p-2.5 rounded-xl bg-app-bg border border-app-border">
-                  <span className="text-base font-bold text-emerald-700 dark:text-emerald-400">48</span>
-                  <p className="text-[10px] text-app-muted font-medium mt-0.5">Profile Views</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-app-bg border border-app-border">
-                  <span className="text-base font-bold text-emerald-700 dark:text-emerald-400">12</span>
-                  <p className="text-[10px] text-app-muted font-medium mt-0.5">Search Inclusions</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-app-bg border border-app-border">
-                  <span className="text-base font-bold text-amber-700 dark:text-amber-400">3</span>
-                  <p className="text-[10px] text-app-muted font-medium mt-0.5">Direct Shortlists</p>
-                </div>
-                <div className="p-2.5 rounded-xl bg-app-bg border border-app-border">
-                  <span className="text-base font-bold text-purple-primary">92%</span>
-                  <p className="text-[10px] text-app-muted font-medium mt-0.5">ATS Match Rate</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+          </section>
+          {ownerId && <ProfileResume key={ownerId} uid={ownerId} />}
         </div>
       </div>
 
@@ -2032,7 +2109,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. National Institute of Technology"
                   value={eduForm.institution}
                   onChange={(e) => setEduForm({ ...eduForm, institution: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2044,7 +2121,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. B.Tech in Computer Science and Engineering"
                   value={eduForm.degree}
                   onChange={(e) => setEduForm({ ...eduForm, degree: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2057,7 +2134,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. 2022 - 2026"
                     value={eduForm.duration}
                     onChange={(e) => setEduForm({ ...eduForm, duration: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2069,7 +2146,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. 8.92 CGPA or 95.4%"
                     value={eduForm.score}
                     onChange={(e) => setEduForm({ ...eduForm, score: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2081,7 +2158,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. Dean's Honor List, Specialization in Distributed Systems"
                   value={eduForm.details}
                   onChange={(e) => setEduForm({ ...eduForm, details: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2138,7 +2215,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. Software Engineering Intern"
                     value={expForm.role}
                     onChange={(e) => setExpForm({ ...expForm, role: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2150,7 +2227,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. Razorpay Tech Labs"
                     value={expForm.company}
                     onChange={(e) => setExpForm({ ...expForm, company: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2161,7 +2238,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   <select
                     value={expForm.type}
                     onChange={(e) => setExpForm({ ...expForm, type: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   >
                     <option value="Internship">Internship</option>
                     <option value="Full-Time">Full-Time</option>
@@ -2178,7 +2255,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. May 2025 - Aug 2025"
                     value={expForm.duration}
                     onChange={(e) => setExpForm({ ...expForm, duration: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2189,7 +2266,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. Bengaluru (Hybrid)"
                     value={expForm.location}
                     onChange={(e) => setExpForm({ ...expForm, location: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2202,7 +2279,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="Architected high-throughput payment retries utilizing Redis&#10;Collaborated in daily design reviews and CI/CD automation"
                   value={expForm.responsibilities}
                   onChange={(e) => setExpForm({ ...expForm, responsibilities: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500 leading-relaxed"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500 leading-relaxed"
                 />
               </div>
 
@@ -2213,7 +2290,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. Node.js, Redis, Kafka, PostgreSQL, Docker"
                   value={expForm.technologies}
                   onChange={(e) => setExpForm({ ...expForm, technologies: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2269,7 +2346,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. DistriCache — High-Throughput In-Memory Cache"
                   value={projForm.title}
                   onChange={(e) => setProjForm({ ...projForm, title: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2281,7 +2358,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="Distributed key-value store with consistent hashing and sub-millisecond p99 latency benchmarks."
                   value={projForm.description}
                   onChange={(e) => setProjForm({ ...projForm, description: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500 leading-relaxed"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500 leading-relaxed"
                 />
               </div>
 
@@ -2292,7 +2369,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. C++, gRPC, Docker, Linux Systems, Redis"
                   value={projForm.technologies}
                   onChange={(e) => setProjForm({ ...projForm, technologies: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2304,7 +2381,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="https://github.com/..."
                     value={projForm.github}
                     onChange={(e) => setProjForm({ ...projForm, github: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2315,7 +2392,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="https://..."
                     value={projForm.demo}
                     onChange={(e) => setProjForm({ ...projForm, demo: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2327,7 +2404,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     id="projFeatured"
                     checked={projForm.featured}
                     onChange={(e) => setProjForm({ ...projForm, featured: e.target.checked })}
-                    className="w-4 h-4 rounded text-emerald-700 dark:text-emerald-400 focus:ring-emerald-500 border-app-border bg-app-bg"
+                    className="w-4 h-4 rounded text-emerald-700 dark:text-emerald-400 focus:ring-indigo-500 border-app-border bg-app-bg"
                   />
                   <label htmlFor="projFeatured" className="text-xs text-app-text font-medium cursor-pointer">
                     Feature on Profile Overview
@@ -2341,7 +2418,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     min="0"
                     value={projForm.stars}
                     onChange={(e) => setProjForm({ ...projForm, stars: Number(e.target.value) })}
-                    className="w-16 bg-app-bg border border-app-border rounded-lg px-2 py-1 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-16 bg-app-bg border border-app-border rounded-lg px-2 py-1 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2398,7 +2475,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. AWS Certified Cloud Practitioner"
                   value={certForm.name}
                   onChange={(e) => setCertForm({ ...certForm, name: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2410,7 +2487,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. Amazon Web Services (AWS)"
                   value={certForm.issuer}
                   onChange={(e) => setCertForm({ ...certForm, issuer: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2422,7 +2499,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. October 2024"
                     value={certForm.issueDate}
                     onChange={(e) => setCertForm({ ...certForm, issueDate: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2433,7 +2510,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. AWS-CCP-948201"
                     value={certForm.credentialId}
                     onChange={(e) => setCertForm({ ...certForm, credentialId: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2445,7 +2522,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="https://..."
                   value={certForm.verifyUrl}
                   onChange={(e) => setCertForm({ ...certForm, verifyUrl: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2501,7 +2578,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. Winner — Smart India Hackathon (SIH 2024)"
                   value={achForm.title}
                   onChange={(e) => setAchForm({ ...achForm, title: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2514,7 +2591,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. Ministry of Education"
                     value={achForm.organization}
                     onChange={(e) => setAchForm({ ...achForm, organization: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -2526,7 +2603,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                     placeholder="e.g. 2024"
                     value={achForm.year}
                     onChange={(e) => setAchForm({ ...achForm, year: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -2538,7 +2615,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="Secured 1st Place nationally in EdTech category out of 1,200+ teams."
                   value={achForm.description}
                   onChange={(e) => setAchForm({ ...achForm, description: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2592,7 +2669,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   placeholder="e.g. Docker, TypeScript, System Design"
                   value={newSkillForm.name}
                   onChange={(e) => setNewSkillForm({ ...newSkillForm, name: e.target.value })}
-                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-xs text-app-text focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-xs text-app-text focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
@@ -2602,7 +2679,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                   <select
                     value={newSkillForm.category}
                     onChange={(e) => setNewSkillForm({ ...newSkillForm, category: e.target.value })}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-xs text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-xs text-app-text focus:outline-none focus:border-indigo-500"
                   >
                     <option value="Languages">Languages</option>
                     <option value="Frontend">Frontend</option>
@@ -2622,7 +2699,7 @@ ${achievements.map((a) => `• ${a.title} (${a.year}) — ${a.organization}`).jo
                       const prof = lvl === 'Mastery' ? 5 : lvl === 'Advanced' ? 4 : 3;
                       setNewSkillForm({ ...newSkillForm, level: lvl, proficiency: prof });
                     }}
-                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-xs text-app-text focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-app-bg border border-app-border rounded-lg px-2.5 py-2 text-xs text-app-text focus:outline-none focus:border-indigo-500"
                   >
                     <option value="Mastery">Mastery (5/5)</option>
                     <option value="Advanced">Advanced (4/5)</option>

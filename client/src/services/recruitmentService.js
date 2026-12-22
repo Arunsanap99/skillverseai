@@ -2,7 +2,7 @@ import api from './api';
 import { auth } from './firebase';
 
 const getSavedStorageKey = () => {
-  const uid = auth?.currentUser?.uid || sessionStorage.getItem('skillverse_demo_role') || 'guest';
+  const uid = auth?.currentUser?.uid || 'unauthenticated';
   return `skillverse_recruitment_saved_${uid}`;
 };
 
@@ -45,7 +45,7 @@ export const recruitmentService = {
       const cleanParams = Object.fromEntries(
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
       );
-      const res = await api.get('/recruitment/jobs', { params: cleanParams, timeout: 15000 });
+      const res = await api.get(params.includeAllStatuses ? '/recruitment/admin/jobs' : '/recruitment/jobs', { params: cleanParams, timeout: 15000 });
       const data = res?.data || {};
       return {
         items: Array.isArray(data.items) ? data.items : [],
@@ -55,7 +55,8 @@ export const recruitmentService = {
         totalPages: Number(data.totalPages || 1),
         offline: false,
       };
-    } catch {
+    } catch (error) {
+      if (params.includeAllStatuses) throw error;
       return { items: [], total: 0, page: 1, limit: 18, totalPages: 1, offline: true };
     }
   },
@@ -158,9 +159,9 @@ export const recruitmentService = {
   // --- Admin Endpoints ---
   async getAdminOverview() {
     try {
-      const res = await api.get('/recruitment/admin/overview', { timeout: 6000 });
-      return { ...(res?.data || {}), offline: false };
-    } catch {
+      const res = await api.get('/recruitment/admin/overview', { timeout: 15000 });
+      return { ...(res?.data || {}), offline: false, errorMessage: null };
+    } catch (err) {
       return {
         stats: {
           totalCompanies: 0,
@@ -186,6 +187,7 @@ export const recruitmentService = {
           timeoutMs: 30000,
         },
         offline: true,
+        errorMessage: err?.message || 'Failed to load recruitment sources from backend API.',
       };
     }
   },

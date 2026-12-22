@@ -68,7 +68,6 @@ const PdfPageCanvas = ({
   showAnnotations,
   searchQuery,
   isCurrent,
-  onVisible,
   onCreateAnnotation,
   onDeleteAnnotation,
   onUpdateAnnotation,
@@ -97,9 +96,6 @@ const PdfPageCanvas = ({
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setInView(true);
-            if (entry.intersectionRatio >= 0.35) {
-              onVisible?.(pageNumber);
-            }
           }
         }
       },
@@ -107,7 +103,7 @@ const PdfPageCanvas = ({
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [pageNumber, onVisible]);
+  }, [pageNumber]);
 
   // Render PDF.js page + TextLayer when in view or zoom changes
   useEffect(() => {
@@ -168,6 +164,9 @@ const PdfPageCanvas = ({
           });
           textLayerInstanceRef.current = tl;
           await tl.render();
+          if (cancelled) return;
+          // Keep the last completed text while zoom or resize rebuilds this layer.
+          tlContainer.dataset.pageText = tlContainer.innerText.trim().slice(0, 6000);
 
           // Highlight in-PDF search matches
           if (searchQuery && searchQuery.trim().length >= 2) {
@@ -313,6 +312,7 @@ const PdfPageCanvas = ({
       {/* Selectable PDF.js TextLayer */}
       <div
         ref={textLayerRef}
+        data-current-pdf-page={isCurrent ? pageNumber : undefined}
         className={`textLayer absolute inset-0 overflow-hidden ${
           activeTool === 'pen' || activeTool === 'pan' || activeTool === 'comment'
             ? 'pointer-events-none'
@@ -488,6 +488,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
     onContextualAction,
     onSaveSelectionToNotes,
     onDownload,
+    onUpload,
     onDeleteDocument,
   },
   ref
@@ -633,6 +634,28 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
     };
   }, [doc?.id]);
 
+  // Prefetched pages can be far outside the reader. Track only the center band.
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    if (!root || !pdfDoc) return;
+    let tracker;
+    const resize = new ResizeObserver(() => {
+      tracker?.disconnect();
+      if (!root.clientHeight) return;
+      const inset = Math.floor(root.clientHeight * 0.48);
+      tracker = new IntersectionObserver(entries => {
+        const visible = entries.find(entry => entry.isIntersecting);
+        if (visible) onPageChange?.(Number(visible.target.dataset.pdfPage));
+      }, { root, rootMargin: `-${inset}px 0px` });
+      root.querySelectorAll('[data-pdf-page]').forEach(page => tracker.observe(page));
+    });
+    resize.observe(root);
+    return () => {
+      resize.disconnect();
+      tracker?.disconnect();
+    };
+  }, [pdfDoc, numPages, onPageChange]);
+
   const scrollToPage = useCallback(
     (target) => {
       const clamped = Math.max(1, Math.min(numPages, Number(target) || 1));
@@ -777,7 +800,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
       {/* Single Compact Unified Toolbar: Filename + Nav + Zoom + Annotations */}
       <div className="px-2.5 py-1.5 bg-[#FAF9FF] dark:bg-[#161E32] border-b border-[#ECEEF8] dark:border-[#24324E] flex flex-wrap items-center justify-between gap-1.5 text-xs shrink-0">
         {/* Left: PDF Badge + Title + Page Nav + Zoom */}
-        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0 max-sm:w-full max-sm:justify-between">
           {doc && (
             <div className="flex items-center gap-1.5 mr-1 min-w-0">
               <span className="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-extrabold shrink-0">
@@ -885,7 +908,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
         </div>
 
         {/* Essential Tools Only: Select, Highlight + Color, Underline, Delete/Eraser, Fullscreen, Download */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between max-sm:flex-wrap">
           <button type="button" onClick={() => setActiveTool('select')} className={toolBtnCls(activeTool === 'select')} title="Select Text">
             <MousePointer2 className="w-3.5 h-3.5" />
           </button>
@@ -992,7 +1015,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
       <div
         ref={scrollContainerRef}
         onScroll={() => setSelectionPopup(null)}
-        className={`flex-1 min-h-[380px] overflow-y-auto p-3 space-y-3 bg-[#EFF1F8] dark:bg-[#0B1020] ${
+        className={`flex-1 min-h-0 overflow-y-auto p-2 space-y-3 bg-[#EFF1F8] dark:bg-[#0B1020] ${
           fitWidth ? 'overflow-x-hidden' : 'overflow-x-auto'
         }`}
       >
@@ -1021,7 +1044,6 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
               showAnnotations={showAnnotations}
               searchQuery={searchQuery}
               isCurrent={currentPage === pageNum}
-              onVisible={(p) => onPageChange?.(p)}
               onCreateAnnotation={handleCreateAnnotation}
               onDeleteAnnotation={handleDeleteAnnotation}
               onUpdateAnnotation={handleUpdateAnnotation}
@@ -1030,19 +1052,23 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
             />
           ))
         ) : (
-          <div className="rounded-xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-6 shadow-sm space-y-3">
+          <div className="rounded-xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-3 sm:p-6 shadow-sm space-y-3">
             {pdfError && (
               <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 rounded-lg">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{pdfError} Showing extracted text fallback.</span>
               </div>
             )}
-            <div className="text-xs font-bold text-[#6D4AFF]">
+            <div className="text-xs font-bold text-purple-primary">
               Page {currentPage}
             </div>
             <div className="text-sm text-[#1F2937] dark:text-[#E2E8F0] whitespace-pre-wrap leading-relaxed">
               {(Array.isArray(doc.pages) && doc.pages.find((p) => Number(p.page) === currentPage)?.text) ||
-                'Document is still processing or has no extractable text.'}
+                (doc.status === 'failed' ? <div className="space-y-3">
+                  <p>We couldn't process this document.</p>
+                  {onUpload && <button type="button" onClick={onUpload} className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Upload again</button>}
+                </div> :
+                  'Document is still processing or has no extractable text.')}
             </div>
           </div>
         )}

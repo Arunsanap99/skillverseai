@@ -1,0 +1,31 @@
+@media screen {
+  .min-h-screen:has(> main .pdf-workspace-page) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  main:has(.pdf-workspace-page), .pdf-workspace-page, .pdf-workspace-page > div {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+  main:has(.pdf-workspace-page) { padding-top: 0; padding-inline: .625rem; }
+  .pdf-workspace-page > div > :first-child { flex-shrink: 0; margin-bottom: .5rem; }
+  .pdf-panes { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  .pdf-panes > div { grid-column: auto; min-height: 0; border-radius: .875rem; }
+  .pdf-panes > div:first-child, .pdf-panes > div:last-child { padding: .625rem; gap: .5rem; overflow-y: auto; }
+  .pdf-panes > div:first-child > :last-child { min-height: 8rem; }
+  .pdf-panes > div:last-child > form { padding-right: 3.5rem; }
+  .pdf-panes form > div, .pdf-panes form > div > div { flex-wrap: wrap; gap: .25rem; }
+  body:has(.pdf-workspace-page) > .skillio-fab-dock { right: .85rem; }
+}
+@media screen and (min-width: 1024px) {
+  main:has(.pdf-workspace-page) { padding-bottom: .625rem; }
+  .pdf-panes { grid-template-columns: clamp(13rem, 18vw, 17rem) minmax(0, 1fr) clamp(18rem, 24vw, 23rem); }
+}
+@media screen and (max-width: 1023px) {
+  .pdf-panes[data-pane="Documents"] > div:not(:first-child),
+  .pdf-panes[data-pane="PDF"] > div:not(:nth-child(2)),
+  .pdf-panes[data-pane="Ask AI"] > div:not(:last-child) { display: none; }
+}

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authenticate } from '../middleware/authenticate.js';
 import {
   getAptitudeCategories,
   getAptitudeTopics,
@@ -34,10 +35,10 @@ router.get('/topics/:topicId', getAptitudeTopicById);
 // 4. Test details & questions (client-safe)
 router.get('/tests/:testId', getAptitudeTestById);
 
-// 5. Test submission (secure server-side scoring & explanations)
-router.post('/tests/:testId/submit', submitAptitudeTest);
+// 5. Test submission (authenticated, server-side scoring & explanations)
+router.post('/tests/:testId/submit', authenticate, submitAptitudeTest);
 
-// 6. Test past attempts (unlimited retakes history)
-router.get('/tests/:testId/attempts', getAptitudeTestAttempts);
+// 6. Test past attempts (authenticated, owner-scoped retake history)
+router.get('/tests/:testId/attempts', authenticate, getAptitudeTestAttempts);
 
 export default router;

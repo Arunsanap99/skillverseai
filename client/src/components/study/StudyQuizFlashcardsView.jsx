@@ -651,8 +651,8 @@ export const StudyQuizFlashcardsView = ({
             <Layers className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-base font-extrabold text-[#111827] dark:text-white leading-tight">Quiz &amp; FSRS Flashcards</h1>
-            <p className="text-[11px] text-[#6B7280] dark:text-[#94A3B8]">Active recall, FSRS spaced repetition &amp; timed assessments</p>
+            <h1 className="text-base font-extrabold text-[#111827] dark:text-white leading-tight">Quiz &amp; Flashcards</h1>
+            <p className="text-[11px] text-[#6B7280] dark:text-[#94A3B8]">Practice quizzes and review due cards.</p>
           </div>
         </div>
 
@@ -671,7 +671,7 @@ export const StudyQuizFlashcardsView = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-extrabold text-[#111827] dark:text-white leading-none">{k.val}</div>
-                  <div className="text-[10px] text-[#6B7280] truncate mt-0.5">{k.label}</div>
+                  <div className="text-[11px] leading-tight text-app-muted mt-0.5">{k.label}</div>
                 </div>
               </div>
             );
@@ -680,7 +680,7 @@ export const StudyQuizFlashcardsView = ({
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[&>button]:px-2.5">
         {[
           { id: 'overview', label: 'Overview' },
           { id: 'flashcards', label: `Flashcards (${decks.length})` },
@@ -756,7 +756,7 @@ export const StudyQuizFlashcardsView = ({
                   type="text"
                   value={fcTopic}
                   onChange={(e) => setFcTopic(e.target.value)}
-                  placeholder="Enter a topic (e.g. Binary Search, DBMS, Thermodynamics)..."
+                  placeholder="Topic, e.g. Binary Search"
                   aria-label="Flashcard Topic"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE0F2] dark:border-[#2E3A54] bg-white dark:bg-[#0F172A]/80 text-xs text-[#111827] dark:text-white"
                 />

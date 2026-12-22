@@ -191,13 +191,13 @@ export const CompanyWiseQuestionsTab = () => {
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow-xs flex-shrink-0"
             />
             <div className="min-w-0">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#5064F5] dark:text-[#748BFF]">
+              <span className="text-[10px] tabular-nums font-bold uppercase tracking-wider text-[#5064F5] dark:text-[#748BFF]">
                 Continue Practice
               </span>
               <h3 className="text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate">
                 {continueLearningData.company.name} Technical Rounds
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] font-mono mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-[#B4BFD6] tabular-nums mt-0.5">
                 {continueLearningData.solvedCount} of {continueLearningData.totalCount.toLocaleString()} solved
               </p>
             </div>
@@ -214,7 +214,7 @@ export const CompanyWiseQuestionsTab = () => {
 
         {/* Right: Quick FAANG Switcher */}
         <div className="lg:col-span-7 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-2.5 sm:p-3 shadow-xs flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold px-1.5 sm:px-2 flex-shrink-0">
+          <span className="text-[10px] tabular-nums uppercase tracking-wider text-slate-400 font-bold px-1.5 sm:px-2 flex-shrink-0">
             Top Tech:
           </span>
           {[
@@ -288,10 +288,11 @@ export const CompanyWiseQuestionsTab = () => {
           </div>
         </div>
 
-        {/* Alphabet Navigation Strip matching SkillVerse Theme */}
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] shadow-2xs">
+        {/* Alphabet Navigation Strip matching Companies Directory rounded pill style */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {ALPHABET_LIST.map((letter) => {
             const isSelected = companyLetterFilter === letter;
+            const isAll = letter === 'All';
 
             return (
               <button
@@ -299,11 +300,11 @@ export const CompanyWiseQuestionsTab = () => {
                 type="button"
                 onClick={() => handleSelectLetter(letter)}
                 className={cn(
-                  'rounded-lg text-xs font-semibold flex items-center justify-center transition-all flex-shrink-0 cursor-pointer',
-                  letter === 'All' ? 'px-2.5 sm:px-3 h-7 sm:h-8' : 'w-7 h-7 sm:w-8 sm:h-8',
+                  'inline-flex items-center justify-center h-8 rounded-full border text-xs font-semibold transition-all duration-150 shrink-0 cursor-pointer',
+                  isAll ? 'px-4' : 'w-8 p-0',
                   isSelected
-                    ? 'bg-[#5064F5] text-white font-bold shadow-2xs'
-                    : 'text-slate-600 dark:text-[#B4BFD6] hover:text-[#5064F5] dark:hover:text-[#748BFF] hover:bg-slate-50 dark:hover:bg-[#1A2540]'
+                    ? 'border-indigo-600 bg-indigo-600 text-white dark:border-[#5064F5] dark:bg-[#5064F5] dark:text-[#F4F6FC] shadow-[0_2px_10px_rgba(80,100,245,0.4)]'
+                    : 'border-slate-200 dark:border-[#24324E] bg-white dark:bg-[#11182B] text-slate-600 dark:text-slate-300 hover:border-indigo-400/60 hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:text-slate-900 dark:hover:text-white'
                 )}
               >
                 {letter}
@@ -319,7 +320,7 @@ export const CompanyWiseQuestionsTab = () => {
           No companies found matching &quot;{companySearchQuery}&quot;. Try a different keyword or alphabet letter.
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-1 min-[390px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {paginatedCompanies.map((comp) => {
             const normName = comp.name.toLowerCase().trim();
             const normId = comp.id.toLowerCase().trim();
@@ -330,20 +331,20 @@ export const CompanyWiseQuestionsTab = () => {
             const percent = Math.min(100, Math.round((solved / comp.questionCount) * 100));
 
             return (
-              <div
+              <button type="button"
                 key={comp.id}
                 onClick={() => setSelectedCompanyDetail(comp)}
-                className="group p-3 sm:p-3.5 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] hover:border-[#5064F5]/50 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs"
+                className="action-card text-left group p-3 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-[#24324E] bg-white dark:bg-[#11182B] hover:border-[#5064F5]/50  cursor-pointer flex flex-col justify-between gap-2.5 shadow-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     <CompanyLogo name={comp.name} className="!w-8 !h-8 sm:!w-9 sm:!h-9" />
                     <div className="min-w-0">
-                      <h3 className="text-xs sm:text-sm font-semibold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] group-hover:text-[#5064F5] dark:group-hover:text-[#748BFF] transition-colors font-sans truncate">
+                      <h3 className="text-sm sm:text-base font-semibold tracking-tight text-app-text group-hover:text-indigo-700 dark:group-hover:text-indigo-300 transition-colors break-words">
                         {comp.name}
                       </h3>
-                      <span className="text-[10px] sm:text-[11px] font-mono text-slate-500 dark:text-[#B4BFD6] font-normal block truncate">
-                        {comp.questionCount.toLocaleString()} Qs
+                      <span className="text-xs tabular-nums text-app-muted block">
+                        {comp.questionCount.toLocaleString()} problems
                       </span>
                     </div>
                   </div>
@@ -354,8 +355,8 @@ export const CompanyWiseQuestionsTab = () => {
                 </div>
 
                 {/* Real Live Progress Indicator */}
-                <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1.5 text-[10px] font-mono">
-                  <span className={solved > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold truncate' : 'text-slate-400 dark:text-[#77869D] truncate'}>
+                <div className="pt-2 border-t border-slate-100 dark:border-[#24324E] flex items-center justify-between gap-1.5 text-xs tabular-nums">
+                  <span className={solved > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold truncate' : 'text-app-muted truncate'}>
                     {solved > 0 ? `${solved} (${percent}%)` : 'Not started'}
                   </span>
                   <div className="w-10 sm:w-16 h-1.5 bg-slate-100 dark:bg-[#151E35] rounded-full overflow-hidden shrink-0">
@@ -365,7 +366,7 @@ export const CompanyWiseQuestionsTab = () => {
                     />
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -389,7 +390,7 @@ export const CompanyWiseQuestionsTab = () => {
             >
               Previous
             </button>
-            <span className="px-2 font-mono text-slate-700 dark:text-[#A8B5CA]">
+            <span className="px-2 tabular-nums text-slate-700 dark:text-[#A8B5CA]">
               {companyPage} / {totalCompanyPages}
             </span>
             <button

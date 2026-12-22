@@ -13,8 +13,7 @@ import { ref, onValue, set as setRtdb } from 'firebase/database';
 
 const LOCAL_STORAGE_KEY = 'skillverse_realtime_coding_problems_v4';
 function currentProgressId() {
-  const role = sessionStorage.getItem('skillverse_demo_role');
-  return role ? 'usr_' + role + '_alpha' : auth.currentUser?.uid || 'guest_student';
+  return auth.currentUser?.uid || 'unauthenticated';
 }
 
 export const progressKey = (uid) => 'skillverse_coding_user_progress_v4_' + uid;

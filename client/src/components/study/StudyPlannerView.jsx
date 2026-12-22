@@ -720,7 +720,7 @@ export const StudyPlannerView = ({
   const focusProgressPct = focusTotalSec > 0 ? Math.round(((focusTotalSec - focusRemainingSec) / focusTotalSec) * 100) : 0;
 
   return (
-    <div className="space-y-3.5 pb-16">
+    <div className="space-y-3 md:space-y-3.5 lg:pb-16">
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -729,7 +729,7 @@ export const StudyPlannerView = ({
           </div>
           <div className="min-w-0">
             <h1 className="text-base sm:text-lg font-extrabold text-[#111827] dark:text-white leading-tight truncate">
-              Intelligent Study Planner
+              Study Planner
             </h1>
             <p className="text-[11px] text-[#4B5563] dark:text-[#94A3B8] truncate">
               Plan your study sessions, practice and revision.
@@ -737,7 +737,7 @@ export const StudyPlannerView = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="plan-actions flex flex-wrap items-center gap-2">
           {plans.length > 0 && (
             <select
               value={activePlan?.id || ''}
@@ -771,7 +771,7 @@ export const StudyPlannerView = ({
 
       {/* Sub-Tabs */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[&>button]:px-2.5">
           {[
             { id: 'today', label: 'Today' },
             { id: 'calendar', label: 'Calendar' },
@@ -799,7 +799,7 @@ export const StudyPlannerView = ({
       </div>
 
       {/* 4 Compact KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="plan-metrics grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
         <div className="rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] hover:border-[#6D4AFF]/40 transition-colors p-3.5 flex items-center gap-3 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.08)]">
           <span className="w-10 h-10 rounded-xl bg-[#6D4AFF]/15 border border-[#6D4AFF]/25 text-[#6D4AFF] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
             <CalendarIcon className="w-4.5 h-4.5" />
@@ -817,7 +817,7 @@ export const StudyPlannerView = ({
           <div className="min-w-0">
             <div className="text-[11px] font-medium text-[#6B7280] dark:text-[#94A3B8]">Focus time</div>
             <div className="text-lg font-extrabold tracking-tight text-[#111827] dark:text-white leading-snug">
-              {stats.todayFocusMinutes} / {Math.round(todayPlannedMin / 60 * 10) / 10}h
+              {stats.todayFocusMinutes ?? 0} / {todayPlannedMin} min
             </div>
           </div>
         </div>
@@ -831,7 +831,7 @@ export const StudyPlannerView = ({
             <div className="flex items-center gap-2.5">
               <span className="text-lg font-extrabold tracking-tight text-[#111827] dark:text-white leading-snug">{allCompleted} / {tasks.length}</span>
               <span className="pl-2.5 border-l border-[#E6E8F5] dark:border-[#24324E] text-[11px] text-[#6B7280] dark:text-[#94A3B8] inline-flex items-center gap-1 truncate">
-                <Flame className="w-3 h-3 text-amber-500 shrink-0" /> Streak: {stats.streakDays} days
+                <Flame className="w-3 h-3 text-amber-500 shrink-0" /> {stats.streakDays ?? 0}-day streak
               </span>
             </div>
           </div>

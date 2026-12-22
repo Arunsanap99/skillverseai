@@ -79,7 +79,7 @@ function Preparation({ stats, milestones }) {
   return (
     <nav aria-label="Preparation goals">
       {goals.map(({ title, icon: Icon, path, count, target }) => (
-        <Link key={title} to={path} className="group flex items-center gap-3 pt-5 lg:pt-[clamp(9px,4svh-15px,28px)]">
+        <Link key={title} to={path} className="group flex items-center gap-3 pt-3 lg:pt-4">
           <span className="grid size-10 lg:max-xl:size-8 shrink-0 place-items-center rounded-xl bg-app-hover text-purple-primary">
             <Icon className="size-5" />
           </span>
@@ -91,8 +91,8 @@ function Preparation({ stats, milestones }) {
                 {target === 100 ? count + '%' : `${count} / ${target}`}
               </span>
             </div>
-            <div className="mt-2 h-1.5 rounded-full bg-slate-100 dark:bg-[#202c44]">
-              <div className="h-full rounded-full bg-purple-primary" style={{ width: Math.min(100, count * 100 / target) + '%' }} />
+            <div role="progressbar" aria-label={title} aria-valuemax={target} aria-valuenow={Math.min(count, target)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-app-input">
+              <div className={`h-full rounded-full ${count >= target ? 'bg-emerald-500' : 'bg-purple-primary'}`} style={{ width: Math.min(100, count * 100 / target) + '%' }} />
             </div>
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-app-muted group-hover:text-purple-primary" />
@@ -148,7 +148,7 @@ function Applications({ jobs }) {
   );
 }
 
-const panel = 'min-w-0 rounded-2xl bg-app-card p-4 shadow-[0_2px_8px_rgba(15,23,42,0.035)] ring-1 ring-app-border sm:p-5 lg:p-[clamp(14px,3svh-4px,28px)] lg:max-xl:px-4';
+const panel = 'min-w-0 rounded-2xl border border-app-border bg-app-card p-4 shadow-sm xl:p-5';
 
 function Dashboard({ uid, name }) {
   const { tasks, milestones, events, syncStatus, addTask, toggleTask, deleteTask, toggleReminder } = useDashboardStore();
@@ -193,7 +193,7 @@ function Dashboard({ uid, name }) {
   });
 
   return (
-    <div className="pb-6 lg:pb-0">
+    <div className="min-w-0 pb-6 lg:pb-3">
       <WelcomeBanner userName={name} today={jobs.today} streak={stats.streak} />
       <DashboardTools />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[1.08fr_1fr_0.95fr] xl:gap-5">
@@ -208,7 +208,7 @@ function Dashboard({ uid, name }) {
         </div>
         <section className={panel + ' md:col-span-2 lg:col-span-1'}>
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <h2 className="text-lg font-semibold tracking-tight xl:text-xl">Career hub</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Career hub</h2>
             <Dialog.Root>
               <Dialog.Trigger className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-[13px] font-medium text-purple-primary hover:bg-app-hover">
                 Applications {jobs.activeCount != null && <span className="rounded-md bg-app-hover px-1.5">{jobs.activeCount}</span>}
@@ -222,29 +222,31 @@ function Dashboard({ uid, name }) {
               </Dialog.Portal>
             </Dialog.Root>
           </div>
-          <div className="my-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="my-1 grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-1">
             {[
               ['Student profile', 'Details and skills', UserRound, '/app/learning/student-profile'],
-              ['Portfolio builder', 'Showcase your projects', PanelsTopLeft, '/app/career/portfolio-builder'],
               ['Campus placements', 'Drives and eligibility', CalendarDays, '/app/placement/dashboard'],
               ['Company directory', 'Explore employers', Building2, '/app/recruitment/companies'],
             ].map(([title, detail, Icon, path]) => (
-              <Link key={path} to={path} className="group flex min-w-0 items-center gap-3 py-2 lg:py-[clamp(4px,2svh-8px,12px)]">
-                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-app-input text-app-muted group-hover:bg-app-hover group-hover:text-purple-primary">
+              <Link key={path} to={path} className="group -mx-2 flex min-w-0 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-app-hover">
+                <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-app-input text-app-muted group-hover:bg-app-hover group-hover:text-purple-primary">
                   <Icon className="size-5" />
                 </span>
                 <span>
                   <span className="block text-sm font-medium group-hover:text-purple-primary">{title}</span>
-                  <span className="mt-0.5 block text-xs text-app-muted lg:hidden">{detail}</span>
+                  <span className="mt-0.5 block text-xs text-app-muted lg:max-xl:hidden">{detail}</span>
                 </span>
                 <ArrowUpRight className="ml-auto size-4 shrink-0 text-app-muted group-hover:text-purple-primary" />
               </Link>
             ))}
           </div>
-          <Link to="/app/recruitment/jobs" className="flex items-center gap-2 border-t border-app-border pt-3 text-sm font-medium text-purple-primary">
-            <Briefcase className="size-4" /> {jobs.stats && !jobs.unavailable ? `${jobs.stats.activeJobs} open roles` : 'Explore jobs'}
-            <ArrowUpRight className="ml-auto size-4" />
-          </Link>
+          <div className="mt-2 border-t border-app-border pt-2 pr-14 lg:pr-24">
+            <Link to="/app/recruitment/jobs" className="inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-medium text-purple-primary underline-offset-4 hover:underline focus-visible:outline-offset-2">
+              <Briefcase className="size-4 shrink-0" />
+              <span>{jobs.stats && !jobs.unavailable ? `${jobs.stats.activeJobs} open roles` : 'Explore jobs'}</span>
+              <ArrowUpRight className="size-4 shrink-0" />
+            </Link>
+          </div>
           {!!events.length && <div className="mt-3 border-t border-app-border pt-5">
             <UpcomingEventsList events={events} onToggleReminder={toggleReminder} />
           </div>}
