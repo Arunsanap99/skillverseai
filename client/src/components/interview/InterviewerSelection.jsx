@@ -100,6 +100,10 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
   const [videoError, setVideoError] = useState('');
   const [isFallbackSpeaking, setIsFallbackSpeaking] = useState(false);
 
+  const introQuote = persona
+    ? persona.introMessage || buildStandardizedIntro(persona.name, language)
+    : '';
+
   const stopFallbackSpeech = useCallback(() => {
     try {
       window.speechSynthesis?.cancel();
@@ -139,10 +143,6 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
       setIsPlaying(false);
     }
   }, [persona, introQuote, language, isMuted, volume, stopFallbackSpeech]);
-
-  const introQuote = persona
-    ? persona.introMessage || buildStandardizedIntro(persona.name, language)
-    : '';
 
   // Prevent background page scrolling while modal is open + focus management
   useEffect(() => {
