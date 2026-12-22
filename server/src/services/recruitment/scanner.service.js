@@ -493,7 +493,7 @@ export const initRecruitmentScheduler = async () => {
     } catch (err) {
       logger.warn({ err: err.message }, 'Scheduled recruitment worker check failed');
     }
-  }, 5 * 60 * 1000);
+  }, 15 * 60 * 1000);
   if (schedulerTimer.unref) schedulerTimer.unref();
 };
 

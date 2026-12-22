@@ -79,13 +79,38 @@ export function getUserDocDir(uid, docId) {
 }
 
 let firestoreCooldownUntil = 0;
+const USER_LIST_CACHE_TTL = 2 * 60 * 1000; // 2 minutes bounded TTL
+const MAX_LIST_CACHE_ENTRIES = 500;
+const userListCache = new Map(); // `${col}:${uid}` -> { ts, items }
+const inFlightUserLists = new Map(); // `${col}:${uid}` -> Promise<items>
+
+function invalidateUserListCache(col, uid) {
+  if (!uid) return;
+  userListCache.delete(`${col}:${uid}`);
+}
+
+function setUserListCache(key, items) {
+  if (userListCache.size >= MAX_LIST_CACHE_ENTRIES) {
+    const oldestKey = userListCache.keys().next().value;
+    if (oldestKey) userListCache.delete(oldestKey);
+  }
+  userListCache.set(key, { ts: Date.now(), items });
+}
 
 function isFirestoreAvailable() {
   return Boolean(adminDb) && Date.now() >= firestoreCooldownUntil;
 }
 
+function isQuotaExhaustedErr(err) {
+  const code = err?.code;
+  const msg = String(err?.message || '');
+  return code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(msg);
+}
+
 function handleFirestoreErr(err) {
-  if (/timeout|unavailable|deadline/i.test(String(err?.message || ''))) {
+  if (isQuotaExhaustedErr(err)) {
+    firestoreCooldownUntil = Date.now() + 15 * 60 * 1000; // 15m cooldown — never retry quota errors
+  } else if (/timeout|unavailable|deadline/i.test(String(err?.message || ''))) {
     firestoreCooldownUntil = Date.now() + 30_000;
   }
 }
@@ -93,6 +118,7 @@ function handleFirestoreErr(err) {
 async function saveDoc(col, id, data) {
   const payload = { ...data, id, updatedAt: new Date().toISOString() };
   getMemCol(col).set(id, payload);
+  invalidateUserListCache(col, payload.userId);
   flushLocalStore();
   if (isFirestoreAvailable()) {
     try {
@@ -129,7 +155,18 @@ async function getDocById(col, id) {
 
 async function listUserDocs(col, uid) {
   const memItems = Array.from(getMemCol(col).values()).filter((d) => d.userId === uid);
-  if (isFirestoreAvailable()) {
+  const cacheKey = `${col}:${uid}`;
+  const cached = userListCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < USER_LIST_CACHE_TTL) {
+    return cached.items;
+  }
+  if (!isFirestoreAvailable()) {
+    return memItems;
+  }
+  if (inFlightUserLists.has(cacheKey)) {
+    return inFlightUserLists.get(cacheKey);
+  }
+  const reqPromise = (async () => {
     try {
       const snap = await Promise.race([
         adminDb.collection(col).where('userId', '==', uid).get(),
@@ -144,16 +181,25 @@ async function listUserDocs(col, uid) {
       memItems.forEach((item) => {
         if (!merged.has(item.id)) merged.set(item.id, item);
       });
-      return Array.from(merged.values());
+      const result = Array.from(merged.values());
+      setUserListCache(cacheKey, result);
+      return result;
     } catch (err) {
       handleFirestoreErr(err);
+      if (memItems.length > 0) setUserListCache(cacheKey, memItems);
+      return memItems;
+    } finally {
+      inFlightUserLists.delete(cacheKey);
     }
-  }
-  return memItems;
+  })();
+  inFlightUserLists.set(cacheKey, reqPromise);
+  return reqPromise;
 }
 
 async function deleteDocById(col, id) {
+  const existing = getMemCol(col).get(id);
   getMemCol(col).delete(id);
+  if (existing?.userId) invalidateUserListCache(col, existing.userId);
   flushLocalStore();
   if (isFirestoreAvailable()) {
     try {

@@ -201,7 +201,7 @@ export const StudyVideoLearningView = ({
 
   // YouTube related videos
   const [ytQuery, setYtQuery] = useState('');
-  const [ytResults, setYtResults] = useState([]);
+  const [ytResults, setYtResults] = useState(null);
   const [searchingYt, setSearchingYt] = useState(false);
   const [ytError, setYtError] = useState('');
   const [showMoreYt, setShowMoreYt] = useState(false);
@@ -336,7 +336,7 @@ export const StudyVideoLearningView = ({
   }, [playableLessons, activeLessonId, activeTopicSession, showSavedOnly]);
   const activeLessonIndex = activeLesson ? visibleLessons.findIndex((l) => l.id === activeLesson.id) : -1;
   const ytPlaylist = playlists.find((p) => p.type === 'youtube') || null;
-  const relatedVideos = ytResults.length > 0 ? ytResults : ytPlaylist?.items || [];
+  const relatedVideos = ytResults ?? ytPlaylist?.items ?? [];
   const displayedRelated = showMoreYt ? relatedVideos : relatedVideos.slice(0, 5);
   const lastAutoYtIdRef = useRef('');
   const ytReqIdRef = useRef(0);
@@ -348,6 +348,8 @@ export const StudyVideoLearningView = ({
     const reqId = ++ytReqIdRef.current;
     try {
       setSearchingYt(true);
+      setShowMoreYt(false);
+      setYtResults([]);
       setYtError('');
       const vids = await studyStudioApi.searchYouTube({
         q: query,
@@ -703,7 +705,7 @@ export const StudyVideoLearningView = ({
     setIsPlaying(false);
     setShowAskVideoAi(false);
     setVideoAiMessages([]);
-    setYtResults([]);
+    setYtResults(null);
     lastAutoYtIdRef.current = '';
 
     // Immediately show VideoGenerationLoader while backend decomposes topic into overview & subtopics
@@ -1892,24 +1894,27 @@ export const StudyVideoLearningView = ({
                 onSubmit={(e) => {
                   e.preventDefault();
                   fetchRelatedYouTube({
-                    q: ytQuery || activeLesson?.title || 'Computer Science',
-                    topic: activeLesson?.title || ytQuery,
+                    q: ytQuery.trim(),
+                    topic: ytQuery.trim(),
                     level: activeLesson?.level || 'Intermediate',
                     language: activeLesson?.language || 'English',
                     maxResults: 6,
                   });
                 }}
-                className="flex gap-1.5"
+                role="search"
+                className="flex items-center gap-2 rounded-xl border border-app-border bg-app-input p-1.5 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20"
               >
+                <Search className="ml-2 size-4 shrink-0 text-app-muted" />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search YouTube lessons"
                   value={ytQuery}
                   onChange={(e) => setYtQuery(e.target.value)}
-                  placeholder="Search related YouTube lessons..."
-                  className="min-w-0 flex-1 px-2.5 py-1 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white"
+                  placeholder="Search YouTube lessons"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-sm text-app-text outline-none"
                 />
-                <button type="submit" disabled={searchingYt} className="px-2.5 py-1 rounded-xl bg-[#6D4AFF] text-white text-xs font-bold cursor-pointer">
-                  {searchingYt ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                <button type="submit" aria-label="Search videos" disabled={searchingYt || !ytQuery.trim()} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+                  {searchingYt ? <Loader2 className="size-4 animate-spin" /> : 'Search'}
                 </button>
               </form>
 
@@ -1921,7 +1926,7 @@ export const StudyVideoLearningView = ({
                 )}
                 {!ytError && displayedRelated.length === 0 && !searchingYt && (
                   <div className="text-xs text-[#6B7280] dark:text-[#94A3B8] py-3 text-center">
-                    Search or generate a lesson to load embeddable YouTube videos.
+                    {ytResults ? 'No videos found. Try different keywords.' : 'Enter a topic to find related videos.'}
                   </div>
                 )}
 

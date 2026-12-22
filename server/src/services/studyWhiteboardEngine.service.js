@@ -35,6 +35,24 @@ export const FFMPEG_EXE =
 export const FFPROBE_EXE =
   'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe';
 
+export function getVideoRendererStatus() {
+  if (String(process.env.VIDEO_RENDERER_URL || '').trim()) {
+    return { available: true, mode: 'external_worker', reason: '' };
+  }
+  const missing = [];
+  if (!fs.existsSync(PYTHON_STUDY_EXE)) missing.push('python');
+  if (!fs.existsSync(RENDERER_PY)) missing.push('renderer');
+  if (!fs.existsSync(FFMPEG_EXE)) missing.push('ffmpeg');
+  if (missing.length > 0) {
+    return {
+      available: false,
+      mode: 'unavailable',
+      reason: `Video renderer binaries unavailable (${missing.join(', ')})`,
+    };
+  }
+  return { available: true, mode: 'local', reason: '' };
+}
+
 export const ALLOWED_SCENE_TYPES = new Set([
   'lesson_intro',
   'lesson_recap',

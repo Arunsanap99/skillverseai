@@ -127,16 +127,20 @@ const canUseFirestore = () => {
 };
 
 const handleFirestoreFailure = (err) => {
+  const code = err?.code;
   const msg = String(err?.message || '');
-  if (/RESOURCE_EXHAUSTED/i.test(msg)) {
-    firestoreCooldownUntil = Date.now() + 5 * 60 * 1000;
+  if (code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(msg)) {
+    firestoreCooldownUntil = Date.now() + 15 * 60 * 1000;
   } else if (/UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(msg)) {
     firestoreCooldownUntil = Date.now() + 30 * 1000;
   }
 };
 
-const isTransientFirestoreErr = (err) =>
-  /UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(String(err?.message || ''));
+const isTransientFirestoreErr = (err) => {
+  const msg = String(err?.message || '');
+  if (err?.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(msg)) return false;
+  return /UNAVAILABLE|DEADLINE_EXCEEDED|timeout/i.test(msg);
+};
 
 const runWithRetry = async (fn, ms) => {
   try {
@@ -227,7 +231,8 @@ const cleanUndefined = (obj) => {
 };
 
 const collectionCache = new Map();
-const COLLECTION_CACHE_TTL = 30000;
+const inFlightCollections = new Map();
+const COLLECTION_CACHE_TTL = 10 * 60 * 1000; // 10 minutes — writes invalidate immediately
 
 const invalidateCollectionCache = (collectionName) => {
   for (const key of collectionCache.keys()) {
@@ -299,37 +304,44 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
 
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
   if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
+  if (inFlightCollections.has(cacheKey)) return inFlightCollections.get(cacheKey);
   const db = getDb();
   const readTimeout = mem.length > 0 ? Math.min(4000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
-  try {
-    let q = db.collection(collectionName);
-    if (Array.isArray(selectFields) && selectFields.length > 0) {
-      q = q.select(...selectFields);
-    }
-    const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
-    if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
-    const items = snap.docs.map((d) => ({
-      ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
-      id: d.id, ...d.data(),
-    }));
-    for (const item of items) {
-      const idKey = getRecordKey(collectionName, item);
-      if (idKey && memoryStore[collectionName]) {
-        memoryStore[collectionName].set(idKey, item);
+  const reqPromise = (async () => {
+    try {
+      let q = db.collection(collectionName);
+      if (Array.isArray(selectFields) && selectFields.length > 0) {
+        q = q.select(...selectFields);
       }
+      const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
+      if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
+      const items = snap.docs.map((d) => ({
+        ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
+        id: d.id, ...d.data(),
+      }));
+      for (const item of items) {
+        const idKey = getRecordKey(collectionName, item);
+        if (idKey && memoryStore[collectionName]) {
+          memoryStore[collectionName].set(idKey, item);
+        }
+      }
+      scheduleSaveSnapshot();
+      const merged = Array.from(memoryStore[collectionName]?.values() || items);
+      collectionCache.set(cacheKey, { ts: Date.now(), items: merged });
+      return merged;
+    } catch (err) {
+      handleFirestoreFailure(err);
+      logger.warn({ err: err.message, collectionName }, 'Firestore read fallback to memory');
+      if (mem.length > 0) {
+        collectionCache.set(cacheKey, { ts: Date.now(), items: mem });
+      }
+      return mem.length ? mem : publicCatalogFallback(collectionName);
+    } finally {
+      inFlightCollections.delete(cacheKey);
     }
-    scheduleSaveSnapshot();
-    const merged = Array.from(memoryStore[collectionName]?.values() || items);
-    collectionCache.set(cacheKey, { ts: Date.now(), items: merged });
-    return merged;
-  } catch (err) {
-    handleFirestoreFailure(err);
-    logger.warn({ err: err.message, collectionName }, 'Firestore read fallback to memory');
-    if (mem.length > 0) {
-      collectionCache.set(cacheKey, { ts: Date.now(), items: mem });
-    }
-    return mem.length ? mem : publicCatalogFallback(collectionName);
-  }
+  })();
+  inFlightCollections.set(cacheKey, reqPromise);
+  return reqPromise;
 };
 
 const getDoc = async (collectionName, id) => {
@@ -1245,33 +1257,39 @@ const isSyntheticTestUser = (u) => {
 };
 
 export const listUsersForAdmin = async () => {
-  const saved = await listCollection(COLLECTIONS.savedJobs, 500);
+  // Read saved_jobs in parallel with a tight cap so slow/quota-limited Firestore never blocks Auth users
+  const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
+    Array.from(memoryStore.saved_jobs.values())
+  );
+  const authPromise = isFirebaseInitialized
+    ? withTimeout(admin.auth().listUsers(200), DEFAULT_FS_TIMEOUT).catch((err) => {
+        logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
+        return null;
+      })
+    : Promise.resolve(null);
+
+  const [saved, listRes] = await Promise.all([savedPromise, authPromise]);
   const counts = new Map();
-  for (const s of saved) {
+  for (const s of saved || []) {
     counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
   }
 
-  if (isFirebaseInitialized) {
-    try {
-      const listRes = await withTimeout(admin.auth().listUsers(200), DEFAULT_FS_TIMEOUT);
-      return listRes.users
-        .filter((u) => !isSyntheticTestUser(u))
-        .map((u) => ({
-          uid: u.uid,
-          email: u.email || '',
-          displayName: u.displayName || '',
-          role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
-          status: u.disabled ? 'disabled' : 'active',
-          savedCount: counts.get(u.uid) || 0,
-          lastSignInTime: u.metadata?.lastSignInTime || null,
-          lastRefreshTime: u.metadata?.lastRefreshTime || null,
-          creationTime: u.metadata?.creationTime || null,
-          photoURL: u.photoURL || '',
-        }))
-        .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
-    } catch {
-      // Fall back to saved_jobs derived activity list when Auth Admin unreachable
-    }
+  if (listRes?.users) {
+    return listRes.users
+      .filter((u) => !isSyntheticTestUser(u))
+      .map((u) => ({
+        uid: u.uid,
+        email: u.email || '',
+        displayName: u.displayName || '',
+        role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
+        status: u.disabled ? 'disabled' : 'active',
+        savedCount: counts.get(u.uid) || 0,
+        lastSignInTime: u.metadata?.lastSignInTime || null,
+        lastRefreshTime: u.metadata?.lastRefreshTime || null,
+        creationTime: u.metadata?.creationTime || null,
+        photoURL: u.photoURL || '',
+      }))
+      .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
   }
   return Array.from(counts.entries()).map(([uid, savedCount]) => ({
     uid,
