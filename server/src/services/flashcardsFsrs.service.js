@@ -561,6 +561,17 @@ export async function assistFlashcardWithAi(
     );
     const m = String(raw || '').match(/```mermaid\s*([\s\S]*?)```/i);
     const mermaidChart = m ? m[1].trim() : String(raw || '').trim();
+    if (!mermaidChart) {
+      const label = text => text.replace(/\s+/g, ' ').slice(0, 140)
+        .replace(/["<>#&]/g, char => '#' + char.charCodeAt(0) + ';');
+      const prompt = label(front);
+      const answer = label(back);
+      return {
+        action,
+        reply: 'AI diagram unavailable. Review your card: ' + (back || front),
+        mermaid: prompt && answer ? 'flowchart TD\nQ["' + prompt + '"] --> A["' + answer + '"]' : '',
+      };
+    }
     return { action, reply: 'Generated concept diagram below.', mermaid: mermaidChart };
   }
 
@@ -623,7 +634,10 @@ export async function assistFlashcardWithAi(
     700
   );
 
-  return { action, reply: String(reply || '').trim() };
+  const fallback = isHinglish
+    ? 'AI abhi available nahi hai. Apna card revise karein: '
+    : 'AI is unavailable. Review your card: ';
+  return { action, reply: String(reply || '').trim() || fallback + (back || front) };
 }
 
 /**

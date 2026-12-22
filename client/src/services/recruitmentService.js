@@ -28,7 +28,11 @@ export const recruitmentService = {
   async getOverview() {
     try {
       const res = await api.get('/recruitment/overview', { timeout: 15000 });
-      return { ...(res?.data || {}), offline: false };
+      const data = res?.data;
+      if (!data?.stats || !Array.isArray(data.recentJobs) || !Array.isArray(data.hiringCompanies)) {
+        throw new Error('Incomplete recruitment overview');
+      }
+      return { ...data, offline: false };
     } catch {
       return {
         stats: { totalJobs: 0, activeJobs: 0, totalCompanies: 0, newJobsToday: 0 },

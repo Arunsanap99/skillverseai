@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { env } from '../src/config/env.js';
 import assert from 'node:assert/strict';
 import { createEmptyCard } from 'ts-fsrs';
 
@@ -80,4 +81,17 @@ test('convertDeckToQuiz converts a flashcard deck into a timed quiz', async () =
   const quiz = await convertDeckToQuiz('test-fc-uid', mockDeck);
   assert.ok(quiz?.id);
   assert.ok(Array.isArray(quiz.questions) && quiz.questions.length >= 2);
+});
+
+test('Flashcard review works without configured AI providers', async (t) => {
+  const keys = { GEMINI_API_KEY: env.GEMINI_API_KEY, GROQ_API_KEY: env.GROQ_API_KEY };
+  t.after(() => Object.assign(env, keys));
+  env.GEMINI_API_KEY = env.GROQ_API_KEY = '';
+  const card = { front: 'What does "x < 3" mean?', back: 'x is less than 3' };
+  const result = await assistFlashcardWithAi('test-fc-uid', { card, action: 'visualize' });
+  assert.match(result.reply, /unavailable/);
+  assert.match(result.mermaid, /^flowchart TD/);
+  assert.match(result.mermaid, /#60;/);
+  const explanation = await assistFlashcardWithAi('test-fc-uid', { card });
+  assert.ok(explanation.reply.includes(card.back));
 });

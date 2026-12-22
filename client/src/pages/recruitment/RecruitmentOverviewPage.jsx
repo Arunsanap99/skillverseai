@@ -393,7 +393,7 @@ export default function RecruitmentOverviewPage() {
             <h4 className="text-sm font-semibold text-slate-900 dark:text-[#F4F6FC]">No live jobs synced yet</h4>
             <p className="text-xs text-slate-500 dark:text-[#B4BFD6] max-w-md mx-auto">
               {overview.offline
-                ? 'The recruitment API is currently offline. Start the backend server to query live ATS feeds.'
+                ? 'The recruitment feed is unavailable. Try refreshing in a moment.'
                 : 'Open Recruitment Admin to scan ATS boards or post a new job.'}
             </p>
             <Button size="sm" onClick={loadData}>
