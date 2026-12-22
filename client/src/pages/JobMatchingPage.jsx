@@ -1025,7 +1025,7 @@ export const JobMatchingPage = () => {
           </div>
         </Card>
       ) : (
-        <div className="divide-y divide-app-border overflow-hidden rounded-xl border border-app-border bg-app-card">
+        <div className="grid gap-4 md:grid-cols-2">
           {visibleMatches.map((m, idx) => {
             const safeApplyUrl = employerLink(m.job.applicationUrl || m.job.directApplyUrl);
             const eligStyle = ELIGIBILITY_STYLES[m.eligibilityStatus] || ELIGIBILITY_STYLES['Insufficient Information'];
@@ -1036,7 +1036,7 @@ export const JobMatchingPage = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16, delay: Math.min(idx * 0.03, 0.2) }}
               >
-                <Card className="p-4 sm:px-6 sm:py-5 border-0 rounded-none shadow-none grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.65fr)_minmax(0,1fr)_auto] items-center gap-4 xl:gap-6">
+                <Card className="flex h-full flex-col gap-4 rounded-2xl border border-app-border bg-app-card p-4 sm:p-5 shadow-sm transition-colors hover:border-indigo-400">
                   {/* Job Identity & Metadata */}
                   <div className="flex items-start gap-3.5 min-w-0 [overflow-wrap:anywhere]">
                     <CompanyAvatar name={m.job.company} logoUrl={m.job.companyLogo} size="md" />
@@ -1069,7 +1069,7 @@ export const JobMatchingPage = () => {
                   </div>
 
                   {/* Match Percentage & Eligibility */}
-                  <div className="flex flex-wrap md:flex-col items-center md:items-start gap-x-3 gap-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                     <span className={`text-xl font-semibold tabular-nums leading-tight ${SCORE_COLORS(m.matchScore)}`}>
                       {m.matchScore}%
                     </span>
@@ -1086,7 +1086,7 @@ export const JobMatchingPage = () => {
                   {/* Matched & Missing Skills */}
                   <div className="space-y-1.5 min-w-0 [overflow-wrap:anywhere]">
                     <p className="text-[13px]">
-                      <span className="mr-2 font-medium text-emerald-700 dark:text-emerald-400">Matched</span>
+                      {m.matchedSkills?.length > 0 && <span className="mr-2 font-medium text-emerald-700 dark:text-emerald-400">Matched</span>}
                       {m.matchedSkills?.slice(0, 4).join(', ') || 'Add skills to your profile'}
                     </p>
                     {m.missingMandatorySkills?.length > 0 && (
@@ -1097,13 +1097,13 @@ export const JobMatchingPage = () => {
                     )}
                     <p className="text-xs leading-5 text-app-muted">
                       {m.resumeOptimization?.suggestedSkillsToAdd?.length > 0
-                        ? `AI Suggestion: Learn & add ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')} (+${m.resumeOptimization.projectedBoostPct || 0}% potential match)`
+                        ? `AI Suggestion: Learn & add ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')}`
                         : m.reasons?.[0] || 'Strong role & skill alignment'}
                     </p>
                   </div>
 
                   {/* Actions */}
-                  <div className="grid grid-cols-[2rem_2rem_1fr_1fr] sm:flex items-center gap-1 sm:gap-2 md:justify-end">
+                  <div className="mt-auto grid grid-cols-[2rem_2rem_1fr_1fr] items-center gap-1 border-t border-app-border pt-3 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => handleDismissJob(m)}

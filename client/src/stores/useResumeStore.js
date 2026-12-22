@@ -202,7 +202,8 @@ export const useResumeStore = create((set, get) => ({
   // Initialize or load resume on startup
   initResume: (userId, resumeId) => {
     userId = userId || getCurrentUserId();
-    const cached = loadResumeLocally(userId, resumeId);
+    set({ past: [], future: [] });
+    const cached = resumeId ? loadResumeLocally(userId, resumeId) : null;
     if (cached && (cached.isSavedByUser || cached.isImported || hasResumeUserContent(cached))) {
       const cleanCached = cached.isRoleStarter ? cached : sanitizeResumeData(cached);
       set({

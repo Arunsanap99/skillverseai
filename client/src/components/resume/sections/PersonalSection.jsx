@@ -215,7 +215,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 handleChange('headline', e.target.value);
                 handleChange('jobTarget', e.target.value);
               }}
-              placeholder="e.g. Full-Stack Developer & Distributed Systems Engineer"
+              autoComplete="off"
               className={cn(inputClasses, 'pl-9')}
             />
           </div>
@@ -233,7 +233,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 type="text"
                 value={firstName}
                 onChange={(e) => handleFirstNameChange(e.target.value)}
-                placeholder="e.g. Arun"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -249,7 +249,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 type="text"
                 value={lastName}
                 onChange={(e) => handleLastNameChange(e.target.value)}
-                placeholder="e.g. Doe"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -268,7 +268,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 type="email"
                 value={personal.email || ''}
                 onChange={(e) => handleChange('email', e.target.value)}
-                placeholder="e.g. john.doe@example.com"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -284,7 +284,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 type="tel"
                 value={personal.phone || ''}
                 onChange={(e) => handleChange('phone', e.target.value)}
-                placeholder="e.g. +1 (555) 000-0000"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -306,7 +306,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                   handleChange('cityState', e.target.value);
                   handleChange('address', e.target.value);
                 }}
-                placeholder="e.g. Bengaluru, Karnataka"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -322,7 +322,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 type="text"
                 value={personal.country || ''}
                 onChange={(e) => handleChange('country', e.target.value)}
-                placeholder="e.g. India"
+                autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
             </div>
@@ -351,7 +351,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                     type="url"
                     value={personal.linkedin || ''}
                     onChange={(e) => handleChange('linkedin', e.target.value)}
-                    placeholder="https://linkedin.com/in/username"
+                    autoComplete="off"
                     className={cn(inputClasses, 'pl-9')}
                   />
                 </div>
@@ -366,7 +366,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                     type="url"
                     value={personal.github || ''}
                     onChange={(e) => handleChange('github', e.target.value)}
-                    placeholder="https://github.com/username"
+                    autoComplete="off"
                     className={cn(inputClasses, 'pl-9')}
                   />
                 </div>
@@ -381,7 +381,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                     type="url"
                     value={personal.website || ''}
                     onChange={(e) => handleChange('website', e.target.value)}
-                    placeholder="https://yourportfolio.dev"
+                    autoComplete="off"
                     className={cn(inputClasses, 'pl-9')}
                   />
                 </div>

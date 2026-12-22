@@ -52,84 +52,6 @@ import { cn } from '../../../utils/cn';
 
 const PROFICIENCY_OPTIONS = ['Native', 'Fluent', 'Advanced', 'Intermediate', 'Beginner'];
 
-const SUMMARY_EXAMPLES = [
-  'Results-driven Software Engineer with strong foundations in distributed architectures, scalable React frontends, and API performance optimization. Passionate about engineering clean, maintainable systems that accelerate business velocity.',
-  'Proactive Full-Stack Developer experienced in building modern web applications with React, TypeScript, Node.js, and Cloud Firestore. Committed to test-driven design, high code coverage, and intuitive user experiences.',
-  'Detail-oriented Computer Science graduate with hands-on project experience in full-stack web platforms and cloud-native backends. Proven ability to quickly master new frameworks and deliver production-ready features.',
-];
-
-const PROJECT_STARTERS = [
-  {
-    title: 'Full-Stack E-Commerce & Analytics Platform',
-    duration: '2025',
-    technologies: ['React', 'Node.js', 'PostgreSQL', 'TailwindCSS'],
-    github: 'https://github.com/username/ecommerce-platform',
-    liveDemo: 'https://demo-app.example.com',
-    description:
-      'Architected high-throughput checkout engine handling 500+ requests/sec with Redis caching and real-time order tracking.',
-  },
-  {
-    title: 'AI Document Intelligence & Semantic Search',
-    duration: '2025',
-    technologies: ['Python', 'FastAPI', 'LangChain', 'ChromaDB'],
-    github: 'https://github.com/username/ai-doc-search',
-    liveDemo: '',
-    description:
-      'Built vector-based retrieval platform with OpenAI embeddings, reducing research query lookup latency by 65%.',
-  },
-  {
-    title: 'Distributed Real-Time Collaboration Canvas',
-    duration: '2024 - 2025',
-    technologies: ['TypeScript', 'WebSocket', 'Next.js', 'Docker'],
-    github: 'https://github.com/username/canvas-collab',
-    liveDemo: 'https://canvas.example.com',
-    description:
-      'Engineered peer-to-peer live state synchronization with CRDTs supporting 50+ concurrent active editors with sub-50ms latency.',
-  },
-];
-
-const CERTIFICATION_STARTERS = [
-  {
-    name: 'AWS Certified Solutions Architect - Associate',
-    issuer: 'Amazon Web Services (AWS)',
-    issueDate: '2025',
-    credentialUrl: 'https://aws.amazon.com/verification',
-  },
-  {
-    name: 'Meta Front-End Developer Professional Certificate',
-    issuer: 'Meta / Coursera',
-    issueDate: '2025',
-    credentialUrl: 'https://coursera.org/verify/professional-cert',
-  },
-  {
-    name: 'Google Cloud Associate Cloud Engineer',
-    issuer: 'Google Cloud Platform',
-    issueDate: '2025',
-    credentialUrl: 'https://google.accredible.com',
-  },
-];
-
-const ACHIEVEMENT_STARTERS = [
-  {
-    title: '1st Place Winner - National Hackathon',
-    issuer: 'Smart India Hackathon / Devpost',
-    date: '2025',
-    description: 'Developed an AI-driven triage system competing against 150+ university teams.',
-  },
-  {
-    title: 'LeetCode Knight (2050+ Rating)',
-    issuer: 'LeetCode / Codeforces',
-    date: '2025',
-    description: 'Ranked in top 2.5% globally with 600+ algorithmic problems solved in C++ & Python.',
-  },
-  {
-    title: 'Dean’s Honor List / Merit Scholar',
-    issuer: 'University Academic Council',
-    date: '2024 - 2025',
-    description: 'Awarded for maintaining top 5% cumulative GPA in Computer Science department.',
-  },
-];
-
 export const ResumeStepSections = ({
   currentStep,
   isCurrentPhotoTemplate,
@@ -267,7 +189,7 @@ export const ResumeStepSections = ({
                 <label className={BTN_COMPACT_PRIMARY_CLASS}>
                   <Camera className="w-3.5 h-3.5" />
                   <span>{personal.photo ? 'Change Photo' : 'Add Photo'}</span>
-                  <input
+                  <input autoComplete="off"
                     type="file"
                     accept="image/*"
                     className="hidden"
@@ -298,7 +220,7 @@ export const ResumeStepSections = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="First Name" required icon={User}>
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={personal.firstName || personal.fullName?.split(' ')[0] || ''}
                 onChange={(e) => {
@@ -313,7 +235,7 @@ export const ResumeStepSections = ({
             </FormField>
 
             <FormField label="Last Name" required icon={User}>
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={personal.lastName || personal.fullName?.split(' ').slice(1).join(' ') || ''}
                 onChange={(e) => {
@@ -328,11 +250,10 @@ export const ResumeStepSections = ({
             </FormField>
 
             <FormField label="Professional Title" required icon={Briefcase} className="sm:col-span-2">
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={personal.headline || ''}
                 onChange={(e) => updatePersonal('headline', e.target.value)}
-                placeholder="e.g., Software Engineer, Product Manager, Data Analyst"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -352,31 +273,28 @@ export const ResumeStepSections = ({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="Email Address" required icon={Mail}>
-              <input
+              <input autoComplete="off"
                 type="email"
                 value={personal.email || ''}
                 onChange={(e) => updatePersonal('email', e.target.value)}
-                placeholder="e.g., your.email@example.com"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
 
             <FormField label="Phone Number" required icon={Phone}>
-              <input
+              <input autoComplete="off"
                 type="tel"
                 value={personal.phone || ''}
                 onChange={(e) => updatePersonal('phone', e.target.value)}
-                placeholder="e.g., +1 987 654 3210"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
 
             <FormField label="Location" required icon={MapPin} className="sm:col-span-2">
-              <input
+              <input autoComplete="off"
                 type="text"
                 value={personal.location || ''}
                 onChange={(e) => updatePersonal('location', e.target.value)}
-                placeholder="e.g., San Francisco, CA, USA"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -396,34 +314,31 @@ export const ResumeStepSections = ({
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="LinkedIn Profile" icon={Linkedin}>
-              <input
+              <input autoComplete="off"
                 type="url"
                 value={personal.linkedin || ''}
                 onChange={(e) => updatePersonal('linkedin', e.target.value)}
-                placeholder="https://www.linkedin.com/in/yourusername"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
 
             <FormField label="GitHub Profile" icon={Github}>
-              <input
+              <input autoComplete="off"
                 type="url"
                 value={personal.github || ''}
                 onChange={(e) => updatePersonal('github', e.target.value)}
-                placeholder="https://github.com/yourusername"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
 
             <FormField label="Portfolio URL" icon={ExternalLink} className="sm:col-span-2">
-              <input
+              <input autoComplete="off"
                 type="url"
                 value={personal.portfolio || personal.website || ''}
                 onChange={(e) => {
                   updatePersonal('portfolio', e.target.value);
                   updatePersonal('website', e.target.value);
                 }}
-                placeholder="e.g., https://yourportfolio.com"
                 className={FORM_INPUT_CLASS}
               />
             </FormField>
@@ -459,11 +374,10 @@ export const ResumeStepSections = ({
         >
           <div className="space-y-2">
             <label className={FORM_LABEL_CLASS}>Executive Overview *</label>
-            <textarea
+            <textarea autoComplete="off"
               rows={4}
               value={summary}
               onChange={(e) => updateSummary(e.target.value)}
-              placeholder="e.g., Results-oriented software engineer with 2+ years building distributed systems and responsive React applications..."
               className={FORM_TEXTAREA_CLASS}
             />
             <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA]">
@@ -495,33 +409,6 @@ export const ResumeStepSections = ({
           )}
         </ResumeEntryCard>
 
-        <ResumeEntryCard
-          icon={Sparkles}
-          badgeLabel="Templates"
-          title="Verified Sample Summaries"
-          subtitle="Click any sample to pre-fill"
-          itemCountLabel={`${SUMMARY_EXAMPLES.length} presets`}
-          defaultExpanded={false}
-        >
-          <div className="space-y-2.5">
-            {SUMMARY_EXAMPLES.map((ex, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => updateSummary(ex)}
-                className="group w-full text-left p-3.5 rounded-[10px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] hover:border-[#5064F5] hover:bg-[#5064F5]/[0.03] flex items-start justify-between gap-3 transition-all cursor-pointer active:scale-[0.995]"
-              >
-                <span className="text-xs text-[#0F172A] dark:text-[#A8B5CA] leading-relaxed">
-                  &ldquo;{ex}&rdquo;
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[8px] border border-[#DCE3EE] dark:border-[#303C50] group-hover:border-[#5064F5] group-hover:bg-[#5064F5] group-hover:text-white text-[11px] font-semibold text-[#5064F5] transition-colors shrink-0">
-                  <Plus className="w-3 h-3" />
-                  <span>Use</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </ResumeEntryCard>
       </div>
     );
   }
@@ -573,61 +460,55 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="College / University" required className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.institution || ''}
                           onChange={(e) => updateEducation(edu.id, { institution: e.target.value })}
-                          placeholder="e.g., Stanford University / National Institute of Technology"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Degree" required>
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.degree || ''}
                           onChange={(e) => updateEducation(edu.id, { degree: e.target.value })}
-                          placeholder="e.g., Bachelor of Technology (B.Tech)"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Field of Study">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.fieldOfStudy || ''}
                           onChange={(e) => updateEducation(edu.id, { fieldOfStudy: e.target.value })}
-                          placeholder="e.g., Computer Science & Engineering"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Start Date">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.startDate || ''}
                           onChange={(e) => updateEducation(edu.id, { startDate: e.target.value })}
-                          placeholder="e.g., Aug 2022"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="End Date (or Expected)">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.endDate || ''}
                           onChange={(e) => updateEducation(edu.id, { endDate: e.target.value })}
-                          placeholder="e.g., May 2026 / Present"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="CGPA / Percentage / Honors" className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={edu.score || ''}
                           onChange={(e) => updateEducation(edu.id, { score: e.target.value })}
-                          placeholder="e.g., 8.92 / 10.0 CGPA (Dean's Honor List)"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
@@ -730,68 +611,62 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="Job Title" required>
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.position || ''}
                           onChange={(e) => updateExperience(exp.id, { position: e.target.value })}
-                          placeholder="e.g., Software Engineering Intern"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Company Name" required>
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.company || ''}
                           onChange={(e) => updateExperience(exp.id, { company: e.target.value })}
-                          placeholder="e.g., HyperScale Cloud Labs / Google"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Location">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.location || ''}
                           onChange={(e) => updateExperience(exp.id, { location: e.target.value })}
-                          placeholder="e.g., Bengaluru, India (Hybrid)"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Employment Type">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.employmentType || ''}
                           onChange={(e) => updateExperience(exp.id, { employmentType: e.target.value })}
-                          placeholder="e.g., Full-Time, Internship, Contract"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Start Date">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.startDate || ''}
                           onChange={(e) => updateExperience(exp.id, { startDate: e.target.value })}
-                          placeholder="e.g., May 2024"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="End Date">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={exp.currentlyWorking ? 'Present' : exp.endDate || ''}
                           disabled={exp.currentlyWorking}
                           onChange={(e) => updateExperience(exp.id, { endDate: e.target.value })}
-                          placeholder="e.g., Jul 2025 / Present"
                           className={cn(FORM_INPUT_CLASS, exp.currentlyWorking && 'opacity-60')}
                         />
                       </FormField>
 
                       <div className="sm:col-span-2 flex items-center gap-2">
-                        <input
+                        <input autoComplete="off"
                           type="checkbox"
                           id={`cur-exp-${exp.id}`}
                           checked={Boolean(exp.currentlyWorking)}
@@ -826,11 +701,10 @@ export const ResumeStepSections = ({
                             <span className="text-[#64748B] dark:text-[#A8B5CA] text-xs font-mono px-1 select-none">
                               {bIdx + 1}.
                             </span>
-                            <input
+                            <input autoComplete="off"
                               type="text"
                               value={b}
                               onChange={(e) => updateExperienceBullet(exp.id, bIdx, e.target.value)}
-                              placeholder="e.g., Reduced API P99 latency by 42% using Redis caching."
                               className={cn(FORM_INPUT_CLASS, 'flex-1')}
                             />
                             <button
@@ -920,11 +794,10 @@ export const ResumeStepSections = ({
                   deleteTitle="Delete category"
                 >
                   <FormField label="Category Name">
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={cat.category || ''}
                       onChange={(e) => updateSkillCategoryName(cat.id, e.target.value)}
-                      placeholder="e.g., Frontend & UI, Backend & APIs, Cloud & DevOps"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
@@ -1000,31 +873,6 @@ export const ResumeStepSections = ({
             description="Add real applications, architecture designs, or open-source work with tech stacks and links."
             actionLabel="Add First Project"
             onAction={newProj}
-            secondarySlot={
-              <div className="space-y-2.5">
-                <p className="text-[11px] font-semibold text-[#64748B] dark:text-[#A8B5CA] uppercase tracking-wider">
-                  Quick Starters (Editable)
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {PROJECT_STARTERS.map((starter, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => addProject({ ...starter, technologies: [...starter.technologies] })}
-                      className="group p-3.5 rounded-[12px] border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#111A29] hover:border-[#5064F5] hover:bg-[#5064F5]/[0.03] text-left transition-all cursor-pointer active:scale-[0.99] flex flex-col justify-between gap-2.5"
-                    >
-                      <p className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC] line-clamp-2">
-                        {starter.title}
-                      </p>
-                      <span className="inline-flex items-center gap-1 self-start px-2.5 py-1 rounded-[8px] border border-[#DCE3EE] dark:border-[#303C50] group-hover:border-[#5064F5] group-hover:bg-[#5064F5] group-hover:text-white text-[11px] font-semibold text-[#5064F5] transition-colors">
-                        <Plus className="w-3 h-3" />
-                        <span>Use template</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            }
           />
         ) : (
           <div className="space-y-4">
@@ -1050,18 +898,17 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="Project Name" required className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={proj.title || ''}
                           onChange={(e) => updateProject(proj.id, { title: e.target.value })}
-                          placeholder="e.g., DistriCache — Distributed Key-Value Store"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <div className="sm:col-span-2 space-y-1.5">
                         <label className={FORM_LABEL_CLASS}>Description & Impact</label>
-                        <textarea
+                        <textarea autoComplete="off"
                           rows={3}
                           value={proj.description || ''}
                           onChange={(e) => updateProject(proj.id, { description: e.target.value })}
@@ -1071,21 +918,19 @@ export const ResumeStepSections = ({
                       </div>
 
                       <FormField label="GitHub Repository URL" icon={Github}>
-                        <input
+                        <input autoComplete="off"
                           type="url"
                           value={proj.github || ''}
                           onChange={(e) => updateProject(proj.id, { github: e.target.value })}
-                          placeholder="https://github.com/username/project"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Live Demo URL" icon={ExternalLink}>
-                        <input
+                        <input autoComplete="off"
                           type="url"
                           value={proj.liveDemo || ''}
                           onChange={(e) => updateProject(proj.id, { liveDemo: e.target.value })}
-                          placeholder="https://your-demo.app"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
@@ -1142,21 +987,6 @@ export const ResumeStepSections = ({
             description="List cloud certifications, vendor licenses, or accredited technical credentials."
             actionLabel="Add Certification"
             onAction={newCert}
-            secondarySlot={
-              <div className="flex flex-wrap gap-2">
-                {CERTIFICATION_STARTERS.map((starter, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => addCertification({ ...starter })}
-                    className={BTN_COMPACT_SECONDARY_CLASS}
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#5064F5]" />
-                    <span>{starter.name}</span>
-                  </button>
-                ))}
-              </div>
-            }
           />
         ) : (
           <div className="space-y-4">
@@ -1181,41 +1011,37 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="Certificate Name" required className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={cert.name || ''}
                           onChange={(e) => updateCertification(cert.id, { name: e.target.value })}
-                          placeholder="e.g., AWS Certified Solutions Architect – Associate"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Issuing Organization">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={cert.issuer || ''}
                           onChange={(e) => updateCertification(cert.id, { issuer: e.target.value })}
-                          placeholder="e.g., Amazon Web Services"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Issue Date">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={cert.issueDate || ''}
                           onChange={(e) => updateCertification(cert.id, { issueDate: e.target.value })}
-                          placeholder="e.g., Jul 2025"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Verification URL" icon={ExternalLink} className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="url"
                           value={cert.credentialUrl || ''}
                           onChange={(e) => updateCertification(cert.id, { credentialUrl: e.target.value })}
-                          placeholder="https://aws.amazon.com/verification"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
@@ -1254,21 +1080,6 @@ export const ResumeStepSections = ({
             description="Highlight hackathon wins, coding contest rankings, scholarships, or awards."
             actionLabel="Add Achievement"
             onAction={newAch}
-            secondarySlot={
-              <div className="flex flex-wrap gap-2">
-                {ACHIEVEMENT_STARTERS.map((starter, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => addAchievement({ ...starter })}
-                    className={BTN_COMPACT_SECONDARY_CLASS}
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#5064F5]" />
-                    <span>{starter.title}</span>
-                  </button>
-                ))}
-              </div>
-            }
           />
         ) : (
           <div className="space-y-4">
@@ -1293,41 +1104,37 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="Achievement Title" required className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={ach.title || ''}
                           onChange={(e) => updateAchievement(ach.id, { title: e.target.value })}
-                          placeholder="e.g., 1st Place National Hackathon"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Issuer / Organization">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={ach.issuer || ''}
                           onChange={(e) => updateAchievement(ach.id, { issuer: e.target.value })}
-                          placeholder="e.g., Smart India Hackathon / ACM"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Date">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={ach.date || ''}
                           onChange={(e) => updateAchievement(ach.id, { date: e.target.value })}
-                          placeholder="e.g., 2025"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
 
                       <FormField label="Impact / Description" className="sm:col-span-2">
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={ach.description || ''}
                           onChange={(e) => updateAchievement(ach.id, { description: e.target.value })}
-                          placeholder="e.g., Ranked top 1.5% out of 450+ engineering teams."
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
@@ -1410,11 +1217,10 @@ export const ResumeStepSections = ({
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField label="Language Name" required>
-                        <input
+                        <input autoComplete="off"
                           type="text"
                           value={lang.name || ''}
                           onChange={(e) => updateLanguage(lang.id, { name: e.target.value })}
-                          placeholder="e.g., English, Hindi, German"
                           className={FORM_INPUT_CLASS}
                         />
                       </FormField>
@@ -1538,20 +1344,18 @@ export const ResumeStepSections = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FormField label="Course Name" required>
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={c.name || ''}
                       onChange={(e) => updateCourse(c.id, { name: e.target.value })}
-                      placeholder="e.g., Distributed Systems (CS-402)"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
                   <FormField label="Institution / Platform">
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={c.platform || ''}
                       onChange={(e) => updateCourse(c.id, { platform: e.target.value })}
-                      placeholder="e.g., Coursera / IIT Madras"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
@@ -1633,20 +1437,18 @@ export const ResumeStepSections = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FormField label="Role / Position" required>
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={ex.role || ''}
                       onChange={(e) => updateExtracurricular(ex.id, { role: e.target.value })}
-                      placeholder="e.g., Technical Lead"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
                   <FormField label="Organization">
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={ex.organization || ''}
                       onChange={(e) => updateExtracurricular(ex.id, { organization: e.target.value })}
-                      placeholder="e.g., Google Developer Student Club"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
@@ -1728,29 +1530,26 @@ export const ResumeStepSections = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FormField label="Publication Title" required className="sm:col-span-2">
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={pub.title || ''}
                       onChange={(e) => updatePublication(pub.id, { title: e.target.value })}
-                      placeholder="e.g., Hybrid Vector Retrieval for Domain LLMs"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
                   <FormField label="Conference / Venue">
-                    <input
+                    <input autoComplete="off"
                       type="text"
                       value={pub.venue || ''}
                       onChange={(e) => updatePublication(pub.id, { venue: e.target.value })}
-                      placeholder="e.g., IEEE 2025"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
                   <FormField label="Link">
-                    <input
+                    <input autoComplete="off"
                       type="url"
                       value={pub.link || ''}
                       onChange={(e) => updatePublication(pub.id, { link: e.target.value })}
-                      placeholder="https://arxiv.org/..."
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>

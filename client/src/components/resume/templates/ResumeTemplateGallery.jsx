@@ -15,7 +15,6 @@ import {
 import { ResumeTemplateCard } from './ResumeTemplateCard';
 import { TemplatePreviewModal } from './TemplatePreviewModal';
 import { CustomTemplateModal } from './CustomTemplateModal';
-import { RoleStartersSection } from '../RoleStartersSection';
 import { useResumeStore } from '../../../stores/useResumeStore';
 import { hasResumeUserContent } from '../../../services/resumeService';
 import {
@@ -1533,11 +1532,7 @@ export const ResumeTemplateGallery = ({ onBackToOverview, onBackToEditor }) => {
           </div>
         )}
 
-        {/* ── 5. ROLE-SPECIFIC RESUME STARTERS ── */}
-        <RoleStartersSection
-          variant="gallery"
-          onStarterLoaded={onBackToEditor ? () => onBackToEditor() : undefined}
-        />
+
       </div>
 
       {/* Template Preview Modal */}

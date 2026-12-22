@@ -4,9 +4,9 @@ import { X, Check } from 'lucide-react';
 import { ResumePreviewDocument } from '../ResumePreviewDocument';
 import { useResumeStore } from '../../../stores/useResumeStore';
 import { getTemplateDefaultDesign } from '../../../services/resumeService';
-import { SAMPLE_PREVIEW_RESUME } from '../../../data/samplePreviewResume';
+import { TemplateOutline } from './TemplateOutline';
 
-export { SAMPLE_PREVIEW_RESUME };
+
 
 export const TemplatePreviewModal = ({
   isOpen,
@@ -63,23 +63,6 @@ export const TemplatePreviewModal = ({
     propTemplate?.defaultAccentColor ||
     defaultDesign?.accentColor;
 
-  const previewResume = customResume || {
-    ...SAMPLE_PREVIEW_RESUME,
-    design: {
-      ...defaultDesign,
-      bodyFontSize: defaultDesign?.bodyFontSize ? Math.max(Number(defaultDesign.bodyFontSize), 12) : 12,
-      headingFontSize: defaultDesign?.headingFontSize ? Math.max(Number(defaultDesign.headingFontSize), 14.5) : 14.5,
-      sectionTitleFontSize: defaultDesign?.sectionTitleFontSize
-        ? Math.max(Number(defaultDesign.sectionTitleFontSize), 13.5)
-        : 13.5,
-      nameFontSize: defaultDesign?.nameFontSize ? Math.max(Number(defaultDesign.nameFontSize), 28) : 28,
-      pageMargins: Math.min(Number(defaultDesign?.pageMargins) || 12, 12),
-      sectionSpacing: Math.min(Number(defaultDesign?.sectionSpacing) || 14, 14),
-      lineHeight: Number(defaultDesign?.lineHeight) || 1.4,
-      ...(effectiveAccentColor ? { accentColor: effectiveAccentColor } : {}),
-    },
-  };
-
   const fitWidth = Math.round(794 * zoom);
   const fitHeight = Math.round(1123 * zoom);
 
@@ -123,7 +106,7 @@ export const TemplatePreviewModal = ({
           }}
           className="pointer-events-none"
         >
-          <ResumePreviewDocument resume={previewResume} />
+          {customResume ? <ResumePreviewDocument resume={customResume} /> : <TemplateOutline design={{ ...defaultDesign, accentColor: effectiveAccentColor }} />}
         </div>
       </div>
     </div>

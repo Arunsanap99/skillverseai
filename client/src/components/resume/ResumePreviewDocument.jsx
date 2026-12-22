@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
 import { DEFAULT_DESIGN, normalizeResumeDesign } from '../../services/resumeService';
-import { SAMPLE_AVATAR } from '../../data/samplePreviewResume';
 
 /**
  * Maps font family name to CSS font-family string
@@ -183,7 +182,7 @@ export const ResumePreviewDocument = ({
     hyperlinkBody = 'default',
   } = design;
 
-  const candidatePhoto = personal.photo || (isThumbnail ? SAMPLE_AVATAR : null);
+  const candidatePhoto = personal.photo || null;
   const PHOTO_TEMPLATES = [
     'professional', 'prime-ats', 'corporate', 'clear', 'balanced', 'essential',
     'polished', 'vivid', 'calligraphic', 'harmonized', 'defined', 'elegant',

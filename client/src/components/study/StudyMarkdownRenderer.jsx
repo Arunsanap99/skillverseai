@@ -1,3 +1,4 @@
+import { ArrowUpRight, Youtube } from 'lucide-react';
 import { StudyCopyButton } from './StudyCopyButton';
 import { MermaidRenderer } from '../career/MermaidRenderer';
 import React, { useMemo } from 'react';
@@ -450,8 +451,38 @@ function parseBlocks(markdown = '') {
   return blocks;
 }
 
+function videoBlocks(blocks) {
+  const result = [];
+  for (const block of blocks) {
+    const previous = result.at(-1);
+    const item = previous?.type === 'ol' && previous.items.length === 1 ? previous.items[0] : null;
+    const text = block.type === 'paragraph' ? block.text : '';
+    const link = text.match(/^(?:\[([^\]]+)\]\()?(https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?|shorts\/|live\/)|youtu\.be\/)[^\s()]+)\)?$/i);
+    if (!link) {
+      result.push(block);
+      continue;
+    }
+    const url = new URL(link[2]);
+    const id = url.pathname === '/watch' ? url.searchParams.get('v') : url.pathname.split('/').pop();
+    if (!/^[\w-]{11}$/.test(id || '')) {
+      result.push(block);
+      continue;
+    }
+    const title = item?.text.match(/^\*\*(.+?)\*\*(?:\s*[-–—·]\s*(.+))?$/);
+    if (title) result.pop();
+    result.push({
+      type: 'video', href: url.href, duration: title?.[2],
+      title: (title?.[1] || link[1] || 'Watch on YouTube').replace(/^["“]|["”]$/g, ''),
+    });
+  }
+  return result;
+}
+
 export const StudyMarkdownRenderer = ({ content = '', className = '', compact = false, renderList }) => {
-  const blocks = useMemo(() => parseBlocks(content), [content]);
+  const blocks = useMemo(() => {
+    const parsed = parseBlocks(content);
+    return className.includes('research-markdown') ? videoBlocks(parsed) : parsed;
+  }, [content, className]);
 
   const baseSize = compact ? 'text-[13px] leading-relaxed font-normal' : 'text-[14.5px] leading-[1.72] font-normal';
   const headingCls = (level) => {
@@ -464,6 +495,21 @@ export const StudyMarkdownRenderer = ({ content = '', className = '', compact = 
   return (
     <div className={`min-w-0 max-w-full space-y-2.5 break-words ${baseSize} text-slate-700 dark:text-[#CBD5E1] ${className}`}>
       {blocks.map((block, idx) => {
+        if (block.type === 'video') {
+          return (
+            <a key={idx} data-video href={block.href} target="_blank" rel="noopener noreferrer"
+              className="group flex items-center gap-3 rounded-xl border border-app-border bg-app-card px-3 py-3 text-app-text no-underline transition-colors hover:border-indigo-400 sm:px-4">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
+                <Youtube className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-snug sm:text-base">{block.title}</span>
+                <span className="mt-1 block text-xs text-app-muted">YouTube{block.duration && ' · ' + block.duration}</span>
+              </span>
+              <ArrowUpRight className="size-4 shrink-0 text-app-muted group-hover:text-indigo-500" aria-hidden="true" />
+            </a>
+          );
+        }
         if (block.type === 'code') {
           const langLow = String(block.lang || '').toLowerCase();
           if (langLow === 'mermaid') {

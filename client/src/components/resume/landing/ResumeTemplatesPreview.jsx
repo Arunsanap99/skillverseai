@@ -5,7 +5,6 @@ import { useResumeStore } from '../../../stores/useResumeStore';
 import { TEMPLATE_CATALOG } from '../templates/ResumeTemplateGallery';
 import { ResumeTemplateCard } from '../templates/ResumeTemplateCard';
 import { TemplatePreviewModal } from '../templates/TemplatePreviewModal';
-import { RoleStartersSection } from '../RoleStartersSection';
 
 const FEATURED_TEMPLATE_IDS = ['classic', 'traditional', 'professional', 'prime-ats'];
 
@@ -87,8 +86,7 @@ export const ResumeTemplatesPreview = () => {
         </div>
       </section>
 
-      {/* ── SECTION 4: ROLE-SPECIFIC RESUME STARTERS ── */}
-      <RoleStartersSection variant="landing" />
+
 
       <TemplatePreviewModal
         isOpen={!!previewTemplateId}

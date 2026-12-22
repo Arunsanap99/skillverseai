@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from 'react';
 import { Check, Eye, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { ResumePreviewDocument } from '../ResumePreviewDocument';
-import { SAMPLE_PREVIEW_RESUME } from '../../../data/samplePreviewResume';
+import { TemplateOutline } from './TemplateOutline';
 import { getTemplateDefaultDesign } from '../../../services/resumeService';
 import { cn } from '../../../utils/cn';
 
@@ -114,28 +113,10 @@ export const ResumeTemplateCard = ({
     return () => observer.disconnect();
   }, []);
 
-  const previewResume = useMemo(() => {
-    const baseDesign = template.design || getTemplateDefaultDesign(template.id || 'modern');
-    return {
-      ...SAMPLE_PREVIEW_RESUME,
-      design: {
-        ...baseDesign,
-        bodyFontSize: baseDesign.bodyFontSize ? Math.max(Number(baseDesign.bodyFontSize), 12) : 12,
-        headingFontSize: baseDesign.headingFontSize ? Math.max(Number(baseDesign.headingFontSize), 14.5) : 14.5,
-        sectionTitleFontSize: baseDesign.sectionTitleFontSize
-          ? Math.max(Number(baseDesign.sectionTitleFontSize), 13.5)
-          : 13.5,
-        nameFontSize: baseDesign.nameFontSize ? Math.max(Number(baseDesign.nameFontSize), 28) : 28,
-        pageMargins: Math.min(Number(baseDesign.pageMargins) || 12, 12),
-        sectionSpacing: Math.min(Number(baseDesign.sectionSpacing) || 13, 13),
-        lineHeight: Number(baseDesign.lineHeight) || 1.38,
-        ...(selectedColor ? { accentColor: selectedColor } : {}),
-      },
-    };
-  }, [template, selectedColor]);
+  const design = template.design || getTemplateDefaultDesign(template.id || 'modern');
 
   const pageDimensions = useMemo(() => {
-    const pageSize = previewResume?.design?.pageSize || 'a4';
+    const pageSize = design.pageSize || 'a4';
     const isCompactMobile = stageWidth < 200;
     const PAGE_MAP = {
       a4: { width: 794, height: 1123, stageHeight: isCompactMobile ? 500 : 620 },
@@ -146,7 +127,7 @@ export const ResumeTemplateCard = ({
     const dim = PAGE_MAP[pageSize] || PAGE_MAP.a4;
     const scale = stageWidth / dim.width;
     return { ...dim, scale };
-  }, [previewResume?.design?.pageSize, stageWidth]);
+  }, [design.pageSize, stageWidth]);
 
   const cardBadges = useMemo(() => deriveCardTags(template), [template]);
 
@@ -177,7 +158,7 @@ export const ResumeTemplateCard = ({
           }}
           className="pointer-events-none"
         >
-          <ResumePreviewDocument resume={previewResume} isThumbnail />
+          <TemplateOutline design={{ ...design, accentColor: selectedColor || design.accentColor }} />
         </div>
 
         {isSelected && (

@@ -428,16 +428,17 @@ export const TopicWisePracticeTab = () => {
           <div className="flex flex-wrap gap-2 items-center pt-1">
             {displayedPills.map((topic) => {
               const solved = topicSolvedCounts[topic.name.toLowerCase()] || 0;
+              const theme = getTopicTheme(topic);
 
               return (
                 <button
                   key={topic.id}
                   type="button"
                   onClick={() => setSelectedTopicDetail(topic)}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-app-border bg-slate-50 px-3 text-[13px] font-medium text-app-text hover:border-indigo-400 hover:text-indigo-700 focus-visible:outline-indigo-500 dark:bg-[#18233b] dark:hover:text-indigo-300"
+                  className={cn('inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors focus-visible:outline-indigo-500', theme.pill)}
                 >
                   <span>{topic.name}</span>
-                  <span className="text-xs tabular-nums text-app-muted">
+                  <span className={cn('text-xs tabular-nums', theme.count)}>
                     {topic.count}
                   </span>
                   {solved > 0 && (

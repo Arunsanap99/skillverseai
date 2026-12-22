@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { ResumeTopBar } from '../components/resume/ResumeTopBar';
 import { ResumeWriteWorkspace } from '../components/resume/ResumeWriteWorkspace';
@@ -21,6 +21,7 @@ import { cn } from '../utils/cn';
 
 export const ResumeBuilderPage = () => {
   const location = useLocation();
+  const { resumeId } = useParams();
   const navigate = useNavigate();
   const { initResume, viewMode, setViewMode, mobileView, createNewResume, activeTab, resume } = useResumeStore();
   const authUser = useAuthStore((state) => state.user);
@@ -30,8 +31,8 @@ export const ResumeBuilderPage = () => {
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
 
   useEffect(() => {
-    initResume(authUser?.uid || authUser?.id);
-  }, [authUser?.uid, authUser?.id, initResume]);
+    initResume(authUser?.uid || authUser?.id, resumeId);
+  }, [authUser?.uid, authUser?.id, initResume, resumeId]);
 
   useSkillioCapabilities('resume_builder', {
     open_templates: () => {
