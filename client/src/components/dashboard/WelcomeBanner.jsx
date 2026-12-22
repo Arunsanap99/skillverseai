@@ -80,7 +80,7 @@ export const WelcomeBanner = ({ userName, today, streak }) => {
 
   useEffect(() => {
     if (!rotating) return;
-    const timer = window.setTimeout(() => setIndex((index + 1) % slides.length), 8000);
+    const timer = window.setTimeout(() => setIndex((index + 1) % slides.length), 2000);
     return () => window.clearTimeout(timer);
   }, [rotating, index]);
 
