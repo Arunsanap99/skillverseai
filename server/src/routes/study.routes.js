@@ -2102,6 +2102,7 @@ router.get('/videos/:lessonId/stream', async (req, res) => {
     const lesson = await verifyStudyVideoOwnership(uid, req.params.lessonId);
     const mp4 = lesson._internalMp4;
     if (!mp4 || !fs.existsSync(mp4)) {
+      if (lesson.cloudinaryVideoUrl) return res.redirect(302, lesson.cloudinaryVideoUrl);
       return res.status(404).json({ error: { message: 'Video file not found' } });
     }
     const stat = fs.statSync(mp4);
@@ -2134,6 +2135,7 @@ router.get('/videos/:lessonId/download', async (req, res) => {
     const uid = getUid(req);
     const lesson = await verifyStudyVideoOwnership(uid, req.params.lessonId);
     if (!lesson._internalMp4 || !fs.existsSync(lesson._internalMp4)) {
+      if (lesson.cloudinaryVideoUrl) return res.redirect(302, lesson.cloudinaryVideoUrl);
       return res.status(404).json({ error: { message: 'Video file not found' } });
     }
     res.setHeader('Content-Type', 'video/mp4');
@@ -2149,6 +2151,7 @@ router.get('/videos/:lessonId/thumbnail', async (req, res) => {
     const uid = getUid(req);
     const lesson = await verifyStudyVideoOwnership(uid, req.params.lessonId);
     if (!lesson._internalThumb || !fs.existsSync(lesson._internalThumb)) {
+      if (lesson.cloudinaryThumbUrl) return res.redirect(302, lesson.cloudinaryThumbUrl);
       return res.status(404).json({ error: { message: 'Thumbnail not found' } });
     }
     res.setHeader('Content-Type', 'image/png');

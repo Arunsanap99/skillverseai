@@ -80,6 +80,12 @@ const envSchema = z.object({
   CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   CLOUDFLARE_API_TOKEN: z.string().optional(),
   CLOUDFLARE_IMAGE_MODEL: z.string().default('@cf/black-forest-labs/flux-1-schnell'),
+  // Remote GPU/CPU Space integrations (optional; ₹0/month HF Spaces)
+  VIDEO_RENDERER_URL: z.string().optional(),
+  VIDEO_RENDERER_API_KEY: z.string().optional(),
+  LIVETALKING_URL: z.string().optional(),
+  LIVETALKING_REMOTE_URL: z.string().optional(),
+  LIVETALKING_API_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

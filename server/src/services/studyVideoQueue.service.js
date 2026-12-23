@@ -5,8 +5,14 @@ import { callGeminiStudy, logStudyActivity, studyRepository } from './studyStudi
 import { extractJsonBlock, generateStudyCourse } from './studyStudioPhase2.service.js';
 import {
   generateTeachingPlan,
+  getVideoRendererStatus,
   renderWhiteboardVideoFromPlan,
 } from './studyWhiteboardEngine.service.js';
+import {
+  getVideoRendererUrl,
+  renderLessonOnRemoteSpace,
+  uploadStudyMediaToCloudinary,
+} from './cloudMedia.service.js';
 import { buildStructuredCurriculum } from './studyVideoCurriculum.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -129,9 +135,25 @@ async function executeRenderJob(task) {
     );
 
     const workDir = getVideoLessonDir(uid, lessonId);
-    let rendered;
-    try {
-      rendered = await renderWhiteboardVideoFromPlan({
+    const localRenderer = getVideoRendererStatus();
+    const remoteRendererUrl = getVideoRendererUrl();
+    const runRender = async () => {
+      if (!localRenderer.available && remoteRendererUrl) {
+        await updateJobAndPlaylist(jobId, { stage: 'rendering_animations', progress: 55 }, syncPl('rendering'));
+        const remoteResult = await renderLessonOnRemoteSpace({
+          manifest: {
+            lessonTitle: plan.lessonTitle,
+            language: params.language || 'English',
+            scenes: plan.scenes || [],
+          },
+          workDir,
+          fps: 15,
+          width: 854,
+          height: 480,
+        });
+        return { ...remoteResult, timedScenes: plan.scenes || [] };
+      }
+      return renderWhiteboardVideoFromPlan({
         workDir,
         plan,
         voiceId: params.voiceId || 'gemini:Kore',
@@ -147,25 +169,28 @@ async function executeRenderJob(task) {
           await updateJobAndPlaylist(jobId, { stage, progress }, syncPl(mapped));
         },
       });
+    };
+
+    let rendered;
+    try {
+      rendered = await runRender();
     } catch (renderErr) {
       if (cancelledJobs.has(jobId) || /cancelled/i.test(String(renderErr?.message || ''))) throw renderErr;
       // 1x automatic retry reusing cachedPlan and any valid .wav segments
-      rendered = await renderWhiteboardVideoFromPlan({
-        workDir,
-        plan,
-        voiceId: params.voiceId || 'gemini:Kore',
-        renderPreset: params.renderPreset,
-        onStage: async (stage, progress) => {
-          if (cancelledJobs.has(jobId)) throw new Error('Job cancelled by user');
-          const mapped =
-            stage === 'generating_narration'
-              ? 'narrating'
-              : stage === 'validating_output'
-                ? 'validating'
-                : 'rendering';
-          await updateJobAndPlaylist(jobId, { stage, progress }, syncPl(mapped));
-        },
+      rendered = await runRender();
+    }
+
+    // Best-effort Cloudinary upload for persistent playback across restarts
+    let cloudMedia = null;
+    try {
+      cloudMedia = await uploadStudyMediaToCloudinary({
+        mp4Path: rendered.mp4Path,
+        thumbPath: rendered.thumbPath,
+        lessonId,
+        uid,
       });
+    } catch {
+      cloudMedia = null;
     }
 
     // Store sanitized lesson record (never expose absolute local path in public DTO)
@@ -212,6 +237,9 @@ async function executeRenderJob(task) {
       _internalMp4: rendered.mp4Path,
       _internalThumb: rendered.thumbPath,
       _internalVtt: rendered.vttPath,
+      cloudinaryVideoUrl: cloudMedia?.videoUrl || null,
+      cloudinaryThumbUrl: cloudMedia?.thumbUrl || null,
+      cloudinaryVideoPublicId: cloudMedia?.videoPublicId || null,
       createdAt: new Date().toISOString(),
     });
 
@@ -638,12 +666,12 @@ export async function controlVideoJob(uid, jobId, action) {
 
 export function sanitizeVideoLessonDto(lesson) {
   if (!lesson) return null;
-  const { _internalMp4, _internalThumb, _internalVtt, ...safe } = lesson;
+  const { _internalMp4, _internalThumb, _internalVtt, cloudinaryVideoPublicId, ...safe } = lesson;
   return {
     ...safe,
-    streamUrl: safe.playable ? `/api/v1/study/videos/${safe.id}/stream` : null,
-    downloadUrl: safe.playable ? `/api/v1/study/videos/${safe.id}/download` : null,
-    thumbnailUrl: safe.playable ? `/api/v1/study/videos/${safe.id}/thumbnail` : null,
+    streamUrl: safe.playable ? (safe.cloudinaryVideoUrl || `/api/v1/study/videos/${safe.id}/stream`) : null,
+    downloadUrl: safe.playable ? (safe.cloudinaryVideoUrl || `/api/v1/study/videos/${safe.id}/download`) : null,
+    thumbnailUrl: safe.playable ? (safe.cloudinaryThumbUrl || `/api/v1/study/videos/${safe.id}/thumbnail`) : null,
     captionsUrl: safe.playable ? `/api/v1/study/videos/${safe.id}/captions` : null,
   };
 }

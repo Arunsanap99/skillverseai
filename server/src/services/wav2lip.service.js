@@ -3,7 +3,7 @@ import { resolveMuseTalkAvatarId } from './museTalk.service.js';
 import { logger } from '../config/logger.js';
 
 const LOCAL_LIVETALKING_URL = (process.env.LIVETALKING_LOCAL_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
-const REMOTE_LIVETALKING_URL = (process.env.LIVETALKING_REMOTE_URL || '').replace(/\/$/, '');
+const REMOTE_LIVETALKING_URL = (process.env.LIVETALKING_REMOTE_URL || process.env.LIVETALKING_URL || '').replace(/\/$/, '');
 
 // Optional explicit alias map for verified same-identity Colab assets ONLY
 // e.g. LIVETALKING_REMOTE_AVATAR_MAP={"ananya-deshmukh":"skillverse-musetalk-fast"}
