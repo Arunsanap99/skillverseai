@@ -156,12 +156,46 @@ export const StudyVideoLearningView = ({
   const ytPlayerRef = useRef(null);
   const savedAiPositionsRef = useRef({});
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fsControlsVisible, setFsControlsVisible] = useState(true);
+  const fsHideTimerRef = useRef(null);
+
+  const revealFsControls = useCallback(() => {
+    setFsControlsVisible(true);
+    if (fsHideTimerRef.current) clearTimeout(fsHideTimerRef.current);
+    fsHideTimerRef.current = setTimeout(() => {
+      setFsControlsVisible(false);
+    }, 2800);
+  }, []);
 
   useEffect(() => {
-    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onFsChange = () => {
+      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      setIsFullscreen(active);
+      if (active) {
+        revealFsControls();
+        try {
+          window.screen?.orientation?.lock?.('landscape')?.catch?.(() => { });
+        } catch {
+          // orientation lock unsupported on desktop/iOS
+        }
+      } else {
+        if (fsHideTimerRef.current) clearTimeout(fsHideTimerRef.current);
+        setFsControlsVisible(true);
+        try {
+          window.screen?.orientation?.unlock?.();
+        } catch {
+          // ignore
+        }
+      }
+    };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+      if (fsHideTimerRef.current) clearTimeout(fsHideTimerRef.current);
+    };
+  }, [revealFsControls]);
 
   // Interactive Checkpoint & Timestamped Notes/Bookmarks
   const [activeCheckpoint, setActiveCheckpoint] = useState(null);
@@ -570,11 +604,23 @@ export const StudyVideoLearningView = ({
 
   const toggleFullscreen = () => {
     const el = playerContainerRef.current;
-    if (!el) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => { });
-    } else {
-      el.requestFullscreen?.().catch(() => { });
+    const videoEl = videoRef.current;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => { });
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+      return;
+    }
+    if (el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => {
+        if (videoEl?.webkitEnterFullscreen) videoEl.webkitEnterFullscreen();
+      });
+    } else if (el?.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    } else if (videoEl?.webkitEnterFullscreen) {
+      videoEl.webkitEnterFullscreen();
     }
   };
 
@@ -1069,12 +1115,7 @@ export const StudyVideoLearningView = ({
         {/* Left: Main Blackboard Video / Embedded YouTube Player + Chapters + Info/Actions */}
         <div className="min-w-0 space-y-2.5">
           <div
-            ref={playerContainerRef}
-            className={
-              isFullscreen
-                ? 'bg-[#0B1020] p-3 sm:p-4 flex flex-col h-screen w-screen space-y-2 text-white'
-                : 'rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-2.5 space-y-2 shadow-[0_6px_22px_-10px_rgba(109,74,255,0.08)]'
-            }
+            className="rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-2.5 space-y-2 shadow-[0_6px_22px_-10px_rgba(109,74,255,0.08)]"
           >
             {/* Player Top Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1216,11 +1257,15 @@ export const StudyVideoLearningView = ({
                   <button type="button" className="rounded-lg border border-app-border px-4 py-2 text-sm text-app-text hover:bg-app-hover" onClick={() => setMediaRevision(n => n + 1)}>Retry video</button>
                 </div>
               ) : (
-                <div className={isFullscreen ? 'flex-1 min-h-0 flex flex-col gap-2' : 'space-y-2'}>
+                <div className="space-y-2">
                   <div
+                    ref={playerContainerRef}
+                    onMouseMove={() => { if (isFullscreen) revealFsControls(); }}
+                    onTouchStart={() => { if (isFullscreen) revealFsControls(); }}
+                    onClick={() => { if (isFullscreen) revealFsControls(); }}
                     className={
                       isFullscreen
-                        ? 'w-full flex-1 min-h-0 rounded-xl overflow-hidden bg-[#0B1120] border border-[#24324E] relative flex items-center justify-center'
+                        ? 'fixed inset-0 z-[9999] w-screen h-screen bg-black flex items-center justify-center overflow-hidden select-none'
                         : 'w-full aspect-video lg:max-h-[54svh] rounded-xl overflow-hidden bg-[#0B1120] border border-[#E6E8F5] dark:border-[#24324E] relative'
                     }
                   >
@@ -1375,6 +1420,84 @@ export const StudyVideoLearningView = ({
                               </button>
                             </div>
                           </div>
+                        </div>
+                      </div>
+                    )}
+                    {/* Fullscreen-only auto-hiding floating playback controls */}
+                    {isFullscreen && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className={`fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 sm:px-6 pt-10 pb-4 sm:pb-5 transition-opacity duration-250 ${
+                          fsControlsVisible || !isPlaying ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                        }`}
+                      >
+                        <div className="max-w-5xl mx-auto flex flex-wrap items-center gap-2.5 sm:gap-3 text-white">
+                          <button
+                            type="button"
+                            onClick={togglePlayPause}
+                            aria-label={isPlaying ? 'Pause' : 'Play'}
+                            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                          >
+                            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleReplayCurrentStep}
+                            aria-label="Replay current step"
+                            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                          </button>
+                          <span className="text-xs font-mono text-white/90 shrink-0">
+                            {formatSec(currentTime)} / {formatSec(effectiveDuration)}
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={Math.max(1, effectiveDuration)}
+                            step={0.1}
+                            value={currentTime}
+                            onChange={(e) => seekTo(Number(e.target.value))}
+                            aria-label="Seek video"
+                            className="flex-1 min-w-24 h-1.5 rounded-full appearance-none cursor-pointer accent-indigo-500"
+                            style={{
+                              background: `linear-gradient(to right, #6366F1 ${progressPct}%, rgba(255,255,255,0.28) ${progressPct}%)`,
+                            }}
+                          />
+                          <select
+                            value={playbackRate}
+                            onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                            aria-label="Playback speed"
+                            className="px-2 py-1 rounded-lg bg-white/10 border border-white/20 text-xs font-semibold text-white cursor-pointer"
+                          >
+                            {[0.75, 1, 1.25, 1.5, 2].map((r) => (
+                              <option key={r} value={r} className="text-slate-900">{r}x</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => setIsMuted((m) => !m)}
+                            aria-label={isMuted ? 'Unmute' : 'Mute'}
+                            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                          >
+                            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCaptionsOn((c) => !c)}
+                            aria-label="Toggle captions"
+                            className={`p-2 rounded-lg cursor-pointer ${captionsOn ? 'bg-indigo-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white'}`}
+                          >
+                            <Captions className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            aria-label="Exit fullscreen"
+                            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                          >
+                            <Minimize2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
                     )}

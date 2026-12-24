@@ -123,7 +123,7 @@ export default function CompaniesDirectoryPage() {
                 onClick={() => setSortBy(opt.id)}
                 className={`h-9 sm:h-8 px-3 rounded-lg text-[13px] sm:text-xs font-medium text-center transition-colors cursor-pointer whitespace-nowrap ${
                   sortBy === opt.id
-                    ? 'bg-indigo-600 text-white dark:bg-[#5064F5]'
+                    ? 'bg-indigo-600 text-white shadow-sm'
                     : 'bg-slate-100 dark:bg-[#151E35] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#1A2540]'
                 }`}
               >

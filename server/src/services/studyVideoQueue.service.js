@@ -21,11 +21,46 @@ const VIDEO_ROOT = path.resolve(__dirname, '../../storage/study-studio/videos');
 fs.mkdirSync(VIDEO_ROOT, { recursive: true });
 
 const MAX_CONCURRENT_RENDERS = 1;
+const MAX_RENDER_RETRIES = 2;
+const RENDER_JOB_TIMEOUT_MS = 360000;
 let activeRenders = 0;
+let isDraining = false;
 const renderQueue = [];
 const activeJobIds = new Set();
 const cancelledJobs = new Set();
 const pausedJobs = new Set();
+
+function withTimeout(promise, ms, label = 'Render job timed out') {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error(label), { code: 'RENDER_TIMEOUT' })), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+function getQueuePosition(jobId) {
+  const idx = renderQueue.findIndex((t) => t.jobId === jobId);
+  return idx >= 0 ? idx + 1 : 0;
+}
+
+async function syncQueuePositions() {
+  for (let i = 0; i < renderQueue.length; i++) {
+    const task = renderQueue[i];
+    await studyRepository
+      .getDocById('studyVideoJobs', task.jobId)
+      .then((doc) => {
+        if (!doc || doc.status !== 'queued' || doc.queuePosition === i + 1) return;
+        return studyRepository.saveDoc('studyVideoJobs', task.jobId, {
+          ...doc,
+          queuePosition: i + 1,
+          updatedAt: new Date().toISOString(),
+        });
+      })
+      .catch(() => { });
+  }
+}
 
 const IN_PROGRESS_STATUSES = new Set([
   'queued',
@@ -42,15 +77,46 @@ const IN_PROGRESS_STATUSES = new Set([
 export async function reconcileStaleVideoJobs(uid, jobs = []) {
   const now = Date.now();
   const reconciled = [];
+  let enqueuedAny = false;
   for (const j of jobs) {
     if (IN_PROGRESS_STATUSES.has(j.status) && !activeJobIds.has(j.id)) {
       const updatedMs = new Date(j.updatedAt || j.createdAt || 0).getTime();
       if (now - updatedMs > 15000) {
+        const retryCount = Number(j.retryCount || 0);
+        const maxRetries = Number(j.maxRetries ?? MAX_RENDER_RETRIES);
+        if (retryCount < maxRetries && j.params) {
+          // Recover interrupted job back into the persistent FIFO queue
+          const recovered = {
+            ...j,
+            status: 'queued',
+            stage: 'queued',
+            progress: Math.max(2, Number(j.progress || 2) > 25 ? 20 : 2),
+            retryCount: retryCount + 1,
+            error: '',
+            updatedAt: new Date().toISOString(),
+          };
+          await studyRepository.saveDoc('studyVideoJobs', j.id, recovered).catch(() => { });
+          if (!renderQueue.some((t) => t.jobId === j.id)) {
+            activeJobIds.add(j.id);
+            renderQueue.push({
+              jobId: j.id,
+              uid: j.userId || uid,
+              lessonId: j.lessonId,
+              params: j.params,
+              playlistId: j.playlistId || '',
+              playlistItemId: j.playlistItemId || '',
+            });
+            enqueuedAny = true;
+          }
+          reconciled.push({ ...recovered, queuePosition: getQueuePosition(j.id) });
+          continue;
+        }
         const patched = {
           ...j,
           status: 'failed',
           stage: 'failed',
-          error: 'Interrupted by server restart — click Retry or Dismiss',
+          queuePosition: 0,
+          error: 'Interrupted by server restart after max retries — click Retry or Dismiss',
           updatedAt: new Date().toISOString(),
         };
         await studyRepository.saveDoc('studyVideoJobs', j.id, patched).catch(() => { });
@@ -58,8 +124,12 @@ export async function reconcileStaleVideoJobs(uid, jobs = []) {
         continue;
       }
     }
-    reconciled.push(j);
+    reconciled.push({
+      ...j,
+      queuePosition: j.status === 'queued' ? getQueuePosition(j.id) : 0,
+    });
   }
+  if (enqueuedAny) drainRenderQueue();
   return reconciled;
 }
 
@@ -91,20 +161,37 @@ async function updateJobAndPlaylist(jobId, patch, playlistSync = null) {
 }
 
 function drainRenderQueue() {
-  while (activeRenders < MAX_CONCURRENT_RENDERS && renderQueue.length > 0) {
-    const task = renderQueue.shift();
-    if (cancelledJobs.has(task.jobId) || pausedJobs.has(task.jobId)) {
-      continue;
-    }
-    activeRenders += 1;
-    activeJobIds.add(task.jobId);
-    executeRenderJob(task)
-      .catch(() => { })
-      .finally(() => {
+  if (isDraining) return;
+  isDraining = true;
+  try {
+    while (activeRenders < MAX_CONCURRENT_RENDERS && renderQueue.length > 0) {
+      const task = renderQueue.shift();
+      if (cancelledJobs.has(task.jobId) || pausedJobs.has(task.jobId)) {
         activeJobIds.delete(task.jobId);
-        activeRenders -= 1;
-        drainRenderQueue();
-      });
+        continue;
+      }
+      activeRenders += 1;
+      activeJobIds.add(task.jobId);
+      syncQueuePositions().catch(() => { });
+      withTimeout(executeRenderJob(task), RENDER_JOB_TIMEOUT_MS, 'Render job exceeded 6 minute timeout')
+        .catch(async (err) => {
+          if (!cancelledJobs.has(task.jobId)) {
+            await updateJobAndPlaylist(task.jobId, {
+              stage: 'failed',
+              status: 'failed',
+              queuePosition: 0,
+              error: err?.message || 'Render timed out',
+            }).catch(() => { });
+          }
+        })
+        .finally(() => {
+          activeJobIds.delete(task.jobId);
+          activeRenders = Math.max(0, activeRenders - 1);
+          drainRenderQueue();
+        });
+    }
+  } finally {
+    isDraining = false;
   }
 }
 
@@ -281,7 +368,16 @@ async function executeRenderJob(task) {
 
 export async function enqueueWhiteboardVideo(uid, params = {}, playlistMeta = null) {
   const lessonId = params.lessonId || `vls_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+  // Duplicate prevention: do not enqueue if an active job already targets the same lessonId
+  if (renderQueue.some((t) => t.uid === uid && t.lessonId === lessonId && !cancelledJobs.has(t.jobId))) {
+    const existing = await studyRepository.listUserDocs('studyVideoJobs', uid);
+    const hit = existing.find((j) => j.lessonId === lessonId && IN_PROGRESS_STATUSES.has(j.status));
+    if (hit) return { ...hit, queuePosition: getQueuePosition(hit.id), deduplicated: true };
+  }
+
   const jobId = `vjob_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const queuePosition = renderQueue.length + 1;
 
   const pItemId = playlistMeta?.playlistItemId || playlistMeta?.itemId || '';
   const job = await studyRepository.saveDoc('studyVideoJobs', jobId, {
@@ -299,6 +395,9 @@ export async function enqueueWhiteboardVideo(uid, params = {}, playlistMeta = nu
     stage: 'queued',
     status: 'queued',
     progress: 2,
+    queuePosition,
+    retryCount: 0,
+    maxRetries: MAX_RENDER_RETRIES,
     params,
     playlistId: playlistMeta?.playlistId || '',
     playlistItemId: pItemId,
