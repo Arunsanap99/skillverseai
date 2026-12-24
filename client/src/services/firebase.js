@@ -12,6 +12,8 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getAuth,
+  setPersistence,
+  browserLocalPersistence,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
@@ -46,6 +48,12 @@ export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getA
 
 // Core Services
 export const auth = getAuth(app);
+export const authPersistenceReady =
+  typeof window !== 'undefined'
+    ? setPersistence(auth, browserLocalPersistence).catch((err) => {
+        console.warn('[Firebase Auth] Could not enable browserLocalPersistence:', err?.message || err);
+      })
+    : Promise.resolve();
 export const db = getFirestore(app);
 export const rtdb = getDatabase(app, firebaseConfig.databaseURL);
 export const storage = getStorage(app);

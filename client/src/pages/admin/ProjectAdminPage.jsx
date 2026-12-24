@@ -284,11 +284,11 @@ export default function ProjectAdminPage() {
                   }
                 />
                 <MetricRow
-                  label="MuseTalk GPU"
+                  label="Legacy MuseTalk (Unused)"
                   value={
                     <StatusDot
                       ok={Boolean(sys.museTalk?.available)}
-                      label={sys.museTalk?.available ? sys.museTalk?.device || 'Ready' : sys.museTalk?.status || 'Offline'}
+                      label={sys.museTalk?.available ? sys.museTalk?.device || 'Ready' : 'Skipped'}
                     />
                   }
                 />

@@ -87,6 +87,21 @@ export const LoginPage = () => {
     }
   };
 
+  if (!authInitialized || isAuthenticated) {
+    return (
+      <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-app-bg">
+        <img
+          src="/SkillVerseLoader.svg"
+          alt="SkillVerse AI"
+          className="w-16 h-16 select-none"
+        />
+        <span className="text-sm font-medium text-app-muted tracking-tight">
+          {isAuthenticated ? 'Redirecting to your dashboard…' : 'Checking your session…'}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen min-h-[100svh] bg-white dark:bg-app-bg text-app-text flex flex-col lg:grid lg:grid-cols-2 relative">
       {/* Top Bar Controls */}

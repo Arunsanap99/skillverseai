@@ -102,7 +102,7 @@ export const DeviceCheckModal = () => {
     network: { status: 'checking', message: 'Verifying internet connectivity...' },
     browser: { status: 'checking', message: 'Checking WebRTC & audio APIs...' },
     livekit: { status: 'checking', message: 'Checking LiveKit room token service...' },
-    aiServices: { status: 'checking', message: 'Checking Gemini Live & MuseTalk availability...' },
+    aiServices: { status: 'checking', message: 'Checking Gemini Live & Wav2Lip256 avatar availability...' },
   });
 
   const videoRef = useRef(null);
@@ -147,7 +147,7 @@ export const DeviceCheckModal = () => {
     }
   }, [config.interviewerId, updateConfig]);
 
-  // Real browser compatibility + network + LiveKit + Gemini Live/MuseTalk checks
+  // Real browser compatibility + network + LiveKit + Gemini Live/Wav2Lip256 checks
   const runServiceChecks = useCallback(async () => {
     const hasMedia = Boolean(navigator?.mediaDevices?.getUserMedia);
     const hasWebRTC = typeof window !== 'undefined' && Boolean(window.RTCPeerConnection);
@@ -167,7 +167,7 @@ export const DeviceCheckModal = () => {
         ? { status: 'checking', message: 'Pinging backend gateway...' }
         : { status: 'failed', message: 'You appear to be offline. Reconnect to the internet.' },
       livekit: { status: 'checking', message: 'Checking LiveKit room token service...' },
-      aiServices: { status: 'checking', message: 'Checking Gemini Live & MuseTalk availability...' },
+      aiServices: { status: 'checking', message: 'Checking Gemini Live & Wav2Lip256 avatar availability...' },
     }));
 
     if (!navigator.onLine) {
@@ -184,18 +184,16 @@ export const DeviceCheckModal = () => {
       const healthRes = await api.get('/health', { timeout: 5000 });
       const data = healthRes?.data || {};
       const geminiOk = data?.services?.gemini !== false;
-      const museTalkOk = data?.services?.museTalk !== false;
 
       setChecks((prev) => ({
         ...prev,
         network: { status: 'ready', message: 'Connected with low-latency API access.' },
-        aiServices:
-          geminiOk && museTalkOk
-            ? { status: 'ready', message: 'Gemini Live & MuseTalk services reachable.' }
-            : {
-                status: 'warning',
-                message: 'Some AI voice services are degraded; browser speech fallback ready.',
-              },
+        aiServices: geminiOk
+          ? { status: 'ready', message: 'Gemini Live & avatar fallback services reachable.' }
+          : {
+              status: 'warning',
+              message: 'Some AI voice services are degraded; browser speech fallback ready.',
+            },
       }));
     } catch {
       setChecks((prev) => ({
@@ -205,7 +203,7 @@ export const DeviceCheckModal = () => {
           : { status: 'failed', message: 'No internet connection detected.' },
         aiServices: {
           status: 'warning',
-          message: 'Gemini Live/MuseTalk server unreachable; text & Web Speech fallback available.',
+          message: 'Gemini Live/avatar server unreachable; text & Web Speech fallback available.',
         },
       }));
     }

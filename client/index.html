@@ -1,14 +1,35 @@
 <!doctype html>
-<html lang="en" class="dark" writingsuggestions="false">
+<html lang="en" class="light" writingsuggestions="false">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('skillverse_theme');
+          var root = document.documentElement;
+          root.classList.remove('dark', 'midnight', 'light');
+          if (saved === 'midnight') {
+            root.classList.add('dark', 'midnight');
+          } else if (saved === 'dark') {
+            root.classList.add('dark');
+          } else if (saved === 'auto' || saved === 'system') {
+            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            root.classList.add(prefersDark ? 'dark' : 'light');
+          } else {
+            root.classList.add('light');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('light');
+        }
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#6D28D9" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SkillVerse AI — Learn • Build • Grow • Get Placed</title>
     <meta name="description" content="AI-Powered Student Learning, Skill Development & Career Placement Ecosystem" />

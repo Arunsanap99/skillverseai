@@ -31,11 +31,15 @@ export const applyThemeToDocument = (theme) => {
 };
 
 const getInitialTheme = () => {
-  const saved = localStorage.getItem('skillverse_theme');
-  if (saved === 'dark' || saved === 'light' || saved === 'midnight' || saved === 'auto' || saved === 'system') {
-    return saved;
+  try {
+    const saved = localStorage.getItem('skillverse_theme');
+    if (saved === 'dark' || saved === 'light' || saved === 'midnight' || saved === 'auto' || saved === 'system') {
+      return saved;
+    }
+  } catch {
+    // ignore storage errors
   }
-  return 'dark';
+  return 'light';
 };
 
 export const usePreferencesStore = create((set, get) => {
@@ -67,14 +71,21 @@ export const usePreferencesStore = create((set, get) => {
         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80',
     },
     setTheme: (theme) => {
-      localStorage.setItem('skillverse_theme', theme);
+      try {
+        localStorage.setItem('skillverse_theme', theme);
+      } catch {
+        // ignore storage errors
+      }
       applyThemeToDocument(theme);
       set({ theme });
     },
     toggleTheme: () => {
       const current = get().theme;
-      const next = current === 'dark' ? 'light' : 'dark';
-      get().setTheme(next);
+      const isCurrentlyDark =
+        current === 'dark' ||
+        current === 'midnight' ||
+        ((current === 'auto' || current === 'system') && getSystemIsDark());
+      get().setTheme(isCurrentlyDark ? 'light' : 'dark');
     },
     setLanguage: (language) => {
       localStorage.setItem('skillverse_lang', language);

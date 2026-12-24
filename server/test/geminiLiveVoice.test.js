@@ -226,11 +226,23 @@ test('Live voice session provisioning enforces clean provider status codes acros
   const { app } = await import('../src/app.js');
   const url = '/api/v1/ai-assistant/voice/live-session';
 
+  // Verify unauthenticated requests are rejected with 401
+  const unauthRes = await invokeExpressApp(app, {
+    method: 'POST',
+    url,
+    headers: { Origin: 'http://localhost:5175' },
+    body: { modelPreference: 'auto' },
+  });
+  assert.equal(unauthRes.status, 401);
+
   for (const pref of ['auto', 'gemini', 'llama']) {
     const r = await invokeExpressApp(app, {
       method: 'POST',
       url,
-      headers: { Origin: 'http://localhost:5175' },
+      headers: {
+        Origin: 'http://localhost:5175',
+        Authorization: 'Bearer test-token-student',
+      },
       body: { modelPreference: pref },
     });
     assert.equal(r.status, 201);
@@ -241,7 +253,10 @@ test('Live voice session provisioning enforces clean provider status codes acros
   const openaiRes = await invokeExpressApp(app, {
     method: 'POST',
     url,
-    headers: { Origin: 'http://localhost:5175' },
+    headers: {
+      Origin: 'http://localhost:5175',
+      Authorization: 'Bearer test-token-student',
+    },
     body: { modelPreference: 'openai' },
   });
   assert.equal(openaiRes.status, 502);
