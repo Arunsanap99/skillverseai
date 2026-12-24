@@ -100,18 +100,18 @@ export const ResumeLivePreview = () => {
   }, [fitPage, baseWidth, baseHeight, setZoomLevel, resume?.id, mobileView]);
 
   return (
-    <div className="flex flex-col h-full bg-[#F1F5F9] dark:bg-[#111A29] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
-      {/* Top Preview Control Strip Matching Reference (Single Compact Row on Desktop, Clean Wrap on Mobile) */}
-      <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-[#161D2E] border-b border-[#DCE3EE] dark:border-[#303C50] flex flex-wrap items-center justify-between gap-2 no-print print:hidden z-10 shrink-0">
+    <div className="flex flex-col h-full bg-slate-100/80 dark:bg-[#0C101C] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
+      {/* Top Preview Control Strip */}
+      <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-[#111524] border-b border-slate-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 no-print print:hidden z-10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-[9px] bg-[#5064F5]/12 border border-[#5064F5]/25 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-500/15 border border-violet-200/70 dark:border-violet-400/25 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
             <Eye className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight block leading-tight">
+            <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight block leading-tight">
               Live Preview
             </span>
-            <p className="text-[11px] text-[#64748B] dark:text-[#A8B5CA] font-medium truncate hidden xl:block">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate hidden xl:block">
               Real-time preview of your resume as you edit.
             </p>
           </div>

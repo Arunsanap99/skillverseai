@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   GraduationCap,
@@ -155,6 +155,8 @@ export const StudyVideoLearningView = ({
   const ytContainerRef = useRef(null);
   const ytPlayerRef = useRef(null);
   const savedAiPositionsRef = useRef({});
+  const [generating, setGenerating] = useState(false);
+  const submittedNote = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fsControlsVisible, setFsControlsVisible] = useState(true);
   const fsHideTimerRef = useRef(null);
@@ -169,7 +171,7 @@ export const StudyVideoLearningView = ({
 
   useEffect(() => {
     const onFsChange = () => {
-      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const active = !!playerContainerRef.current && (document.fullscreenElement || document.webkitFullscreenElement) === playerContainerRef.current;
       setIsFullscreen(active);
       if (active) {
         revealFsControls();
@@ -548,7 +550,8 @@ export const StudyVideoLearningView = ({
   };
 
   useEffect(() => {
-    if (!initialNotePayload?.topic) return;
+    if (!initialNotePayload?.topic || submittedNote.current === initialNotePayload) return;
+    submittedNote.current = initialNotePayload;
     const p = initialNotePayload;
     onClearInitialNotePayload?.();
     (async () => {
@@ -1057,6 +1060,7 @@ export const StudyVideoLearningView = ({
 
   return (
     <div className="space-y-3 sm:space-y-5 lg:pb-16">
+      {generating && <p role="status">Submitting your note for video generation...</p>}
       {/* Compact Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2.5">
