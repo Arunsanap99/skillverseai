@@ -13,7 +13,7 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "avatars/**/*.mp4"
+      "avatars/2026*.mp4"
     ],
     "rewrites": [
       {

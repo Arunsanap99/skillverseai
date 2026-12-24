@@ -250,10 +250,10 @@ export const AIAvatar = React.memo(({
   const showTalkingPreview = Boolean(!showLiveVideo && !showActiveMuseTalk &&
     talkingPreviewUrl && !talkingPreviewFailed && isSpeaking && isAudioPlaying);
   const showActiveTalkingPreview = Boolean(showTalkingPreview && playingTalkingPreview === talkingPreviewUrl);
-  // Use the real full-frame talking preview video instead of the 2D elliptical lip patch;
-  // only fall back to the sprite-sheet canvas if the talking preview MP4 fails to load.
+  // Fall back to the 60fps viseme + blink + head-motion canvas whenever live WebRTC
+  // or the full-frame talking/idle MP4 is unavailable or still failing to play.
   const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
-    !showTalkingPreview && talkingPreviewFailed &&
+    !showActiveTalkingPreview &&
     visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
 
   const motionTrack = !idleFailed && playingIdle === idleVideoUrl && visemeAtlas?.mouth

@@ -53,16 +53,21 @@ def normalize_obj(val):
 
 
 def load_font(size: int, bold: bool = False):
-    candidates = (
-        [("C:/Windows/Fonts/Nirmala.ttc", 1), ("C:/Windows/Fonts/NirmalaB.ttf", 0), ("C:/Windows/Fonts/arialbd.ttf", 0)]
-        if bold
-        else [("C:/Windows/Fonts/Nirmala.ttc", 0), ("C:/Windows/Fonts/arial.ttf", 0), ("C:/Windows/Fonts/segoeui.ttf", 0)]
-    )
     weight = "Bold" if bold else "Regular"
-    candidates.extend([
-        (f"/usr/share/fonts/truetype/noto/NotoSansDevanagari-{weight}.ttf", 0),
-        ("/usr/share/fonts/truetype/dejavu/DejaVuSans" + ("-Bold" if bold else "") + ".ttf", 0),
-    ])
+    if os.name == "nt":
+        candidates = (
+            [("C:/Windows/Fonts/Nirmala.ttc", 1), ("C:/Windows/Fonts/NirmalaB.ttf", 0), ("C:/Windows/Fonts/arialbd.ttf", 0)]
+            if bold
+            else [("C:/Windows/Fonts/Nirmala.ttc", 0), ("C:/Windows/Fonts/arial.ttf", 0), ("C:/Windows/Fonts/segoeui.ttf", 0)]
+        )
+    else:
+        # On Linux prefer Latin-complete fonts for default UI/code/math text.
+        # Devanagari glyphs are rendered via load_devanagari_font() + mixed-script helper.
+        candidates = [
+            (f"/usr/share/fonts/truetype/noto/NotoSans-{weight}.ttf", 0),
+            (f"/usr/share/fonts/truetype/dejavu/DejaVuSans" + ("-Bold" if bold else "") + ".ttf", 0),
+            (f"/usr/share/fonts/truetype/liberation/LiberationSans-{weight}.ttf", 0),
+        ]
     for fp, idx in candidates:
         if os.path.exists(fp):
             try:
@@ -70,6 +75,27 @@ def load_font(size: int, bold: bool = False):
             except Exception:
                 pass
     return ImageFont.load_default()
+
+
+def load_devanagari_font(size: int, bold: bool = False):
+    weight = "Bold" if bold else "Regular"
+    candidates = [
+        (f"/usr/share/fonts/truetype/noto/NotoSansDevanagari-{weight}.ttf", 0),
+        (f"/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf", 0),
+    ]
+    if os.name == "nt":
+        candidates.extend(
+            [("C:/Windows/Fonts/Nirmala.ttc", 1), ("C:/Windows/Fonts/NirmalaB.ttf", 0)]
+            if bold
+            else [("C:/Windows/Fonts/Nirmala.ttc", 0)]
+        )
+    for fp, idx in candidates:
+        if os.path.exists(fp):
+            try:
+                return ImageFont.truetype(fp, size, index=idx)
+            except Exception:
+                pass
+    return load_font(size, bold=bold)
 
 
 def load_handwriting_font(size: int, bold: bool = False):
@@ -110,9 +136,69 @@ FONT_CHALK_BODY = load_handwriting_font(21, bold=False)
 FONT_LESSON = load_font(28)
 FONT_LESSON_TITLE = load_font(38, bold=True)
 
+_DEV_FONT_CACHE = {}
+
+
+def _get_dev_font(size: int, bold: bool):
+    key = (int(size), bool(bold))
+    if key not in _DEV_FONT_CACHE:
+        _DEV_FONT_CACHE[key] = load_devanagari_font(int(size), bold=bool(bold))
+    return _DEV_FONT_CACHE[key]
+
+
+def _is_dev_char(ch: str) -> bool:
+    o = ord(ch)
+    return 0x0900 <= o <= 0x097F or o in (0x200C, 0x200D)
+
+
+def _split_script_runs(text: str):
+    """Split text into consecutive (is_devanagari, substring) runs for crisp mixed Hindi+English rendering."""
+    runs = []
+    if not text:
+        return runs
+    cur_dev = _is_dev_char(text[0])
+    buf = [text[0]]
+    for ch in text[1:]:
+        d = _is_dev_char(ch)
+        if d == cur_dev:
+            buf.append(ch)
+        else:
+            runs.append((cur_dev, "".join(buf)))
+            cur_dev = d
+            buf = [ch]
+    runs.append((cur_dev, "".join(buf)))
+    return runs
+
+
+# Patch Pillow ImageDraw.text on non-Windows so mixed Hindi + English never produces tofu boxes
+if os.name != "nt" and not getattr(ImageDraw.ImageDraw, "_sv_mixed_script_patched", False):
+    _orig_draw_text = ImageDraw.ImageDraw.text
+
+    def _smart_draw_text(self, xy, text, fill=None, font=None, anchor=None, spacing=4, align="left", direction=None, features=None, language=None, stroke_width=0, stroke_fill=None, embedded_color=False, *args, **kwargs):
+        s = str(text if text is not None else "")
+        if not s or font is None or not any(_is_dev_char(c) for c in s):
+            return _orig_draw_text(self, xy, s, fill=fill, font=font, anchor=anchor, spacing=spacing, align=align, direction=direction, features=features, language=language, stroke_width=stroke_width, stroke_fill=stroke_fill, embedded_color=embedded_color, *args, **kwargs)
+        size = int(getattr(font, "size", 21) or 21)
+        is_bold = font in (FONT_TITLE, FONT_SUB, FONT_CHALK_TITLE, FONT_CHALK_SUB, FONT_LESSON_TITLE)
+        dev_font = _get_dev_font(size, is_bold)
+        runs = _split_script_runs(s)
+        total_w = sum((dev_font if is_d else font).getlength(seg) for is_d, seg in runs)
+        x, y = float(xy[0]), float(xy[1])
+        if anchor and anchor.startswith("r"):
+            x -= total_w
+        elif anchor and anchor.startswith("m"):
+            x -= total_w / 2.0
+        for is_d, seg in runs:
+            use_f = dev_font if is_d else font
+            _orig_draw_text(self, (x, y), seg, fill=fill, font=use_f, stroke_width=stroke_width, stroke_fill=stroke_fill, embedded_color=embedded_color)
+            x += use_f.getlength(seg)
+
+    ImageDraw.ImageDraw.text = _smart_draw_text
+    ImageDraw.ImageDraw._sv_mixed_script_patched = True
+
 
 def chalk_font(text: str, hw_font, ui_font):
-    """Use real Windows handwriting font for plain Latin; fall back to Nirmala for Devanagari or math symbols."""
+    """Use handwriting font for plain Latin on Windows; fall back cleanly for Devanagari/math symbols."""
     for c in str(text or ""):
         o = ord(c)
         if (0x0900 <= o <= 0x097F) or (0x0370 <= o <= 0x03FF) or (0x2070 <= o <= 0x209F) or (0x2200 <= o <= 0x22FF) or o in (0x00B1, 0x00D7, 0x00F7, 0x00B2, 0x00B3):
