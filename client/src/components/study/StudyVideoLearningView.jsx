@@ -2123,112 +2123,74 @@ export const StudyVideoLearningView = ({
 
       {/* Generate Blackboard Lesson Modal */}
       {showGenModal && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-[1000] bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#26334A] p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#26334A]">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#111827] dark:text-[#F4F6FC]">Generate AI Blackboard Lesson</h3>
-                <p className="text-xs text-slate-500 dark:text-[#B4BFD6] mt-0.5">Choose a topic, voice, language, and render quality.</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close modal"
-                onClick={() => setShowGenModal(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[#6B7280] dark:text-[#B4BFD6] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:text-[#111827] dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#11182B] border border-[#E6E8F5] dark:border-[#24324E] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#111827] dark:text-white">Generate AI Blackboard Lesson</h3>
+              <button type="button" onClick={() => setShowGenModal(false)} className="text-[#6B7280] hover:text-[#111827] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <form onSubmit={(e) => handleGenerateLesson(e, false)} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Source PDF (optional)</span>
-                  <select value={genDocId} onChange={(e) => setGenDocId(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option value="">Optional PDF...</option>
-                    {readyDocs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Course (optional)</span>
-                  <select value={genCourseId} onChange={(e) => setGenCourseId(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option value="">Optional Course...</option>
-                    {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                  </select>
-                </label>
+            <form onSubmit={(e) => handleGenerateLesson(e, false)} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <select value={genDocId} onChange={(e) => setGenDocId(e.target.value)} className="px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option value="">Optional PDF...</option>
+                  {readyDocs.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+                </select>
+                <select value={genCourseId} onChange={(e) => setGenCourseId(e.target.value)} className="px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option value="">Optional Course...</option>
+                  {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                </select>
               </div>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Lesson Topic</span>
-                <input type="text" value={genTopic} onChange={(e) => setGenTopic(e.target.value)} placeholder="e.g. Arrays in C, CPU Scheduling, Binary Search Trees" className="w-full h-10 px-3.5 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500/30" />
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Difficulty</span>
-                  <select value={genLevel} onChange={(e) => setGenLevel(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Language</span>
-                  <select value={genLang} onChange={(e) => setGenLang(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option>English</option><option>Hindi</option><option>Hinglish</option>
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Teaching Style</span>
-                  <select value={genStyle} onChange={(e) => setGenStyle(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option>Step-by-Step</option><option>Conceptual</option><option>Exam Preparation</option>
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Target Duration</span>
-                  <select value={genDur} onChange={(e) => setGenDur(e.target.value)} aria-label="Target Duration" className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option value="auto">Auto (Concept-Based)</option>
-                    <option value="3">3+ min</option>
-                    <option value="5">5+ min</option>
-                    <option value="10">10+ min</option>
-                  </select>
-                </label>
-                <label className="space-y-1 sm:col-span-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Narration Voice</span>
-                  <select value={genVoice} onChange={(e) => setGenVoice(e.target.value)} aria-label="Narration Voice" className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    {filteredVoices.length > 0 ? (
-                      filteredVoices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)
-                    ) : genLang === 'Hindi' || genLang === 'Hinglish' ? (
-                      <>
-                        <option value="piper:hi_IN-pratham-medium">Pratham (Local Piper — Hindi / Hinglish)</option>
-                        <option value="gemini:Kore">Kore (Gemini TTS — EN / HI / Hinglish)</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="piper:en_US-amy-low">Amy (Local Piper Offline — English)</option>
-                        <option value="gemini:Kore">Kore (Gemini TTS — EN / HI / Hinglish)</option>
-                      </>
-                    )}
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Video Quality</span>
-                  <select value={genPreset} onChange={(e) => setGenPreset(e.target.value)} aria-label="Render Preset" className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option value="fast">Fast (480p • 15 FPS)</option>
-                    <option value="balanced">Balanced (720p • 24 FPS)</option>
-                    <option value="quality">High Quality (1080p • 30 FPS)</option>
-                  </select>
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-[#B4BFD6]">Code Language</span>
-                  <select value={genProgLang} onChange={(e) => setGenProgLang(e.target.value)} aria-label="Programming Language" className="w-full h-10 px-3 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-[#FAF9FF] dark:bg-[#151E35] text-xs sm:text-[13px] text-[#111827] dark:text-[#F4F6FC] focus:outline-none focus:ring-2 focus:ring-violet-500/30">
-                    <option value="Java">Code: Java (Default)</option>
-                    <option value="Python">Code: Python</option>
-                    <option value="C++">Code: C++</option>
-                    <option value="JavaScript">Code: JavaScript</option>
-                  </select>
-                </label>
+              <input type="text" value={genTopic} onChange={(e) => setGenTopic(e.target.value)} placeholder="Topic (e.g. Arrays in C, CPU Scheduling)" className="w-full px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white" />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <select value={genLevel} onChange={(e) => setGenLevel(e.target.value)} className="px-2 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+                </select>
+                <select value={genLang} onChange={(e) => setGenLang(e.target.value)} className="px-2 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option>English</option><option>Hindi</option><option>Hinglish</option>
+                </select>
+                <select value={genStyle} onChange={(e) => setGenStyle(e.target.value)} className="px-2 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option>Step-by-Step</option><option>Conceptual</option><option>Exam Preparation</option>
+                </select>
+                <select value={genDur} onChange={(e) => setGenDur(e.target.value)} aria-label="Target Duration" className="px-2 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option value="auto">Auto (Concept-Based)</option>
+                  <option value="3">3+ min</option>
+                  <option value="5">5+ min</option>
+                  <option value="10">10+ min</option>
+                </select>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-[#26334A]">
-                <button type="button" disabled={submittingGen} onClick={() => handleGenerateLesson(null, true)} className="h-10 px-4 rounded-xl border border-[#DCE0F2] dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:bg-slate-50 dark:hover:bg-[#1A2540] text-xs font-bold text-[#111827] dark:text-[#F4F6FC] cursor-pointer transition-colors">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select value={genVoice} onChange={(e) => setGenVoice(e.target.value)} aria-label="Narration Voice" className="w-full px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  {filteredVoices.length > 0 ? (
+                    filteredVoices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)
+                  ) : genLang === 'Hindi' || genLang === 'Hinglish' ? (
+                    <>
+                      <option value="piper:hi_IN-pratham-medium">Pratham (Local Piper — Hindi / Hinglish, Non-Commercial Dev)</option>
+                      <option value="gemini:Kore">Kore (Gemini TTS — EN / HI / Hinglish)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="piper:en_US-amy-low">Amy (Local Piper Offline — English MIT)</option>
+                      <option value="gemini:Kore">Kore (Gemini TTS — EN / HI / Hinglish)</option>
+                    </>
+                  )}
+                </select>
+                <select value={genPreset} onChange={(e) => setGenPreset(e.target.value)} aria-label="Render Preset" className="w-full px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option value="fast">Fast (480p • 15 FPS)</option>
+                  <option value="balanced">Balanced (720p • 24 FPS)</option>
+                  <option value="quality">High Quality (1080p • 30 FPS)</option>
+                </select>
+                <select value={genProgLang} onChange={(e) => setGenProgLang(e.target.value)} aria-label="Programming Language" className="w-full px-3 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] bg-[#FAF9FF] dark:bg-[#161E32] text-xs text-[#111827] dark:text-white">
+                  <option value="Java">Code: Java (Default)</option>
+                  <option value="Python">Code: Python</option>
+                  <option value="C++">Code: C++</option>
+                  <option value="JavaScript">Code: JavaScript</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <button type="button" disabled={submittingGen} onClick={() => handleGenerateLesson(null, true)} className="px-3.5 py-2 rounded-xl border border-[#DCE0F2] dark:border-[#303C50] text-xs font-bold text-[#111827] dark:text-white cursor-pointer">
                   Generate Complete Course
                 </button>
-                <button type="submit" disabled={submittingGen} className="h-10 px-5 rounded-xl bg-gradient-to-r from-[#6D4AFF] to-[#7C3AED] hover:opacity-95 text-white text-xs font-bold cursor-pointer shadow-sm transition-opacity">
+                <button type="submit" disabled={submittingGen} className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#6D4AFF] to-[#7C3AED] text-white text-xs font-bold cursor-pointer">
                   {submittingGen ? 'Queueing...' : 'Generate Video'}
                 </button>
               </div>
