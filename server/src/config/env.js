@@ -85,10 +85,6 @@ const envSchema = z.object({
   VIDEO_RENDERER_API_KEY: z.string().optional(),
   LIVETALKING_URL: z.string().optional(),
   LIVETALKING_REMOTE_URL: z.string().optional(),
-  LIVETALKING_LOCAL_URL: z.string().optional(),
-  LIVETALKING_MODE: z.enum(['auto', 'webrtc', 'clip']).optional(),
-  LIVETALKING_REMOTE_MODE: z.enum(['auto', 'webrtc', 'clip']).optional(),
-  LIVETALKING_LOCAL_MODE: z.enum(['auto', 'webrtc', 'clip']).optional(),
   LIVETALKING_API_KEY: z.string().optional(),
 });
 

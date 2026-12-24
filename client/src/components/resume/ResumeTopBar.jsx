@@ -65,7 +65,7 @@ export const ResumeTopBar = ({
   };
 
   return (
-    <header className="z-20 bg-white dark:bg-[#111524] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 sm:px-4 py-2.5 transition-colors no-print shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <header className="z-20 bg-white dark:bg-[#11182B] border border-slate-200 dark:border-[#24324E] rounded-[14px] px-3 sm:px-4 py-2.5 transition-colors no-print shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 max-w-full">
         {/* Left: Back Navigation + Editable Document Title & Inline Save Dot */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
@@ -123,7 +123,7 @@ export const ResumeTopBar = ({
                   </div>
                 )}
 
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/12 border border-emerald-200/80 dark:border-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-[#94A3B8] shrink-0">
                   <span
                     className={cn(
                       'w-2 h-2 rounded-full',
@@ -167,10 +167,10 @@ export const ResumeTopBar = ({
                 type="button"
                 onClick={() => setActiveTab('editor')}
                 className={cn(
-                  'h-8 px-5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none',
+                  'h-8 px-5 rounded-[9px] text-xs font-semibold transition-all cursor-pointer select-none',
                   activeTab !== 'design'
-                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-600 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-[0_2px_10px_rgba(79,70,229,0.28)]'
+                    : 'text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F8FAFC]'
                 )}
               >
                 Edit
@@ -179,10 +179,10 @@ export const ResumeTopBar = ({
                 type="button"
                 onClick={() => setActiveTab('design')}
                 className={cn(
-                  'h-8 px-4 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none',
+                  'h-8 px-4 rounded-[9px] text-xs font-semibold transition-all cursor-pointer select-none',
                   activeTab === 'design'
-                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-600 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-[0_2px_10px_rgba(79,70,229,0.28)]'
+                    : 'text-slate-500 dark:text-[#94A3B8] hover:text-slate-900 dark:hover:text-[#F8FAFC]'
                 )}
               >
                 Customize

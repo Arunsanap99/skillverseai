@@ -191,13 +191,13 @@ export const Navbar = () => {
 
   return (
     <>
-      <header className="w-full h-14 bg-app-navbar backdrop-blur-lg border-b border-app-border px-2 sm:px-5 xl:px-8 flex items-center justify-between gap-2 text-app-text select-none">
+      <header className="w-full h-14 lg:h-[66px] bg-app-navbar backdrop-blur-lg border-b border-app-border px-2 sm:px-5 lg:px-7 xl:px-10 flex items-center justify-between gap-2 lg:gap-6 text-app-text select-none">
         <Link to="/app/dashboard" aria-label="SkillVerse AI dashboard" className="flex items-center shrink-0">
           <BrandLogo size="nav" />
         </Link>
 
         {/* Desktop navigation */}
-        <nav ref={navRef} aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
+        <nav ref={navRef} aria-label="Main navigation" className="hidden lg:flex items-center gap-3 xl:gap-6">
           {NAV_ITEMS.map((nav) => {
             const isActive = isNavActive(nav);
             const isOpen = activeDropdown === nav.id;
@@ -208,7 +208,7 @@ export const Navbar = () => {
                   key={nav.id}
                   aria-current={isActive ? 'page' : undefined}
                   to={nav.path}
-                  className={`relative px-2 xl:px-3 h-14 inline-flex items-center text-[13px] xl:text-sm font-medium transition-colors ${
+                  className={`relative px-2.5 lg:px-3 xl:px-3.5 h-14 lg:h-[66px] inline-flex items-center text-[13px] lg:text-[14.5px] xl:text-[15px] font-medium whitespace-nowrap transition-colors ${
                     isActive
                       ? 'text-purple-primary after:absolute after:bottom-0 after:inset-x-2 after:h-0.5 after:rounded-full after:bg-purple-primary'
                       : 'text-app-muted hover:text-app-text'
@@ -236,7 +236,7 @@ export const Navbar = () => {
                       handleMouseEnter(nav.id);
                     }
                   }}
-                  className={`gap-1 relative px-2 xl:px-3 h-14 inline-flex items-center text-[13px] xl:text-sm font-medium transition-colors cursor-pointer ${
+                  className={`gap-1.5 relative px-2.5 lg:px-3 xl:px-3.5 h-14 lg:h-[66px] inline-flex items-center text-[13px] lg:text-[14.5px] xl:text-[15px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
                       ? 'text-purple-primary after:absolute after:bottom-0 after:inset-x-2 after:h-0.5 after:rounded-full after:bg-purple-primary'
                       : isOpen ? 'text-purple-primary' : 'text-app-muted hover:text-app-text'

@@ -227,14 +227,14 @@ export const ResumeWriteWorkspace = () => {
     <div className="space-y-4 pb-12">
       {/* 1. Reference Header: Edit Resume + Dedicated Resume Readiness Strip */}
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-lg bg-violet-50 dark:bg-violet-500/15 border border-violet-200/70 dark:border-violet-400/25 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-[10px] bg-[#5064F5]/12 border border-[#5064F5]/25 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
           <FileText className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-[17px] font-bold text-slate-900 dark:text-white tracking-tight leading-snug">
+          <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
             Edit Resume
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
             Build and refine your professional resume with a live preview.
           </p>
         </div>
@@ -249,15 +249,15 @@ export const ResumeWriteWorkspace = () => {
           }
         }}
         title={scoreInfo.nextAction ? `Next: ${scoreInfo.nextAction.label} (+${scoreInfo.nextAction.points}%)` : 'ATS Ready'}
-        className="w-full rounded-xl px-3.5 py-2.5 bg-slate-50/80 dark:bg-[#131829] border border-slate-200 dark:border-white/[0.08] hover:border-violet-400/50 transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
+        className="w-full rounded-[12px] px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/45 transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
       >
         <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
             <span>Resume Readiness</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/[0.08] overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#1B2436] overflow-hidden">
             <div
-              className="h-full rounded-full bg-violet-600 transition-all duration-300"
+              className="h-full rounded-full bg-gradient-to-r from-[#5064F5] to-[#6366F1] transition-all duration-300"
               style={{ width: `${Math.max(8, scoreInfo.score)}%` }}
             />
           </div>
@@ -266,10 +266,10 @@ export const ResumeWriteWorkspace = () => {
         <div className="flex items-center gap-2 shrink-0">
           <span
             className={cn(
-              'px-2 py-0.5 rounded-md text-xs font-mono font-bold border',
+              'px-2 py-0.5 rounded-[7px] text-xs font-mono font-bold border',
               scoreInfo.score >= 80
-                ? 'bg-emerald-50 dark:bg-emerald-500/12 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                : 'bg-violet-50 dark:bg-violet-500/15 border-violet-200 dark:border-violet-400/30 text-violet-700 dark:text-violet-300'
+                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-[#5064F5]/12 border-[#5064F5]/30 text-[#5064F5]'
             )}
           >
             {scoreInfo.score}%
@@ -289,10 +289,9 @@ export const ResumeWriteWorkspace = () => {
       </button>
 
       {/* 2. Quick-Jump Section Pill Tab Bar */}
-      <div className="sticky top-0 z-10 py-1 bg-white/95 dark:bg-[#111524]/95 backdrop-blur-md">
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="sticky top-0 z-10 py-1 bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md">
+        <div className="choice-buttons flex items-center overflow-x-auto no-scrollbar">
           {sectionOrder.map((key) => {
-            const Icon = SECTION_ICONS[key];
             const label =
               SECTION_LABELS[key] ||
               (key.startsWith('custom_')
@@ -306,13 +305,12 @@ export const ResumeWriteWorkspace = () => {
                 type="button"
                 onClick={() => handleScrollToSection(key)}
                 className={cn(
-                  'h-8 px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 rounded-lg',
+                  'h-8 px-3 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center shrink-0 rounded-[9px]',
                   isActive
-                    ? 'bg-violet-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]'
+                    ? 'bg-[#5064F5] text-white shadow-[0_2px_10px_rgba(80,100,245,0.28)]'
+                    : 'text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/70 dark:hover:bg-[#1B2436]'
                 )}
               >
-                {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
                 <span>{label}</span>
               </button>
             );

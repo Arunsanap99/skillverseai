@@ -2,6 +2,9 @@ import { generateSpeechAudioStream } from './aiInterview.service.js';
 import { resolveMuseTalkAvatarId } from './museTalk.service.js';
 import { logger } from '../config/logger.js';
 
+const LOCAL_LIVETALKING_URL = (process.env.LIVETALKING_LOCAL_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
+const REMOTE_LIVETALKING_URL = (process.env.LIVETALKING_REMOTE_URL || process.env.LIVETALKING_URL || '').replace(/\/$/, '');
+
 // Optional explicit alias map for verified same-identity Colab assets ONLY
 // e.g. LIVETALKING_REMOTE_AVATAR_MAP={"ananya-deshmukh":"skillverse-musetalk-fast"}
 // Never silently substitute a different persona's face!
@@ -41,13 +44,13 @@ const inspectIceCandidates = (sdp = '') => {
   };
 };
 
-const probeEndpoint = async (baseUrl, timeoutMs = 4000, fetchImpl = fetch) => {
+const probeEndpoint = async (baseUrl, timeoutMs = 4000) => {
   if (!baseUrl) return { configured: false, reachable: false };
   const t0 = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(`${baseUrl}/`, { method: 'GET', signal: controller.signal });
+    const res = await fetch(`${baseUrl}/`, { method: 'GET', signal: controller.signal });
     return {
       configured: true,
       url: baseUrl,
@@ -68,174 +71,27 @@ const probeEndpoint = async (baseUrl, timeoutMs = 4000, fetchImpl = fetch) => {
   }
 };
 
-const getLocalLiveTalkingUrl = () =>
-  String(process.env.LIVETALKING_LOCAL_URL || 'http://127.0.0.1:8010').trim().replace(/\/$/, '');
-
-const getRemoteLiveTalkingUrl = () =>
-  String(process.env.LIVETALKING_REMOTE_URL || process.env.LIVETALKING_URL || '').trim().replace(/\/$/, '');
-
-const capabilityCache = new Map();
-const CAPABILITY_CACHE_TTL_MS = 60_000;
-const CAPABILITY_FAIL_TTL_MS = 15_000;
-
-export const clearCapabilityCache = () => {
-  capabilityCache.clear();
-};
-
-export const parseExplicitProviderMode = (raw = '') => {
-  const mode = String(raw || '').trim().toLowerCase();
-  if (mode === 'clip' || mode === 'webrtc') return mode;
-  return null;
-};
-
-/**
- * Resolves whether an avatar endpoint supports continuous WebRTC (/offer) or clip-only (/lipsync).
- * Precedence: explicit config override -> verified /gradio_api/info endpoint probe -> default webrtc.
- */
-export const detectProviderCapability = async (
-  baseUrl,
-  {
-    explicitMode = null,
-    fetchImpl = fetch,
-    timeoutMs = 4000,
-    skipCache = false,
-  } = {}
-) => {
-  const cleanUrl = String(baseUrl || '').trim().replace(/\/$/, '');
-  if (!cleanUrl) {
-    return { mode: 'none', realtimeWebRTC: false, source: 'unconfigured', endpoints: [] };
-  }
-
-  const configuredMode = parseExplicitProviderMode(explicitMode);
-  if (configuredMode === 'clip') {
-    return { mode: 'clip', realtimeWebRTC: false, source: 'config', endpoints: ['/lipsync'] };
-  }
-  if (configuredMode === 'webrtc') {
-    return { mode: 'webrtc', realtimeWebRTC: true, source: 'config', endpoints: ['/offer'] };
-  }
-
-  if (!skipCache) {
-    const cached = capabilityCache.get(cleanUrl);
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached.value;
-    }
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let result;
-  try {
-    const res = await fetchImpl(`${cleanUrl}/gradio_api/info`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    const contentType = res.headers?.get?.('content-type') || '';
-    if (res.ok && contentType.includes('application/json')) {
-      const info = await res.json().catch(() => null);
-      const named = info?.named_endpoints && typeof info.named_endpoints === 'object'
-        ? Object.keys(info.named_endpoints)
-        : [];
-      if (named.includes('/lipsync') && !named.includes('/offer')) {
-        result = {
-          mode: 'clip',
-          realtimeWebRTC: false,
-          source: 'endpoint_probe',
-          endpoints: named,
-        };
-      } else {
-        result = {
-          mode: 'webrtc',
-          realtimeWebRTC: true,
-          source: 'endpoint_probe',
-          endpoints: named,
-        };
-      }
-      if (!skipCache) {
-        capabilityCache.set(cleanUrl, { value: result, expiresAt: Date.now() + CAPABILITY_CACHE_TTL_MS });
-      }
-      return result;
-    }
-    // Non-Gradio server (e.g. direct LiveTalking HTTP server)
-    result = { mode: 'webrtc', realtimeWebRTC: true, source: 'fallback_default', endpoints: [] };
-    if (!skipCache) {
-      capabilityCache.set(cleanUrl, { value: result, expiresAt: Date.now() + CAPABILITY_CACHE_TTL_MS });
-    }
-    return result;
-  } catch (err) {
-    result = {
-      mode: 'unknown',
-      realtimeWebRTC: false,
-      source: 'probe_error',
-      error: err.name === 'AbortError' ? 'timeout' : err.message,
-      endpoints: [],
-    };
-    if (!skipCache) {
-      capabilityCache.set(cleanUrl, { value: result, expiresAt: Date.now() + CAPABILITY_FAIL_TTL_MS });
-    }
-    return result;
-  } finally {
-    clearTimeout(timer);
-  }
-};
-
-export const getLiveTalkingStatus = async (options = {}) => {
-  const fetchImpl = options.fetchImpl || fetch;
-  const remoteUrl = options.remoteUrl !== undefined ? String(options.remoteUrl || '').trim().replace(/\/$/, '') : getRemoteLiveTalkingUrl();
-  const localUrl = options.localUrl !== undefined ? String(options.localUrl || '').trim().replace(/\/$/, '') : getLocalLiveTalkingUrl();
-  const remoteExplicitMode = options.remoteMode !== undefined ? options.remoteMode : (process.env.LIVETALKING_REMOTE_MODE || process.env.LIVETALKING_MODE);
-  const localExplicitMode = options.localMode !== undefined ? options.localMode : process.env.LIVETALKING_LOCAL_MODE;
-
-  const [remoteRaw, localRaw, remoteCap, localCap] = await Promise.all([
-    probeEndpoint(remoteUrl, 4000, fetchImpl),
-    probeEndpoint(localUrl, 4000, fetchImpl),
-    detectProviderCapability(remoteUrl, { explicitMode: remoteExplicitMode, fetchImpl, skipCache: options.skipCache }),
-    detectProviderCapability(localUrl, { explicitMode: localExplicitMode, fetchImpl, skipCache: options.skipCache }),
+export const getLiveTalkingStatus = async () => {
+  const [remote, local] = await Promise.all([
+    probeEndpoint(REMOTE_LIVETALKING_URL),
+    probeEndpoint(LOCAL_LIVETALKING_URL),
   ]);
-
-  const remote = {
-    ...remoteRaw,
-    mode: remoteCap.mode,
-    capabilitySource: remoteCap.source,
-    endpoints: remoteCap.endpoints,
-    realtimeWebRTC: Boolean(remoteRaw.reachable && remoteCap.mode === 'webrtc'),
-  };
-  const local = {
-    ...localRaw,
-    mode: localCap.mode,
-    capabilitySource: localCap.source,
-    endpoints: localCap.endpoints,
-    realtimeWebRTC: Boolean(localRaw.reachable && localCap.mode === 'webrtc'),
-  };
-  const realtimeWebRTC = remote.realtimeWebRTC || local.realtimeWebRTC;
-  const remoteClipReady = Boolean(remoteRaw.reachable && remoteCap.mode === 'clip');
-  const localClipReady = Boolean(localRaw.reachable && localCap.mode === 'clip');
-  const activePriority = remote.realtimeWebRTC
-    ? 'remote'
-    : local.realtimeWebRTC
-      ? 'local'
-      : remoteClipReady
-        ? 'remote-clip'
-        : localClipReady
-          ? 'local-clip'
-          : 'preview-fallback';
   const livekitConfigured = Boolean(process.env.LIVEKIT_URL && process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET);
   return {
     remote,
     local,
-    mode: realtimeWebRTC ? 'webrtc' : (remoteClipReady || localClipReady) ? 'clip' : 'preview-fallback',
-    realtimeWebRTC,
-    activePriority,
+    activePriority: remote.reachable ? 'remote' : local.reachable ? 'local' : 'preview-fallback',
     activeSessions: sessionBackendMap.size,
     livekitConfigured,
     turnConfigured: Boolean(process.env.TURN_URL),
   };
 };
 
-const sendOfferTo = async (baseUrl, { sdp, type, avatar }, timeoutMs = 15000, fetchImpl = fetch) => {
+const sendOfferTo = async (baseUrl, { sdp, type, avatar }, timeoutMs = 15000) => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(`${baseUrl}/offer`, {
+    const res = await fetch(`${baseUrl}/offer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sdp, type, avatar }),
@@ -251,65 +107,27 @@ const sendOfferTo = async (baseUrl, { sdp, type, avatar }, timeoutMs = 15000, fe
   }
 };
 
-export const createLiveTalkingOffer = async (
-  { sdp, type = 'offer', avatarId = 'ananya-deshmukh', prefer = 'auto' },
-  options = {}
-) => {
-  const fetchImpl = options.fetchImpl || fetch;
-  const remoteUrl = options.remoteUrl !== undefined ? String(options.remoteUrl || '').trim().replace(/\/$/, '') : getRemoteLiveTalkingUrl();
-  const localUrl = options.localUrl !== undefined ? String(options.localUrl || '').trim().replace(/\/$/, '') : getLocalLiveTalkingUrl();
-  const remoteExplicitMode = options.remoteMode !== undefined ? options.remoteMode : (process.env.LIVETALKING_REMOTE_MODE || process.env.LIVETALKING_MODE);
-  const localExplicitMode = options.localMode !== undefined ? options.localMode : process.env.LIVETALKING_LOCAL_MODE;
+export const createLiveTalkingOffer = async ({ sdp, type = 'offer', avatarId = 'ananya-deshmukh', prefer = 'auto' }) => {
   const localAvatarId = resolveMuseTalkAvatarId(avatarId);
   const attempts = [];
+
   const targets = [];
-
-  const checkTarget = async (target, baseUrl, avatar, timeoutMs, explicitMode) => {
-    if (!baseUrl) return;
-    const cap = await detectProviderCapability(baseUrl, {
-      explicitMode,
-      fetchImpl,
-      timeoutMs: Math.min(timeoutMs, 4000),
-      skipCache: options.skipCache,
-    });
-    if (cap.mode === 'clip') {
-      attempts.push({
-        target,
-        url: baseUrl,
-        avatar,
-        error: `CLIP_MODE_ONLY (${cap.source}): Provider exposes clip-based /lipsync, not WebRTC /offer.`,
-      });
-      return;
-    }
-    if (cap.mode === 'unknown') {
-      attempts.push({
-        target,
-        url: baseUrl,
-        avatar,
-        error: `PROVIDER_UNREACHABLE: Capability check failed (${cap.error || 'unknown'}).`,
-      });
-      return;
-    }
-    if (cap.mode === 'webrtc') {
-      targets.push({ target, baseUrl, avatar, timeoutMs });
-    }
-  };
-
   if (prefer === 'local') {
-    await checkTarget('local', localUrl, localAvatarId, 30000, localExplicitMode);
+    targets.push({ target: 'local', baseUrl: LOCAL_LIVETALKING_URL, avatar: localAvatarId, timeoutMs: 30000 });
   } else {
-    if (remoteUrl && prefer !== 'local') {
-      await checkTarget('remote', remoteUrl, resolveRemoteAvatarId(localAvatarId), 15000, remoteExplicitMode);
+    if (REMOTE_LIVETALKING_URL && prefer !== 'local') {
+      const remoteAvatar = resolveRemoteAvatarId(localAvatarId);
+      targets.push({ target: 'remote', baseUrl: REMOTE_LIVETALKING_URL, avatar: remoteAvatar, timeoutMs: 15000 });
     }
     if (prefer !== 'remote') {
-      await checkTarget('local', localUrl, localAvatarId, 30000, localExplicitMode);
+      targets.push({ target: 'local', baseUrl: LOCAL_LIVETALKING_URL, avatar: localAvatarId, timeoutMs: 30000 });
     }
   }
 
   for (const t of targets) {
     try {
       const t0 = Date.now();
-      const data = await sendOfferTo(t.baseUrl, { sdp, type, avatar: t.avatar }, t.timeoutMs, fetchImpl);
+      const data = await sendOfferTo(t.baseUrl, { sdp, type, avatar: t.avatar }, t.timeoutMs);
       const iceDiagnostics = inspectIceCandidates(data.sdp);
       if (data.sessionid) {
         sessionBackendMap.set(String(data.sessionid), {
@@ -356,7 +174,7 @@ export const createLiveTalkingOffer = async (
 
 const resolveSessionBackend = (sessionid) => {
   const entry = sessionBackendMap.get(String(sessionid));
-  return entry || { baseUrl: getLocalLiveTalkingUrl(), target: 'local' };
+  return entry || { baseUrl: LOCAL_LIVETALKING_URL, target: 'local' };
 };
 
 export const closeLiveTalkingSession = async ({ sessionid }) => {

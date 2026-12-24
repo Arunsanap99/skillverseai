@@ -9,8 +9,6 @@ import {
   evaluateCode,
   generateFinalEvaluation,
   getInterviewSession,
-  saveInterviewReportToHistory,
-  listUserInterviewHistory,
 } from '../services/aiInterview.service.js';
 import {
   COMPANY_BLUEPRINTS,
@@ -677,24 +675,15 @@ export const finalizeInterview = async (req, res) => {
       user,
     });
 
-    // Persist completed report durably to Firestore (idempotent by interviewId)
+    // Save report to user history
     const userId = user.uid || user.id || 'guest';
-    const saved = await saveInterviewReportToHistory(userId, report, {
-      transcripts,
-      codeSubmissions,
-    });
-
-    // Keep bounded deduplicated in-memory cache as warm fallback
-    const existing = (userInterviewHistory.get(userId) || []).filter(
-      (item) => item?.interviewId !== saved.report.interviewId
-    );
-    existing.unshift(saved.report);
-    userInterviewHistory.set(userId, existing.slice(0, 50));
+    const existing = userInterviewHistory.get(userId) || [];
+    existing.unshift(report);
+    userInterviewHistory.set(userId, existing);
 
     return res.status(200).json({
       success: true,
-      data: saved.report,
-      persisted: saved.persisted,
+      data: report,
     });
   } catch (error) {
     logger.error('Error finalizing interview evaluation:', error);
@@ -750,15 +739,11 @@ export const getUserHistory = async (req, res) => {
       });
     }
     const userId = isPrivileged && requestedId ? requestedId : req.user?.uid || 'guest';
-    const limit = Math.min(Math.max(Number(req.query?.limit) || 20, 1), 100);
-    const cursor = req.query?.cursor ? String(req.query.cursor) : null;
-    const { items, source, pagination } = await listUserInterviewHistory(userId, { limit, cursor });
+    const history = userInterviewHistory.get(userId) || [];
 
     return res.status(200).json({
       success: true,
-      data: items,
-      source,
-      pagination,
+      data: history,
     });
   } catch (error) {
     logger.error('Error fetching user interview history:', error);
