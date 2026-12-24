@@ -13,20 +13,139 @@ import { getInterviewerPersona, INTERVIEWER_PERSONAS } from '../data/interviewer
 // In-memory session store for interview states and reports (per user isolation)
 const interviewSessions = new Map();
 
-const persistSessionToFirebase = (sessionData) => {
-  if (!isFirebaseInitialized || !db || !sessionData?.id) return;
-  db.collection('interview_sessions')
-    .doc(sessionData.id)
-    .set(
-      {
-        ...sessionData,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true }
-    )
-    .catch((err) => {
-      logger.warn({ err: err?.message, interviewId: sessionData.id }, '[AIInterview] Firestore session sync skipped');
-    });
+const sanitizeForFirestore = (value, inArray = false) => {
+  if (value === undefined) return null;
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) {
+    const mapped = value.map((item) => sanitizeForFirestore(item, true));
+    // Firestore forbids directly nested arrays (array inside array)
+    return inArray ? { items: mapped } : mapped;
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v !== undefined) {
+      out[k] = sanitizeForFirestore(v, false);
+    }
+  }
+  return out;
+};
+
+const persistSessionToFirebase = async (sessionData) => {
+  if (!isFirebaseInitialized || !db || !sessionData?.id) return false;
+  const uid = sessionData.userId || sessionData.ownerId || null;
+  const payload = sanitizeForFirestore({
+    ...sessionData,
+    ...(uid ? { userId: String(uid), ownerId: String(uid) } : {}),
+    updatedAt: new Date().toISOString(),
+  });
+  try {
+    await db.collection('interview_sessions').doc(sessionData.id).set(payload, { merge: true });
+    return true;
+  } catch (err) {
+    logger.warn({ err: err?.message, interviewId: sessionData.id }, '[AIInterview] Firestore session sync skipped');
+    return false;
+  }
+};
+
+export const clearInterviewMemoryCache = () => {
+  interviewSessions.clear();
+};
+
+export const saveInterviewReportToHistory = async (userId, report, extra = {}) => {
+  const uid = String(userId || 'guest');
+  const interviewId = String(report?.interviewId || `int_${Date.now()}`);
+  const completedAt = report?.completedAt || new Date().toISOString();
+  const normalizedReport = { ...report, interviewId, completedAt };
+
+  const existing = interviewSessions.get(interviewId) || {};
+  const merged = {
+    ...existing,
+    id: interviewId,
+    interviewId,
+    userId: uid,
+    ownerId: uid,
+    status: 'completed',
+    completedAt,
+    report: normalizedReport,
+    ...(extra.transcripts !== undefined ? { transcripts: extra.transcripts } : {}),
+    ...(extra.codeSubmissions !== undefined ? { codeSubmissions: extra.codeSubmissions } : {}),
+  };
+  interviewSessions.set(interviewId, merged);
+
+  const persisted = await persistSessionToFirebase(merged);
+  return { persisted, interviewId, completedAt, report: normalizedReport };
+};
+
+export const listUserInterviewHistory = async (userId, { limit = 20, cursor = null } = {}) => {
+  const uid = String(userId || 'guest');
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
+
+  if (isFirebaseInitialized && db && uid && uid !== 'guest') {
+    try {
+      let query = db
+        .collection('interview_sessions')
+        .where('userId', '==', uid)
+        .where('status', '==', 'completed')
+        .orderBy('completedAt', 'desc');
+      if (cursor) {
+        query = query.startAfter(String(cursor));
+      }
+      const snap = await query.limit(safeLimit + 1).get();
+      const docs = snap.docs.map((d) => d.data());
+      const hasMore = docs.length > safeLimit;
+      const page = hasMore ? docs.slice(0, safeLimit) : docs;
+      const items = page.map((d) => d.report || d).filter(Boolean);
+      const nextCursor = hasMore ? (page[page.length - 1]?.completedAt || null) : null;
+      return {
+        items,
+        source: 'firestore',
+        pagination: { limit: safeLimit, hasMore, nextCursor },
+      };
+    } catch (err) {
+      // Fallback for missing composite index while building or transient error
+      try {
+        const snap = await db
+          .collection('interview_sessions')
+          .where('userId', '==', uid)
+          .limit(200)
+          .get();
+        const completed = snap.docs
+          .map((d) => d.data())
+          .filter((d) => d?.status === 'completed' && d?.report)
+          .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+        const filtered = cursor
+          ? completed.filter((d) => String(d.completedAt || '') < String(cursor))
+          : completed;
+        const hasMore = filtered.length > safeLimit;
+        const page = hasMore ? filtered.slice(0, safeLimit) : filtered;
+        const items = page.map((d) => d.report).filter(Boolean);
+        const nextCursor = hasMore ? (page[page.length - 1]?.completedAt || null) : null;
+        return {
+          items,
+          source: 'firestore-fallback',
+          pagination: { limit: safeLimit, hasMore, nextCursor },
+        };
+      } catch (innerErr) {
+        logger.warn({ err: innerErr?.message || err?.message, userId: uid }, '[AIInterview] Firestore history read failed');
+      }
+    }
+  }
+
+  // Fallback to in-memory cache when Firestore is unavailable (e.g. unit test mode)
+  const completed = Array.from(interviewSessions.values())
+    .filter((s) => String(s?.userId || s?.ownerId || '') === uid && s?.status === 'completed' && s?.report)
+    .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+  const filtered = cursor
+    ? completed.filter((s) => String(s.completedAt || '') < String(cursor))
+    : completed;
+  const hasMore = filtered.length > safeLimit;
+  const page = hasMore ? filtered.slice(0, safeLimit) : filtered;
+  return {
+    items: page.map((s) => s.report),
+    source: 'memory',
+    pagination: { limit: safeLimit, hasMore, nextCursor: hasMore ? (page[page.length - 1]?.completedAt || null) : null },
+  };
 };
 
 const restoreSessionFromFirebase = async (interviewId) => {
@@ -50,8 +169,9 @@ const restoreSessionFromFirebase = async (interviewId) => {
 };
 
 const isSessionOwnerAuthorized = (session, userId) => {
-  if (!session?.ownerId) return true;
-  const owner = String(session.ownerId);
+  const ownerRaw = session?.userId || session?.ownerId;
+  if (!ownerRaw) return true;
+  const owner = String(ownerRaw);
   if (owner === 'guest' || owner.startsWith('student_guest')) return true;
   return Boolean(userId && String(userId) === owner);
 };
@@ -90,7 +210,7 @@ const persistGeneratedQuestionsToFirebase = (questions = [], meta = {}) => {
 };
 
 const sanitizeSingleQuestionText = (raw) => {
-  const cleaned = String(raw || '').replace(/^\d+[\).\s-]+/, '').replace(/\s+/g, ' ').trim();
+  const cleaned = String(raw || '').replace(/^\d+[).\s-]+/, '').replace(/\s+/g, ' ').trim();
   if (cleaned.length < 12) return '';
   // Keep only the primary question if model combined multiple unrelated questions
   const firstQ = cleaned.indexOf('?');
@@ -508,6 +628,7 @@ export const generateInterviewPlan = async (config, user = null) => {
 
     const sessionData = {
       id: interviewId,
+      userId: studentId,
       ownerId: studentId,
       config: {
         ...config,
@@ -1445,9 +1566,12 @@ export const generateFinalEvaluation = async ({
         session.status = 'completed';
         session.report = completeReport;
       }
-      persistSessionToFirebase({
+      await persistSessionToFirebase({
         id: interviewId,
+        userId: user?.uid || user?.id || session?.userId || session?.ownerId || null,
+        ownerId: user?.uid || user?.id || session?.ownerId || session?.userId || null,
         status: 'completed',
+        completedAt: completeReport.completedAt,
         report: completeReport,
         transcripts: effectiveTranscripts,
       });
@@ -1558,9 +1682,12 @@ Respond ONLY with a JSON object:
         effectiveConfig?.language || 'English'
       );
       const finalizedReport = { ...completeReport, closingStatement };
-      persistSessionToFirebase({
+      await persistSessionToFirebase({
         id: interviewId,
+        userId: user?.uid || user?.id || session?.userId || session?.ownerId || null,
+        ownerId: user?.uid || user?.id || session?.ownerId || session?.userId || null,
         status: 'completed',
+        completedAt: finalizedReport.completedAt,
         report: finalizedReport,
         transcripts: effectiveTranscripts,
       });
@@ -1596,9 +1723,12 @@ Respond ONLY with a JSON object:
     session.status = 'completed';
     session.report = fallbackReport;
   }
-  persistSessionToFirebase({
+  await persistSessionToFirebase({
     id: interviewId,
+    userId: user?.uid || user?.id || session?.userId || session?.ownerId || null,
+    ownerId: user?.uid || user?.id || session?.ownerId || session?.userId || null,
     status: 'completed',
+    completedAt: fallbackReport.completedAt,
     report: fallbackReport,
     transcripts: effectiveTranscripts,
   });
