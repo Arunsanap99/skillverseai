@@ -87,7 +87,12 @@ export const ResumeBuilderPage = () => {
   }, [location.pathname, setViewMode, resume?.id, navigate]);
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-72px)] lg:h-[calc(100dvh-84px)] space-y-2.5 sm:space-y-3.5 animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block">
+    <div className={cn(
+      'flex flex-col animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block',
+      viewMode === 'editor' || viewMode === 'analyzer'
+        ? 'min-h-[calc(100dvh-60px)] lg:h-[calc(100dvh-60px)] space-y-0'
+        : 'min-h-[calc(100dvh-72px)] lg:h-[calc(100dvh-84px)] space-y-2.5 sm:space-y-3.5'
+    )}>
       {/* 1. Global Navigation Top Bar (Only visible in Editor or Analyzer mode) */}
       {(viewMode === 'editor' || viewMode === 'analyzer') && (
         <div className="no-print print:hidden">

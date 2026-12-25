@@ -14,6 +14,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { SectionContainer } from './SectionContainer';
+import { CustomLinkFields } from './CustomLinkFields';
 import { Button } from '../../ui/Button';
 import { useResumeStore } from '../../../stores/useResumeStore';
 import { isPhotoTemplate } from '../../../services/resumeService';
@@ -34,8 +35,43 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
   const currentTemplate = (resume.design?.template || 'ats').toLowerCase();
 
   const [showMoreDetails, setShowMoreDetails] = useState(
-    Boolean(personal.linkedin || personal.github || personal.website)
+    Boolean(
+      (Array.isArray(personal.customLinks) && personal.customLinks.length > 0) ||
+        personal.linkedin ||
+        personal.github ||
+        personal.website ||
+        personal.portfolio
+    )
   );
+
+  // Derive custom link items from personal.customLinks or legacy social fields
+  const derivedLinks = React.useMemo(() => {
+    if (Array.isArray(personal.customLinks)) return personal.customLinks;
+    const seed = [];
+    if (personal.github) {
+      seed.push({ id: 'lnk_github', label: personal.githubLabel || 'GitHub', url: personal.github, icon: personal.githubIcon ?? 'github' });
+    }
+    if (personal.linkedin) {
+      seed.push({ id: 'lnk_linkedin', label: personal.linkedinLabel || 'LinkedIn', url: personal.linkedin, icon: personal.linkedinIcon ?? 'linkedin' });
+    }
+    const siteUrl = personal.portfolio || personal.website;
+    if (siteUrl) {
+      seed.push({ id: 'lnk_portfolio', label: personal.portfolioLabel || personal.websiteLabel || 'Portfolio', url: siteUrl, icon: personal.portfolioIcon ?? 'globe' });
+    }
+    return seed;
+  }, [personal.customLinks, personal.github, personal.githubLabel, personal.githubIcon, personal.linkedin, personal.linkedinLabel, personal.linkedinIcon, personal.portfolio, personal.portfolioLabel, personal.portfolioIcon, personal.website, personal.websiteLabel]);
+
+  const handleLinksChange = (nextLinks) => {
+    updatePersonal('customLinks', nextLinks);
+    // Keep legacy fields in sync for ATS checks & backwards compatibility
+    const gh = nextLinks.find((l) => /github\.com/i.test(l.url || '') || l.icon === 'github');
+    const li = nextLinks.find((l) => /linkedin\.com/i.test(l.url || '') || l.icon === 'linkedin');
+    const web = nextLinks.find((l) => l !== gh && l !== li && (l.icon === 'globe' || /http/i.test(l.url || '')));
+    updatePersonal('github', gh?.url || '');
+    updatePersonal('linkedin', li?.url || '');
+    updatePersonal('portfolio', web?.url || '');
+    updatePersonal('website', web?.url || '');
+  };
 
   const inputClasses = getEditorInputClasses(isRetro);
   const labelClasses = getEditorLabelClasses(isRetro);
@@ -72,7 +108,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
     <SectionContainer
       id="personal"
       title="Personal Details"
-      subtitle="Add your basic contact & profile links."
+      subtitle="Users who added phone number and email received 64% more positive feedback from recruiters."
       icon={User}
       count={1}
       defaultOpen={true}
@@ -82,85 +118,39 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
       onMoveDown={onMoveDown}
     >
       <div className="space-y-4">
-        {/* Profile Photo - Compact option (Only shown when active template supports photos) */}
-        {isPhotoTemplate(currentTemplate) && (
-          <div
-            className={cn(
-              'p-2 sm:p-2.5 flex items-center justify-between gap-3 transition-all',
-              isRetro
-                ? 'border-2 border-slate-900 dark:border-white shadow-[2px_2px_0px_0px_#0f172a] dark:shadow-[2px_2px_0px_0px_#ffffff] rounded-none bg-amber-50/20 dark:bg-[#161D2E]'
-                : 'rounded-xl bg-slate-50/90 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] shadow-2xs'
-            )}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative shrink-0">
-                {personal.photo ? (
-                  <img
-                    src={personal.photo}
-                    alt="Profile Photo"
-                    className={cn(
-                      'w-8 h-8 object-cover',
-                      isRetro
-                        ? 'border-2 border-slate-900 dark:border-white rounded-none shadow-[1px_1px_0px_0px_#0f172a]'
-                        : 'rounded-lg ring-1 ring-indigo-500/30 shadow-2xs'
-                    )}
-                  />
-                ) : (
-                  <div
-                    className={cn(
-                      'w-8 h-8 flex items-center justify-center text-slate-400 dark:text-[#77869D]',
-                      isRetro
-                        ? 'border-2 border-dashed border-slate-900 dark:border-white rounded-none bg-amber-50/30'
-                        : 'rounded-lg bg-slate-200/70 dark:bg-[#1B2436] border border-dashed border-slate-300 dark:border-white/15'
-                    )}
-                  >
-                    <User className="w-3.5 h-3.5" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span
-                    className={cn(
-                      'text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]',
-                      isRetro && 'font-mono uppercase font-bold tracking-wider text-[11px]'
-                    )}
-                  >
-                    Profile Photo
-                  </span>
-                  <span
-                    className={cn(
-                      'text-[9px] font-semibold px-1.5 py-0.5 capitalize',
-                      isRetro
-                        ? 'border border-slate-900 bg-amber-200 text-slate-950 font-mono shadow-[1px_1px_0px_0px_#0f172a]'
-                        : 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 rounded border border-emerald-500/20 font-medium'
-                    )}
-                  >
-                    Photo template: {currentTemplate}
-                  </span>
-                </div>
-                <p
-                  className={cn(
-                    'text-[10px] text-slate-400 truncate',
-                    isRetro && 'font-mono text-[9px]'
-                  )}
-                >
-                  JPG / PNG &lt; 3MB • Auto-formatted for template
-                </p>
-              </div>
-            </div>
+        {/* Row 1: Job Target + Inline Upload Photo */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div>
+            <label className={labelClasses}>Job Target</label>
+            <input
+              type="text"
+              placeholder="The role you want"
+              value={personal.headline || personal.jobTarget || ''}
+              onChange={(e) => {
+                handleChange('headline', e.target.value);
+                handleChange('jobTarget', e.target.value);
+              }}
+              autoComplete="off"
+              className={inputClasses}
+            />
+          </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <label
-                className={cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold cursor-pointer select-none transition-all',
-                  isRetro
-                    ? 'border-2 border-slate-900 dark:border-white bg-indigo-500 hover:bg-indigo-400 text-white font-mono shadow-[2px_2px_0px_0px_#0f172a] active:translate-x-[1px] active:translate-y-[1px]'
-                    : 'rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-2xs active:scale-95'
-                )}
-              >
-                <Camera className="w-3 h-3" />
-                <span>{personal.photo ? 'Change' : 'Add Photo'}</span>
+          <div className="flex items-center gap-3 pb-0.5">
+            {personal.photo ? (
+              <img
+                src={personal.photo}
+                alt="Profile"
+                className="w-11 h-11 rounded-md object-cover border border-[#DCE3EE] dark:border-[#303C50] shrink-0"
+              />
+            ) : (
+              <div className="w-11 h-11 rounded-md bg-slate-100 dark:bg-[#161D2E] border border-[#DCE3EE] dark:border-[#303C50] flex items-center justify-center text-slate-400 dark:text-[#77869D] shrink-0">
+                <User className="w-5 h-5" />
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 min-w-0">
+              <label className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer select-none">
+                <span>{personal.photo ? 'Change photo' : 'Upload photo'}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -183,209 +173,131 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                 />
               </label>
               {personal.photo && (
-                <Button
+                <button
                   type="button"
-                  size="xs"
-                  variant={isRetro ? 'retro' : 'ghost'}
                   onClick={() => updatePersonal('photo', '')}
-                  className={cn(
-                    "text-rose-500 hover:text-rose-600 dark:text-rose-400",
-                    !isRetro && "hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                  )}
+                  className="text-xs font-medium text-rose-500 hover:underline cursor-pointer"
                 >
-                  <Trash2 className="w-3 h-3 sm:hidden" />
-                  <span className="hidden sm:inline">Remove</span>
-                </Button>
+                  Remove
+                </button>
               )}
             </div>
-          </div>
-        )}
-
-        {/* Row 1: Job Target Full-Width */}
-        <div>
-          <label className={labelClasses}>
-            Job Target / Professional Title <span className="text-[#5064F5] font-bold">*</span>
-          </label>
-          <div className="relative flex items-center">
-            <Briefcase className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-            <input
-              type="text"
-              value={personal.headline || personal.jobTarget || ''}
-              onChange={(e) => {
-                handleChange('headline', e.target.value);
-                handleChange('jobTarget', e.target.value);
-              }}
-              autoComplete="off"
-              className={cn(inputClasses, 'pl-9')}
-            />
           </div>
         </div>
 
         {/* Row 2: First Name | Last Name */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelClasses}>
-              First Name <span className="text-[#5064F5] font-bold">*</span>
-            </label>
-            <div className="relative flex items-center">
-              <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="text"
-                value={firstName}
-                onChange={(e) => handleFirstNameChange(e.target.value)}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>First Name</label>
+            <input
+              type="text"
+              placeholder="e.g. John"
+              value={firstName}
+              onChange={(e) => handleFirstNameChange(e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
 
           <div>
-            <label className={labelClasses}>
-              Last Name <span className="text-[#5064F5] font-bold">*</span>
-            </label>
-            <div className="relative flex items-center">
-              <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="text"
-                value={lastName}
-                onChange={(e) => handleLastNameChange(e.target.value)}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>Last Name</label>
+            <input
+              type="text"
+              placeholder="e.g. Doe"
+              value={lastName}
+              onChange={(e) => handleLastNameChange(e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
         </div>
 
         {/* Row 3: Email* | Phone */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelClasses}>
-              Email Address <span className="text-[#5064F5] font-bold">*</span>
-            </label>
-            <div className="relative flex items-center">
-              <Mail className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="email"
-                value={personal.email || ''}
-                onChange={(e) => handleChange('email', e.target.value)}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>Email*</label>
+            <input
+              type="email"
+              placeholder="name@example.com"
+              value={personal.email || ''}
+              onChange={(e) => handleChange('email', e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
 
           <div>
-            <label className={labelClasses}>
-              Phone Number
-            </label>
-            <div className="relative flex items-center">
-              <Phone className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="tel"
-                value={personal.phone || ''}
-                onChange={(e) => handleChange('phone', e.target.value)}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>Phone</label>
+            <input
+              type="tel"
+              placeholder="+91 98765 43210"
+              value={personal.phone || ''}
+              onChange={(e) => handleChange('phone', e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
         </div>
 
-        {/* Row 4: Location (City, State / Region | Country) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {/* Row 4: Full-width Address */}
+        <div>
+          <label className={labelClasses}>Address</label>
+          <input
+            type="text"
+            placeholder="Street address or locality (optional)"
+            value={personal.address || ''}
+            onChange={(e) => handleChange('address', e.target.value)}
+            autoComplete="off"
+            className={inputClasses}
+          />
+        </div>
+
+        {/* Row 5: City, State | Country */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelClasses}>
-              City, State / Region
-            </label>
-            <div className="relative flex items-center">
-              <MapPin className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="text"
-                value={personal.cityState || personal.address || ''}
-                onChange={(e) => {
-                  handleChange('cityState', e.target.value);
-                  handleChange('address', e.target.value);
-                }}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>City, State</label>
+            <input
+              type="text"
+              placeholder="e.g. Nashik, Maharashtra"
+              value={personal.cityState || ''}
+              onChange={(e) => handleChange('cityState', e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
 
           <div>
-            <label className={labelClasses}>
-              Country
-            </label>
-            <div className="relative flex items-center">
-              <Globe className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-              <input
-                type="text"
-                value={personal.country || ''}
-                onChange={(e) => handleChange('country', e.target.value)}
-                autoComplete="off"
-                className={cn(inputClasses, 'pl-9')}
-              />
-            </div>
+            <label className={labelClasses}>Country</label>
+            <input
+              type="text"
+              placeholder="e.g. India"
+              value={personal.country || ''}
+              onChange={(e) => handleChange('country', e.target.value)}
+              autoComplete="off"
+              className={inputClasses}
+            />
           </div>
         </div>
 
-        {/* Expandable "Add professional links" */}
+        {/* Expandable "Add more details" */}
         <div className="pt-1">
           <button
             type="button"
             onClick={() => setShowMoreDetails(!showMoreDetails)}
-            className="text-xs font-semibold text-[#5064F5] hover:text-[#4356E0] flex items-center gap-1.5 py-1 cursor-pointer transition-colors"
+            className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline flex items-center gap-1 py-1 cursor-pointer transition-colors"
           >
-            <span>{showMoreDetails ? 'Hide professional links' : '+ Add LinkedIn, GitHub & Portfolio'}</span>
+            <span>{showMoreDetails ? 'Hide more details' : 'Add more details'}</span>
             {showMoreDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
 
           {showMoreDetails && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-3 animate-in fade-in duration-150">
-              {/* LinkedIn */}
-              <div>
-                <label className={labelClasses}>LinkedIn Profile</label>
-                <div className="relative flex items-center">
-                  <Linkedin className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-                  <input
-                    type="url"
-                    value={personal.linkedin || ''}
-                    onChange={(e) => handleChange('linkedin', e.target.value)}
-                    autoComplete="off"
-                    className={cn(inputClasses, 'pl-9')}
-                  />
-                </div>
-              </div>
-
-              {/* GitHub */}
-              <div>
-                <label className={labelClasses}>GitHub Profile</label>
-                <div className="relative flex items-center">
-                  <Github className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-                  <input
-                    type="url"
-                    value={personal.github || ''}
-                    onChange={(e) => handleChange('github', e.target.value)}
-                    autoComplete="off"
-                    className={cn(inputClasses, 'pl-9')}
-                  />
-                </div>
-              </div>
-
-              {/* Website */}
-              <div>
-                <label className={labelClasses}>Portfolio Website</label>
-                <div className="relative flex items-center">
-                  <Globe className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
-                  <input
-                    type="url"
-                    value={personal.website || ''}
-                    onChange={(e) => handleChange('website', e.target.value)}
-                    autoComplete="off"
-                    className={cn(inputClasses, 'pl-9')}
-                  />
-                </div>
-              </div>
+            <div className="pt-2 animate-in fade-in duration-150">
+              <CustomLinkFields
+                items={derivedLinks}
+                onChange={handleLinksChange}
+                title="Custom fields"
+                addLabel="Add field"
+              />
             </div>
           )}
         </div>

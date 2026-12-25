@@ -51,7 +51,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -65,7 +65,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -77,7 +77,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -203,7 +203,10 @@ export const useResumeStore = create((set, get) => ({
   initResume: (userId, resumeId) => {
     userId = userId || getCurrentUserId();
     set({ past: [], future: [] });
-    const cached = resumeId ? loadResumeLocally(userId, resumeId) : null;
+    const catalog = loadResumesCatalogLocally(userId);
+    const cached = resumeId
+      ? loadResumeLocally(userId, resumeId)
+      : (loadResumeLocally(userId) || (catalog[0]?.id ? loadResumeLocally(userId, catalog[0].id) : null));
     if (cached && (cached.isSavedByUser || cached.isImported || hasResumeUserContent(cached))) {
       const cleanCached = cached.isRoleStarter ? cached : sanitizeResumeData(cached);
       set({
@@ -215,14 +218,14 @@ export const useResumeStore = create((set, get) => ({
           sectionVisibility: cleanCached.sectionVisibility || {},
           design: normalizeResumeDesign(cleanCached.design),
         },
-        catalog: loadResumesCatalogLocally(userId),
+        catalog,
         saveStatus: 'saved',
       });
     } else {
       const newResume = createBlankResume('My Resume');
       set({
         resume: newResume,
-        catalog: loadResumesCatalogLocally(userId),
+        catalog,
         saveStatus: 'saved',
       });
     }
@@ -1408,11 +1411,94 @@ export const useResumeStore = create((set, get) => ({
 
     const starterDesign = parsedData.templateId
       ? {
-          ...getTemplateDefaultDesign(parsedData.templateId),
-          ...(parsedData.accentColor ? { accentColor: parsedData.accentColor } : {}),
-          ...(parsedData.fontFamily ? { fontFamily: parsedData.fontFamily } : {}),
-        }
+        ...getTemplateDefaultDesign(parsedData.templateId),
+        ...(parsedData.accentColor ? { accentColor: parsedData.accentColor } : {}),
+        ...(parsedData.fontFamily ? { fontFamily: parsedData.fontFamily } : {}),
+      }
       : defaultData.design;
+
+    const pData = parsedData.personal || {};
+    const pick = (a, b) => {
+      const val = a || b || '';
+      return !isDummyValue(val) ? val : '';
+    };
+
+    const experience = Array.isArray(parsedData.experience)
+      ? parsedData.experience.map((exp, idx) => ({
+        id: `upl_exp_${Date.now()}_${idx}`,
+        position: exp.position || '',
+        company: exp.company || '',
+        location: exp.location || '',
+        employmentType: exp.employmentType || '',
+        startDate: exp.startDate || '',
+        endDate: exp.endDate || (exp.currentlyWorking ? 'Present' : ''),
+        currentlyWorking: Boolean(exp.currentlyWorking),
+        responsibilities: Array.isArray(exp.responsibilities) ? exp.responsibilities : [],
+        technologies: Array.isArray(exp.technologies) ? exp.technologies : [],
+      }))
+      : [];
+
+    const education = Array.isArray(parsedData.education)
+      ? parsedData.education.map((edu, idx) => ({
+        id: `upl_edu_${Date.now()}_${idx}`,
+        institution: edu.institution || '',
+        degree: edu.degree || '',
+        fieldOfStudy: edu.fieldOfStudy || '',
+        location: edu.location || '',
+        startDate: edu.startDate || '',
+        endDate: edu.endDate || '',
+        score: edu.score || '',
+        description: edu.description || '',
+      }))
+      : [];
+
+    const skills = Array.isArray(parsedData.skills)
+      ? parsedData.skills.map((sk, idx) => ({
+        id: `upl_sk_${Date.now()}_${idx}`,
+        category: sk.category || 'Technical Skills',
+        skills: Array.isArray(sk.skills) ? sk.skills : [],
+      })).filter((sk) => sk.skills.length > 0)
+      : [];
+
+    const projects = Array.isArray(parsedData.projects)
+      ? parsedData.projects.map((p, idx) => ({
+        id: `upl_proj_${Date.now()}_${idx}`,
+        title: p.title || '',
+        description: p.description || '',
+        technologies: Array.isArray(p.technologies) ? p.technologies : [],
+        github: p.github || '',
+        liveDemo: p.liveDemo || '',
+        duration: p.duration || '',
+      }))
+      : [];
+
+    const certifications = Array.isArray(parsedData.certifications)
+      ? parsedData.certifications.map((c, idx) => ({
+        id: `upl_cert_${Date.now()}_${idx}`,
+        name: c.name || '',
+        issuer: c.issuer || '',
+        issueDate: c.issueDate || '',
+        expirationDate: c.expirationDate || '',
+        credentialId: c.credentialId || '',
+        credentialUrl: c.credentialUrl || '',
+      }))
+      : [];
+
+    const achievements = Array.isArray(parsedData.achievements)
+      ? parsedData.achievements.map((a, idx) => ({
+        id: `upl_ach_${Date.now()}_${idx}`,
+        title: a.title || '',
+        issuer: a.issuer || '',
+        date: a.date || '',
+        description: a.description || '',
+      }))
+      : [];
+
+    const courses = Array.isArray(parsedData.courses) ? parsedData.courses : [];
+    const languages = Array.isArray(parsedData.languages) ? parsedData.languages : [];
+    const extracurricular = Array.isArray(parsedData.extracurricular) ? parsedData.extracurricular : [];
+    const publications = Array.isArray(parsedData.publications) ? parsedData.publications : [];
+    const summaryText = typeof parsedData.summary === 'string' && !isDummyValue(parsedData.summary) ? parsedData.summary : '';
 
     const newResume = {
       ...defaultData,
@@ -1423,84 +1509,42 @@ export const useResumeStore = create((set, get) => ({
       isSavedByUser: true,
       lastUpdated: new Date().toISOString(),
       design: normalizeResumeDesign(starterDesign),
-      personal: {
-        ...defaultData.personal,
-        fullName: effectiveFullName || (!isDummyValue(parsedData.fullName || parsedData.personal?.fullName) ? (parsedData.fullName || parsedData.personal?.fullName || '') : ''),
-        headline: parsedData.headline || parsedData.roleHeadline || parsedData.personal?.headline || personalDefaults.headline || defaultData.personal.headline || '',
-        email: effectiveEmail || (!isDummyValue(parsedData.email || parsedData.personal?.email) ? (parsedData.email || parsedData.personal?.email || '') : ''),
-        phone: effectivePhone || (!isDummyValue(parsedData.phone || parsedData.personal?.phone) ? (parsedData.phone || parsedData.personal?.phone || '') : ''),
-        location: effectiveLocation || (!isDummyValue(parsedData.location || parsedData.personal?.location) ? (parsedData.location || parsedData.personal?.location || '') : ''),
-        website: !isDummyValue(parsedData.website || parsedData.personal?.website) ? (parsedData.website || parsedData.personal?.website || personalDefaults.website || '') : (personalDefaults.website || ''),
-        portfolio: !isDummyValue(parsedData.portfolio || parsedData.personal?.portfolio) ? (parsedData.portfolio || parsedData.personal?.portfolio || personalDefaults.portfolio || '') : (personalDefaults.portfolio || ''),
-        linkedin: !isDummyValue(parsedData.linkedin || parsedData.personal?.linkedin) ? (parsedData.linkedin || parsedData.personal?.linkedin || personalDefaults.linkedin || '') : (personalDefaults.linkedin || ''),
-        github: !isDummyValue(parsedData.github || parsedData.personal?.github) ? (parsedData.github || parsedData.personal?.github || personalDefaults.github || '') : (personalDefaults.github || ''),
+      sectionVisibility: {
+        personal: true,
+        summary: Boolean(summaryText),
+        experience: experience.length > 0,
+        education: education.length > 0,
+        skills: skills.length > 0,
+        projects: projects.length > 0,
+        certifications: certifications.length > 0,
+        achievements: achievements.length > 0,
+        languages: languages.length > 0,
+        courses: courses.length > 0,
+        extracurricular: extracurricular.length > 0,
+        publications: publications.length > 0,
       },
-      summary: parsedData.summary || defaultData.summary || '',
-      experience: parsedData.experience && parsedData.experience.length > 0
-        ? parsedData.experience.map((exp, idx) => ({
-          id: `upl_exp_${Date.now()}_${idx}`,
-          position: exp.position || 'Position',
-          company: exp.company || 'Company',
-          location: exp.location || '',
-          employmentType: exp.employmentType || 'Full-time',
-          startDate: exp.startDate || '',
-          endDate: exp.endDate || 'Present',
-          currentlyWorking: exp.currentlyWorking || false,
-          responsibilities: exp.responsibilities || [],
-          technologies: exp.technologies || [],
-        }))
-        : defaultData.experience,
-      education: parsedData.education && parsedData.education.length > 0
-        ? parsedData.education.map((edu, idx) => ({
-          id: `upl_edu_${Date.now()}_${idx}`,
-          institution: edu.institution || 'University',
-          degree: edu.degree || 'Degree',
-          fieldOfStudy: edu.fieldOfStudy || '',
-          location: edu.location || '',
-          startDate: edu.startDate || '',
-          endDate: edu.endDate || '',
-          score: edu.score || '',
-          description: edu.description || '',
-        }))
-        : defaultData.education,
-      skills: parsedData.skills && parsedData.skills.length > 0
-        ? parsedData.skills.map((sk, idx) => ({
-          id: `upl_sk_${Date.now()}_${idx}`,
-          category: sk.category || 'Core Skills',
-          skills: sk.skills || [],
-        }))
-        : defaultData.skills,
-      projects: parsedData.projects && parsedData.projects.length > 0
-        ? parsedData.projects.map((p, idx) => ({
-          id: `upl_proj_${Date.now()}_${idx}`,
-          title: p.title || 'Project',
-          description: p.description || '',
-          technologies: p.technologies || [],
-          github: p.github || '',
-          liveDemo: p.liveDemo || '',
-          duration: p.duration || '',
-        }))
-        : defaultData.projects,
-      certifications: parsedData.certifications && parsedData.certifications.length > 0
-        ? parsedData.certifications.map((c, idx) => ({
-          id: `upl_cert_${Date.now()}_${idx}`,
-          name: c.name || '',
-          issuer: c.issuer || '',
-          issueDate: c.issueDate || '',
-          expirationDate: '',
-          credentialId: c.credentialId || '',
-          credentialUrl: c.credentialUrl || '',
-        }))
-        : defaultData.certifications,
-      achievements: parsedData.achievements && parsedData.achievements.length > 0
-        ? parsedData.achievements.map((a, idx) => ({
-          id: `upl_ach_${Date.now()}_${idx}`,
-          title: a.title || '',
-          issuer: a.issuer || '',
-          date: a.date || '',
-          description: a.description || '',
-        }))
-        : defaultData.achievements,
+      personal: {
+        fullName: pick(parsedData.fullName, pData.fullName) || effectiveFullName || '',
+        headline: pick(parsedData.headline || parsedData.roleHeadline, pData.headline) || '',
+        email: pick(parsedData.email, pData.email) || effectiveEmail || '',
+        phone: pick(parsedData.phone, pData.phone) || effectivePhone || '',
+        location: pick(parsedData.location, pData.location) || effectiveLocation || '',
+        website: pick(parsedData.website, pData.website) || '',
+        portfolio: pick(parsedData.portfolio, pData.portfolio) || '',
+        linkedin: pick(parsedData.linkedin, pData.linkedin) || '',
+        github: pick(parsedData.github, pData.github) || '',
+      },
+      summary: summaryText,
+      experience,
+      education,
+      skills,
+      projects,
+      certifications,
+      achievements,
+      courses,
+      languages,
+      extracurricular,
+      publications,
     };
 
     set((state) => ({

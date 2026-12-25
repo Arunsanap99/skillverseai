@@ -323,6 +323,13 @@ export const CertificationsSection = ({ onMoveUp, onMoveDown }) => {
                             placeholder="https://aws.amazon.com/verification"
                             className={inputClasses}
                           />
+                          <input
+                            type="text"
+                            value={cert.credentialLabel || ''}
+                            onChange={(e) => updateCertification(cert.id, { credentialLabel: e.target.value })}
+                            placeholder="Display label (e.g. Verify)"
+                            className={cn(inputClasses, 'mt-1.5')}
+                          />
                         </div>
                       </div>
                     </div>

@@ -48,7 +48,7 @@ export const ResumeTopBar = ({
   const [tempTitle, setTempTitle] = useState(resume.title);
 
   // Live ATS score
-  const { score = 85 } = evaluateResume(resume);
+  const { score = 0 } = evaluateResume(resume);
 
   const handleTitleSubmit = (e) => {
     e.preventDefault();
@@ -65,7 +65,7 @@ export const ResumeTopBar = ({
   };
 
   return (
-    <header className="z-20 bg-white dark:bg-[#111524] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 sm:px-4 py-2.5 transition-colors no-print shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <header className="z-20 bg-white dark:bg-[#111524] px-4 sm:px-6 py-2.5 transition-colors no-print">
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 max-w-full">
         {/* Left: Back Navigation + Editable Document Title & Inline Save Dot */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
@@ -207,9 +207,25 @@ export const ResumeTopBar = ({
                   navigate('/app/career/resume-builder/analyzer');
                 }}
                 title="Click to view full ATS Readiness Audit"
-                className="inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border border-emerald-500/30 bg-emerald-500/12 hover:bg-emerald-500/20 text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors cursor-pointer whitespace-nowrap"
+                className={cn(
+                  'inline-flex items-center gap-1 sm:gap-1.5 h-9 px-2.5 sm:px-3 rounded-[10px] border text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                  score >= 75
+                    ? 'border-emerald-500/30 bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                    : score >= 40
+                      ? 'border-amber-500/30 bg-amber-500/12 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400'
+                      : 'border-rose-500/30 bg-rose-500/12 hover:bg-rose-500/20 text-rose-700 dark:text-rose-400'
+                )}
               >
-                <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <Check
+                  className={cn(
+                    'w-3.5 h-3.5 shrink-0',
+                    score >= 75
+                      ? 'text-emerald-500'
+                      : score >= 40
+                        ? 'text-amber-500'
+                        : 'text-rose-500'
+                  )}
+                />
                 <span>{score}%</span>
                 <span className="hidden sm:inline">ATS</span>
               </button>

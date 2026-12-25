@@ -45,7 +45,9 @@ export const AppLayout = () => {
         data-skillio-route={location.pathname + location.search}
         data-skillio-key={location.key}
         className={
-          isResumeBuilder
+          location.pathname.startsWith('/app/career/resume-builder/edit')
+            ? 'flex-1 p-0 m-0 w-full relative print:p-0 print:m-0 print:max-w-none print:w-full print:block'
+            : isResumeBuilder
             ? `flex-1 px-3 py-2 ${hideAndroidBottomNav ? 'pb-4' : 'pb-24'} sm:px-5 sm:py-3 ${hideAndroidBottomNav ? '' : 'sm:pb-24'} lg:px-6 lg:py-3 lg:pb-3 w-full max-w-[1920px] mx-auto relative print:p-0 print:m-0 print:max-w-none print:w-full print:block`
             : isCareerAdvisor
               ? `flex-1 px-4 py-2 ${hideAndroidBottomNav ? 'pb-4' : 'pb-16'} sm:px-6 sm:py-2.5 lg:px-8 lg:py-3 w-full max-w-[1600px] mx-auto relative print:p-0 print:m-0 print:max-w-none print:w-full print:block`

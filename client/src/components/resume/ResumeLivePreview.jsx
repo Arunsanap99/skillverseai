@@ -83,9 +83,11 @@ export const ResumeLivePreview = () => {
   };
 
   const [fitPage, setFitPage] = React.useState(false);
+  const [manualZoom, setManualZoom] = React.useState(false);
   const fitLabel = fitPage ? 'Fit Width' : 'Fit Page';
 
   useEffect(() => {
+    if (manualZoom) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const observer = new ResizeObserver(([{ contentRect }]) => {
@@ -97,7 +99,7 @@ export const ResumeLivePreview = () => {
     observer.observe(canvas);
     canvas.scrollTop = 0;
     return () => observer.disconnect();
-  }, [fitPage, baseWidth, baseHeight, setZoomLevel, resume?.id, mobileView]);
+  }, [fitPage, manualZoom, baseWidth, baseHeight, setZoomLevel, resume?.id, mobileView]);
 
   return (
     <div className="flex flex-col h-full bg-slate-100/80 dark:bg-[#0C101C] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
@@ -160,9 +162,43 @@ export const ResumeLivePreview = () => {
             </button>
           )}
 
+          {/* Zoom Out / Percentage / Zoom In */}
+          <div className="inline-flex items-center h-8 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] border border-[#DCE3EE] dark:border-[#303C50] overflow-hidden shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setManualZoom(true);
+                zoomOut();
+              }}
+              title="Zoom out"
+              aria-label="Zoom out"
+              className="w-7 h-full flex items-center justify-center text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <span className="px-1.5 text-[11px] font-semibold tabular-nums text-[#0F172A] dark:text-[#F8FAFC] min-w-[40px] text-center select-none">
+              {Math.round((zoomLevel || 1) * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setManualZoom(true);
+                zoomIn();
+              }}
+              title="Zoom in"
+              aria-label="Zoom in"
+              className="w-7 h-full flex items-center justify-center text-[#64748B] dark:text-[#A8B5CA] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setFitPage((current) => !current)}
+            onClick={() => {
+              setManualZoom(false);
+              setFitPage((current) => !current);
+            }}
             title={fitLabel} aria-label={fitLabel}
             className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >

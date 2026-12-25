@@ -13,7 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
-import { parseResumeText } from '../../utils/resumeParser';
+import { parseResumeText, extractTextFromResumeFile } from '../../utils/resumeParser';
 import { cn } from '../../utils/cn';
 
 export const UploadResumeModal = ({ isOpen, onClose }) => {
@@ -75,20 +75,22 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
     setResumeTitle(baseName ? `${baseName} (Imported)` : 'Imported Resume');
   };
 
-  const runParsingSimulation = async (rawContent) => {
+  const runParsingSimulation = async (rawContent, links = [], parsedJson = null) => {
     setIsProcessing(true);
     setError(null);
 
     // Progressive step indicator
     setProcessStep(1);
-    await new Promise((r) => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, 300));
     setProcessStep(2);
-    await new Promise((r) => setTimeout(r, 450));
+    await new Promise((r) => setTimeout(r, 300));
     setProcessStep(3);
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 250));
 
     try {
-      const parsed = parseResumeText(rawContent);
+      const parsed = parsedJson && typeof parsedJson === 'object'
+        ? parsedJson
+        : parseResumeText(rawContent, links);
       setParsedResult(parsed);
       setIsProcessing(false);
     } catch (err) {
@@ -104,22 +106,31 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
         return;
       }
 
-      // Read text content
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target.result || '';
-        runParsingSimulation(text);
-      };
-      reader.onerror = () => {
-        setError('Could not read file contents. Please try pasting the text instead.');
-      };
-      reader.readAsText(selectedFile);
+      setIsProcessing(true);
+      setError(null);
+      try {
+        const extracted = await extractTextFromResumeFile(selectedFile);
+        if (extracted.unsupportedBinary) {
+          setIsProcessing(false);
+          setError('Please upload a PDF, TXT, or JSON resume — or paste your resume text in the next tab.');
+          return;
+        }
+        if (!extracted.json && (!extracted.text || extracted.text.trim().length < 20)) {
+          setIsProcessing(false);
+          setError('Could not read text from this file (it may be a scanned image PDF). Try pasting the resume text directly.');
+          return;
+        }
+        await runParsingSimulation(extracted.text, extracted.links || [], extracted.json);
+      } catch (err) {
+        setIsProcessing(false);
+        setError('Could not extract text from this PDF. Please try pasting the text directly.');
+      }
     } else {
       if (!pastedText.trim()) {
         setError('Please paste your resume text to continue.');
         return;
       }
-      runParsingSimulation(pastedText);
+      await runParsingSimulation(pastedText);
     }
   };
 

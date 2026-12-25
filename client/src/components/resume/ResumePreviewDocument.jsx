@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
 import { DEFAULT_DESIGN, normalizeResumeDesign } from '../../services/resumeService';
+import { getPersonalLinkItems, normalizeHref } from '../../utils/resumeLinks';
+import { renderFormattedText, getBulletSymbol } from '../../utils/resumeRichText';
 
 /**
  * Maps font family name to CSS font-family string
@@ -211,21 +213,7 @@ export const ResumePreviewDocument = ({
       icon: MapPin,
       text: personal.location,
     },
-    personal.github && {
-      icon: Github,
-      text: personal.github.replace(/^https?:\/\//, ''),
-      href: personal.github.startsWith('http') ? personal.github : `https://${personal.github}`,
-    },
-    personal.linkedin && {
-      icon: Linkedin,
-      text: personal.linkedin.replace(/^https?:\/\//, ''),
-      href: personal.linkedin.startsWith('http') ? personal.linkedin : `https://${personal.linkedin}`,
-    },
-    personal.portfolio && {
-      icon: Globe,
-      text: personal.portfolio.replace(/^https?:\/\//, ''),
-      href: personal.portfolio.startsWith('http') ? personal.portfolio : `https://${personal.portfolio}`,
-    },
+    ...getPersonalLinkItems(personal),
   ].filter(Boolean);
 
   // Resolve heading color if set to match accent
@@ -638,21 +626,60 @@ export const ResumePreviewDocument = ({
       );
     }
 
-    // ATS-Friendly: strictly high contrast, with working accent color
+    // ATS-Friendly: respect user-selected headingStyle & showSectionIcons
     if (template === 'ats') {
+      const atsColor = isDefaultDarkAccent ? '#000000' : effectiveAccent;
+      if (headingStyle === 'left-bar') {
+        return (
+          <div className="flex items-center gap-2 pb-0.5" style={containerStyle}>
+            <span
+              className="w-1 self-stretch min-h-[16px] rounded-full"
+              style={{ backgroundColor: atsColor }}
+            />
+            {showSectionIcons && <IconComponent className="w-3.5 h-3.5" style={{ color: atsColor }} />}
+            <h2 className="uppercase tracking-wider" style={{ ...titleStyle, color: atsColor }}>
+              {displayTitle}
+            </h2>
+          </div>
+        );
+      }
+      if (headingStyle === 'shaded-pill') {
+        return (
+          <div
+            className="px-2.5 py-1 rounded-md inline-flex items-center gap-1.5"
+            style={{ ...containerStyle, backgroundColor: `${atsColor}15`, color: atsColor }}
+          >
+            {showSectionIcons && <IconComponent className="w-3.5 h-3.5" style={{ color: atsColor }} />}
+            <h2 className="uppercase tracking-wider" style={{ ...titleStyle, color: atsColor }}>
+              {displayTitle}
+            </h2>
+          </div>
+        );
+      }
+      if (headingStyle === 'minimal') {
+        return (
+          <div className="flex items-center gap-1.5" style={containerStyle}>
+            {showSectionIcons && <IconComponent className="w-3.5 h-3.5" style={{ color: atsColor }} />}
+            <h2 className="uppercase tracking-wider" style={{ ...titleStyle, color: atsColor }}>
+              {displayTitle}
+            </h2>
+          </div>
+        );
+      }
       return (
         <div
-          className="pb-1 border-b"
+          className="pb-1 border-b flex items-center gap-1.5"
           style={{
             ...containerStyle,
-            borderColor: isDefaultDarkAccent ? '#000000' : effectiveAccent,
+            borderColor: atsColor,
           }}
         >
+          {showSectionIcons && <IconComponent className="w-3.5 h-3.5" style={{ color: atsColor }} />}
           <h2
             className="uppercase tracking-wider"
             style={{
               ...titleStyle,
-              color: isDefaultDarkAccent ? '#000000' : effectiveAccent,
+              color: atsColor,
             }}
           >
             {displayTitle}
@@ -822,6 +849,20 @@ export const ResumePreviewDocument = ({
         : hyperlinkContact === 'muted'
           ? (textColor || '#334155')
           : undefined;
+    const getItemLinkStyle = (item) => {
+      const mode = item?.isSocial ? hyperlinkSocial : hyperlinkContact;
+      const isUnderlined = Boolean(underlineLinks || mode === 'underlined');
+      const color =
+        mode === 'accent'
+          ? accentColor
+          : mode === 'muted'
+            ? (textColor || '#334155')
+            : (item?.isSocial ? contactLinkColor : contactLinkColor);
+      return {
+        textDecoration: isUnderlined ? 'underline' : 'none',
+        color: color || textColor,
+      };
+    };
 
     const headerAlignClass = isCenter ? 'text-center' : isRight ? 'text-right' : 'text-left';
     const headerFlexJustify = isCenter ? 'justify-center' : isRight ? 'justify-end' : isSplit ? 'justify-between' : 'justify-start';
@@ -1556,15 +1597,13 @@ export const ResumePreviewDocument = ({
                       href={item.href}
                       target="_blank"
                       rel="noreferrer"
-                      className={`hover:underline text-white font-medium ${linkStyle}`}
+                      className="hover:underline text-white font-medium"
+                      style={{ textDecoration: getItemLinkStyle(item).textDecoration }}
                     >
                       {item.text}
                     </a>
                   ) : (
                     <span>{item.text}</span>
-                  )}
-                  {!showContactIcons && idx < contactItems.length - 1 && (
-                    <span className="text-white/40 ml-1">•</span>
                   )}
                 </span>
               ))}
@@ -1838,17 +1877,17 @@ export const ResumePreviewDocument = ({
           backgroundColor: isBadge ? `${accentColor}08` : undefined,
         }}
       >
-        <div className={isSplit ? 'flex items-start justify-between gap-4' : ''}>
-          {hasPhotoLayout && candidatePhoto && (
-            <div className="mb-2">
+        <div className={isSplit ? 'flex items-start justify-between gap-4' : candidatePhoto && !isCenter && !isRight ? 'flex items-start gap-4' : ''}>
+          {candidatePhoto && (
+            <div className={isCenter ? 'flex justify-center mb-2' : isRight ? 'flex justify-end mb-2' : 'shrink-0'}>
               <img
                 src={candidatePhoto}
-                alt={personal.fullName}
-                className="w-14 h-14 rounded-full object-cover ring-2 ring-slate-200 shadow-xs"
+                alt={personal.fullName || 'Profile'}
+                className="w-16 h-16 rounded-md object-cover border border-slate-200 shadow-xs"
               />
             </div>
           )}
-          <div>
+          <div className="min-w-0 flex-1">
             <h1
               className="tracking-tight leading-tight"
               style={{
@@ -1901,16 +1940,13 @@ export const ResumePreviewDocument = ({
                     href={item.href}
                     target="_blank"
                     rel="noreferrer"
-                    className={`hover:opacity-80 ${linkStyle}`}
-                    style={{ color: contactLinkColor || textColor }}
+                    className="hover:opacity-80"
+                    style={getItemLinkStyle(item)}
                   >
                     {item.text}
                   </a>
                 ) : (
                   <span>{item.text}</span>
-                )}
-                {!showContactIcons && idx < contactItems.length - 1 && !isSplit && (
-                  <span className="text-slate-300 select-none ml-1">•</span>
                 )}
               </span>
             ))}
@@ -1936,7 +1972,7 @@ export const ResumePreviewDocument = ({
             fontWeight: bodyWeightNumeric,
           }}
         >
-          {resume.summary}
+          {renderFormattedText(resume.summary)}
         </p>
       </section>
     );
@@ -2263,27 +2299,35 @@ export const ResumePreviewDocument = ({
                   </div>
                 )}
 
-                {exp.responsibilities && exp.responsibilities.length > 0 && (
-                  <ul
-                    className="list-disc list-outside ml-4 leading-relaxed"
-                    style={{
-                      color: textColor,
-                      lineHeight: effectiveLineHeight,
-                      fontSize: `${effectiveBodyFontSize}px`,
-                      fontFamily: fontFamilyCss,
-                      fontWeight: bodyWeightNumeric,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: `${Math.max(1, effectiveInsideBlockGap)}px`,
-                    }}
-                  >
-                    {exp.responsibilities.map((bullet, idx) => (
-                      <li key={idx} className="pl-0.5">
-                        {bullet}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {exp.responsibilities && exp.responsibilities.length > 0 && (() => {
+                  const bulletSymbol = getBulletSymbol(exp.bulletStyle || 'disc');
+                  return (
+                    <ul
+                      className="list-none leading-relaxed"
+                      style={{
+                        color: textColor,
+                        lineHeight: effectiveLineHeight,
+                        fontSize: `${effectiveBodyFontSize}px`,
+                        fontFamily: fontFamilyCss,
+                        fontWeight: bodyWeightNumeric,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: `${Math.max(1, effectiveInsideBlockGap)}px`,
+                      }}
+                    >
+                      {exp.responsibilities.map((bullet, idx) => (
+                        <li key={idx} className="flex items-start gap-1.5">
+                          {bulletSymbol && (
+                            <span className="shrink-0 select-none leading-relaxed" aria-hidden="true">
+                              {bulletSymbol}
+                            </span>
+                          )}
+                          <span>{renderFormattedText(bullet)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
 
                 {exp.technologies && exp.technologies.length > 0 && (
                   <div
@@ -2349,23 +2393,11 @@ export const ResumePreviewDocument = ({
                     {proj.title}
                   </span>
                   {proj.github && (
-                    <span
-                      className="font-mono"
-                      style={{
-                        fontSize: `${Math.max(8.5, effectiveBodyFontSize - 1.5)}px`,
-                        color: linkColor,
-                        textDecoration: linkUnderline ? 'underline' : 'none',
-                      }}
-                    >
-                      [{proj.github.replace(/^https?:\/\/github\.com\//, '')}]
-                    </span>
-                  )}
-                  {proj.liveDemo && (
                     <a
-                      href={proj.liveDemo.startsWith('http') ? proj.liveDemo : `https://${proj.liveDemo}`}
+                      href={normalizeHref(proj.github)}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-0.5"
+                      className="inline-flex items-center gap-0.5 hover:underline"
                       style={{
                         fontSize: `${Math.max(8.5, effectiveBodyFontSize - 1.5)}px`,
                         color: linkColor,
@@ -2373,7 +2405,32 @@ export const ResumePreviewDocument = ({
                       }}
                     >
                       <ExternalLink className="w-2.5 h-2.5" />
-                      <span>Live Demo</span>
+                      <span>{proj.githubLabel ? proj.githubLabel : proj.github.replace(/^https?:\/\/(www\.)?github\.com\//i, '')}</span>
+                    </a>
+                  )}
+                  {proj.github && proj.liveDemo && (
+                    <span
+                      className="opacity-40 select-none"
+                      style={{ fontSize: `${Math.max(8.5, effectiveBodyFontSize - 1.5)}px`, color: textColor }}
+                      aria-hidden="true"
+                    >
+                      |
+                    </span>
+                  )}
+                  {proj.liveDemo && (
+                    <a
+                      href={normalizeHref(proj.liveDemo)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-0.5 hover:underline"
+                      style={{
+                        fontSize: `${Math.max(8.5, effectiveBodyFontSize - 1.5)}px`,
+                        color: linkColor,
+                        textDecoration: linkUnderline ? 'underline' : 'none',
+                      }}
+                    >
+                      <ExternalLink className="w-2.5 h-2.5" />
+                      <span>{proj.liveDemoLabel || 'Live Demo'}</span>
                     </a>
                   )}
                 </div>
@@ -2551,6 +2608,22 @@ export const ResumePreviewDocument = ({
                   >
                     ID: {cert.credentialId}
                   </span>
+                )}
+                {cert.credentialUrl && (
+                  <a
+                    href={normalizeHref(cert.credentialUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 hover:underline mt-0.5"
+                    style={{
+                      fontSize: `${Math.max(8.5, effectiveBodyFontSize - 1.5)}px`,
+                      color: linkColor,
+                      textDecoration: linkUnderline ? 'underline' : 'none',
+                    }}
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                    <span>{cert.credentialLabel || 'Verify Credential'}</span>
+                  </a>
                 )}
               </div>
               {cert.issueDate && (
@@ -3137,9 +3210,8 @@ export const ResumePreviewDocument = ({
     <div
       ref={containerRef}
       id={isThumbnail ? undefined : id}
-      className={`mx-auto relative transition-all duration-150 selection:bg-indigo-100 ${
-        isThumbnail ? 'shadow-none' : 'shadow-2xl'
-      }`}
+      className={`mx-auto relative transition-all duration-150 selection:bg-indigo-100 ${isThumbnail ? 'shadow-none' : 'shadow-2xl'
+        }`}
       style={{
         width: `${widthPx}px`,
         height: `${totalDocHeight}px`,
@@ -3300,73 +3372,73 @@ export const ResumePreviewDocument = ({
             {renderHeader()}
 
             {/* 2. Content Sections: Two-Column (Left or Right Sidebar) vs Single-Column */}
-        {isTwoColumnLayout ? (
-          <div className="grid grid-cols-12 gap-5 items-start">
-            {/* If Left Sidebar layout: Sidebar (col 4) on Left, Main (col 8) on Right */}
-            {isLeftSidebar && (
-              <>
-                <div
-                  className="col-span-4 border-r pr-3 border-slate-200"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${effectiveSectionGap}px`,
-                  }}
-                >
-                  {sidebarKeys.map((key) => renderSectionByKey(key))}
-                </div>
+            {isTwoColumnLayout ? (
+              <div className="grid grid-cols-12 gap-5 items-start">
+                {/* If Left Sidebar layout: Sidebar (col 4) on Left, Main (col 8) on Right */}
+                {isLeftSidebar && (
+                  <>
+                    <div
+                      className="col-span-4 border-r pr-3 border-slate-200"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: `${effectiveSectionGap}px`,
+                      }}
+                    >
+                      {sidebarKeys.map((key) => renderSectionByKey(key))}
+                    </div>
 
-                <div
-                  className="col-span-8 pl-1"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${effectiveSectionGap}px`,
-                  }}
-                >
-                  {mainKeys.map((key) => renderSectionByKey(key))}
-                </div>
-              </>
+                    <div
+                      className="col-span-8 pl-1"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: `${effectiveSectionGap}px`,
+                      }}
+                    >
+                      {mainKeys.map((key) => renderSectionByKey(key))}
+                    </div>
+                  </>
+                )}
+
+                {/* If Right Sidebar layout: Main (col 8) on Left, Sidebar (col 4) on Right */}
+                {isRightSidebar && (
+                  <>
+                    <div
+                      className="col-span-8 border-r pr-3 border-slate-200"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: `${effectiveSectionGap}px`,
+                      }}
+                    >
+                      {mainKeys.map((key) => renderSectionByKey(key))}
+                    </div>
+
+                    <div
+                      className="col-span-4 pl-1"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: `${effectiveSectionGap}px`,
+                      }}
+                    >
+                      {sidebarKeys.map((key) => renderSectionByKey(key))}
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: `${effectiveSectionGap}px`,
+                }}
+              >
+                {activeSectionOrder.map((sectionKey) => renderSectionByKey(sectionKey))}
+              </div>
             )}
-
-            {/* If Right Sidebar layout: Main (col 8) on Left, Sidebar (col 4) on Right */}
-            {isRightSidebar && (
-              <>
-                <div
-                  className="col-span-8 border-r pr-3 border-slate-200"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${effectiveSectionGap}px`,
-                  }}
-                >
-                  {mainKeys.map((key) => renderSectionByKey(key))}
-                </div>
-
-                <div
-                  className="col-span-4 pl-1"
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: `${effectiveSectionGap}px`,
-                  }}
-                >
-                  {sidebarKeys.map((key) => renderSectionByKey(key))}
-                </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: `${effectiveSectionGap}px`,
-            }}
-          >
-            {activeSectionOrder.map((sectionKey) => renderSectionByKey(sectionKey))}
-          </div>
-        )}
           </div>
         )}
       </div>
