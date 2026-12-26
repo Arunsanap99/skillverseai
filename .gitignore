@@ -67,3 +67,9 @@ firestore-debug.log
 *.onnx
 venv*/
 .venv/
+
+# Scraped datasets, browser sessions & auth cookies
+server/src/data/browser_sessions/
+server/src/data/job_matching_snapshot.json
+*.enc
+*cookies*.json
