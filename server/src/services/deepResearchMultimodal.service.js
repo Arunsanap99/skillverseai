@@ -281,111 +281,484 @@ export function buildResearchXlsxBuffer(session) {
 }
 
 // Keep headings, paragraphs and table rows, including content before the first heading.
-function presentationSections(session) {
+const cleanInlineMarkdown = (raw = '') => {
+  let url = '';
+  let text = String(raw || '').trim();
+  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, (_, label, href) => {
+    if (!url) url = href;
+    return label.trim();
+  });
+  text = text
+    .replace(/^>\s*/, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/\*(?!\s)(.+?)(?<!\s)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { text, url };
+};
+
+const parseTableRow = (line = '') =>
+  String(line || '')
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cleanInlineMarkdown(cell).text);
+
+function presentationSections(session = {}) {
+  const report = String(session.report || session.markdown || session.summary || '').trim();
   const sections = [];
-  let heading = session.title || 'Overview';
-  let points = [];
-  let lines = 0;
+  let heading = session.title || session.question || 'Overview';
+  let blocks = [];
+  let weight = 0;
+  let notes = '';
+
   const flush = () => {
-    if (points.length) sections.push({ heading, points });
-    points = [];
-    lines = 0;
+    if (blocks.length) {
+      sections.push({ heading: cleanInlineMarkdown(heading).text || 'Overview', blocks, notes });
+    }
+    blocks = [];
+    weight = 0;
+    notes = '';
   };
-  const add = (raw, url) => {
-    let rest = raw.trim();
-    while (rest) {
-      let end = 220;
-      if (rest.length > end) {
-        const space = rest.lastIndexOf(' ', end);
-        if (space > 90) end = space;
-        if (/[\uD800-\uDBFF]/.test(rest[end - 1])) end--;
+
+  const addBullet = (raw) => {
+    const { text, url } = cleanInlineMarkdown(raw.replace(/^(?:[-*+•]|\d+\.)\s+/, ''));
+    if (!text) return;
+    let remaining = text;
+    while (remaining) {
+      let chunk = remaining;
+      if (remaining.length > 340) {
+        const sentenceCut = remaining.slice(0, 340).lastIndexOf('. ');
+        const spaceCut = remaining.slice(0, 340).lastIndexOf(' ');
+        const cut = sentenceCut > 120 ? sentenceCut + 1 : spaceCut > 120 ? spaceCut : 340;
+        chunk = remaining.slice(0, cut).trim();
+        remaining = remaining.slice(cut).trim();
+      } else {
+        remaining = '';
       }
-      const text = rest.slice(0, end);
-      const rows = Math.ceil(text.length / 62);
-      if (points.length >= 5 || lines + rows > 10) flush();
-      points.push({ text, url, rows });
-      lines += rows;
-      rest = rest.slice(end).trimStart();
+      const rows = Math.max(1, Math.ceil(chunk.length / 82));
+      if (blocks.length >= 6 || weight + rows > 12) flush();
+      blocks.push({ kind: 'bullet', text: chunk, url, rows });
+      weight += rows;
     }
   };
-  let code = false;
-  for (const raw of session.report.split(/\r?\n/)) {
-    if (/^\s*\x60{3}/.test(raw)) { code = !code; continue; }
-    const text = code ? raw : raw.trim().replace(/\*\*/g, '');
-    if (!code && /^(?:---+|___+|\*\*\*+)$/.test(raw.trim())) continue;
-    if (!code && /^Notes:\s+/.test(text) && points.length) {
-      flush();
-      sections.at(-1).notes = text.slice(7).trim();
+
+  const lines = report.split(/\r?\n/);
+  let i = 0;
+  while (i < lines.length) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+
+    if (/^`{3,}/.test(trimmed)) {
+      const codeLines = [];
+      i += 1;
+      while (i < lines.length && !/^`{3,}/.test(lines[i].trim())) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1;
+      const codeText = codeLines.join('\n').trim();
+      if (codeText) {
+        const clipped = codeLines.slice(0, 14).join('\n');
+        const rows = Math.max(3, Math.min(8, codeLines.length));
+        if (blocks.length > 0 && weight + rows > 12) flush();
+        blocks.push({ kind: 'code', text: clipped, rows });
+        weight += rows;
+      }
       continue;
     }
-    if (!code && /^#{1,6}\s/.test(text)) {
-      flush();
-      heading = text.replace(/^#+\s+/, '');
-    } else if (code || !/^\|[|:\s-]+\|$/.test(text)) {
-      if (code) { add(text); continue; }
-      const item = text.replace(/^(?:[-*+]|\d+\.)\s+/, '');
-      const link = item.match(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/i);
-      add(link ? item.replace(link[0], link[1]) : item, link?.[2]);
+
+    if (!trimmed || /^(?:---+|___+|\*\*\*+)$/.test(trimmed)) {
+      i += 1;
+      continue;
     }
+
+    if (/^Notes:\s+/i.test(trimmed)) {
+      const noteText = cleanInlineMarkdown(trimmed.replace(/^Notes:\s+/i, '')).text;
+      notes = notes ? `${notes}\n${noteText}` : noteText;
+      i += 1;
+      continue;
+    }
+
+    if (/^#{1,6}\s+/.test(trimmed)) {
+      flush();
+      heading = trimmed.replace(/^#+\s+/, '').trim();
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.includes('|') && i + 1 < lines.length && /^\|?[\s:|-]+\|[\s:|-]*$/.test(lines[i + 1].trim())) {
+      const headers = parseTableRow(trimmed);
+      i += 2;
+      const dataRows = [];
+      while (i < lines.length && lines[i].trim().includes('|') && !/^#{1,6}\s+/.test(lines[i].trim())) {
+        const row = parseTableRow(lines[i]);
+        if (row.some(Boolean)) {
+          while (row.length < headers.length) row.push('');
+          dataRows.push(row.slice(0, headers.length));
+        }
+        i += 1;
+      }
+      if (headers.some(Boolean) && dataRows.length > 0) {
+        if (blocks.length > 0) flush();
+        for (let r = 0; r < dataRows.length; r += 7) {
+          blocks.push({ kind: 'table', headers, rows: dataRows.slice(r, r + 7) });
+          weight = 12;
+          if (r + 7 < dataRows.length) flush();
+        }
+      }
+      continue;
+    }
+
+    addBullet(trimmed);
+    i += 1;
   }
   flush();
-  heading = 'References';
+
   const sources = session.sources?.length ? session.sources : session.externalCitations || [];
-  sources.forEach((source, i) => {
-    if (/^https?:\/\//i.test(source.url)) add('[' + (source.citationNumber || i + 1) + '] ' + (source.title || source.url), source.url);
-  });
-  for (const d of session.documentCitations || []) add('[DOC ' + d.id + '] ' + d.title + ' · p. ' + d.page);
-  flush();
+  const docCites = session.documentCitations || [];
+  if (sources.length > 0 || docCites.length > 0) {
+    heading = 'References';
+    blocks = [];
+    weight = 0;
+    notes = '';
+    sources.forEach((source, idx) => {
+      if (/^https?:\/\//i.test(source.url || '')) {
+        const label = `[${source.citationNumber || idx + 1}] ${cleanInlineMarkdown(source.title || source.url).text}`;
+        if (blocks.length >= 8) flush();
+        blocks.push({ kind: 'ref', text: label, url: source.url, rows: 1 });
+        weight += 1;
+      }
+    });
+    for (const d of docCites) {
+      if (blocks.length >= 8) flush();
+      blocks.push({ kind: 'ref', text: `[DOC ${d.id}] ${d.title} · p. ${d.page}`, url: '', rows: 1 });
+      weight += 1;
+    }
+    flush();
+  }
+
   return sections;
 }
 
-export async function buildResearchPptxBuffer(session) {
+export async function buildResearchPptxBuffer(session = {}) {
   const deck = new pptxgen();
   deck.layout = 'LAYOUT_WIDE';
   deck.author = 'SkillVerse AI';
-  deck.title = session.title || session.question || 'Deep Research';
-  const sections = presentationSections(session);
-  const base = { fontFace: 'Aptos', margin: 0, fit: 'shrink', color: '182347', valign: 'middle' };
-  const page = (number, cover = false) => {
-    const slide = deck.addSlide();
-    slide.background = { color: cover ? '101936' : 'F8FAFF' };
-    slide.addShape(deck.ShapeType.rect, { x: 0, y: 0, w: 0.12, h: 7.5, fill: { color: '7766EB' }, line: { transparency: 100 } });
-    slide.addText('SKILLVERSE AI     /     DEEP RESEARCH', { ...base, x: .7, y: .36, w: 10, h: .32, color: cover ? 'BBB8FF' : '5446BD', bold: true, fontSize: 12 });
-    slide.addText(number + ' / ' + (sections.length + 1), { ...base, x: 11.2, y: 6.95, w: 1.4, h: .3, align: 'right', fontSize: 11, color: cover ? 'BBB8FF' : '586785' });
-    return slide;
+  deck.subject = 'Deep Research Presentation';
+  deck.title = cleanInlineMarkdown(session.title || session.question || 'Deep Research').text;
+
+  const FONT = 'Calibri';
+  const MONO = 'Consolas';
+  const W = 13.333;
+  const H = 7.5;
+  const MARGIN_X = 0.7;
+  const CONTENT_W = W - MARGIN_X * 2;
+
+  const COLORS = {
+    darkBg: '0F172A',
+    lightBg: 'F8FAFC',
+    cardBg: 'FFFFFF',
+    cardBorder: 'E2E8F0',
+    primary: '5B46F6',
+    teal: '0F766E',
+    amber: 'B45309',
+    ink: '0F172A',
+    subtle: '64748B',
+    lavender: 'C4B5FD',
+    codeBg: '0F172A',
+    codeText: 'E2E8F0',
+    tableStripe: 'F1F5F9',
   };
-  page(1, true).addText(deck.title, { ...base, x: .78, y: 1.65, w: 11.7, h: 3.8, fontSize: 42, color: 'FFFFFF', bold: true });
-  sections.forEach(({ heading, points, notes }, index) => {
-    const slide = page(index + 2);
-    slide.addText(heading, { ...base, x: .7, y: .78, w: 11.9, h: 1.05, fontSize: heading.length > 60 ? 23 : 30, bold: true });
+
+  const sections = presentationSections(session);
+  const uniqueHeadings = [];
+  for (const s of sections) {
+    if (s.heading && s.heading !== 'References' && !uniqueHeadings.includes(s.heading)) {
+      uniqueHeadings.push(s.heading);
+    }
+  }
+  const hasAgenda = uniqueHeadings.length >= 3;
+  const totalSlides = 1 + (hasAgenda ? 1 : 0) + sections.length + 1;
+
+  const baseText = { fontFace: FONT, margin: 0, color: COLORS.ink, valign: 'top' };
+
+  const addChrome = (slide, number, dark = false) => {
+    slide.background = { color: dark ? COLORS.darkBg : COLORS.lightBg };
+    slide.addShape(deck.ShapeType.rect, {
+      x: 0, y: 0, w: 0.14, h: H,
+      fill: { color: COLORS.primary },
+      line: { transparency: 100 },
+    });
+    slide.addText('SKILLVERSE AI  ·  DEEP RESEARCH', {
+      ...baseText,
+      x: MARGIN_X, y: 0.34, w: 8.5, h: 0.28,
+      fontSize: 10, bold: true, charSpacing: 1.4,
+      color: dark ? COLORS.lavender : COLORS.primary,
+    });
+    if (!dark) {
+      slide.addShape(deck.ShapeType.rect, {
+        x: MARGIN_X, y: 6.92, w: CONTENT_W, h: 0.015,
+        fill: { color: COLORS.cardBorder },
+        line: { transparency: 100 },
+      });
+    }
+    slide.addText(cleanInlineMarkdown(deck.title).text.slice(0, 80), {
+      ...baseText,
+      x: MARGIN_X, y: 6.99, w: 9.5, h: 0.28,
+      fontSize: 9,
+      color: dark ? '94A3B8' : COLORS.subtle,
+    });
+    slide.addText(`${number} / ${totalSlides}`, {
+      ...baseText,
+      x: W - MARGIN_X - 1.4, y: 6.99, w: 1.4, h: 0.28,
+      align: 'right', fontSize: 9.5, bold: true,
+      color: dark ? COLORS.lavender : COLORS.subtle,
+    });
+  };
+
+  let slideNum = 1;
+
+  // Slide 1: Cover Slide
+  const cover = deck.addSlide();
+  addChrome(cover, slideNum++, true);
+  cover.addShape(deck.ShapeType.rect, {
+    x: 10.6, y: 0, w: 2.733, h: H,
+    fill: { color: '1E1B4B' },
+    line: { transparency: 100 },
+  });
+  cover.addShape(deck.ShapeType.roundRect, {
+    x: 11.15, y: 2.4, w: 1.6, h: 1.6, rectRadius: 0.2,
+    fill: { color: COLORS.primary, transparency: 15 },
+    line: { color: COLORS.lavender, width: 1.5, transparency: 40 },
+  });
+  cover.addText('AI', {
+    ...baseText,
+    x: 11.15, y: 2.4, w: 1.6, h: 1.6,
+    align: 'center', valign: 'middle',
+    fontSize: 38, bold: true, color: 'FFFFFF',
+  });
+  cover.addShape(deck.ShapeType.rect, {
+    x: MARGIN_X, y: 2.05, w: 1.1, h: 0.08,
+    fill: { color: COLORS.primary },
+    line: { transparency: 100 },
+  });
+  const titleSize = deck.title.length > 75 ? 30 : deck.title.length > 48 ? 36 : 42;
+  cover.addText(deck.title, {
+    ...baseText,
+    x: MARGIN_X, y: 2.35, w: 9.3, h: 2.4,
+    fontSize: titleSize, bold: true, color: 'FFFFFF',
+    valign: 'top', fit: 'shrink', lineSpacingMultiple: 1.12,
+  });
+  const subtitle = cleanInlineMarkdown(
+    session.question && session.question !== deck.title ? session.question : 'Structured Research Brief & Key Insights'
+  ).text;
+  cover.addText(subtitle, {
+    ...baseText,
+    x: MARGIN_X, y: 4.85, w: 9.1, h: 0.85,
+    fontSize: 15, color: 'CBD5E1', fit: 'shrink',
+  });
+  const dateLabel = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  cover.addText(`Generated by SkillVerse AI  ·  ${dateLabel}`, {
+    ...baseText,
+    x: MARGIN_X, y: 5.95, w: 8, h: 0.35,
+    fontSize: 11, color: COLORS.lavender,
+  });
+
+  // Slide 2: Agenda / Table of Contents
+  if (hasAgenda) {
+    const agenda = deck.addSlide();
+    addChrome(agenda, slideNum++);
+    agenda.addText('Agenda', {
+      ...baseText,
+      x: MARGIN_X, y: 0.78, w: CONTENT_W, h: 0.65,
+      fontSize: 28, bold: true, color: COLORS.ink,
+    });
+    agenda.addShape(deck.ShapeType.rect, {
+      x: MARGIN_X, y: 1.5, w: 1.0, h: 0.06,
+      fill: { color: COLORS.primary },
+      line: { transparency: 100 },
+    });
+    const shown = uniqueHeadings.slice(0, 8);
+    const cols = shown.length > 4 ? 2 : 1;
+    const colGap = 0.5;
+    const cardW = (CONTENT_W - (cols - 1) * colGap) / cols;
+    const rowsPerCol = Math.ceil(shown.length / cols);
+    const rowH = Math.min(0.95, 4.5 / rowsPerCol);
+    shown.forEach((hText, idx) => {
+      const col = Math.floor(idx / rowsPerCol);
+      const row = idx % rowsPerCol;
+      const x = MARGIN_X + col * (cardW + colGap);
+      const y = 1.9 + row * (rowH + 0.18);
+      agenda.addShape(deck.ShapeType.roundRect, {
+        x, y, w: cardW, h: rowH, rectRadius: 0.08,
+        fill: { color: COLORS.cardBg },
+        line: { color: COLORS.cardBorder, width: 1 },
+      });
+      agenda.addText(String(idx + 1).padStart(2, '0'), {
+        ...baseText,
+        x: x + 0.22, y, w: 0.55, h: rowH,
+        valign: 'middle', fontSize: 16, bold: true, color: COLORS.primary,
+      });
+      agenda.addText(hText, {
+        ...baseText,
+        x: x + 0.78, y: y + 0.08, w: cardW - 0.96, h: rowH - 0.16,
+        valign: 'middle', fontSize: 13.5, bold: true, color: COLORS.ink, fit: 'shrink',
+      });
+    });
+  }
+
+  // Content Slides
+  for (const { heading, blocks, notes } of sections) {
+    const slide = deck.addSlide();
+    addChrome(slide, slideNum++);
     if (notes) slide.addNotes(notes);
-    if (heading !== 'References' && points.length <= 3 && points.every(p => p.text.length <= 125)) {
-      const width = 12 / points.length;
-      points.forEach(({ text, url }, i) => {
-        const x = .7 + i * width;
-        const accent = ['5446BD', '09766E', 'A14424'][i];
+
+    slide.addText(heading, {
+      ...baseText,
+      x: MARGIN_X, y: 0.74, w: CONTENT_W, h: 0.72,
+      fontSize: heading.length > 58 ? 22 : 26,
+      bold: true, color: COLORS.ink, valign: 'middle', fit: 'shrink',
+    });
+    slide.addShape(deck.ShapeType.rect, {
+      x: MARGIN_X, y: 1.5, w: 0.95, h: 0.055,
+      fill: { color: COLORS.primary },
+      line: { transparency: 100 },
+    });
+
+    const isRefSlide = heading === 'References';
+    const bulletBlocks = blocks.filter((b) => b.kind === 'bullet');
+    const allShortBullets =
+      !isRefSlide &&
+      blocks.length === bulletBlocks.length &&
+      bulletBlocks.length >= 2 &&
+      bulletBlocks.length <= 3 &&
+      bulletBlocks.every((b) => b.text.length <= 160);
+
+    if (allShortBullets) {
+      const gap = 0.34;
+      const cardW = (CONTENT_W - gap * (bulletBlocks.length - 1)) / bulletBlocks.length;
+      const accents = [COLORS.primary, COLORS.teal, COLORS.amber];
+      bulletBlocks.forEach((b, idx) => {
+        const x = MARGIN_X + idx * (cardW + gap);
+        const accent = accents[idx % accents.length];
         slide.addShape(deck.ShapeType.roundRect, {
-          x, y: 2.25, w: width - .18, h: 3.92, fill: { color: 'FFFFFF' }, line: { color: 'DBE2F3' },
+          x, y: 2.05, w: cardW, h: 4.2, rectRadius: 0.1,
+          fill: { color: COLORS.cardBg },
+          line: { color: COLORS.cardBorder, width: 1 },
         });
-        slide.addText(String(i + 1).padStart(2, '0'), {
-          ...base, x: x + .26, y: 2.55, w: 1, h: .5, fontSize: 21, bold: true, color: accent,
+        slide.addShape(deck.ShapeType.rect, {
+          x: x + 0.02, y: 2.05, w: cardW - 0.04, h: 0.09,
+          fill: { color: accent },
+          line: { transparency: 100 },
         });
-        slide.addText(text, {
-          ...base, x: x + .26, y: 3.22, w: width - .7, h: 2.62, valign: 'top',
-          fontSize: points.length === 1 ? 30 : text.length > 80 ? 17 : 21,
-          ...(url ? { hyperlink: { url } } : {}),
+        slide.addText(String(idx + 1).padStart(2, '0'), {
+          ...baseText,
+          x: x + 0.3, y: 2.38, w: 0.9, h: 0.5,
+          fontSize: 22, bold: true, color: accent,
+        });
+        slide.addText(b.text, {
+          ...baseText,
+          x: x + 0.3, y: 3.05, w: cardW - 0.6, h: 2.85,
+          fontSize: bulletBlocks.length === 2 ? 17 : 15,
+          color: COLORS.ink, lineSpacingMultiple: 1.28, fit: 'shrink',
+          ...(b.url ? { hyperlink: { url: b.url } } : {}),
         });
       });
-      return;
+      continue;
     }
-    const space = 4.75 / points.reduce((n, p) => n + p.rows, 0);
-    let y = 2;
-    for (const { text, rows, url } of points) {
-      const h = Math.min(space, .86) * rows;
-      slide.addShape(deck.ShapeType.ellipse, { x: .76, y: y + h / 2 - .06, w: .12, h: .12, fill: { color: '7163DE' }, line: { transparency: 100 } });
-      slide.addText(text, { ...base, x: 1.1, y, w: 11.45, h, fontSize: rows > 2 ? 16 : 19, ...(url ? { hyperlink: { url } } : {}) });
-      y += h;
+
+    let cursorY = 1.88;
+    const maxBottomY = 6.7;
+
+    for (const block of blocks) {
+      if (cursorY >= maxBottomY - 0.3) break;
+      const remainingH = maxBottomY - cursorY;
+
+      if (block.kind === 'table') {
+        const tableRows = [
+          block.headers.map((h) => ({
+            text: h,
+            options: { bold: true, color: 'FFFFFF', fill: { color: COLORS.primary }, fontFace: FONT, fontSize: 12, margin: [6, 8, 6, 8], valign: 'middle' },
+          })),
+          ...block.rows.map((r, rIdx) =>
+            r.map((cell) => ({
+              text: cell,
+              options: {
+                color: COLORS.ink,
+                fill: { color: rIdx % 2 === 1 ? COLORS.tableStripe : 'FFFFFF' },
+                fontFace: FONT, fontSize: 11, margin: [5, 8, 5, 8], valign: 'middle',
+              },
+            }))
+          ),
+        ];
+        slide.addTable(tableRows, {
+          x: MARGIN_X, y: cursorY, w: CONTENT_W,
+          border: { pt: 0.75, color: COLORS.cardBorder },
+          autoPage: false,
+        });
+        cursorY += Math.min(remainingH, 0.52 * tableRows.length + 0.25);
+        continue;
+      }
+
+      if (block.kind === 'code') {
+        const boxH = Math.min(remainingH, Math.max(1.2, 0.29 * block.text.split('\n').length + 0.45));
+        slide.addShape(deck.ShapeType.roundRect, {
+          x: MARGIN_X, y: cursorY, w: CONTENT_W, h: boxH, rectRadius: 0.08,
+          fill: { color: COLORS.codeBg },
+          line: { color: '334155', width: 1 },
+        });
+        slide.addText(block.text, {
+          x: MARGIN_X + 0.26, y: cursorY + 0.2, w: CONTENT_W - 0.52, h: boxH - 0.4,
+          fontFace: MONO, fontSize: 11, color: COLORS.codeText,
+          valign: 'top', fit: 'shrink', lineSpacingMultiple: 1.18, margin: 0,
+        });
+        cursorY += boxH + 0.22;
+        continue;
+      }
+
+      const isRef = block.kind === 'ref';
+      const fontSize = isRef ? 11.5 : 14.5;
+      const estLines = Math.max(1, Math.ceil(block.text.length / (isRef ? 110 : 88)));
+      const itemH = Math.min(remainingH, Math.max(0.46, estLines * (isRef ? 0.34 : 0.38) + 0.14));
+
+      slide.addText(block.text, {
+        ...baseText,
+        x: MARGIN_X, y: cursorY, w: CONTENT_W, h: itemH,
+        fontSize,
+        color: isRef && block.url ? COLORS.primary : COLORS.ink,
+        lineSpacingMultiple: 1.22,
+        fit: 'shrink',
+        valign: 'top',
+        bullet: isRef ? false : { type: 'bullet', code: '2022', color: COLORS.primary, indent: 18 },
+        ...(block.url ? { hyperlink: { url: block.url } } : {}),
+      });
+      cursorY += itemH + (isRef ? 0.06 : 0.1);
     }
+  }
+
+  // Closing Slide
+  const closing = deck.addSlide();
+  addChrome(closing, slideNum++, true);
+  closing.addShape(deck.ShapeType.rect, {
+    x: MARGIN_X, y: 2.85, w: 1.1, h: 0.08,
+    fill: { color: COLORS.primary },
+    line: { transparency: 100 },
   });
+  closing.addText('Thank You', {
+    ...baseText,
+    x: MARGIN_X, y: 3.15, w: 10, h: 1.0,
+    fontSize: 44, bold: true, color: 'FFFFFF',
+  });
+  closing.addText('Generated with SkillVerse AI Deep Research Studio  ·  Exported as editable 16:9 PPTX', {
+    ...baseText,
+    x: MARGIN_X, y: 4.25, w: 10, h: 0.45,
+    fontSize: 14, color: COLORS.lavender,
+  });
+
   return Buffer.from(await deck.write({ outputType: 'nodebuffer' }));
 }
