@@ -73,7 +73,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/__thumb__/:templateId',
-    element: <TemplateThumbnailRenderer />,
+    element: withSuspense(TemplateThumbnailRenderer, 'Loading template...'),
     errorElement: withSuspense(NotFoundPage),
   },
 

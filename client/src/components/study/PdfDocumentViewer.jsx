@@ -523,6 +523,37 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
   const [searchMatches, setSearchMatches] = useState([]);
   const [searchIdx, setSearchIdx] = useState(0);
 
+  // Bookmark state (persisted per document in localStorage)
+  const [bookmarkedPages, setBookmarkedPages] = useState([]);
+  const isCurrentBookmarked = bookmarkedPages.includes(Number(currentPage));
+
+  useEffect(() => {
+    if (!doc?.id) {
+      setBookmarkedPages([]);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(`study_bookmarks_${doc.id}`) || '[]');
+      setBookmarkedPages(Array.isArray(saved) ? saved : []);
+    } catch {
+      setBookmarkedPages([]);
+    }
+  }, [doc?.id]);
+
+  const handleToggleBookmark = useCallback(() => {
+    if (!doc?.id) return;
+    const pageNum = Number(currentPage);
+    setBookmarkedPages((prev) => {
+      const next = prev.includes(pageNum)
+        ? prev.filter((p) => p !== pageNum)
+        : [...prev, pageNum].sort((a, b) => a - b);
+      try {
+        localStorage.setItem(`study_bookmarks_${doc.id}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, [doc?.id, currentPage]);
+
   // Contextual selection toolbar
   const [selectionPopup, setSelectionPopup] = useState(null);
 
@@ -610,7 +641,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
         } catch (_) {}
       }
     };
-  }, [doc?.id, doc?.hasPreviewPdf, doc?.fileType, isPdfCapable]);
+  }, [doc?.id, doc?.status, doc?.hasPreviewPdf, doc?.fileType, isPdfCapable]);
 
   // Load persisted annotations for active document
   useEffect(() => {
@@ -776,6 +807,37 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
     }
   };
 
+  const handleClearPageAnnotations = async () => {
+    const pageItems = annotations.filter((a) => Number(a.page) === Number(currentPage));
+    if (pageItems.length === 0) return;
+    if (!window.confirm(`Remove all ${pageItems.length} annotation(s) on Page ${currentPage}?`)) return;
+    setAnnotations((prev) => prev.filter((a) => Number(a.page) !== Number(currentPage)));
+    setUndoStack((prev) => [...prev, ...pageItems.map((item) => ({ op: 'delete', item }))]);
+    setRedoStack([]);
+    await Promise.all(pageItems.map((item) => studyStudioApi.deleteHighlight(item.id).catch(() => {})));
+  };
+
+  // Keyboard shortcuts: Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo), Ctrl+F (Search PDF)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && doc?.id) {
+        e.preventDefault();
+        setShowSearch(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const toggleFullscreen = async () => {
     const el = viewerShellRef.current;
     if (!el) return;
@@ -907,14 +969,50 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
           </div>
         </div>
 
-        {/* Essential Tools Only: Select, Highlight + Color, Underline, Delete/Eraser, Fullscreen, Download */}
+        {/* Annotation, Navigation & Document Tools */}
         <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between max-sm:flex-wrap">
+          {/* Undo / Redo */}
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={undoStack.length === 0}
+            className={`${toolBtnCls(false)} disabled:opacity-35 disabled:pointer-events-none`}
+            title="Undo (Ctrl+Z)"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={redoStack.length === 0}
+            className={`${toolBtnCls(false)} disabled:opacity-35 disabled:pointer-events-none`}
+            title="Redo (Ctrl+Y)"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="w-px h-4 bg-[#DCE0F2] dark:bg-[#24324E] mx-0.5" />
+
+          {/* Search in PDF */}
+          <button
+            type="button"
+            onClick={() => setShowSearch((s) => !s)}
+            className={toolBtnCls(showSearch)}
+            title="Search in PDF (Ctrl+F)"
+          >
+            <Search className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Select & Pan */}
           <button type="button" onClick={() => setActiveTool('select')} className={toolBtnCls(activeTool === 'select')} title="Select Text">
             <MousePointer2 className="w-3.5 h-3.5" />
           </button>
+          <button type="button" onClick={() => setActiveTool('pan')} className={toolBtnCls(activeTool === 'pan')} title="Pan / Hand Tool">
+            <Hand className="w-3.5 h-3.5" />
+          </button>
 
-          {/* Highlight + Color Picker */}
-          <div className="relative">
+          {/* Highlight + Underline sharing Color Picker */}
+          <div className="relative flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => {
@@ -926,6 +1024,25 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
             >
               <Highlighter className="w-3.5 h-3.5" />
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTool('underline');
+                setShowColorMenu((s) => !s);
+              }}
+              className={toolBtnCls(activeTool === 'underline')}
+              title="Underline & Color"
+            >
+              <Underline className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowColorMenu((s) => !s)}
+              className="w-5 h-5 rounded-md flex items-center justify-center hover:bg-[#F5F6FC] dark:hover:bg-[#11182B] cursor-pointer"
+              title={`Active color: ${(HIGHLIGHT_COLORS[activeColor] || HIGHLIGHT_COLORS.yellow).label}`}
+            >
+              <span className={`w-3 h-3 rounded-full ${(HIGHLIGHT_COLORS[activeColor] || HIGHLIGHT_COLORS.yellow).dot} ring-1 ring-black/15`} />
+            </button>
             {showColorMenu && (
               <div className="absolute right-0 top-full mt-1 p-1.5 rounded-xl bg-white dark:bg-[#161E32] border border-[#DCE0F2] dark:border-[#303C50] shadow-lg flex items-center gap-1.5 z-30">
                 {Object.entries(HIGHLIGHT_COLORS).map(([key, c]) => (
@@ -934,7 +1051,6 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
                     type="button"
                     onClick={() => {
                       setActiveColor(key);
-                      setActiveTool('highlight');
                       setShowColorMenu(false);
                     }}
                     className={`w-4 h-4 rounded-full ${c.dot} ${
@@ -947,11 +1063,43 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
             )}
           </div>
 
-          <button type="button" onClick={() => setActiveTool('underline')} className={toolBtnCls(activeTool === 'underline')} title="Underline Text">
-            <Underline className="w-3.5 h-3.5" />
+          <button type="button" onClick={() => setActiveTool('pen')} className={toolBtnCls(activeTool === 'pen')} title="Freehand Pen">
+            <Pen className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" onClick={() => setActiveTool('comment')} className={toolBtnCls(activeTool === 'comment')} title="Add Sticky Note / Comment">
+            <MessageSquarePlus className="w-3.5 h-3.5" />
           </button>
           <button type="button" onClick={() => setActiveTool('eraser')} className={toolBtnCls(activeTool === 'eraser')} title="Delete Highlight / Underline">
             <Eraser className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="w-px h-4 bg-[#DCE0F2] dark:bg-[#24324E] mx-0.5" />
+
+          {/* Visibility, Bookmark, Clear Page */}
+          <button
+            type="button"
+            onClick={() => setShowAnnotations((s) => !s)}
+            className={toolBtnCls(!showAnnotations)}
+            title={showAnnotations ? 'Hide Annotations' : 'Show Annotations'}
+          >
+            {showAnnotations ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleBookmark}
+            className={toolBtnCls(isCurrentBookmarked)}
+            title={isCurrentBookmarked ? `Remove bookmark (Page ${currentPage})` : `Bookmark Page ${currentPage}`}
+          >
+            <BookmarkPlus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleClearPageAnnotations}
+            disabled={!annotations.some((a) => Number(a.page) === Number(currentPage))}
+            className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#CBD5E1] hover:text-amber-500 hover:bg-amber-500/10 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+            title={`Clear all annotations on Page ${currentPage}`}
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
 
           <div className="w-px h-4 bg-[#DCE0F2] dark:bg-[#24324E] mx-0.5" />

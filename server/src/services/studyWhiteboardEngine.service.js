@@ -1235,9 +1235,9 @@ export async function generateTeachingPlan(uid, opts = {}) {
 }
 
 export const RENDER_PRESETS = {
-  fast: { id: 'fast', width: 854, height: 480, fps: 15, ffmpegPreset: 'ultrafast', resolution: '854x480', encoderMode: 'auto' },
-  balanced: { id: 'balanced', width: 1280, height: 720, fps: 24, ffmpegPreset: 'veryfast', resolution: '1280x720', encoderMode: 'auto' },
-  quality: { id: 'quality', width: 1920, height: 1080, fps: 30, ffmpegPreset: 'veryfast', resolution: '1920x1080', encoderMode: 'auto' },
+  fast: { id: 'fast', width: 854, height: 480, fps: 12, ffmpegPreset: 'ultrafast', resolution: '854x480', encoderMode: 'auto' },
+  balanced: { id: 'balanced', width: 1280, height: 720, fps: 15, ffmpegPreset: 'ultrafast', resolution: '1280x720', encoderMode: 'auto' },
+  quality: { id: 'quality', width: 1920, height: 1080, fps: 24, ffmpegPreset: 'veryfast', resolution: '1920x1080', encoderMode: 'auto' },
 };
 
 export function normalizeCaptionText(raw = '') {
@@ -1576,8 +1576,8 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
     resumedSegments += batchRes.resumedSegments || 0;
     usedProvider = batchRes.providerId;
   } else {
-    // Run TTS with bounded concurrency: 6 parallel for local Piper, 4 for Gemini TTS
-    const CONCURRENCY = linux ? 1 : String(voiceId || '').startsWith('gemini:') ? 4 : 6;
+    // Run TTS concurrently: external Gemini TTS API uses minimal RAM/CPU even on Linux
+    const CONCURRENCY = String(voiceId || '').startsWith('gemini:') ? 4 : linux ? 2 : 6;
     const results = new Array(plan.scenes.length);
     for (let start = 0; start < plan.scenes.length; start += CONCURRENCY) {
       const batch = plan.scenes.slice(start, start + CONCURRENCY).map(async (sc, offset) => {
@@ -1592,10 +1592,7 @@ export async function renderWhiteboardVideoFromPlan({ workDir, plan, voiceId, re
     }
   }
 
-  const probedList = [];
-  for (let i = 0; i < wavPaths.length; i += 3) {
-    probedList.push(...await Promise.all(wavPaths.slice(i, i + 3).map(wp => probeMedia(wp))));
-  }
+  const probedList = await Promise.all(wavPaths.map((wp) => probeMedia(wp)));
   for (let i = 0; i < plan.scenes.length; i++) {
     const sc = plan.scenes[i];
     if (!probedList[i].hasAudio || !(probedList[i].durationSec > 0)) {

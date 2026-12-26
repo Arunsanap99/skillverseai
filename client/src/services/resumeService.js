@@ -2269,8 +2269,9 @@ export const isResumeMeaningful = (resume) => {
   // 1. Explicitly imported resumes are ALWAYS meaningful
   if (resume.isImported) return true;
 
-  // 2. Explicitly saved/built by user
+  // 2. Explicitly saved/built by user or contains genuine user content (never drop drafts!)
   if (resume.isSavedByUser) return true;
+  if (hasResumeUserContent(resume)) return true;
 
   // 3. Title check for imported tokens
   const title = (resume.title || '').trim().toLowerCase();

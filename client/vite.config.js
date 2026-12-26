@@ -21,6 +21,11 @@ export default defineConfig({
     exclude: ['mermaid'],
   },
   build: {
+    target: 'es2020',
+    cssCodeSplit: true,
+    sourcemap: false,
+    reportCompressedSize: false,
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -30,6 +35,10 @@ export default defineConfig({
           if (/[\\/]framer-motion[\\/]/.test(id)) return 'vendor-motion';
           if (/[\\/](lucide-react|@tabler[\\/]icons-react)[\\/]/.test(id)) return 'vendor-icons';
           if (/[\\/](recharts|d3-[^\\/]+)[\\/]/.test(id)) return 'vendor-charts';
+          if (/[\\/](zustand|axios|i18next|react-i18next|zod)[\\/]/.test(id)) return 'vendor-core';
+          if (/[\\/]katex[\\/]/.test(id)) return 'vendor-katex';
+          if (/[\\/]pdfjs-dist[\\/]/.test(id)) return 'vendor-pdf';
+          if (/[\\/]@monaco-editor[\\/]/.test(id)) return 'vendor-monaco';
           return undefined;
         },
       },

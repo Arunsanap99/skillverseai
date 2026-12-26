@@ -66,10 +66,12 @@ export const AppLayout = () => {
       {/* Android Material 3 Bottom Navigation Bar (< lg screens only; desktop unchanged) */}
       <AndroidBottomNav hidden={hideAndroidBottomNav} />
 
-      {/* Floating AI Placement Assistant (persists across all /app routes including Resume Builder) */}
-      <Suspense fallback={null}>
-        <FloatingAIAssistant />
-      </Suspense>
+      {/* Floating AI Placement Assistant (hidden in Study Studio which has its own built-in Skillio panel) */}
+      {!isStudyAssistant && (
+        <Suspense fallback={null}>
+          <FloatingAIAssistant />
+        </Suspense>
+      )}
     </div>
   );
 };
