@@ -90,9 +90,9 @@ export const PdfExportModal = ({ isOpen, onClose }) => {
               <span>Recommended Browser Print Settings</span>
             </div>
             <ul className="text-[11px] space-y-1 list-disc list-inside leading-relaxed">
-              <li><strong>Destination:</strong> Select <em>"Save as PDF"</em></li>
-              <li><strong>Margins:</strong> Set to <em>"None"</em> (template margins applied automatically)</li>
-              <li><strong>Options:</strong> Enable <em>"Background graphics"</em> to preserve accent colors</li>
+              <li><strong>Destination:</strong> Select <em>&quot;Save as PDF&quot;</em></li>
+              <li><strong>Margins:</strong> Set to <em>&quot;None&quot;</em> (template margins applied automatically)</li>
+              <li><strong>Options:</strong> Enable <em>&quot;Background graphics&quot;</em> to preserve accent colors</li>
             </ul>
           </div>
         </div>

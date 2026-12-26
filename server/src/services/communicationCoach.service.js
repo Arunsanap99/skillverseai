@@ -441,7 +441,10 @@ function normalizeModelOutput(parsed, message, history = []) {
   };
 }
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'].filter((m) => !deadGeminiModels.has(m));
+  const configuredGemini = process.env.GEMINI_MODEL || process.env.GEMINI_STUDY_MODEL || '';
+  const models = Array.from(
+    new Set([configuredGemini, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean))
+  ).filter((m) => !deadGeminiModels.has(m));
   if (apiKey && models.length > 0) {
     for (const model of models) {
       try {

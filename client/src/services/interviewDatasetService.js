@@ -1,6 +1,5 @@
-import { db } from './firebase';
+import { getDb } from './firebase';
 import { api } from './api';
-import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 /**
  * SkillVerse AI — Clean Interview Dataset Integration Architecture
@@ -36,6 +35,10 @@ export const interviewDatasetService = {
    */
   async hasDataset() {
     try {
+      const [db, { collection, query, getDocs, limit }] = await Promise.all([
+        getDb(),
+        import('firebase/firestore'),
+      ]);
       if (!db) return false;
       const qRef = collection(db, 'interviewQuestions');
       const snap = await getDocs(query(qRef, limit(1)));
@@ -52,6 +55,10 @@ export const interviewDatasetService = {
    */
   async getQuestions({ role, interviewType, difficulty, count = 5 }) {
     try {
+      const [db, { collection, query, where, getDocs, limit }] = await Promise.all([
+        getDb(),
+        import('firebase/firestore'),
+      ]);
       if (!db) return [];
 
       const qRef = collection(db, 'interviewQuestions');

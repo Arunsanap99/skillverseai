@@ -1,8 +1,13 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { usePageSeo } from '../../hooks/usePageSeo';
 
 export const AuthGuard = ({ children, allowedRoles, requiredPermission }) => {
+  usePageSeo({
+    title: 'Workspace | SkillVerse AI',
+    robots: 'noindex, nofollow',
+  });
   const { authInitialized, isAuthenticated, user, hasRole, hasPermission } = useAuthStore();
   const location = useLocation();
 

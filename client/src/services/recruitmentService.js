@@ -44,12 +44,12 @@ export const recruitmentService = {
     }
   },
 
-  async getJobs(params = {}) {
+  async getJobs(params = {}, signal) {
     try {
       const cleanParams = Object.fromEntries(
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
       );
-      const res = await api.get(params.includeAllStatuses ? '/recruitment/admin/jobs' : '/recruitment/jobs', { params: cleanParams, timeout: 15000 });
+      const res = await api.get(params.includeAllStatuses ? '/recruitment/admin/jobs' : '/recruitment/jobs', { signal, params: cleanParams, timeout: 15000 });
       const data = res?.data || {};
       return {
         items: Array.isArray(data.items) ? data.items : [],

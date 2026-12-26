@@ -931,7 +931,7 @@ export const SettingsPage = () => {
                 {showDeleteModal && (
                   <div className="p-4 rounded-xl border border-rose-500/40 bg-slate-900 space-y-3">
                     <div className="text-xs font-bold text-rose-400">
-                      Type "DELETE" to confirm permanent account removal:
+                      Type &quot;DELETE&quot; to confirm permanent account removal:
                     </div>
                     <div className="flex items-center gap-3">
                       <input

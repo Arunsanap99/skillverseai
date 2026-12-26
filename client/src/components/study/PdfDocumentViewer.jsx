@@ -1065,7 +1065,7 @@ export const PdfDocumentViewer = forwardRef(function PdfDocumentViewer(
             <div className="text-sm text-[#1F2937] dark:text-[#E2E8F0] whitespace-pre-wrap leading-relaxed">
               {(Array.isArray(doc.pages) && doc.pages.find((p) => Number(p.page) === currentPage)?.text) ||
                 (doc.status === 'failed' ? <div className="space-y-3">
-                  <p>We couldn't process this document.</p>
+                  <p>We couldn&apos;t process this document.</p>
                   {onUpload && <button type="button" onClick={onUpload} className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white">Upload again</button>}
                 </div> :
                   'Document is still processing or has no extractable text.')}

@@ -24,11 +24,8 @@ import {
   onAuthStateChanged,
   onIdTokenChanged,
   updateProfile,
+  connectAuthEmulator,
 } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import { getDatabase } from 'firebase/database';
-import { getStorage } from 'firebase/storage';
-import { getAnalytics, isSupported } from 'firebase/analytics';
 import { env } from '../config/env';
 
 // Firebase client configuration loaded via centralized environment configuration
@@ -46,32 +43,86 @@ export const firebaseConfig = {
 // Initialize or retrieve existing Firebase App instance
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
+// Opt-in local emulator mode (STRICTLY localhost + explicit build flag; never active in production)
+const isLocalEmulatorMode =
+  typeof window !== 'undefined' &&
+  import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 // Core Services
 export const auth = getAuth(app);
+if (isLocalEmulatorMode) {
+  try {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  } catch {
+    // Already connected during HMR
+  }
+}
 export const authPersistenceReady =
   typeof window !== 'undefined'
     ? setPersistence(auth, browserLocalPersistence).catch((err) => {
         console.warn('[Firebase Auth] Could not enable browserLocalPersistence:', err?.message || err);
       })
     : Promise.resolve();
-export const db = getFirestore(app);
-export const rtdb = getDatabase(app, firebaseConfig.databaseURL);
-export const storage = getStorage(app);
+// Lazy async getters keep Firestore, Realtime Database & Storage off the initial landing-page bundle
+let _dbPromise = null;
+let _rtdbPromise = null;
+let _storagePromise = null;
 
-// Safe Analytics Initialization
+export const getDb = () => {
+  if (!_dbPromise) {
+    _dbPromise = import('firebase/firestore').then(({ getFirestore, connectFirestoreEmulator }) => {
+      const instance = getFirestore(app);
+      if (isLocalEmulatorMode) {
+        try {
+          connectFirestoreEmulator(instance, '127.0.0.1', 8080);
+        } catch {
+          // Already connected during HMR
+        }
+      }
+      return instance;
+    });
+  }
+  return _dbPromise;
+};
+
+export const getRtdb = () => {
+  if (!_rtdbPromise) {
+    _rtdbPromise = import('firebase/database').then(({ getDatabase }) =>
+      getDatabase(app, firebaseConfig.databaseURL)
+    );
+  }
+  return _rtdbPromise;
+};
+
+export const getStorageService = () => {
+  if (!_storagePromise) {
+    _storagePromise = import('firebase/storage').then(({ getStorage }) => getStorage(app));
+  }
+  return _storagePromise;
+};
+
+// Deferred optional Analytics initialization (kept off initial critical path)
 let analyticsInstance = null;
 if (typeof window !== 'undefined') {
-  isSupported()
-    .then((supported) => {
-      if (supported) {
-        analyticsInstance = getAnalytics(app);
-      }
-    })
-    .catch(() => {
-      // Analytics optional in offline/sandbox environments
-    });
+  const initDeferredAnalytics = () => {
+    import('firebase/analytics')
+      .then(async ({ getAnalytics, isSupported }) => {
+        if (await isSupported()) {
+          analyticsInstance = getAnalytics(app);
+        }
+      })
+      .catch(() => {
+        // Analytics optional in offline/sandbox environments
+      });
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(initDeferredAnalytics, { timeout: 4000 });
+  } else {
+    setTimeout(initDeferredAnalytics, 3000);
+  }
 }
-export const analytics = analyticsInstance;
+export { analyticsInstance as analytics };
 
 // Authentication Providers
 export const googleProvider = new GoogleAuthProvider();

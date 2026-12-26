@@ -6,9 +6,14 @@ import { Navbar } from './Navbar';
 import { AndroidBottomNav } from './AndroidBottomNav';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { LoadingState } from '../common/LoadingState';
+import { usePageSeo } from '../../hooks/usePageSeo';
 const FloatingAIAssistant = React.lazy(() => import('../ai-assistant/FloatingAIAssistant'));
 
 export const AppLayout = () => {
+  usePageSeo({
+    title: 'Workspace | SkillVerse AI',
+    robots: 'noindex, nofollow',
+  });
   const location = useLocation();
   const uid = useAuthStore((state) => state.user?.id || state.user?.uid);
   const initPlan = useDashboardStore((state) => state.initRealtime);

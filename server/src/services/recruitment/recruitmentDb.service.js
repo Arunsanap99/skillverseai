@@ -682,7 +682,7 @@ const JOB_LIST_FIELDS = [
 ];
 
 export const queryJobs = async (params = {}) => {
-  const [all] = await Promise.all([listCollection(COLLECTIONS.jobs, 1500), listAllCompaniesRaw()]);
+  const all = await listCollection(COLLECTIONS.jobs, 1500);
   const {
     q = '',
     company = '',
@@ -1276,40 +1276,97 @@ const isSyntheticTestUser = (u) => {
 };
 
 export const listUsersForAdmin = async () => {
-  // Read saved_jobs in parallel with a tight cap so slow/quota-limited Firestore never blocks Auth users
+  // Fetch saved_jobs, paginated Firebase Auth users, and Firestore users docs in parallel
   const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
     Array.from(memoryStore.saved_jobs.values())
   );
-  const authPromise = isFirebaseInitialized
-    ? withTimeout(admin.auth().listUsers(200), DEFAULT_FS_TIMEOUT).catch((err) => {
-        logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
-        return null;
-      })
-    : Promise.resolve(null);
 
-  const [saved, listRes] = await Promise.all([savedPromise, authPromise]);
+  const authPromise = (async () => {
+    if (!isFirebaseInitialized) return null;
+    try {
+      const allUsers = [];
+      let pageToken = undefined;
+      for (let page = 0; page < 5; page += 1) {
+        const res = await withTimeout(admin.auth().listUsers(1000, pageToken), DEFAULT_FS_TIMEOUT);
+        if (Array.isArray(res?.users)) allUsers.push(...res.users);
+        if (!res?.pageToken) break;
+        pageToken = res.pageToken;
+      }
+      return { users: allUsers };
+    } catch (err) {
+      logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
+      return null;
+    }
+  })();
+
+  const firestoreUsersPromise = isFirebaseInitialized
+    ? withTimeout(
+        admin
+          .firestore()
+          .collection('users')
+          .select('email', 'displayName', 'name', 'photoURL', 'isActive', 'createdAt', 'updatedAt')
+          .limit(500)
+          .get(),
+        3500
+      )
+        .then((snap) => snap.docs.map((d) => ({ uid: d.id, ...(d.data() || {}) })))
+        .catch(() => [])
+    : Promise.resolve([]);
+
+  const [saved, listRes, fsUsers] = await Promise.all([savedPromise, authPromise, firestoreUsersPromise]);
   const counts = new Map();
   for (const s of saved || []) {
     counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
   }
 
+  const merged = new Map();
+  // Seed from Firestore users first (never grant admin role from Firestore doc alone)
+  for (const f of fsUsers || []) {
+    if (!f?.uid || isSyntheticTestUser(f)) continue;
+    merged.set(f.uid, {
+      uid: f.uid,
+      email: f.email || '',
+      displayName: f.displayName || f.name || '',
+      role: 'student',
+      status: f.isActive === false ? 'disabled' : 'active',
+      savedCount: counts.get(f.uid) || 0,
+      lastSignInTime: null,
+      lastRefreshTime: null,
+      creationTime: f.createdAt || null,
+      photoURL: f.photoURL || '',
+      source: 'firestore',
+    });
+  }
+
+  // Overlay authoritative Firebase Auth records & custom claims
   if (listRes?.users) {
-    return listRes.users
-      .filter((u) => !isSyntheticTestUser(u))
-      .map((u) => ({
+    for (const u of listRes.users) {
+      if (!u || isSyntheticTestUser(u)) continue;
+      const existing = merged.get(u.uid);
+      merged.set(u.uid, {
         uid: u.uid,
-        email: u.email || '',
-        displayName: u.displayName || '',
+        email: u.email || existing?.email || '',
+        displayName: u.displayName || existing?.displayName || '',
         role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
         status: u.disabled ? 'disabled' : 'active',
         savedCount: counts.get(u.uid) || 0,
         lastSignInTime: u.metadata?.lastSignInTime || null,
         lastRefreshTime: u.metadata?.lastRefreshTime || null,
-        creationTime: u.metadata?.creationTime || null,
-        photoURL: u.photoURL || '',
-      }))
-      .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
+        creationTime: u.metadata?.creationTime || existing?.creationTime || null,
+        photoURL: u.photoURL || existing?.photoURL || '',
+        source: 'auth',
+      });
+    }
   }
+
+  if (merged.size > 0) {
+    return Array.from(merged.values()).sort(
+      (a, b) =>
+        new Date(b.lastSignInTime || b.creationTime || 0).getTime() -
+        new Date(a.lastSignInTime || a.creationTime || 0).getTime()
+    );
+  }
+
   return Array.from(counts.entries()).map(([uid, savedCount]) => ({
     uid,
     email: uid,

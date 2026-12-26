@@ -55,12 +55,16 @@ export default function ExploreJobsPage({
     }));
   }, [presetExperience, presetWorkMode, presetEmploymentType]);
 
-  const request = useRef(0);
+  const request = useRef(null);
   const loadJobs = useCallback(async (background = false) => {
-    const id = ++request.current;
+    if (background && request.current) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     if (!background) setState((s) => ({ ...s, loading: true }));
-    const res = await recruitmentService.getJobs(filters);
-    if (request.current !== id) return;
+    const res = await recruitmentService.getJobs(filters, controller.signal);
+    if (controller.signal.aborted) return;
+    request.current = null;
     if (background && res.offline) {
       setState(s => ({ ...s, offline: true }));
       return;
@@ -81,7 +85,8 @@ export default function ExploreJobsPage({
       if (document.visibilityState === 'visible') loadJobs(true);
     }, 60000);
     return () => {
-      request.current++;
+      request.current?.abort();
+      request.current = null;
       clearTimeout(t);
       clearInterval(interval);
     };

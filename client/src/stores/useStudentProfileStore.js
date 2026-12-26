@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../services/firebase';
+import { auth, getDb } from '../services/firebase';
 
 const keyFor = uid => 'skillverse_student_profile_data:' + uid;
 const defaultProfileData = {
@@ -80,17 +79,23 @@ export const useStudentProfileStore = create((set, get) => ({
     };
     hydrate(cached, cloud ? 'Loading profile' : 'Local only');
     if (!cloud) return;
-    current.ref = doc(db, 'users', uid);
-    getDoc(current.ref).then(snapshot => {
-      if (session !== current) return;
-      const remote = snapshot.data()?.studentProfile;
-      const merged = { ...(remote || cached) };
-      for (const key of current.changed || []) merged[key] = get()[key];
-      hydrate(merged, current.revision ? get().saveStatus : remote ? 'Synced' : 'Local only');
-      cacheProfile(get());
-    }).catch(() => {
-      if (session === current && !current.revision) set({ saveStatus: 'Cloud unavailable' });
-    });
+    Promise.all([getDb(), import('firebase/firestore')])
+      .then(([db, { doc, getDoc }]) => {
+        if (session !== current) return null;
+        current.ref = doc(db, 'users', uid);
+        return getDoc(current.ref);
+      })
+      .then((snapshot) => {
+        if (!snapshot || session !== current) return;
+        const remote = snapshot.data()?.studentProfile;
+        const merged = { ...(remote || cached) };
+        for (const key of current.changed || []) merged[key] = get()[key];
+        hydrate(merged, current.revision ? get().saveStatus : remote ? 'Synced' : 'Local only');
+        cacheProfile(get());
+      })
+      .catch(() => {
+        if (session === current && !current.revision) set({ saveStatus: 'Cloud unavailable' });
+      });
   },
 
   // 1. Personal Info Actions
@@ -338,6 +343,6 @@ useStudentProfileStore.subscribe((state, previous) => {
     keys.forEach(key => success ? current.failed.delete(key) : current.failed.add(key));
     if (--current.pending === 0) update({ saveStatus: current.failed.size ? localStatus : 'Synced' });
   };
-  setDoc(current.ref, { studentProfile: changes }, { merge: true })
+  import('firebase/firestore').then(({ setDoc }) => setDoc(current.ref, { studentProfile: changes }, { merge: true }))
     .then(() => finish(true), () => finish(false));
 });

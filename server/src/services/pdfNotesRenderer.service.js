@@ -301,11 +301,11 @@ export async function renderNotesPdfWithPlaywright({
     if (fs.existsSync(katexJsPath)) {
       await page.addScriptTag({ path: katexJsPath });
       await page.evaluate(() => {
-        if (!window.katex) return;
-        document.querySelectorAll('.katex-inline, .katex-block').forEach((el) => {
+        if (!globalThis.window.katex) return;
+        globalThis.document.querySelectorAll('.katex-inline, .katex-block').forEach((el) => {
           const tex = el.getAttribute('data-tex') || el.textContent || '';
           try {
-            el.innerHTML = window.katex.renderToString(tex, {
+            el.innerHTML = globalThis.window.katex.renderToString(tex, {
               displayMode: el.classList.contains('katex-block'),
               throwOnError: false,
             });
@@ -317,14 +317,14 @@ export async function renderNotesPdfWithPlaywright({
     if (fs.existsSync(mermaidJsPath)) {
       await page.addScriptTag({ path: mermaidJsPath });
       await page.evaluate(async () => {
-        if (!window.mermaid) return;
-        window.mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
-        const nodes = Array.from(document.querySelectorAll('.mermaid'));
+        if (!globalThis.window.mermaid) return;
+        globalThis.window.mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
+        const nodes = Array.from(globalThis.document.querySelectorAll('.mermaid'));
         for (let idx = 0; idx < nodes.length; idx++) {
           const el = nodes[idx];
           const code = el.textContent || '';
           try {
-            const res = await window.mermaid.render(`pdf_mmd_${idx}_${Date.now()}`, code);
+            const res = await globalThis.window.mermaid.render(`pdf_mmd_${idx}_${Date.now()}`, code);
             el.innerHTML = res.svg || '';
           } catch {}
         }

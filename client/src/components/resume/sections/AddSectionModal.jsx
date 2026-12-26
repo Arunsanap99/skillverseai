@@ -14,7 +14,7 @@ import { useResumeStore } from '../../../stores/useResumeStore';
 import { getEditorInputClasses } from '../../../utils/resumeEditorStyles';
 import { cn } from '../../../utils/cn';
 
-export const AddSectionModal = ({ isOpen, onClose }) => {
+export const AddSectionModal = ({ isOpen, onClose, onSelect }) => {
   const { resume, toggleSectionVisibility, addCustomSection } = useResumeStore();
   const editorStyle = useResumeStore((state) => state.editorStyle) || 'smooth';
   const isRetro = editorStyle === 'retro';
@@ -54,6 +54,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
 
   const handleEnablePreset = (key) => {
     toggleSectionVisibility(key);
+    onSelect?.(key);
     onClose();
   };
 
@@ -61,6 +62,7 @@ export const AddSectionModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     if (!customTitle.trim()) return;
     addCustomSection(customTitle.trim());
+    onSelect?.(useResumeStore.getState().resume.sectionOrder.at(-1));
     setCustomTitle('');
     onClose();
   };

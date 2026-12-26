@@ -444,7 +444,7 @@ export const evaluateResume = (resume = {}) => {
   }
 
   // Quantifiable metrics check
-  const metricRegex = /(\d+[\.,]?\d*|\b\d+%\b|\b\d+k\b|\$\d+|\b\d+x\b|req\/min|ms\b)/i;
+  const metricRegex = /(\d+[.,]?\d*|\b\d+%\b|\b\d+k\b|\$\d+|\b\d+x\b|req\/min|ms\b)/i;
   const bulletsWithMetrics = allBullets.filter((b) => metricRegex.test(b));
 
   if (bulletsWithMetrics.length >= 2) {

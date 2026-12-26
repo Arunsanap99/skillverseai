@@ -20,7 +20,6 @@ import { isPhotoTemplate } from '../../../services/resumeService';
 import {
   getEditorInputClasses,
   getEditorLabelClasses,
-  getEditorItemCardClasses,
 } from '../../../utils/resumeEditorStyles';
 import { cn } from '../../../utils/cn';
 
@@ -46,25 +45,22 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
   const lastName = personal.lastName !== undefined ? personal.lastName : rawNames.slice(1).join(' ') || '';
 
   const handleFirstNameChange = (val) => {
-    updatePersonal('firstName', val);
     const combined = `${val} ${lastName}`.trim();
-    updatePersonal('fullName', combined);
+    updatePersonal({ firstName: val, lastName, fullName: combined });
   };
 
   const handleLastNameChange = (val) => {
-    updatePersonal('lastName', val);
     const combined = `${firstName} ${val}`.trim();
-    updatePersonal('fullName', combined);
+    updatePersonal({ firstName, lastName: val, fullName: combined });
   };
 
+  const cityState = personal.cityState ?? (personal.country ? '' : personal.location || '');
   const handleChange = (field, value) => {
-    updatePersonal(field, value);
-    if (field === 'cityState' || field === 'country' || field === 'address') {
-      const parts = [
-        field === 'cityState' ? value : personal.cityState,
-        field === 'country' ? value : personal.country,
-      ].filter(Boolean);
-      updatePersonal('location', parts.join(', ') || personal.address || '');
+    if (field === 'cityState' || field === 'country') {
+      const fields = { cityState, country: personal.country || '', [field]: value };
+      updatePersonal({ ...fields, location: [fields.cityState, fields.country].filter(Boolean).join(', ') });
+    } else {
+      updatePersonal(field, value);
     }
   };
 
@@ -72,16 +68,15 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
     <SectionContainer
       id="personal"
       title="Personal Details"
-      subtitle="Add your basic contact & profile links."
+      subtitle="How recruiters can reach you."
       icon={User}
-      count={1}
       defaultOpen={true}
       isVisible={isVisible}
       onToggleVisibility={() => toggleSectionVisibility('personal')}
       onMoveUp={onMoveUp}
       onMoveDown={onMoveDown}
     >
-      <div className="space-y-4">
+      <div className="space-y-5">
         {/* Profile Photo - Compact option (Only shown when active template supports photos) */}
         {isPhotoTemplate(currentTemplate) && (
           <div
@@ -114,7 +109,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
                         : 'rounded-lg bg-slate-200/70 dark:bg-[#1B2436] border border-dashed border-slate-300 dark:border-white/15'
                     )}
                   >
-                    <User className="w-3.5 h-3.5" />
+                    <User className="w-4 h-4" />
                   </div>
                 )}
               </div>
@@ -204,17 +199,15 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         {/* Row 1: Job Target Full-Width */}
         <div>
           <label className={labelClasses}>
-            Job Target / Professional Title <span className="text-[#5064F5] font-bold">*</span>
+            Job target <span className="text-[#5064F5] font-bold">*</span>
           </label>
           <div className="relative flex items-center">
             <Briefcase className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
             <input
               type="text"
-              value={personal.headline || personal.jobTarget || ''}
-              onChange={(e) => {
-                handleChange('headline', e.target.value);
-                handleChange('jobTarget', e.target.value);
-              }}
+              value={personal.headline ?? personal.jobTarget ?? ''}
+              placeholder="The role you want"
+              onChange={(e) => updatePersonal({ headline: e.target.value, jobTarget: e.target.value })}
               autoComplete="off"
               className={cn(inputClasses, 'pl-9')}
             />
@@ -222,7 +215,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         </div>
 
         {/* Row 2: First Name | Last Name */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 xl:gap-x-9">
           <div>
             <label className={labelClasses}>
               First Name <span className="text-[#5064F5] font-bold">*</span>
@@ -231,6 +224,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="text"
+                placeholder="First name"
                 value={firstName}
                 onChange={(e) => handleFirstNameChange(e.target.value)}
                 autoComplete="off"
@@ -247,6 +241,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <User className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="text"
+                placeholder="Last name"
                 value={lastName}
                 onChange={(e) => handleLastNameChange(e.target.value)}
                 autoComplete="off"
@@ -257,7 +252,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         </div>
 
         {/* Row 3: Email* | Phone */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 xl:gap-x-9">
           <div>
             <label className={labelClasses}>
               Email Address <span className="text-[#5064F5] font-bold">*</span>
@@ -266,6 +261,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <Mail className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="email"
+                placeholder="you@example.com"
                 value={personal.email || ''}
                 onChange={(e) => handleChange('email', e.target.value)}
                 autoComplete="off"
@@ -282,6 +278,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <Phone className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="tel"
+                placeholder="Phone number"
                 value={personal.phone || ''}
                 onChange={(e) => handleChange('phone', e.target.value)}
                 autoComplete="off"
@@ -291,8 +288,14 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
           </div>
         </div>
 
+        <label className="block">
+          <span className={labelClasses}>Address <span className="font-normal text-slate-500 dark:text-slate-400">(optional)</span></span>
+          <input className={inputClasses} value={personal.address || ''} placeholder="Street address" autoComplete="street-address"
+            onChange={e => handleChange('address', e.target.value)} />
+        </label>
+
         {/* Row 4: Location (City, State / Region | Country) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 xl:gap-x-9">
           <div>
             <label className={labelClasses}>
               City, State / Region
@@ -301,11 +304,9 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <MapPin className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="text"
-                value={personal.cityState || personal.address || ''}
-                onChange={(e) => {
-                  handleChange('cityState', e.target.value);
-                  handleChange('address', e.target.value);
-                }}
+                value={cityState}
+                placeholder="City, state"
+                onChange={(e) => handleChange('cityState', e.target.value)}
                 autoComplete="off"
                 className={cn(inputClasses, 'pl-9')}
               />
@@ -320,6 +321,7 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
               <Globe className="w-4 h-4 text-[#64748B] dark:text-[#A8B5CA] absolute left-3 pointer-events-none" />
               <input
                 type="text"
+                placeholder="Country"
                 value={personal.country || ''}
                 onChange={(e) => handleChange('country', e.target.value)}
                 autoComplete="off"
@@ -333,11 +335,12 @@ export const PersonalSection = ({ onMoveUp, onMoveDown }) => {
         <div className="pt-1">
           <button
             type="button"
+            aria-expanded={showMoreDetails}
             onClick={() => setShowMoreDetails(!showMoreDetails)}
-            className="text-xs font-semibold text-[#5064F5] hover:text-[#4356E0] flex items-center gap-1.5 py-1 cursor-pointer transition-colors"
+            className="text-sm font-medium text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200 flex items-center gap-2 min-h-10 rounded-lg focus-visible:ring-2 focus-visible:ring-primary cursor-pointer transition-colors"
           >
-            <span>{showMoreDetails ? 'Hide professional links' : '+ Add LinkedIn, GitHub & Portfolio'}</span>
-            {showMoreDetails ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <span>{showMoreDetails ? 'Hide professional links' : 'Add professional links'}</span>
+            {showMoreDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
 
           {showMoreDetails && (

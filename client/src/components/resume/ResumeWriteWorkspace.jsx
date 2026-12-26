@@ -1,23 +1,8 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import {
-  Plus,
-  Trophy,
-  User,
-  FileText,
-  Briefcase,
-  GraduationCap,
-  Code2,
-  Layers,
-  Award,
-  BookOpen,
-  Globe,
-  BookMarked,
-  CheckCircle2,
-  ChevronsUpDown,
-} from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Plus } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
-import { Button } from '../ui/Button';
-import { cn } from '../../utils/cn';
+
+import { SectionRequest } from './sections/SectionContainer';
 
 // Section Components
 import { PersonalSection } from './sections/PersonalSection';
@@ -35,22 +20,9 @@ import { LanguagesSection } from './sections/LanguagesSection';
 import { CustomSectionItem } from './sections/CustomSectionItem';
 import { AddSectionModal } from './sections/AddSectionModal';
 
-const SECTION_ICONS = {
-  personal: User,
-  summary: FileText,
-  experience: Briefcase,
-  education: GraduationCap,
-  skills: Code2,
-  projects: Layers,
-  certifications: Award,
-  achievements: Trophy,
-  courses: BookOpen,
-  extracurricular: Globe,
-  publications: BookMarked,
-};
-
 const SECTION_LABELS = {
-  personal: 'Personal',
+  personal: 'Personal details',
+  languages: 'Languages',
   summary: 'Summary',
   experience: 'Experience',
   education: 'Education',
@@ -66,29 +38,22 @@ const SECTION_LABELS = {
 export const ResumeWriteWorkspace = () => {
   const { resume, moveSectionUp, moveSectionDown } = useResumeStore();
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
-  const [activeNavKey, setActiveNavKey] = useState('personal');
-  const [areAllExpanded, setAreAllExpanded] = useState(false);
-
-  const handleToggleExpandAll = () => {
-    if (areAllExpanded) {
-      window.dispatchEvent(new CustomEvent('collapse-all-resume-sections'));
-      setAreAllExpanded(false);
-    } else {
-      window.dispatchEvent(new CustomEvent('expand-all-resume-sections'));
-      setAreAllExpanded(true);
-    }
-  };
-
-  const sectionOrder = resume.sectionOrder || [];
+  const [request, setRequest] = useState(null);
   const customSections = resume.customSections || [];
+  const sectionOrder = (resume.sectionOrder?.length ? resume.sectionOrder : Object.keys(SECTION_LABELS))
+    .filter(key => Object.hasOwn(SECTION_LABELS, key) || customSections.some(item => item.id === key));
+  for (const key of Object.keys(SECTION_LABELS)) {
+    if (resume.sectionVisibility?.[key] && !sectionOrder.includes(key)) sectionOrder.push(key);
+  }
+  const selectSection = key => setRequest({ key });
 
   // Real-time resume readiness score calculation
   const scoreInfo = useMemo(() => {
     let score = 0;
     const personal = resume.personal || {};
     const summary = (resume.summary || '').trim();
-    const exp = resume.experience || [];
-    const edu = resume.education || [];
+    const exp = (resume.experience || []).filter(item => item.company || item.position);
+    const edu = (resume.education || []).filter(item => item.institution || item.degree);
     const skills = resume.skills || [];
 
     // Personal details (25 pts)
@@ -127,14 +92,16 @@ export const ResumeWriteWorkspace = () => {
     let nextAction = null;
     if (!hasTitle) {
       nextAction = { label: 'Add job target', points: 10, sectionKey: 'personal' };
+    } else if (!hasName) {
+      nextAction = { label: 'Add your name', points: 10, sectionKey: 'personal' };
     } else if (!hasContact) {
-      nextAction = { label: 'Add email & phone', points: 5, sectionKey: 'personal' };
+      nextAction = { label: 'Add email', points: 5, sectionKey: 'personal' };
     } else if (summary.length < 40) {
-      nextAction = { label: 'Add professional summary', points: 15, sectionKey: 'summary' };
+      nextAction = { label: 'Add professional summary', points: summary ? 10 : 15, sectionKey: 'summary' };
     } else if (exp.length === 0) {
-      nextAction = { label: 'Add work experience', points: 25, sectionKey: 'experience' };
+      nextAction = { label: 'Add work experience', points: 15, sectionKey: 'experience' };
     } else if (totalSkills < 5) {
-      nextAction = { label: 'Add core skills', points: 10, sectionKey: 'skills' };
+      nextAction = { label: 'Add core skills', points: totalSkills ? 10 : 20, sectionKey: 'skills' };
     } else if (edu.length === 0) {
       nextAction = { label: 'Add education', points: 15, sectionKey: 'education' };
     }
@@ -142,40 +109,10 @@ export const ResumeWriteWorkspace = () => {
     return { score, nextAction };
   }, [resume]);
 
-  const handleScrollToSection = (key) => {
-    setActiveNavKey(key);
-    window.dispatchEvent(new CustomEvent('open-resume-section', { detail: { id: key } }));
-    const el = document.getElementById(`sec-${key}`) || document.getElementById(`section-${key}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  // Scroll spy to dynamically track active section in view
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.find((e) => e.isIntersecting);
-        if (visible) {
-          const key = visible.target.id.replace('sec-', '');
-          setActiveNavKey(key);
-        }
-      },
-      { rootMargin: '-70px 0px -70% 0px', threshold: 0 }
-    );
-
-    sectionOrder.forEach((key) => {
-      const el = document.getElementById(`sec-${key}`);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [sectionOrder]);
-
-  const renderSection = (sectionKey, index) => {
-    const isFirst = index === 0;
-    const isLast = index === sectionOrder.length - 1;
+  const renderSection = (sectionKey) => {
+    const position = resume.sectionOrder?.indexOf(sectionKey) ?? -1;
+    const isFirst = position <= 0;
+    const isLast = position < 0 || position === resume.sectionOrder.length - 1;
 
     const moveUp = !isFirst ? () => moveSectionUp(sectionKey) : undefined;
     const moveDown = !isLast ? () => moveSectionDown(sectionKey) : undefined;
@@ -224,143 +161,45 @@ export const ResumeWriteWorkspace = () => {
   };
 
   return (
-    <div className="space-y-4 pb-12">
-      {/* 1. Reference Header: Edit Resume + Dedicated Resume Readiness Strip */}
-      <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-[10px] bg-[#5064F5]/12 border border-[#5064F5]/25 text-[#5064F5] dark:text-[#7B8CFF] flex items-center justify-center shrink-0">
-          <FileText className="w-4 h-4" />
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-[17px] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight leading-snug">
-            Edit Resume
-          </h2>
-          <p className="text-xs text-[#64748B] dark:text-[#A8B5CA]">
-            Build and refine your professional resume with a live preview.
-          </p>
-        </div>
-      </div>
-
-      {/* Dedicated Resume Readiness Banner Box */}
-      <button
-        type="button"
-        onClick={() => {
-          if (scoreInfo.nextAction) {
-            handleScrollToSection(scoreInfo.nextAction.sectionKey);
-          }
-        }}
-        title={scoreInfo.nextAction ? `Next: ${scoreInfo.nextAction.label} (+${scoreInfo.nextAction.points}%)` : 'ATS Ready'}
-        className="w-full rounded-[12px] px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5]/45 transition-colors flex items-center justify-between gap-3 cursor-pointer text-left"
-      >
-        <div className="flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-            <span>Resume Readiness</span>
-          </div>
-          <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#1B2436] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#5064F5] to-[#6366F1] transition-all duration-300"
-              style={{ width: `${Math.max(8, scoreInfo.score)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span
-            className={cn(
-              'px-2 py-0.5 rounded-[7px] text-xs font-mono font-bold border',
-              scoreInfo.score >= 80
-                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                : 'bg-[#5064F5]/12 border-[#5064F5]/30 text-[#5064F5]'
-            )}
-          >
-            {scoreInfo.score}%
-          </span>
-          <span
-            className={cn(
-              'hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[7px] text-[11px] font-semibold border',
-              scoreInfo.score >= 80
-                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                : 'bg-amber-500/12 border-amber-500/30 text-amber-600 dark:text-amber-400'
-            )}
-          >
-            <CheckCircle2 className="w-3 h-3 shrink-0" />
-            <span>{scoreInfo.score >= 80 ? 'ATS Ready' : 'In Progress'}</span>
-          </span>
-        </div>
-      </button>
-
-      {/* 2. Quick-Jump Section Pill Tab Bar */}
-      <div className="sticky top-0 z-10 py-1 bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-md">
-        <div className="choice-buttons flex items-center overflow-x-auto no-scrollbar">
-          {sectionOrder.map((key) => {
-            const label =
-              SECTION_LABELS[key] ||
-              (key.startsWith('custom_')
-                ? customSections.find((c) => c.id === key)?.title || 'Custom'
-                : key);
-            const isActive = activeNavKey === key;
-
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleScrollToSection(key)}
-                className={cn(
-                  'h-8 px-3 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center justify-center shrink-0 rounded-[9px]',
-                  isActive
-                    ? 'bg-[#5064F5] text-white shadow-[0_2px_10px_rgba(80,100,245,0.28)]'
-                    : 'text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/70 dark:hover:bg-[#1B2436]'
-                )}
-              >
-                <span>{label}</span>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setIsAddSectionOpen(true)}
-            title="Add or enable section"
-            className="h-8 px-2.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 rounded-[9px] text-[#5064F5] hover:bg-[#5064F5]/10"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleExpandAll}
-            title={areAllExpanded ? 'Collapse all sections' : 'Expand all sections'}
-            className="h-8 px-2.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0 rounded-[9px] text-[#64748B] dark:text-[#A8B5CA] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] hover:bg-white/70 dark:hover:bg-[#1B2436]"
-          >
-            <ChevronsUpDown className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Dynamic Ordered Section Accordion Cards */}
-      <div className="space-y-3">
-        {sectionOrder.map((secKey, idx) => (
-          <div key={secKey} id={`sec-${secKey}`} className="scroll-mt-14">
-            {renderSection(secKey, idx)}
-          </div>
-        ))}
-      </div>
-
-      {/* 4. Add Section Action Button */}
-      <div className="pt-1">
+    <div className="pb-5">
+      <div className="flex items-center gap-2 px-1">
         <button
           type="button"
-          onClick={() => setIsAddSectionOpen(true)}
-          className="w-full h-11 rounded-[14px] border border-dashed border-[#DCE3EE] dark:border-[#303C50] hover:border-[#5064F5] bg-[#F8FAFC]/80 dark:bg-[#1B2436]/55 hover:bg-[#5064F5]/[0.05] text-xs font-semibold text-[#64748B] dark:text-[#A8B5CA] hover:text-[#5064F5] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+          onClick={() => {
+            if (scoreInfo.nextAction) {
+              selectSection(scoreInfo.nextAction.sectionKey);
+            }
+          }}
+          title={scoreInfo.nextAction ? `Next: ${scoreInfo.nextAction.label} (+${scoreInfo.nextAction.points}%)` : 'ATS Ready'}
+          disabled={!scoreInfo.nextAction}
+          className="flex min-w-0 flex-1 items-center gap-2 py-3 text-sm"
         >
-          <Plus className="w-4 h-4 text-[#5064F5]" />
-          <span>Add or Enable Section</span>
+          <span className="rounded-md bg-indigo-50 px-2 py-1 font-semibold tabular-nums text-indigo-700 dark:bg-app-hover dark:text-app-text">{scoreInfo.score}%</span>
+          <span className="text-slate-600 dark:text-slate-300">Resume score</span>
+          {scoreInfo.nextAction && (
+            <span className="ml-auto flex items-center gap-2 text-right text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+              <span className="rounded bg-emerald-50 px-1.5 py-1 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">+{scoreInfo.nextAction.points}%</span>
+              {scoreInfo.nextAction.label}
+            </span>
+          )}
+        </button>
+
+        <button type="button" onClick={() => setIsAddSectionOpen(true)} aria-label="Add or enable section"
+          title="Add or enable section" className="rounded-lg p-2 text-app-muted hover:bg-app-hover dark:text-app-text dark:hover:bg-app-hover">
+          <Plus size={18} />
         </button>
       </div>
+
+      <SectionRequest.Provider value={request}>
+        <div className="space-y-3 pt-1">
+          {sectionOrder.map(renderSection)}
+        </div>
+      </SectionRequest.Provider>
 
       {/* Add Section Modal */}
       <AddSectionModal
         isOpen={isAddSectionOpen}
+        onSelect={selectSection}
         onClose={() => setIsAddSectionOpen(false)}
       />
     </div>

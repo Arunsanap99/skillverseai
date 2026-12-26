@@ -5,16 +5,8 @@
  * and reliable offline-first local storage caching.
  */
 
-import { db, auth } from './firebase.js';
-import {
-  doc,
-  collection,
-  setDoc,
-  getDoc,
-  getDocs,
-  deleteDoc,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { getDb, auth } from './firebase.js';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 
 const STORAGE_PREFIX = 'skillverse_resume_';
 const ACTIVE_RESUME_KEY = 'skillverse_active_resume_id';
@@ -2011,8 +2003,21 @@ export const hasRealUserContent = (resume) => {
   return false;
 };
 
+export const resumeEntryHasContent = (entry) => {
+  if (typeof entry === 'string') return Boolean(entry.trim());
+  if (typeof entry === 'number') return Number.isFinite(entry);
+  if (!entry || typeof entry !== 'object') return false;
+  return Object.entries(entry).some(([key, value]) =>
+    key !== 'id' && key !== 'currentlyWorking' && resumeEntryHasContent(value));
+};
+
 export const hasResumeUserContent = (resume) => {
-  return hasRealUserContent(resume);
+  if (!resume) return false;
+  if (Object.values(resume.personal || {}).some(value => typeof value === 'string' && value.trim())) return true;
+  if (resume.summary?.trim()) return true;
+  return ['education', 'experience', 'skills', 'projects', 'certifications', 'achievements',
+    'languages', 'courses', 'extracurricular', 'publications', 'customSections']
+    .some(key => Array.isArray(resume[key]) && resume[key].some(resumeEntryHasContent));
 };
 
 /**
@@ -2052,202 +2057,27 @@ export const createDefaultResume = (title = 'Software Engineer Resume', personal
     publications: false,
   },
   personal: {
-    fullName: personalDefaults.fullName || personalDefaults.name || 'Alex Chen',
-    headline: personalDefaults.headline || 'Full-Stack Developer & Distributed Systems Engineer',
-    email: personalDefaults.email || 'alex.chen@skillverse.edu',
-    phone: personalDefaults.phone || '+91 98765 43210',
-    location: personalDefaults.location || 'Bengaluru, Karnataka, India',
-    website: personalDefaults.website || 'https://alexchen.dev',
-    github: personalDefaults.github || 'https://github.com/alexchen-dev',
-    linkedin: personalDefaults.linkedin || 'https://linkedin.com/in/alexchen-dev',
-    portfolio: personalDefaults.portfolio || 'https://skillverse.ai/p/alex-chen',
+    fullName: personalDefaults.fullName || personalDefaults.name || '',
+    headline: personalDefaults.headline || '',
+    email: personalDefaults.email || '',
+    phone: personalDefaults.phone || '',
+    location: personalDefaults.location || '',
+    website: personalDefaults.website || '',
+    github: personalDefaults.github || '',
+    linkedin: personalDefaults.linkedin || '',
+    portfolio: personalDefaults.portfolio || '',
   },
-  summary:
-    personalDefaults.bio ||
-    'Passionate Computer Science senior with 2+ years of hands-on experience designing high-throughput distributed backends, microservices, and reactive full-stack web applications. Proven track record in reducing system latency by 34% and engineering fault-tolerant webhook architectures. Consistently active in competitive algorithmic problem solving with 140+ verified solves.',
-  education: [
-    {
-      id: 'edu_1',
-      institution: 'National Institute of Technology (NIT)',
-      degree: 'Bachelor of Technology (B.Tech)',
-      fieldOfStudy: 'Computer Science & Engineering',
-      location: 'Bengaluru, India',
-      startDate: '2022',
-      endDate: '2026',
-      score: '8.92 / 10.0 CGPA',
-      description: 'Dean’s Honor List. Core coursework: Distributed Systems, Advanced Algorithms, Database Internals, Computer Networks.',
-    },
-    {
-      id: 'edu_2',
-      institution: 'Delhi Public School, R.K. Puram',
-      degree: 'Senior Secondary (Class XII)',
-      fieldOfStudy: 'CBSE Science (PCM)',
-      location: 'New Delhi, India',
-      startDate: '2020',
-      endDate: '2022',
-      score: '95.4%',
-      description: 'Merit Certificate in Computer Science (Python/SQL) and Mathematics Olympiad State Rank 14.',
-    },
-  ],
-  skills: [
-    {
-      id: 'sk_cat_1',
-      category: 'Languages & Core',
-      skills: ['JavaScript (ES6+)', 'TypeScript', 'Python', 'C++', 'SQL', 'Go (Basics)'],
-    },
-    {
-      id: 'sk_cat_2',
-      category: 'Frameworks & Frontend',
-      skills: ['React.js', 'Next.js', 'Tailwind CSS', 'Redux Toolkit', 'Zustand', 'HTML5/CSS3'],
-    },
-    {
-      id: 'sk_cat_3',
-      category: 'Backend & Cloud',
-      skills: ['Node.js', 'Express', 'FastAPI', 'Cloud Firestore', 'PostgreSQL', 'Redis', 'Docker'],
-    },
-    {
-      id: 'sk_cat_4',
-      category: 'DevOps & Tooling',
-      skills: ['Git/GitHub', 'CI/CD Pipelines', 'Linux CLI', 'Kafka', 'Jest/Vitest', 'Postman'],
-    },
-  ],
-  experience: [
-    {
-      id: 'exp_1',
-      position: 'Software Engineering Intern',
-      company: 'Razorpay Tech Labs',
-      location: 'Bengaluru, India',
-      employmentType: 'Internship',
-      startDate: 'May 2025',
-      endDate: 'Aug 2025',
-      currentlyWorking: false,
-      responsibilities: [
-        'Architected an idempotent payment webhook retry pipeline utilizing Node.js, Redis, and Kafka, reducing event failure by 34%.',
-        'Implemented distributed circuit breaker fallbacks for third-party banking gateways handling 12,000+ requests/minute.',
-        'Authored 45+ unit and integration tests using Vitest, boosting code coverage from 68% to 91%.',
-      ],
-      technologies: ['Node.js', 'Express', 'Redis', 'Kafka', 'PostgreSQL', 'Docker'],
-    },
-    {
-      id: 'exp_2',
-      position: 'Undergraduate AI Research Fellow',
-      company: 'NIT Center for Artificial Intelligence',
-      location: 'Bengaluru, India',
-      employmentType: 'Part-time',
-      startDate: 'Jan 2025',
-      endDate: 'Apr 2025',
-      currentlyWorking: false,
-      responsibilities: [
-        'Fine-tuned open-source small language models for multi-hop academic question answering using quantized LoRA adapters.',
-        'Engineered semantic document chunking algorithms and evaluated RAG retrieval precision against dense vector indexes.',
-        'Co-authored research paper on domain-adapted student learning assistants submitted to IEEE EdTech.',
-      ],
-      technologies: ['Python', 'PyTorch', 'Hugging Face', 'FastAPI', 'ChromaDB'],
-    },
-  ],
-  projects: [
-    {
-      id: 'proj_1',
-      title: 'SkillVerse AI — EdTech & Placement Ecosystem',
-      description: 'End-to-end full-stack SaaS platform integrating Monaco DSA code editor, deterministic test runner, ATS resume heuristics, and campus placement management.',
-      technologies: ['React', 'Node.js', 'Firestore', 'Tailwind CSS', 'Vite', 'Zustand'],
-      github: 'https://github.com/alexchen-dev/skillverse-ai',
-      liveDemo: 'https://skillverse.ai',
-      duration: 'Aug 2025 - Present',
-    },
-    {
-      id: 'proj_2',
-      title: 'DistriCache — In-Memory Distributed Cache',
-      description: 'Distributed key-value store with consistent hashing, LRU-K cache eviction policy, Raft leader election, and sub-millisecond p99 latency benchmarks.',
-      technologies: ['C++', 'gRPC', 'Docker', 'Linux Systems', 'Redis'],
-      github: 'https://github.com/alexchen-dev/districache',
-      liveDemo: 'https://districache.dev',
-      duration: 'Mar 2025 - May 2025',
-    },
-    {
-      id: 'proj_3',
-      title: 'DocuRAG — Semantic Document Query Engine',
-      description: 'Retrieval-augmented generation engine supporting academic PDFs, vector embeddings, reciprocal rank fusion, and precise citation extraction.',
-      technologies: ['Python', 'FastAPI', 'Gemini API', 'PostgreSQL', 'Docker'],
-      github: 'https://github.com/alexchen-dev/docu-rag',
-      liveDemo: 'https://docurag.app',
-      duration: 'Nov 2024 - Jan 2025',
-    },
-  ],
-  achievements: [
-    {
-      id: 'ach_1',
-      title: 'LeetCode Knight (2048 Rating)',
-      issuer: 'LeetCode Global Contests',
-      date: 'Sep 2025',
-      description: 'Ranked in the top 2.5% globally with 140+ verified medium/hard algorithmic solutions solved.',
-    },
-    {
-      id: 'ach_2',
-      title: '1st Place — National Hackathon 2025',
-      issuer: 'ACM Student Chapter',
-      date: 'Feb 2025',
-      description: 'Engineered a disaster-relief offline mesh networking mobile app competing against 120+ university teams.',
-    },
-  ],
-  certifications: [
-    {
-      id: 'cert_1',
-      name: 'AWS Certified Cloud Practitioner',
-      issuer: 'Amazon Web Services',
-      issueDate: 'Jul 2025',
-      expirationDate: 'Jul 2028',
-      credentialId: 'AWS-CCP-984210',
-      credentialUrl: 'https://aws.amazon.com/verification',
-    },
-    {
-      id: 'cert_2',
-      name: 'Meta Front-End Developer Specialization',
-      issuer: 'Coursera & Meta',
-      issueDate: 'Mar 2025',
-      expirationDate: '',
-      credentialId: 'META-FE-55319',
-      credentialUrl: 'https://coursera.org/verify/meta-fe',
-    },
-  ],
-  courses: [
-    {
-      id: 'crs_1',
-      title: 'Distributed Systems & Cloud Computing (CS-402)',
-      institution: 'NIT Department of Computer Science',
-      date: 'May 2025',
-      skillsLearned: 'Raft Consensus, MapReduce, CAP Theorem, Paxos',
-      certificateUrl: '',
-    },
-    {
-      id: 'crs_2',
-      title: 'Modern Deep Learning & LLM Fine-Tuning',
-      institution: 'DeepLearning.AI',
-      date: 'Feb 2025',
-      skillsLearned: 'Transformers, LoRA, Quantization, Vector Search',
-      certificateUrl: 'https://coursera.org/verify/dl-llm',
-    },
-  ],
-  extracurricular: [
-    {
-      id: 'extra_1',
-      role: 'Lead Technical Coordinator',
-      organization: 'Google Developer Student Clubs (GDSC NIT)',
-      date: '2024 - 2025',
-      description: 'Mentored 200+ junior students in full-stack web engineering and hosted 6 hands-on workshops on React and Docker.',
-    },
-  ],
-  publications: [
-    {
-      id: 'pub_1',
-      title: 'Adaptive RAG Architectures for Automated Engineering Syllabus Question-Answering',
-      publisher: 'IEEE International Conference on Educational Technologies',
-      date: '2025',
-      link: 'https://doi.org/10.1109/edtech.2025.019',
-      summary: 'Investigated chunking strategies and reciprocal rank fusion to optimize accuracy of RAG in technical coursework.',
-    },
-  ],
+  summary: personalDefaults.bio || '',
+  education: [],
+  skills: [],
+  experience: [],
+  projects: [],
+  certifications: [],
+  achievements: [],
   languages: [],
+  courses: [],
+  extracurricular: [],
+  publications: [],
   customSections: [],
 });
 
@@ -2261,8 +2091,6 @@ export const getCurrentUserId = () => {
 /**
  * Determines whether a resume contains genuine user-added data or is imported,
  * rather than an untouched generic initial draft.
- * STRICT: Only resumes that are explicitly imported OR explicitly saved/built by the user
- * are considered meaningful and allowed on the dashboard.
  */
 export const isResumeMeaningful = (resume) => {
   if (!resume || !resume.id) return false;
@@ -2270,7 +2098,7 @@ export const isResumeMeaningful = (resume) => {
   if (resume.isImported) return true;
 
   // 2. Explicitly saved/built by user
-  if (resume.isSavedByUser) return true;
+  if (resume.isSavedByUser || hasResumeUserContent(resume)) return true;
 
   // 3. Title check for imported tokens
   const title = (resume.title || '').trim().toLowerCase();
@@ -2356,7 +2184,6 @@ export const loadResumeLocally = (userId, resumeId) => {
 
 /**
  * Load all resumes catalog for user locally.
- * Filters strictly to guarantee that unbuilt generic drafts are purged immediately.
  */
 export const loadResumesCatalogLocally = (userId) => {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !localStorage) return [];
@@ -2372,19 +2199,7 @@ export const loadResumesCatalogLocally = (userId) => {
     }
     if (!Array.isArray(list)) return [];
 
-    // Filter strictly: only imported or explicitly saved resumes
-    const cleanList = list.filter((item) => {
-      if (item.isImported || item.isSavedByUser) return true;
-      const title = (item.title || '').trim().toLowerCase();
-      return title.includes('imported') || title.includes('(import)') || title.includes('- cv');
-    });
-
-    // If unmeaningful drafts were pruned, write clean list back immediately
-    if (cleanList.length !== list.length) {
-      localStorage.setItem(catalogKey, JSON.stringify(cleanList));
-    }
-
-    return cleanList;
+    return list.filter(item => item?.id);
   } catch (err) {
     return [];
   }
@@ -2402,11 +2217,12 @@ export const saveResumeToFirestore = async (userId, resume) => {
   // Always save locally first for instantaneous responsiveness
   saveResumeLocally(userId, updatedResume);
 
-  if (!db || userId === 'guest_student') {
+  if (userId === 'guest_student') {
     return { success: true, localOnly: true, data: updatedResume };
   }
 
   try {
+    const [db, { doc, setDoc, serverTimestamp }] = await loadFs();
     const resumeDocRef = doc(db, 'users', userId, 'resumes', resume.id);
     await setDoc(
       resumeDocRef,
@@ -2430,11 +2246,12 @@ export const loadResumesFromFirestore = async (userId) => {
   // Always retrieve local catalog first
   const localResumes = loadResumesCatalogLocally(userId);
 
-  if (!db || userId === 'guest_student') {
+  if (userId === 'guest_student') {
     return localResumes;
   }
 
   try {
+    const [db, { collection, getDocs }] = await loadFs();
     const resumesColl = collection(db, 'users', userId, 'resumes');
     const snapshot = await getDocs(resumesColl);
     if (!snapshot.empty) {
@@ -2482,8 +2299,9 @@ export const deleteResumeLocallyAndCloud = async (userId, resumeId) => {
     }
 
     // 4. Delete from Firestore if connected
-    if (db && userId !== 'guest_student') {
+    if (userId !== 'guest_student') {
       try {
+        const [db, { doc, deleteDoc }] = await loadFs();
         const resumeDocRef = doc(db, 'users', userId, 'resumes', resumeId);
         await deleteDoc(resumeDocRef);
       } catch (err) {

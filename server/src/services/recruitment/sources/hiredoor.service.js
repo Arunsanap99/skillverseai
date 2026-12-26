@@ -112,7 +112,7 @@ export const discoverHireDoorJobs = (limit = 60) => runWithBrowserContext({
   sourceId: 'hiredoor-public',
   persistSession: false,
   maxRetries: 0,
-  async fn(context) {
+  fn: async (context) => {
     const page = await context.newPage();
     const response = await page.goto('https://hiredoor.in/latest-jobs', {
       waitUntil: 'domcontentloaded', timeout: 25000,
@@ -121,7 +121,7 @@ export const discoverHireDoorJobs = (limit = 60) => runWithBrowserContext({
       throw new Error('HireDoor public listings unavailable.');
     }
     const cards = page.locator('a[href^="/jobs/"]');
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('a[href^="/jobs/"]'))
+    await page.waitForFunction(() => Array.from(globalThis.document.querySelectorAll('a[href^="/jobs/"]'))
       .some(a => a.innerText.includes('Apply now')), null, { timeout: 12000 });
     const rows = await cards.evaluateAll(nodes => nodes.map(a => ({
       href: a.getAttribute('href'),
@@ -165,7 +165,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
       await page.waitForTimeout(1500);
 
       const hasGate = await page.evaluate(() =>
-        /captcha|turnstile|recaptcha|hcaptcha|verify you are human/i.test(document.body?.innerText || '')
+        /captcha|turnstile|recaptcha|hcaptcha|verify you are human/i.test(globalThis.document.body?.innerText || '')
       );
       if (hasGate) {
         throw new Error('HireDoor presented a CAPTCHA or anti-bot gate; automated login aborted.');
@@ -179,7 +179,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         await page.locator('form button[type="submit"], button:has-text("Sign in")').last().click();
         await page.waitForTimeout(3000);
         const oauthNotice = await page.evaluate(() =>
-          /uses google\/linkedin sign-in|set a password/i.test(document.body?.innerText || '')
+          /uses google\/linkedin sign-in|set a password/i.test(globalThis.document.body?.innerText || '')
         );
         if (oauthNotice) {
           log('Note: HireDoor account uses Google/LinkedIn OAuth (no password set). Extracting public listings from latest-jobs & jobs...');
@@ -220,7 +220,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         }
       }
       if (!navigated) continue;
-      await page.waitForFunction(() => Array.from(document.querySelectorAll('a[href^="/jobs/"]')).some((a) => (a.innerText || '').includes('\n')), null, { timeout: 10000 }).catch(() => {});
+      await page.waitForFunction(() => Array.from(globalThis.document.querySelectorAll('a[href^="/jobs/"]')).some((a) => (a.innerText || '').includes('\n')), null, { timeout: 10000 }).catch(() => {});
 
       let staleScrolls = 0;
       for (let step = 0; step < 12; step += 1) {
@@ -228,7 +228,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
         const pageCards = await page.evaluate((catSlugs) => {
           const catSet = new Set(catSlugs);
           const out = [];
-          for (const a of document.querySelectorAll('a[href^="/jobs/"]')) {
+          for (const a of globalThis.document.querySelectorAll('a[href^="/jobs/"]')) {
             const href = a.getAttribute('href') || '';
             const slug = href.replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
             if (!slug || slug.includes('/') || catSet.has(slug.toLowerCase()) || slug.length < 14) continue;
@@ -260,7 +260,7 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
           continue;
         }
 
-        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.evaluate(() => globalThis.window.scrollTo(0, globalThis.document.body.scrollHeight));
         await page.waitForTimeout(500);
         if (addedOnStep === 0) staleScrolls += 1;
         else staleScrolls = 0;
@@ -296,20 +296,20 @@ export const scrapeHireDoorJobs = async ({ maxJobs = 0, onLog = null, shouldCanc
           await workerPage.goto(`https://hiredoor.in${card.href}`, { waitUntil: 'domcontentloaded', timeout: 5000 });
           await workerPage.waitForTimeout(100);
           const ext = await workerPage.evaluate(() => {
-            const links = Array.from(document.querySelectorAll('a[href^="http"]'))
+            const links = Array.from(globalThis.document.querySelectorAll('a[href^="http"]'))
               .map((a) => ({ href: a.href, text: (a.innerText || '').trim().toLowerCase() }))
               .filter((l) => !/hiredoor\.in|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me|whatsapp\.com|t\.me/i.test(l.href));
 
             const applyLink = links.find((l) => /apply|career|website|visit|company\s*site|official\s*site/i.test(l.text)) || links[0];
 
-            const buttons = Array.from(document.querySelectorAll('button, a.btn, a.button'))
+            const buttons = Array.from(globalThis.document.querySelectorAll('button, a.btn, a.button'))
               .map((b) => ({ text: (b.innerText || '').trim().toLowerCase(), onclick: b.getAttribute('onclick') || '', href: b.href || '' }))
               .filter((b) => b.href && b.href.startsWith('http') && !/hiredoor\.in|linkedin\.com|whatsapp\.com|wa\.me|t\.me/i.test(b.href));
 
             const buttonLink = buttons.find((b) => /apply|career|website|visit|company/i.test(b.text)) || buttons[0];
 
-            const text = document.body?.innerText || '';
-            const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
+            const text = globalThis.document.body?.innerText || '';
+            const hasLoginOrPremiumGate = Array.from(globalThis.document.querySelectorAll('a[href], button')).some((el) =>
               /\/login|mode=signup|#pricing|upgrade to apply|unlock apply|sign in to apply/i.test(
                 `${el.getAttribute('href') || ''} ${el.innerText || ''}`
               )

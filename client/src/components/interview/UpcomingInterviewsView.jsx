@@ -23,15 +23,8 @@ import {
   Globe2,
   X,
 } from 'lucide-react';
-import {
-  collection,
-  doc,
-  getDocs,
-  setDoc,
-  query,
-  where,
-} from 'firebase/firestore';
-import { db, auth } from '../../services/firebase';
+import { getDb, auth } from '../../services/firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { useInterviewStore } from '../../stores/useInterviewStore';
 
 const MODE_OPTIONS = [
@@ -124,24 +117,26 @@ export const loadScheduledInterviews = async () => {
   } catch (_) {}
 
   // 2. Firestore user-scoped collection
-  if (db) {
-    try {
+  try {
+    const [db, { collection, getDocs, query, where }] = await loadFs();
+    if (db) {
       const snap = await getDocs(query(collection(db, 'users', uid, 'scheduledInterviews')));
       snap.forEach((docSnap) => {
         const d = docSnap.data();
         if (d?.id) map.set(d.id, d);
       });
-    } catch (_) {
-      try {
-        const snap = await getDocs(
-          query(collection(db, 'scheduledInterviews'), where('userId', '==', uid))
-        );
-        snap.forEach((docSnap) => {
-          const d = docSnap.data();
-          if (d?.id) map.set(d.id, d);
-        });
-      } catch (_) {}
     }
+  } catch (_) {
+    try {
+      const [db, { collection, getDocs, query, where }] = await loadFs();
+      const snap = await getDocs(
+        query(collection(db, 'scheduledInterviews'), where('userId', '==', uid))
+      );
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        if (d?.id) map.set(d.id, d);
+      });
+    } catch (_) {}
   }
 
   return Array.from(map.values());
@@ -164,16 +159,21 @@ export const saveScheduledInterview = async (record) => {
   } catch (_) {}
 
   // Save to Firestore
-  if (db) {
-    try {
-      await setDoc(doc(db, 'users', uid, 'scheduledInterviews', payload.id), payload, { merge: true });
-    } catch (_) {
+  try {
+    const [db, { doc, setDoc }] = await loadFs();
+    if (db) {
       try {
-        await setDoc(doc(db, 'scheduledInterviews', `${uid}_${payload.id}`), payload, { merge: true });
-      } catch (err) {
-        console.warn('Firestore scheduled interview save notice:', err.message);
+        await setDoc(doc(db, 'users', uid, 'scheduledInterviews', payload.id), payload, { merge: true });
+      } catch (_) {
+        try {
+          await setDoc(doc(db, 'scheduledInterviews', `${uid}_${payload.id}`), payload, { merge: true });
+        } catch (err) {
+          console.warn('Firestore scheduled interview save notice:', err.message);
+        }
       }
     }
+  } catch (err) {
+    console.warn('Firestore load notice:', err.message);
   }
 
   return payload;

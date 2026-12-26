@@ -6,7 +6,7 @@ export const scrapeLinkedInJobs = async ({ maxJobs = 30 } = {}) =>
     sourceId: 'linkedin',
     persistSession: false,
     maxRetries: 0,
-    async fn(context) {
+    fn: async (context) => {
       const page = await context.newPage();
       const response = await page.goto('https://www.linkedin.com/jobs/search/?keywords=Software%20Engineer&location=India', {
         waitUntil: 'domcontentloaded', timeout: 25000,

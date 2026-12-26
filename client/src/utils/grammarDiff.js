@@ -97,7 +97,7 @@ export function joinSegmentsSpacing(segments = []) {
   return segments.map((seg, idx) => {
     const isPunct = /^[.,!?;:)\]}"'’]+$/.test(seg.text);
     const prev = idx > 0 ? segments[idx - 1].text : '';
-    const prevOpen = /^[(\[{"'‘]+$/.test(prev);
+    const prevOpen = /^[([{"'‘]+$/.test(prev);
     const needsSpace = idx > 0 && !isPunct && !prevOpen;
     return { ...seg, prefixSpace: needsSpace };
   });

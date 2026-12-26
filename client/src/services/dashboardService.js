@@ -1,5 +1,4 @@
-import { db, auth } from './firebase';
-import { doc, onSnapshot, setDoc, collection } from 'firebase/firestore';
+import { getDb, auth } from './firebase';
 import { loadCachedUserProgress, progressKey } from './codingPlatformService';
 import { formatLocalDate } from '../utils/dateUtils';
 
@@ -42,21 +41,28 @@ export function subscribeToRealtimeDashboard(uid, update) {
   };
   window.addEventListener('storage', reload);
   let stop;
+  let cancelled = false;
   if (signedIn(uid)) {
-    stop = onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: true }, (snapshot) => {
-      const remote = snapshot.data()?.dashboardPlan;
-      const local = loadCachedDashboardData(uid);
-      const synced = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
-      if (remote && remote.lastUpdated >= local.lastUpdated) {
-        const plan = getPlan(remote);
-        if (remote.lastUpdated !== local.lastUpdated) save(planKey(uid), plan);
-        update({ ...plan, syncStatus: synced ? 'Synced' : 'Local' });
-      } else {
-        update({ syncStatus: synced && !local.lastUpdated ? 'Synced' : 'Local' });
-      }
-    }, () => update({ syncStatus: 'Local' }));
+    Promise.all([getDb(), import('firebase/firestore')])
+      .then(([db, { doc, onSnapshot }]) => {
+        if (cancelled) return;
+        stop = onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: true }, (snapshot) => {
+          const remote = snapshot.data()?.dashboardPlan;
+          const local = loadCachedDashboardData(uid);
+          const synced = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
+          if (remote && remote.lastUpdated >= local.lastUpdated) {
+            const plan = getPlan(remote);
+            if (remote.lastUpdated !== local.lastUpdated) save(planKey(uid), plan);
+            update({ ...plan, syncStatus: synced ? 'Synced' : 'Local' });
+          } else {
+            update({ syncStatus: synced && !local.lastUpdated ? 'Synced' : 'Local' });
+          }
+        }, () => update({ syncStatus: 'Local' }));
+      })
+      .catch(() => update({ syncStatus: 'Local' }));
   }
   return () => {
+    cancelled = true;
     stop?.();
     window.removeEventListener('storage', reload);
   };
@@ -69,7 +75,8 @@ export function syncDashboardData(uid, state, update) {
   const fallback = cached ? 'Local' : 'Unsaved';
   update({ lastUpdated: plan.lastUpdated, syncStatus: fallback });
   if (signedIn(uid)) {
-    setDoc(doc(db, 'users', uid), { dashboardPlan: plan }, { merge: true })
+    Promise.all([getDb(), import('firebase/firestore')])
+      .then(([db, { doc, setDoc }]) => setDoc(doc(db, 'users', uid), { dashboardPlan: plan }, { merge: true }))
       .catch(() => update({ syncStatus: fallback }));
   }
 }
@@ -94,16 +101,24 @@ export function subscribeToPractice(uid, update) {
   }
 
   const offline = () => update({ partial: true });
-  const stopCoding = onSnapshot(doc(db, 'coding_progress', uid), (snap) => {
-    if (snap.exists() || !snap.metadata.fromCache) update({ coding: snap.data() || {} });
-  }, offline);
-  const stopTests = onSnapshot(collection(db, 'users', uid, 'aptitudeAttempts'), (snap) => {
-    if (snap.empty && snap.metadata.fromCache) return;
-    const attempts = snap.docs.map((item) => summarizeAttempt(item.data()));
-    save(attemptsKey(uid), attempts);
-    update({ attempts });
-  }, offline);
-  return () => { stopCoding(); stopTests(); };
+  let stopCoding;
+  let stopTests;
+  let cancelled = false;
+  Promise.all([getDb(), import('firebase/firestore')])
+    .then(([db, { doc, collection, onSnapshot }]) => {
+      if (cancelled) return;
+      stopCoding = onSnapshot(doc(db, 'coding_progress', uid), (snap) => {
+        if (snap.exists() || !snap.metadata.fromCache) update({ coding: snap.data() || {} });
+      }, offline);
+      stopTests = onSnapshot(collection(db, 'users', uid, 'aptitudeAttempts'), (snap) => {
+        if (snap.empty && snap.metadata.fromCache) return;
+        const attempts = snap.docs.map((item) => summarizeAttempt(item.data()));
+        save(attemptsKey(uid), attempts);
+        update({ attempts });
+      }, offline);
+    })
+    .catch(offline);
+  return () => { cancelled = true; stopCoding?.(); stopTests?.(); };
 }
 
 export function practiceStats({ coding = {}, attempts = [] }, tasks, today) {

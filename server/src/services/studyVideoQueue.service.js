@@ -6,6 +6,7 @@ import { extractJsonBlock, generateStudyCourse } from './studyStudioPhase2.servi
 import {
   generateTeachingPlan,
   getVideoRendererStatus,
+  probeMedia,
   renderWhiteboardVideoFromPlan,
 } from './studyWhiteboardEngine.service.js';
 import {
@@ -26,6 +27,16 @@ const RENDER_JOB_TIMEOUT_MS = 360000;
 let activeRenders = 0;
 let isDraining = false;
 const renderQueue = [];
+const MAX_PENDING = 100;
+const submissions = new Map();
+let runningTask = null;
+let lastUser = null;
+
+function checkCapacity() {
+  if (renderQueue.length + submissions.size >= MAX_PENDING) {
+    throw Object.assign(new Error('Video queue is full. Try again later.'), { statusCode: 429 });
+  }
+}
 const activeJobIds = new Set();
 const cancelledJobs = new Set();
 const pausedJobs = new Set();
@@ -45,23 +56,7 @@ function getQueuePosition(jobId) {
   return idx >= 0 ? idx + 1 : 0;
 }
 
-async function syncQueuePositions() {
-  for (let i = 0; i < renderQueue.length; i++) {
-    const task = renderQueue[i];
-    await studyRepository
-      .getDocById('studyVideoJobs', task.jobId)
-      .then((doc) => {
-        if (!doc || doc.status !== 'queued' || doc.queuePosition === i + 1) return;
-        return studyRepository.saveDoc('studyVideoJobs', task.jobId, {
-          ...doc,
-          queuePosition: i + 1,
-          updatedAt: new Date().toISOString(),
-        });
-      })
-      .catch(() => { });
-  }
-}
-
+// Queue positions are derived on read, avoiding stale writes over active jobs.
 const IN_PROGRESS_STATUSES = new Set([
   'queued',
   'preparing_source',
@@ -79,7 +74,8 @@ export async function reconcileStaleVideoJobs(uid, jobs = []) {
   const reconciled = [];
   let enqueuedAny = false;
   for (const j of jobs) {
-    if (IN_PROGRESS_STATUSES.has(j.status) && !activeJobIds.has(j.id)) {
+    if (j.userId !== uid) continue;
+    if (renderQueue.length + submissions.size < MAX_PENDING && IN_PROGRESS_STATUSES.has(j.status) && !activeJobIds.has(j.id)) {
       const updatedMs = new Date(j.updatedAt || j.createdAt || 0).getTime();
       if (now - updatedMs > 15000) {
         const retryCount = Number(j.retryCount || 0);
@@ -96,7 +92,7 @@ export async function reconcileStaleVideoJobs(uid, jobs = []) {
             updatedAt: new Date().toISOString(),
           };
           await studyRepository.saveDoc('studyVideoJobs', j.id, recovered).catch(() => { });
-          if (!renderQueue.some((t) => t.jobId === j.id)) {
+          if (!activeJobIds.has(j.id) && renderQueue.length + submissions.size < MAX_PENDING) {
             activeJobIds.add(j.id);
             renderQueue.push({
               jobId: j.id,
@@ -143,9 +139,24 @@ export function getVideoLessonDir(uid, lessonId) {
   return dir;
 }
 
+const jobWrites = new Map();
+
 async function updateJobAndPlaylist(jobId, patch, playlistSync = null) {
+  const persist = () => persistJobUpdate(jobId, patch, playlistSync);
+  const write = (jobWrites.get(jobId) || Promise.resolve()).then(persist, persist);
+  jobWrites.set(jobId, write);
+  try {
+    return await write;
+  } finally {
+    if (jobWrites.get(jobId) === write) jobWrites.delete(jobId);
+  }
+}
+
+async function persistJobUpdate(jobId, patch, playlistSync) {
   const existing = await studyRepository.getDocById('studyVideoJobs', jobId);
-  const next = { ...(existing || {}), ...patch, id: jobId, updatedAt: new Date().toISOString() };
+  if (!existing) throw Object.assign(new Error('Job not found'), { statusCode: 404 });
+  if ((pausedJobs.has(jobId) || cancelledJobs.has(jobId)) && !['paused', 'cancelled', 'failed'].includes(patch.status)) return existing;
+  const next = { ...existing, ...patch, id: jobId, updatedAt: new Date().toISOString() };
   await studyRepository.saveDoc('studyVideoJobs', jobId, next);
 
   if (playlistSync?.playlistId && playlistSync?.itemId) {
@@ -165,17 +176,23 @@ function drainRenderQueue() {
   isDraining = true;
   try {
     while (activeRenders < MAX_CONCURRENT_RENDERS && renderQueue.length > 0) {
-      const task = renderQueue.shift();
+      const next = renderQueue.findIndex(item => item.uid !== lastUser);
+      const [task] = renderQueue.splice(Math.max(0, next), 1);
       if (cancelledJobs.has(task.jobId) || pausedJobs.has(task.jobId)) {
         activeJobIds.delete(task.jobId);
+        cancelledJobs.delete(task.jobId);
+        pausedJobs.delete(task.jobId);
         continue;
       }
+      runningTask = task;
+      lastUser = task.uid;
       activeRenders += 1;
       activeJobIds.add(task.jobId);
-      syncQueuePositions().catch(() => { });
-      withTimeout(executeRenderJob(task), RENDER_JOB_TIMEOUT_MS, 'Render job exceeded 6 minute timeout')
+      const render = executeRenderJob(task);
+      withTimeout(render, RENDER_JOB_TIMEOUT_MS, 'Render job exceeded 6 minute timeout')
         .catch(async (err) => {
-          if (!cancelledJobs.has(task.jobId)) {
+          if (!cancelledJobs.has(task.jobId) && !pausedJobs.has(task.jobId)) {
+            if (err.code === 'RENDER_TIMEOUT') cancelledJobs.add(task.jobId);
             await updateJobAndPlaylist(task.jobId, {
               stage: 'failed',
               status: 'failed',
@@ -184,8 +201,13 @@ function drainRenderQueue() {
             }).catch(() => { });
           }
         })
-        .finally(() => {
+        .finally(async () => {
+          // A timeout does not stop a native renderer. Hold the slot until it exits.
+          await Promise.allSettled([render]);
           activeJobIds.delete(task.jobId);
+          runningTask = null;
+          cancelledJobs.delete(task.jobId);
+          pausedJobs.delete(task.jobId);
           activeRenders = Math.max(0, activeRenders - 1);
           drainRenderQueue();
         });
@@ -203,17 +225,20 @@ async function executeRenderJob(task) {
       : null;
 
   try {
-    if (cancelledJobs.has(jobId)) return;
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     await updateJobAndPlaylist(jobId, { stage: 'preparing_source', status: 'processing', progress: 10, startedAt: new Date().toISOString() }, syncPl('planning'));
 
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     const existingJob = await studyRepository.getDocById('studyVideoJobs', jobId);
     let plan = existingJob?.cachedPlan || null;
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     if (!plan) {
       await updateJobAndPlaylist(jobId, { stage: 'generating_plan', progress: 20 }, syncPl('planning'));
+      if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
       plan = await generateTeachingPlan(uid, params);
     }
 
-    if (cancelledJobs.has(jobId)) return;
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     const plannedChapters = (plan.scenes || []).map((s) => s.chapter || s.heading).filter(Boolean);
     await updateJobAndPlaylist(
       jobId,
@@ -238,7 +263,8 @@ async function executeRenderJob(task) {
           width: 854,
           height: 480,
         });
-        return { ...remoteResult, timedScenes: plan.scenes || [] };
+        const media = await probeMedia(remoteResult.mp4Path);
+        return { ...remoteResult, media, timedScenes: plan.scenes || [] };
       }
       return renderWhiteboardVideoFromPlan({
         workDir,
@@ -246,7 +272,7 @@ async function executeRenderJob(task) {
         voiceId: params.voiceId || 'gemini:Kore',
         renderPreset: params.renderPreset,
         onStage: async (stage, progress) => {
-          if (cancelledJobs.has(jobId)) throw new Error('Job cancelled by user');
+          if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) throw new Error('Job cancelled by user');
           const mapped =
             stage === 'generating_narration'
               ? 'narrating'
@@ -262,9 +288,15 @@ async function executeRenderJob(task) {
     try {
       rendered = await runRender();
     } catch (renderErr) {
-      if (cancelledJobs.has(jobId) || /cancelled/i.test(String(renderErr?.message || ''))) throw renderErr;
+      if (pausedJobs.has(jobId) || cancelledJobs.has(jobId) || /cancelled/i.test(String(renderErr?.message || ''))) throw renderErr;
       // 1x automatic retry reusing cachedPlan and any valid .wav segments
       rendered = await runRender();
+    }
+
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
+    const file = await fs.promises.stat(rendered.mp4Path);
+    if (!file.isFile() || !file.size || !rendered.media?.hasAudio || !rendered.media.hasVideo || !(rendered.media.durationSec > 0)) {
+      throw new Error('Renderer returned an empty or invalid video');
     }
 
     // Best-effort Cloudinary upload for persistent playback across restarts
@@ -280,6 +312,7 @@ async function executeRenderJob(task) {
       cloudMedia = null;
     }
 
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     // Store sanitized lesson record (never expose absolute local path in public DTO)
     const lessonRecord = await studyRepository.saveDoc('studyVideoLessons', lessonId, {
       userId: uid,
@@ -330,6 +363,7 @@ async function executeRenderJob(task) {
       createdAt: new Date().toISOString(),
     });
 
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
     await updateJobAndPlaylist(
       jobId,
       {
@@ -356,8 +390,8 @@ async function executeRenderJob(task) {
       title: `Rendered whiteboard lesson: ${lessonRecord.title}`,
     });
   } catch (err) {
-    const isCancel = cancelledJobs.has(jobId) || String(err?.message || '').includes('cancelled');
-    const status = isCancel ? 'cancelled' : 'failed';
+    if (cancelledJobs.has(jobId) || pausedJobs.has(jobId)) return;
+    const status = 'failed';
     await updateJobAndPlaylist(
       jobId,
       { stage: status, status, error: err?.message || 'Render failed' },
@@ -369,13 +403,33 @@ async function executeRenderJob(task) {
 export async function enqueueWhiteboardVideo(uid, params = {}, playlistMeta = null) {
   const lessonId = params.lessonId || `vls_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-  // Duplicate prevention: do not enqueue if an active job already targets the same lessonId
-  if (renderQueue.some((t) => t.uid === uid && t.lessonId === lessonId && !cancelledJobs.has(t.jobId))) {
-    const existing = await studyRepository.listUserDocs('studyVideoJobs', uid);
-    const hit = existing.find((j) => j.lessonId === lessonId && IN_PROGRESS_STATUSES.has(j.status));
-    if (hit) return { ...hit, queuePosition: getQueuePosition(hit.id), deduplicated: true };
+  const pending = submissions.get(lessonId);
+  if (pending) {
+    if (pending.uid !== uid) throw Object.assign(new Error('Lesson unavailable'), { statusCode: 403 });
+    return { ...await pending.promise, deduplicated: true };
   }
+  const current = [runningTask, ...renderQueue].find(t => t?.lessonId === lessonId);
+  if (current) {
+    if (current.uid !== uid) throw Object.assign(new Error('Lesson unavailable'), { statusCode: 403 });
+    const job = await studyRepository.getDocById('studyVideoJobs', current.jobId);
+    if (!job || job.userId !== uid) throw Object.assign(new Error('Job unavailable'), { statusCode: 409 });
+    return { ...job, queuePosition: getQueuePosition(current.jobId), deduplicated: true };
+  }
+  checkCapacity();
+  const promise = submitVideo(uid, lessonId, params, playlistMeta);
+  submissions.set(lessonId, { uid, promise });
+  try {
+    return await promise;
+  } finally {
+    submissions.delete(lessonId);
+  }
+}
 
+async function submitVideo(uid, lessonId, params, playlistMeta) {
+  if (params.lessonId) {
+    const existing = await studyRepository.getDocById('studyVideoLessons', lessonId);
+    if (existing && existing.userId !== uid) throw Object.assign(new Error('Lesson unavailable'), { statusCode: 403 });
+  }
   const jobId = `vjob_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const queuePosition = renderQueue.length + 1;
 
@@ -476,7 +530,7 @@ export async function enqueueTopicWithSubVideo(uid, params = {}, playlistMeta = 
   }
 
   const baseTopic = String(params.customConcept || params.topic || '').trim() || 'Core Concept';
-  const normTopic = baseTopic.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim();
+  const normTopic = baseTopic.toLowerCase().replace(/[^\u0900-\u097fa-z0-9]+/g, ' ').trim();
   const lang = String(params.language || 'English');
 
   // Prevent duplicate active jobs for the same topic + language
@@ -485,7 +539,7 @@ export async function enqueueTopicWithSubVideo(uid, params = {}, playlistMeta = 
     (j) =>
       IN_PROGRESS_STATUSES.has(j.status) &&
       String(j.language || 'English') === lang &&
-      String(j.rootTopic || j.lessonTitle || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ').trim() === normTopic
+      String(j.rootTopic || j.lessonTitle || '').toLowerCase().replace(/[^\u0900-\u097fa-z0-9]+/g, ' ').trim() === normTopic
   );
   if (matchingActive.length > 0) {
     const ordered = [...matchingActive].sort((a, b) => Number(a.order ?? 0) - Number(b.order ?? 0));
@@ -728,7 +782,7 @@ export async function controlVideoJob(uid, jobId, action) {
   if (job.userId !== uid) throw Object.assign(new Error('Forbidden'), { statusCode: 403 });
 
   if (action === 'cancel') {
-    cancelledJobs.add(jobId);
+    if (activeJobIds.has(jobId)) cancelledJobs.add(jobId);
     return updateJobAndPlaylist(
       jobId,
       { status: 'cancelled', stage: 'cancelled' },
@@ -736,13 +790,25 @@ export async function controlVideoJob(uid, jobId, action) {
     );
   }
   if (action === 'pause') {
-    pausedJobs.add(jobId);
+    if (activeJobIds.has(jobId)) pausedJobs.add(jobId);
     return updateJobAndPlaylist(jobId, { status: 'paused', stage: 'paused' });
   }
   if (action === 'retry' || action === 'resume') {
+    if (runningTask?.jobId === jobId) {
+      if (pausedJobs.has(jobId) || cancelledJobs.has(jobId)) {
+        throw Object.assign(new Error('Render is stopping. Try again shortly.'), { statusCode: 409 });
+      }
+      return job;
+    }
+    const queued = renderQueue.findIndex(t => t.jobId === jobId);
+    if (queued >= 0 && !pausedJobs.has(jobId) && !cancelledJobs.has(jobId)) return job;
+    if (queued < 0) checkCapacity();
+    if (queued >= 0) renderQueue.splice(queued, 1);
     cancelledJobs.delete(jobId);
     pausedJobs.delete(jobId);
     const updated = await updateJobAndPlaylist(jobId, { status: 'queued', stage: 'queued', progress: 5, error: '' });
+    if (runningTask?.jobId === jobId || renderQueue.some(t => t.jobId === jobId)) return updated;
+    checkCapacity();
     activeJobIds.add(jobId);
     renderQueue.push({
       jobId,
@@ -756,7 +822,8 @@ export async function controlVideoJob(uid, jobId, action) {
     return updated;
   }
   if (action === 'dismiss') {
-    cancelledJobs.add(jobId);
+    if (activeJobIds.has(jobId)) cancelledJobs.add(jobId);
+    await jobWrites.get(jobId);
     await studyRepository.deleteDocById('studyVideoJobs', jobId);
     return { id: jobId, dismissed: true };
   }

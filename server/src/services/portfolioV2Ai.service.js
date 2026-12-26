@@ -18,7 +18,7 @@ const MAX_CHARS = 60000;
 
 const cleanText = (raw = '') =>
   String(raw)
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
+    .replace(/(?![\t\n\r\u0080-\u009f])\p{Cc}/gu, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
     .slice(0, MAX_CHARS);

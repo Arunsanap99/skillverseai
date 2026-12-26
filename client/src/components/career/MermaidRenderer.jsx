@@ -69,7 +69,7 @@ export const extractDiagramSteps = (rawCode) => {
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('%%') || trimmed.startsWith('flowchart') || trimmed.startsWith('graph')) continue;
-    const matches = trimmed.matchAll(/(?:\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[\("([^"]+)"\)\]|\[([^\]\n]+)\]|\{([^\}\n]+)\})/g);
+    const matches = trimmed.matchAll(/(?:\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[\("([^"]+)"\)\]|\[([^\]\n]+)\]|\{([^}\n]+)\})/g);
     for (const m of matches) {
       const label = (m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || '').trim().replace(/["`]/g, '');
       if (label && !steps.includes(label)) {
@@ -373,7 +373,7 @@ export const MermaidRenderer = ({
           // Stage 3: Generate a structured linear flowchart if complex syntax still failed
           if (!svgResult) {
             const rawLabels = [];
-            const labelMatches = codeToRender.matchAll(/\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[([^\]\n]+)\]|\{([^\}\n]+)\}/g);
+            const labelMatches = codeToRender.matchAll(/\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[([^\]\n]+)\]|\{([^}\n]+)\}/g);
             for (const m of labelMatches) {
               const txt = (m[1] || m[2] || m[3] || m[4] || m[5] || '').trim().replace(/["`]/g, '');
               if (txt && !rawLabels.includes(txt)) rawLabels.push(txt);
@@ -382,7 +382,7 @@ export const MermaidRenderer = ({
             if (rawLabels.length >= 2) {
               const sanitizedNodes = rawLabels.map((txt, idx) => {
                 const nodeId = `StepNode_${idx + 1}`;
-                const safeTxt = txt.replace(/[^a-zA-Z0-9_\s\-]/g, ' ').replace(/\s+/g, ' ').trim() || `Step ${idx + 1}`;
+                const safeTxt = txt.replace(/[^a-zA-Z0-9_\s-]/g, ' ').replace(/\s+/g, ' ').trim() || `Step ${idx + 1}`;
                 return { nodeId, safeTxt };
               });
               let fallbackMermaid = 'flowchart TD\n';
@@ -414,7 +414,7 @@ export const MermaidRenderer = ({
             for (const ln of lines) {
               const trimmed = ln.trim();
               if (!trimmed || trimmed.startsWith('%%') || trimmed.startsWith('flowchart') || trimmed.startsWith('graph')) continue;
-              const matches = trimmed.matchAll(/(?:\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[\("([^"]+)"\)\]|\[([^\]\n]+)\]|\{([^\}\n]+)\})/g);
+              const matches = trimmed.matchAll(/(?:\["([^"]+)"\]|\{"([^"]+)"\}|\(\["([^"]+)"\]\)|\[\("([^"]+)"\)\]|\[([^\]\n]+)\]|\{([^}\n]+)\})/g);
               for (const m of matches) {
                 const label = (m[1] || m[2] || m[3] || m[4] || m[5] || m[6] || '').trim().replace(/["`]/g, '');
                 if (label && !extractedSteps.includes(label)) {

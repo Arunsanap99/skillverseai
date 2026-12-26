@@ -13,7 +13,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ExternalLink, Eye, Edit2, Trash2, Plus, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { CopyCheck, ExternalLink, Eye, Edit2, Trash2, Plus, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../utils/cn';
 

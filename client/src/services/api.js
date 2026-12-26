@@ -45,6 +45,14 @@ api.interceptors.response.use(
     return response.data;
   },
   async (error) => {
+    // Never turn an intentional AbortController cancellation into a network error toast
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+      const cancelErr = new Error('Request cancelled');
+      cancelErr.code = 'ERR_CANCELED';
+      cancelErr.isCanceled = true;
+      return Promise.reject(cancelErr);
+    }
+
     const status = error.response?.status;
     const originalRequest = error.config;
     const rawData = error.response?.data;
@@ -64,9 +72,25 @@ api.interceptors.response.use(
       }
     }
 
+    // Safe single retry on Render Free cold-start / transient gateway errors for idempotent GETs
+    const method = String(originalRequest?.method || '').toLowerCase();
+    const isTransientGet =
+      method === 'get' &&
+      originalRequest &&
+      !originalRequest._coldStartRetry &&
+      !originalRequest.signal?.aborted &&
+      (status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED');
+    if (isTransientGet) {
+      originalRequest._coldStartRetry = true;
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!originalRequest.signal?.aborted) {
+        return api.request(originalRequest);
+      }
+    }
+
     const fallbackByStatus =
       error.code === 'ECONNABORTED'
-        ? 'Request timed out waiting for SkillVerse server. Please try again.'
+        ? 'Request timed out waiting for SkillVerse server. It may be waking up — please try again.'
         : status === 503
           ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
           : status === 502
@@ -82,6 +106,7 @@ api.interceptors.response.use(
       const currentToken = useAuthStore.getState()?.token;
       if (currentToken) {
         console.warn('[SkillVerse API] 401 Unauthorized — authentication session expired.');
+        inFlightGets.clear();
         useAuthStore.getState()?.logout?.();
       }
     }
@@ -95,6 +120,49 @@ api.interceptors.response.use(
     return Promise.reject(normalizedError);
   }
 );
+
+// Deduplicate simultaneous identical in-flight GET requests, strictly scoped to the active auth session
+const inFlightGets = new Map();
+const rawGet = api.get.bind(api);
+
+export const clearApiInFlightCache = () => {
+  inFlightGets.clear();
+};
+
+const getAuthScopeKey = () => {
+  try {
+    const state = useAuthStore.getState();
+    const uid = state?.user?.uid;
+    const token = state?.token;
+    if (uid) return `u:${uid}`;
+    if (token) return `t:${String(token).slice(-12)}`;
+  } catch {
+    // Store not yet initialized
+  }
+  return 'anon';
+};
+
+const stableParamsKey = (params) => {
+  if (!params || typeof params !== 'object') return '';
+  return Object.keys(params)
+    .sort()
+    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(String(params[k] ?? ''))}`)
+    .join('&');
+};
+
+api.get = (url, config = {}) => {
+  if (config?.signal || config?.skipDedupe) {
+    return rawGet(url, config);
+  }
+  const key = `${getAuthScopeKey()}|${url}?${stableParamsKey(config?.params)}`;
+  const existing = inFlightGets.get(key);
+  if (existing) return existing;
+  const promise = rawGet(url, config).finally(() => {
+    inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, promise);
+  return promise;
+};
 
 /**
  * Standard HTTP Helper Utilities

@@ -7,9 +7,7 @@
  * Real-time Firebase & local storage synchronization.
  */
 
-import { db, rtdb, auth } from './firebase';
-import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
-import { ref, onValue, set as setRtdb } from 'firebase/database';
+import { getDb, getRtdb, auth } from './firebase';
 
 const LOCAL_STORAGE_KEY = 'skillverse_realtime_coding_problems_v4';
 function currentProgressId() {
@@ -97,28 +95,33 @@ export const subscribeToRealtimeUserProgress = (userId, onUpdate) => {
   }
 
   let unsubscribeFirestore = null;
-  try {
-    const docRef = doc(db, 'coding_progress', resolvedUid);
-    unsubscribeFirestore = onSnapshot(
-      docRef,
-      (snapshot) => {
-        if (snapshot.exists()) {
-          const cloudData = snapshot.data();
-          if (cloudData) {
-            saveCachedUserProgress(cloudData, resolvedUid);
-            onUpdate(cloudData);
+  let cancelled = false;
+  Promise.all([getDb(), import('firebase/firestore')])
+    .then(([db, { doc, onSnapshot }]) => {
+      if (cancelled) return;
+      const docRef = doc(db, 'coding_progress', resolvedUid);
+      unsubscribeFirestore = onSnapshot(
+        docRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const cloudData = snapshot.data();
+            if (cloudData) {
+              saveCachedUserProgress(cloudData, resolvedUid);
+              onUpdate(cloudData);
+            }
           }
+        },
+        () => {
+          // Fallback silently if permissions or offline
         }
-      },
-      () => {
-        // Fallback silently if permissions or offline
-      }
-    );
-  } catch (err) {
-    // Silent local fallback
-  }
+      );
+    })
+    .catch(() => {
+      // Silent local fallback
+    });
 
   return () => {
+    cancelled = true;
     if (typeof unsubscribeFirestore === 'function') {
       unsubscribeFirestore();
     }
@@ -144,11 +147,13 @@ export const syncUserProgressToCloud = async (userId, progress) => {
   };
 
   try {
+    const [db, { doc, setDoc }] = await Promise.all([getDb(), import('firebase/firestore')]);
     const docRef = doc(db, 'coding_progress', resolvedUid);
     // Replace doc so deleted keys (e.g. unsolving a problem) are properly purged
     await setDoc(docRef, payload);
   } catch (err) {
     try {
+      const [rtdb, { ref, set: setRtdb }] = await Promise.all([getRtdb(), import('firebase/database')]);
       const rtdbRef = ref(rtdb, `coding_progress/${resolvedUid}`);
       await setRtdb(rtdbRef, payload);
     } catch (e) {

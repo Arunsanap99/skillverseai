@@ -5,9 +5,15 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../stores/useAuthStore';
+import { usePageSeo } from '../hooks/usePageSeo';
 import { toast } from 'sonner';
 
 export const LoginPage = () => {
+  usePageSeo({
+    title: 'Login | SkillVerse AI',
+    robots: 'noindex, nofollow',
+    canonicalPath: '/login',
+  });
   const navigate = useNavigate();
   const location = useLocation();
   const {

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Sparkles,
@@ -141,7 +141,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
   const projects = toArray(Array.isArray(rawProjects) ? rawProjects : rawProjects?.projects);
 
   // Compact Mermaid Flowchart representation
-  const compactMermaid = useMemo(() => {
+  const compactMermaid = (() => {
     const lines = ['flowchart LR'];
     const goalTitle = (overview.careerTitle || 'Career Goal').replace(/["\\]/g, '').slice(0, 24);
     lines.push(`    Start["🎯 ${goalTitle}"]`);
@@ -156,7 +156,7 @@ export const CareerPlanResultDashboard = ({ plan, onBack }) => {
       lines.push(`    P${phases.length} --> Goal["🚀 Placement Ready"]`);
     }
     return lines.join('\n');
-  }, [phases, overview.careerTitle]);
+  })();
 
   // Normalize milestones
   const rawMilestones = generated.careerMilestones;

@@ -21,6 +21,7 @@ import { BrandLogo } from '../components/common/BrandLogo';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../stores/useAuthStore';
+import { usePageSeo } from '../hooks/usePageSeo';
 
 const MODULES = [
   {
@@ -282,9 +283,9 @@ const ModulePreviewMock = ({ module }) => {
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-indigo-600 dark:text-indigo-400">
               Module {module.num} / {module.category}
             </span>
-            <h4 className="text-lg font-semibold text-slate-900 dark:text-white tracking-tight">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white tracking-tight">
               {module.title}
-            </h4>
+            </h3>
           </div>
           <div className="w-9 h-9 rounded-lg border border-slate-200 dark:border-[#2C3A57] bg-slate-50 dark:bg-[#162038] flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
             <Icon className="w-4 h-4" />
@@ -313,6 +314,13 @@ const ModulePreviewMock = ({ module }) => {
 };
 
 export const LandingPage = () => {
+  usePageSeo({
+    title: 'SkillVerse AI — Learn • Build • Grow • Get Placed',
+    description:
+      'AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor.',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+    canonicalPath: '/',
+  });
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const { authInitialized, isAuthenticated } = useAuthStore();

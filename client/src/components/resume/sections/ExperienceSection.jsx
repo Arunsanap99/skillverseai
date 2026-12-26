@@ -519,9 +519,9 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
           type="button"
           onClick={() => addExperience()}
           variant={isRetro ? 'retro-indigo' : 'secondary'}
-          size="sm"
+          size="md"
           className="w-full"
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
+          leftIcon={<Plus className="w-4 h-4" />}
         >
           Add Work / Internship Experience
         </Button>
@@ -545,7 +545,7 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
           if (aiData.expId) {
             const cleanBullets = newText
               .split('\n')
-              .map((l) => l.replace(/^[•\-\*\s]+/, '').trim())
+              .map((l) => l.replace(/^[•\-*\s]+/, '').trim())
               .filter(Boolean);
             updateExperience(aiData.expId, { responsibilities: cleanBullets });
           }

@@ -5,9 +5,15 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { resetPassword } from '../services/firebase';
+import { usePageSeo } from '../hooks/usePageSeo';
 import { toast } from 'sonner';
 
 export const ForgotPasswordPage = () => {
+  usePageSeo({
+    title: 'Reset Password | SkillVerse AI',
+    robots: 'noindex, nofollow',
+    canonicalPath: '/forgot-password',
+  });
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);

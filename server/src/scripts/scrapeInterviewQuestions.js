@@ -175,7 +175,7 @@ function loadExistingStems() {
 }
 
 function stripQuestionPrefix(text) {
-  return String(text || '').replace(/^(?:Q?\d+[\).:\-\s]+|Question\s*\d*[:.\s]+)/i, '').trim();
+  return String(text || '').replace(/^(?:Q?\d+[).:\-\s]+|Question\s*\d*[:.\s]+)/i, '').trim();
 }
 
 function toSkillVerseRecord(pair, index, opts) {
@@ -251,8 +251,8 @@ async function extractPairsFromPage(page, sourceUrl, opts) {
 
     // 1. Explicit CSS selectors when provided by the caller
     if (qSel && aSel) {
-      const qNodes = [...document.querySelectorAll(qSel)];
-      const aNodes = [...document.querySelectorAll(aSel)];
+      const qNodes = [...globalThis.document.querySelectorAll(qSel)];
+      const aNodes = [...globalThis.document.querySelectorAll(aSel)];
       const len = Math.min(qNodes.length, aNodes.length);
       for (let i = 0; i < len; i++) {
         pushPair(qNodes[i].innerText, aNodes[i].innerText);
@@ -261,7 +261,7 @@ async function extractPairsFromPage(page, sourceUrl, opts) {
     }
 
     // 2. Structured JSON-LD FAQPage / QAPage schema
-    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) {
+    for (const script of globalThis.document.querySelectorAll('script[type="application/ld+json"]')) {
       try {
         const data = JSON.parse(script.textContent || '{}');
         const items = Array.isArray(data) ? data : [data];
@@ -279,7 +279,7 @@ async function extractPairsFromPage(page, sourceUrl, opts) {
     }
 
     // 3. Accordion <details><summary> blocks
-    for (const details of document.querySelectorAll('details')) {
+    for (const details of globalThis.document.querySelectorAll('details')) {
       const summary = details.querySelector('summary');
       if (!summary) continue;
       const clone = details.cloneNode(true);
@@ -289,7 +289,7 @@ async function extractPairsFromPage(page, sourceUrl, opts) {
     }
 
     // 4. Definition lists (<dt> + <dd>)
-    for (const dt of document.querySelectorAll('dt')) {
+    for (const dt of globalThis.document.querySelectorAll('dt')) {
       const dd = dt.nextElementSibling;
       if (dd && dd.tagName === 'DD') {
         pushPair(dt.innerText, dd.innerText);
@@ -297,12 +297,12 @@ async function extractPairsFromPage(page, sourceUrl, opts) {
     }
 
     // 5. Article headings (h2/h3/h4/strong/li) paired with sibling paragraphs/lists/code
-    const headingNodes = document.querySelectorAll('article h2, article h3, article h4, main h2, main h3, main h4, h2, h3');
+    const headingNodes = globalThis.document.querySelectorAll('article h2, article h3, article h4, main h2, main h3, main h4, h2, h3');
     for (const h of headingNodes) {
       const headingText = clean(h.innerText);
       const looksLikeQuestion =
         headingText.endsWith('?') ||
-        /^(?:Q?\d+[\).:\s]|what|how|why|when|where|which|explain|compare|difference)/i.test(headingText);
+        /^(?:Q?\d+[).:\s]|what|how|why|when|where|which|explain|compare|difference)/i.test(headingText);
       if (!looksLikeQuestion) continue;
 
       const answerParts = [];

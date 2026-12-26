@@ -170,7 +170,7 @@ export function computeCardRetentionPct(rawCard, now = new Date()) {
 function normalizeFrontKey(text = '') {
   return String(text || '')
     .toLowerCase()
-    .replace(/[^a-z0-9\u0900-\u097f]+/g, ' ')
+    .replace(/[^\u0900-\u097fa-z0-9]+/g, ' ')
     .trim();
 }
 

@@ -20,7 +20,7 @@ import {
   FolderGit2,
 } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
-import { DEFAULT_DESIGN, normalizeResumeDesign } from '../../services/resumeService';
+import { DEFAULT_DESIGN, normalizeResumeDesign, resumeEntryHasContent } from '../../services/resumeService';
 
 /**
  * Maps font family name to CSS font-family string
@@ -133,7 +133,13 @@ export const ResumePreviewDocument = ({
   isThumbnail = false,
 } = {}) => {
   const storeResume = useResumeStore((state) => state.resume);
-  const resume = propResume || storeResume;
+  const resume = React.useMemo(() => {
+    const document = { ...(propResume || storeResume) };
+    for (const key of ['education', 'experience', 'skills', 'projects', 'achievements', 'languages', 'certifications', 'courses', 'extracurricular', 'publications']) {
+      if (Array.isArray(document[key])) document[key] = document[key].filter(resumeEntryHasContent);
+    }
+    return document;
+  }, [propResume, storeResume]);
 
   const personal = resume.personal || {};
   const design = normalizeResumeDesign(resume.design);
@@ -1262,7 +1268,7 @@ export const ResumePreviewDocument = ({
           </h1>
           {personal.headline && (
             <p className="mt-1 font-mono text-slate-600 text-xs tracking-wider uppercase">
-              // {personal.headline}
+              {'// '}{personal.headline}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-center gap-3 mt-2 text-slate-700 font-mono text-[10px]">
@@ -1663,7 +1669,7 @@ export const ResumePreviewDocument = ({
                 fontSize: `${Math.max(10, effectiveBodyFontSize + 1)}px`,
               }}
             >
-              // {personal.headline}
+              {'// '}{personal.headline}
             </p>
           )}
           <div

@@ -78,10 +78,10 @@ export const scrapeVerifiedCareerPages = async ({ employers = null, limit = 8, m
           await page.waitForTimeout(1500);
 
           const pageData = await page.evaluate(() => {
-            const bodyText = document.body?.innerText || '';
+            const bodyText = globalThis.document.body?.innerText || '';
             const hasGate = /captcha|turnstile|recaptcha|hcaptcha|verify you are human|access denied/i.test(bodyText);
-            const ldBlocks = Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map((el) => el.textContent || '');
-            const jobAnchors = Array.from(document.querySelectorAll('a[href]'))
+            const ldBlocks = Array.from(globalThis.document.querySelectorAll('script[type="application/ld+json"]')).map((el) => el.textContent || '');
+            const jobAnchors = Array.from(globalThis.document.querySelectorAll('a[href]'))
               .map((a) => ({ href: a.href, text: (a.innerText || '').trim().replace(/\s+/g, ' ') }))
               .filter((a) => {
                 if (!a.href || a.text.length < 8 || a.text.length > 100) return false;

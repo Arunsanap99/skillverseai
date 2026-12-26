@@ -140,7 +140,7 @@ export const GlobalSearch = () => {
           >
             {filteredItems.length === 0 ? (
               <div className="py-5 text-center text-xs text-app-muted">
-                No matching results for "{query}"
+                No matching results for &quot;{query}&quot;
               </div>
             ) : (
               filteredItems.map((item, index) => {

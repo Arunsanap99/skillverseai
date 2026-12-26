@@ -180,9 +180,9 @@ export async function toolOpenUrl({ url, title = '', signal, onActivity, allowPl
         });
         await page.goto(safeUrl, { waitUntil: 'domcontentloaded', timeout: 10000 });
         const res = await page.evaluate(() => ({
-          title: document.title || '',
-          text: (document.body?.innerText || '').slice(0, 6000),
-          links: Array.from(document.querySelectorAll('a[href]'))
+          title: globalThis.document.title || '',
+          text: (globalThis.document.body?.innerText || '').slice(0, 6000),
+          links: Array.from(globalThis.document.querySelectorAll('a[href]'))
             .slice(0, 20)
             .map((a) => ({ url: a.href, text: (a.innerText || '').trim().slice(0, 80) }))
             .filter((l) => /^https?:\/\//i.test(l.url) && l.text.length >= 4),
@@ -343,7 +343,7 @@ export function toolFindInPage({ text = '', url = '', title = '', keywords = [],
 // ─── TOOL 5: extract_content ──────────────────────────────────────────────────
 export function toolExtractContent({ pageData, query = '', maxChars = 2400, onActivity }) {
   if (!pageData?.text) return '';
-  const terms = String(query || '').toLowerCase().split(/[^a-z0-9\u0900-\u097F]+/).filter((t) => t.length > 2);
+  const terms = String(query || '').toLowerCase().split(/[^\u0900-\u097Fa-z0-9]+/).filter((t) => t.length > 2);
   const matches = toolFindInPage({
     text: pageData.text,
     url: pageData.url,

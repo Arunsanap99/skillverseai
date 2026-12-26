@@ -9,7 +9,7 @@
 
 import React, { useState, useCallback } from 'react';
 import {
-  Sparkles, FileText, Github, User, RefreshCw,
+  Check, Sparkles, FileText, Github, User, RefreshCw,
 } from 'lucide-react';
 import { useStudentProfileStore } from '../../../stores/useStudentProfileStore';
 import { usePortfolioStore } from '../../../stores/usePortfolioStore';

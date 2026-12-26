@@ -210,7 +210,7 @@ export const CustomDomainManager = ({ portfolioId }) => {
         <div className="text-center py-6">
           <p className="text-sm text-slate-500 dark:text-slate-400">No custom domains registered yet.</p>
         </div>
-      </div>
+      )}
     </div>
   );
 };

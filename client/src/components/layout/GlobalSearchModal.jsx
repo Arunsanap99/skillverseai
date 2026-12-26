@@ -110,7 +110,7 @@ export const GlobalSearchModal = ({ isOpen, onClose }) => {
         <div className="max-h-[60vh] sm:max-h-[380px] overflow-y-auto p-2 sm:p-2.5 space-y-1">
           {filteredItems.length === 0 ? (
             <div className="py-10 sm:py-12 px-4 text-center text-xs text-[#64748B] dark:text-[#8B98B0]">
-              No matching modules found for "{query}".
+              No matching modules found for &quot;{query}&quot;.
             </div>
           ) : (
             filteredItems.map((item, idx) => {

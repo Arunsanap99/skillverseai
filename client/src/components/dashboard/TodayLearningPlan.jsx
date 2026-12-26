@@ -68,7 +68,7 @@ export const TodayLearningPlan = ({
     <Dialog.Root open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
       <section className="min-w-0 space-y-3 lg:space-y-[clamp(4px,3svh-14px,16px)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Today's plan</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Today&apos;s plan</h2>
           <Dialog.Trigger asChild>
             <Button variant="secondary" size="sm" className="gap-1.5 rounded-[10px] bg-app-hover px-2.5 text-purple-primary hover:bg-indigo-100 dark:hover:bg-indigo-400/20"><Plus className="w-4 h-4" /> Add task</Button>
           </Dialog.Trigger>

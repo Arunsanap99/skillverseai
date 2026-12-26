@@ -4,8 +4,13 @@ import { ShieldAlert } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
+import { usePageSeo } from '../../hooks/usePageSeo';
 
 export const AdminGuard = ({ children }) => {
+  usePageSeo({
+    title: 'Admin | SkillVerse AI',
+    robots: 'noindex, nofollow',
+  });
   const { user, isAuthenticated, authInitialized } = useAuthStore();
   const isAdmin = Boolean(user?.role === 'admin' || user?.admin === true);
 

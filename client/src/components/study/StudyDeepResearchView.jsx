@@ -2244,7 +2244,7 @@ export const StudyDeepResearchView = ({
         <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" onClick={() => setDeleteTarget(null)}>
           <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-app-border bg-app-card p-5 space-y-3 shadow-xl">
             <h3 className="text-sm font-bold text-app-text">Delete research session?</h3>
-            <p className="text-xs text-app-muted line-clamp-2">"{deleteTarget.title || deleteTarget.question}" will be permanently removed.</p>
+            <p className="text-xs text-app-muted line-clamp-2">&quot;{deleteTarget.title || deleteTarget.question}&quot; will be permanently removed.</p>
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={() => setDeleteTarget(null)} className="px-3 h-8 rounded-lg border border-app-border text-xs cursor-pointer">Cancel</button>
               <button type="button" onClick={handleDeleteConfirm} className="px-3 h-8 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">Delete</button>

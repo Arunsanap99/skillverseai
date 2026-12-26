@@ -16,8 +16,8 @@ import {
   MessageSquarePlus,
   Loader2,
 } from 'lucide-react';
-import { collection, getDocs, query, where, limit } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { getDb } from '../../services/firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import { CORE_SUBJECTS } from '../../data/interviewCatalogData';
 import { QuestionSourceSelector } from './QuestionSourceSelector';
@@ -232,7 +232,8 @@ export const CoreSubjectConfiguration = () => {
       });
 
       try {
-        if (db) {
+        const [db, { collection, getDocs }] = await loadFs();
+      if (db) {
           for (const colName of ['coreSubjects', 'interviewCoreSubjects']) {
             try {
               const snap = await getDocs(collection(db, colName));
@@ -298,6 +299,7 @@ export const CoreSubjectConfiguration = () => {
       const topicSet = new Set(Array.isArray(selectedSubjectObj.topics) ? selectedSubjectObj.topics : []);
 
       try {
+        const [db, { collection, getDocs, query, where, limit }] = await loadFs();
         if (db) {
           const qRef = collection(db, 'interviewQuestions');
           const queries = [

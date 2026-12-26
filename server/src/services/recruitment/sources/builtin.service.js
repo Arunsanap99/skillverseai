@@ -12,7 +12,7 @@ class BuiltInChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class BuiltInChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('[data-testid="job-card"]');
+            const cards = globalThis.document.querySelectorAll('[data-testid="job-card"]');
             
             cards.forEach(card => {
               try {
@@ -67,10 +67,10 @@ class BuiltInChromiumService {
       await page.waitForSelector('[data-testid="apply-button"]', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('[data-testid="apply-button"]');
+        const applyBtn = globalThis.document.querySelector('[data-testid="apply-button"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('[data-testid="job-description"]');
+        const descEl = globalThis.document.querySelector('[data-testid="job-description"]');
         const description = descEl?.textContent?.trim() || '';
         
         return { externalLink, description };

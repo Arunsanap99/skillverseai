@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useResumeStore } from '../../stores/useResumeStore';
 import { parseResumeText } from '../../utils/resumeParser';
+import { api } from '../../services/api';
 import { cn } from '../../utils/cn';
 
 export const UploadResumeModal = ({ isOpen, onClose }) => {
@@ -75,51 +76,97 @@ export const UploadResumeModal = ({ isOpen, onClose }) => {
     setResumeTitle(baseName ? `${baseName} (Imported)` : 'Imported Resume');
   };
 
-  const runParsingSimulation = async (rawContent) => {
-    setIsProcessing(true);
-    setError(null);
-
-    // Progressive step indicator
-    setProcessStep(1);
-    await new Promise((r) => setTimeout(r, 450));
-    setProcessStep(2);
-    await new Promise((r) => setTimeout(r, 450));
-    setProcessStep(3);
-    await new Promise((r) => setTimeout(r, 400));
-
-    try {
-      const parsed = parseResumeText(rawContent);
-      setParsedResult(parsed);
-      setIsProcessing(false);
-    } catch (err) {
-      setIsProcessing(false);
-      setError('Failed to extract data from resume. You can also paste the text directly.');
+  const extractPdfTextInBrowser = async (file) => {
+    const pdfjsLib = await import('pdfjs-dist');
+    const data = new Uint8Array(await file.arrayBuffer());
+    const doc = await pdfjsLib.getDocument({ data, useWorkerFetch: false, isEvalSupported: false }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i += 1) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item) => item.str || '').join(' '));
     }
+    return pages.join('\n\n').trim();
+  };
+
+  const runRealParsing = async (rawContent) => {
+    setProcessStep(2);
+    const parsed = parseResumeText(rawContent);
+    setProcessStep(3);
+    setParsedResult(parsed);
+    setIsProcessing(false);
   };
 
   const handleStartUpload = async () => {
+    setError(null);
     if (activeTab === 'file') {
       if (!selectedFile) {
         setError('Please choose or drop a resume file first.');
         return;
       }
 
-      // Read text content
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target.result || '';
-        runParsingSimulation(text);
-      };
-      reader.onerror = () => {
-        setError('Could not read file contents. Please try pasting the text instead.');
-      };
-      reader.readAsText(selectedFile);
+      const lower = selectedFile.name.toLowerCase();
+      setIsProcessing(true);
+      setProcessStep(1);
+
+      try {
+        let extractedText = '';
+
+        if (lower.endsWith('.json')) {
+          const raw = await selectedFile.text();
+          const parsedJson = JSON.parse(raw);
+          setProcessStep(3);
+          setParsedResult(parsedJson && typeof parsedJson === 'object' ? parsedJson : parseResumeText(raw));
+          setIsProcessing(false);
+          return;
+        }
+
+        if (lower.endsWith('.txt') || lower.endsWith('.md')) {
+          extractedText = await selectedFile.text();
+        } else {
+          // Real server-side PDF/DOCX extraction (pdf-parse v2 + mammoth)
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+          try {
+            const resp = await api.post('/resume/parse', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+              timeout: 30000,
+            });
+            extractedText = resp?.data?.text || '';
+          } catch (serverErr) {
+            if (lower.endsWith('.pdf') && serverErr?.code !== 'SCANNED_PDF_DETECTED') {
+              // Fallback to real browser-side pdfjs-dist extraction if backend is waking/offline
+              extractedText = await extractPdfTextInBrowser(selectedFile);
+            } else {
+              throw serverErr;
+            }
+          }
+        }
+
+        if (!extractedText || extractedText.trim().length < 20) {
+          throw new Error(
+            'Could not extract enough readable text. If this is a scanned/image PDF, please paste the text directly or upload a text-based PDF/DOCX.'
+          );
+        }
+
+        await runRealParsing(extractedText);
+      } catch (err) {
+        setIsProcessing(false);
+        setError(err?.message || 'Failed to extract data from resume. You can also paste the text directly.');
+      }
     } else {
       if (!pastedText.trim()) {
         setError('Please paste your resume text to continue.');
         return;
       }
-      runParsingSimulation(pastedText);
+      setIsProcessing(true);
+      setProcessStep(1);
+      try {
+        await runRealParsing(pastedText);
+      } catch (err) {
+        setIsProcessing(false);
+        setError('Failed to parse pasted resume text.');
+      }
     }
   };
 

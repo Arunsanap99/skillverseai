@@ -6,19 +6,8 @@
  * and AI-assisted study workflows (Chat, Notes, Flashcards, Quizzes).
  */
 
-import { db, auth } from './firebase';
-import {
-  doc,
-  collection,
-  setDoc,
-  getDoc,
-  getDocs,
-  deleteDoc,
-  query,
-  where,
-  orderBy,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { getDb, auth } from './firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { api } from './api';
 import { env } from '../config/env';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -906,9 +895,13 @@ export const logActivity = (userId, activity) => {
     localStorage.setItem(getActivityKey(userId), JSON.stringify(updated));
 
     // Async push to Firestore if online
-    if (db && userId && !userId.startsWith('usr_')) {
-      const actRef = doc(collection(db, 'users', userId, 'study_activities'), newActivity.id);
-      setDoc(actRef, newActivity).catch(() => { });
+    if (userId && !userId.startsWith('usr_')) {
+      loadFs()
+        .then(([db, { doc, collection, setDoc }]) => {
+          const actRef = doc(collection(db, 'users', userId, 'study_activities'), newActivity.id);
+          return setDoc(actRef, newActivity);
+        })
+        .catch(() => { });
     }
 
     return updated;
@@ -924,11 +917,12 @@ export const logActivity = (userId, activity) => {
 export const fetchStudentDocuments = async (userId) => {
   const localDocs = getCachedDocuments(userId);
 
-  if (!db || !userId || userId.startsWith('usr_demo')) {
+  if (!userId || userId.startsWith('usr_demo')) {
     return localDocs;
   }
 
   try {
+    const [db, { collection, getDocs }] = await loadFs();
     const colRef = collection(db, 'users', userId, 'study_documents');
     const snap = await getDocs(colRef);
     if (!snap.empty) {
@@ -993,8 +987,9 @@ export const persistDocument = async (userId, documentData) => {
   saveCachedDocuments(userId, updatedDocs);
 
   // Firestore sync with sanitized metadata (under 1MB, excludes large fileUrl)
-  if (db && userId && !userId.startsWith('usr_demo')) {
+  if (userId && !userId.startsWith('usr_demo')) {
     try {
+      const [db, { doc, setDoc, serverTimestamp }] = await loadFs();
       const docRef = doc(db, 'users', userId, 'study_documents', documentData.id);
       const cleanMetadata = sanitizeForStorage({
         ...documentData,
@@ -1027,8 +1022,9 @@ export const deleteStudentDocument = async (userId, documentId) => {
   }
 
   // Firestore sync
-  if (db && userId && !userId.startsWith('usr_demo')) {
+  if (userId && !userId.startsWith('usr_demo')) {
     try {
+      const [db, { doc, deleteDoc }] = await loadFs();
       const docRef = doc(db, 'users', userId, 'study_documents', documentId);
       await deleteDoc(docRef);
     } catch (err) {

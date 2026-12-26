@@ -624,7 +624,7 @@ async function runQualityReviewAndPolish({
 // ─── PHASE 7: STRUCTURED GENERATION & STREAMING ENTRYPOINTS ───────────────────
 export async function generateAcademicNotesStructured(uid, params = {}) {
   const topic = String(params.topic || '').trim();
-  if (!topic || topic.length < 2 || /^[^a-zA-Z0-9\u0900-\u097F]+$/.test(topic)) {
+  if (!topic || topic.length < 2 || /^[^\u0900-\u097Fa-zA-Z0-9]+$/.test(topic)) {
     throw Object.assign(new Error('Please enter a valid academic topic.'), { statusCode: 400 });
   }
 
@@ -746,7 +746,7 @@ export async function generateAcademicNotesStructured(uid, params = {}) {
 
 export async function streamAcademicNotes(uid, params = {}, { onProgress, onChunk, signal } = {}) {
   const topic = String(params.topic || '').trim();
-  if (!topic || topic.length < 2 || /^[^a-zA-Z0-9\u0900-\u097F]+$/.test(topic)) {
+  if (!topic || topic.length < 2 || /^[^\u0900-\u097Fa-zA-Z0-9]+$/.test(topic)) {
     throw Object.assign(new Error('Please enter a valid academic topic.'), { statusCode: 400 });
   }
 

@@ -145,7 +145,7 @@ export function deduplicateAndRankSources(rawSources = [], query = '', maxSource
   const queryTerms = new Set(
     String(query || '')
       .toLowerCase()
-      .split(/[^a-z0-9\u0900-\u097F]+/)
+      .split(/[^\u0900-\u097Fa-z0-9]+/)
       .filter((t) => t.length > 2)
   );
   const seenUrls = new Set();
@@ -1476,7 +1476,7 @@ export async function exportResearchPdfBuffer(session) {
     try {
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: 'load' });
-      await page.evaluate(() => document.fonts.ready.then(() => true));
+      await page.evaluate(() => globalThis.document.fonts.ready.then(() => true));
       const pdfBytes = await page.pdf({
         format: 'A4',
         printBackground: true,
@@ -1495,7 +1495,7 @@ export async function exportResearchPdfBuffer(session) {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const content = [title, session.report, ...sources.map(source => source.title + ' ' + source.url)].join('\n\n');
-    if (/[^\x00-\xff]/.test(content.replace(/[\u2013\u2014\u201c\u201d\u2018\u2019\u2022\u2026]/g, ''))) {
+    if (/[\u0100-\uffff]/.test(content.replace(/[\u2013\u2014\u201c\u201d\u2018\u2019\u2022\u2026]/g, ''))) {
       throw Object.assign(new Error('A browser with Unicode fonts is required to export this PDF.'), { statusCode: 503 });
     }
     let page;

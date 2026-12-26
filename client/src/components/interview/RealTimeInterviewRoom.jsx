@@ -2467,7 +2467,7 @@ export const RealTimeInterviewRoom = () => {
                   value={candidateAnswer}
                   onChange={(e) => setCandidateAnswer(e.target.value)}
                   placeholder="Speak naturally or type your answer here..."
-                  writingsuggestions="false"
+                  {...{ writingsuggestions: 'false' }}
                   data-ms-editor="false"
                   data-gramm="false"
                   data-enable-grammarly="false"

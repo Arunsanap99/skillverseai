@@ -7,8 +7,8 @@
  * overwriting other student profile data.
  */
 
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from './firebase';
+import { getDb } from './firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { api } from './api';
 import { upsertDailySnapshot } from '../utils/careerPredictiveEngine';
 import { createDefaultPersonalization } from '../utils/careerPersonalizationEngine';
@@ -115,11 +115,12 @@ export const saveCareerAdvisorLocal = (data, userId) => {
 export const loadCareerAdvisorData = async (userId) => {
   const localData = loadCareerAdvisorLocal(userId);
 
-  if (!userId || !db) {
+  if (!userId) {
     return localData || null;
   }
 
   try {
+    const [db, { doc, getDoc }] = await loadFs();
     const userDocRef = doc(db, 'users', userId, 'careerAdvisor', 'settings');
     const docSnap = await getDoc(userDocRef);
 
@@ -141,11 +142,12 @@ export const loadCareerAdvisorData = async (userId) => {
 export const saveCareerAdvisorData = async (userId, data) => {
   saveCareerAdvisorLocal(data, userId);
 
-  if (!userId || !db) {
+  if (!userId) {
     return;
   }
 
   try {
+    const [db, { doc, setDoc }] = await loadFs();
     const userDocRef = doc(db, 'users', userId, 'careerAdvisor', 'settings');
     await setDoc(userDocRef, {
       ...data,
@@ -169,9 +171,10 @@ export const loadReadinessSnapshots = async (userId) => {
     localSnapshots = [];
   }
 
-  if (!userId || !db) return Array.isArray(localSnapshots) ? localSnapshots : [];
+  if (!userId) return Array.isArray(localSnapshots) ? localSnapshots : [];
 
   try {
+    const [db, { doc, getDoc }] = await loadFs();
     const ref = doc(db, 'users', userId, 'careerAdvisor', 'readinessSnapshots');
     const snap = await getDoc(ref);
     if (snap.exists()) {
@@ -209,8 +212,9 @@ export const recordReadinessSnapshot = async (userId, existingSnapshots = [], sn
     // ignore quota errors
   }
 
-  if (userId && db) {
+  if (userId) {
     try {
+      const [db, { doc, setDoc }] = await loadFs();
       const ref = doc(db, 'users', userId, 'careerAdvisor', 'readinessSnapshots');
       await setDoc(ref, { items: next, updatedAt: new Date().toISOString() }, { merge: true });
     } catch (err) {
@@ -234,9 +238,10 @@ export const loadPersonalization = async (userId) => {
     local = createDefaultPersonalization();
   }
 
-  if (!userId || !db) return local;
+  if (!userId) return local;
 
   try {
+    const [db, { doc, getDoc }] = await loadFs();
     const ref = doc(db, 'users', userId, 'careerAdvisor', 'personalization');
     const snap = await getDoc(ref);
     if (snap.exists()) {
@@ -267,8 +272,9 @@ export const savePersonalization = async (userId, data) => {
     // ignore quota errors
   }
 
-  if (userId && db) {
+  if (userId) {
     try {
+      const [db, { doc, setDoc }] = await loadFs();
       const ref = doc(db, 'users', userId, 'careerAdvisor', 'personalization');
       await setDoc(ref, payload, { merge: true });
     } catch (err) {

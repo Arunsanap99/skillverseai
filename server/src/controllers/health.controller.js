@@ -2,8 +2,19 @@ import { isFirebaseInitialized } from '../config/firebase.js';
 import { env } from '../config/env.js';
 import { getMuseTalkHealth } from '../services/museTalk.service.js';
 
+let status = { available: false, status: 'checking' };
+let refreshAfter = 0;
+
 export const getHealth = async (req, res) => {
-  const museTalkHealth = await getMuseTalkHealth();
+  if (Date.now() >= refreshAfter) {
+    refreshAfter = Date.now() + 15000;
+    getMuseTalkHealth().then(result => {
+      status = { available: result.available === true, status: result.status };
+    }).catch(() => {
+      status = { available: false, status: 'offline' };
+    });
+  }
+  const museTalkHealth = status;
   return res.status(200).json({
     success: true,
     data: {

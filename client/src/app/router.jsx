@@ -2,9 +2,9 @@ import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
 import { AuthGuard } from '../components/layout/AuthGuard';
 import { LoadingState } from '../components/common/LoadingState';
+import LandingPage from '../pages/LandingPage';
 
 // Lazy-loaded page components for route-level code splitting & performance
-const LandingPage = lazy(() => import('../pages/LandingPage'));
 const AppLayout = lazy(() => import('../components/layout/AppLayout'));
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const RegisterPage = lazy(() => import('../pages/RegisterPage'));
@@ -63,7 +63,7 @@ export const router = createBrowserRouter([
   /* PUBLIC ROUTES */
   {
     path: '/',
-    element: withSuspense(LandingPage),
+    element: <LandingPage />,
     errorElement: withSuspense(NotFoundPage),
   },
   {
@@ -73,7 +73,7 @@ export const router = createBrowserRouter([
   },
   {
     path: '/__thumb__/:templateId',
-    element: <TemplateThumbnailRenderer />,
+    element: withSuspense(TemplateThumbnailRenderer, 'Loading template preview...'),
     errorElement: withSuspense(NotFoundPage),
   },
 

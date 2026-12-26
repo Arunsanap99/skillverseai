@@ -165,7 +165,7 @@ export const ResumeAgentShowcase = () => {
           </h2>
 
           <p className="text-sm sm:text-base text-slate-500 dark:text-[#B4BFD6] leading-relaxed font-normal">
-            SkillVerse doesn't just format text. Our autonomous multi-agent pipeline reverse engineers applicant tracking systems, quantifies your achievements, and guarantees strict single-page perfection.
+            SkillVerse doesn&apos;t just format text. Our autonomous multi-agent pipeline reverse engineers applicant tracking systems, quantifies your achievements, and guarantees strict single-page perfection.
           </p>
         </div>
 
@@ -328,7 +328,7 @@ export const ResumeAgentShowcase = () => {
                       ❌ Before (Generic Task-Oriented Bullet)
                     </div>
                     <p className="text-xs text-rose-200/90 italic leading-relaxed">
-                      "{activeAgent.demo.before}"
+                      &quot;{activeAgent.demo.before}&quot;
                     </p>
                   </div>
 
@@ -349,7 +349,7 @@ export const ResumeAgentShowcase = () => {
                       </button>
                     </div>
                     <p className="text-xs text-emerald-100 font-medium leading-relaxed">
-                      "{activeAgent.demo.after}"
+                      &quot;{activeAgent.demo.after}&quot;
                     </p>
                   </div>
 

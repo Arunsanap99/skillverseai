@@ -30,7 +30,7 @@ function isSafeUrl(url = '') {
 }
 
 function unescapeCitationLabel(raw = '') {
-  return String(raw || '').replace(/\\([\[\]])/g, '$1');
+  return String(raw || '').replace(/\\([[\]])/g, '$1');
 }
 
 function slugifyHeading(text = '') {

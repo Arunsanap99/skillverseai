@@ -224,9 +224,9 @@ export const CustomSectionItem = ({ section, onMoveUp, onMoveDown }) => {
           type="button"
           onClick={() => addCustomSectionItem(section.id)}
           variant={isRetro ? 'retro-indigo' : 'secondary'}
-          size="sm"
+          size="md"
           className="w-full"
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
+          leftIcon={<Plus className="w-4 h-4" />}
         >
           Add Custom Entry
         </Button>

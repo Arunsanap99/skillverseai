@@ -12,7 +12,7 @@ class RemoteCoChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class RemoteCoChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('.job_listing');
+            const cards = globalThis.document.querySelectorAll('.job_listing');
             
             cards.forEach(card => {
               try {
@@ -67,10 +67,10 @@ class RemoteCoChromiumService {
       await page.waitForSelector('.apply_button, a[href*="apply"]', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('.apply_button') || document.querySelector('a[href*="apply"]');
+        const applyBtn = globalThis.document.querySelector('.apply_button') || globalThis.document.querySelector('a[href*="apply"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('.job_description') || document.querySelector('.description');
+        const descEl = globalThis.document.querySelector('.job_description') || globalThis.document.querySelector('.description');
         const description = descEl?.textContent?.trim() || '';
         
         return { externalLink, description };

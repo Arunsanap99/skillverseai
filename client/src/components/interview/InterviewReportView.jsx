@@ -25,8 +25,8 @@ import {
   ChevronsUpDown,
 } from 'lucide-react';
 import { useInterviewStore } from '../../stores/useInterviewStore';
-import { db, auth } from '../../services/firebase';
-import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
+import { getDb, auth } from '../../services/firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 
 const formatInlineText = (text) => {
   if (!text) return '';
@@ -234,6 +234,7 @@ export const InterviewReportView = () => {
     setFeedbackSubmitting(true);
     try {
       const uid = auth?.currentUser?.uid || 'guest';
+      const [db, { collection, addDoc, serverTimestamp }] = await loadFs();
       if (db) {
         await addDoc(collection(db, 'interviewFeedback'), {
           sessionId: sessionId || `session_${Date.now()}`,
@@ -305,7 +306,9 @@ export const InterviewReportView = () => {
   useEffect(() => {
     let isMounted = true;
     const fetchDetailedAnswers = async () => {
-      if (!db || questionsAsked.length === 0) return;
+      if (questionsAsked.length === 0) return;
+      const [db, { doc, getDoc, collection, getDocs, query, where }] = await loadFs();
+      if (!db) return;
       setIsLoadingAnswers(true);
       setDbError(null);
       const answersMap = {};

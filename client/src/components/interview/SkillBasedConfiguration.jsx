@@ -15,8 +15,8 @@ import {
   MessageSquarePlus,
   Terminal,
 } from 'lucide-react';
-import { collection, getDocs, limit, query } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { getDb } from '../../services/firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import { SKILL_CATEGORIES, PRIMARY_ROLES } from '../../data/interviewCatalogData';
 import { resolveSkillVisual } from './SkillBadge';
@@ -95,6 +95,7 @@ export const SkillBasedConfiguration = () => {
     });
 
     try {
+      const [db, { collection, getDocs, limit, query }] = await loadFs();
       if (db) {
         try {
           const skillsSnap = await getDocs(query(collection(db, 'interviewSkills'), limit(200)));

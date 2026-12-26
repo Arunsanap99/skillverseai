@@ -26,10 +26,12 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
           if (/[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'vendor-react';
-          if (/[\\/](firebase|@firebase)[\\/]/.test(id)) return 'vendor-firebase';
+          if (/[\\/]@?firebase[\\/]auth/.test(id)) return 'vendor-firebase-auth';
+          if (/[\\/]@?firebase[\\/]firestore/.test(id)) return 'vendor-firebase-firestore';
+          if (/[\\/]@?firebase[\\/]database/.test(id)) return 'vendor-firebase-rtdb';
+          if (/[\\/](firebase|@firebase)[\\/]/.test(id)) return 'vendor-firebase-core';
           if (/[\\/]framer-motion[\\/]/.test(id)) return 'vendor-motion';
           if (/[\\/](lucide-react|@tabler[\\/]icons-react)[\\/]/.test(id)) return 'vendor-icons';
-          if (/[\\/](recharts|d3-[^\\/]+)[\\/]/.test(id)) return 'vendor-charts';
           return undefined;
         },
       },

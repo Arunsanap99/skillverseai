@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-const ALPHABET = ['All', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
+const ALPHABET = ['All', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 export const AlphabetDirectory = ({ selected = 'All', onSelect }) => {
   const scrollerRef = useRef(null);
@@ -11,12 +11,12 @@ export const AlphabetDirectory = ({ selected = 'All', onSelect }) => {
   }, [selected]);
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0 max-w-full">
       <div
         ref={scrollerRef}
         role="tablist"
         aria-label="Filter companies alphabetically"
-        className="flex flex-nowrap overflow-x-auto snap-x snap-mandatory sm:flex-wrap items-center gap-1.5 pb-1 pr-8 sm:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex flex-nowrap overflow-x-auto snap-x snap-proximity overscroll-x-contain scroll-smooth items-center gap-1.5 pb-1 pr-8 sm:pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {ALPHABET.map((letter) => {
           const active = selected === letter;
@@ -27,8 +27,23 @@ export const AlphabetDirectory = ({ selected = 'All', onSelect }) => {
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={active ? 0 : -1}
+              onKeyDown={(event) => {
+                const buttons = scrollerRef.current.children;
+                const index = ALPHABET.indexOf(letter);
+                const next = {
+                  ArrowRight: (index + 1) % buttons.length,
+                  ArrowLeft: (index + buttons.length - 1) % buttons.length,
+                  Home: 0,
+                  End: buttons.length - 1,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                buttons[next].focus();
+                onSelect?.(ALPHABET[next]);
+              }}
               onClick={() => onSelect?.(letter)}
-              className={`snap-start inline-flex items-center justify-center h-8 rounded-full border text-xs font-semibold transition-colors duration-150 cursor-pointer shrink-0 ${
+              className={`snap-start inline-flex items-center justify-center h-11 min-w-11 lg:h-9 lg:min-w-9 rounded-full border text-xs font-semibold transition-colors duration-150 cursor-pointer shrink-0 ${
                 isAll ? 'px-3.5' : 'w-8 p-0'
               } ${
                 active

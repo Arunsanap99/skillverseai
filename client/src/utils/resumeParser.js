@@ -1,196 +1,247 @@
 /**
  * SkillVerse AI - Client-Side Resume Parser
- * Parses raw text extracted from PDF, DOCX, TXT, or direct paste
- * into structured Resume data.
+ * Parses real text extracted from PDF, DOCX, TXT, or direct paste
+ * into structured Resume data without fabricating placeholder fields.
  */
 
-export const parseResumeText = (rawText) => {
-  if (!rawText || typeof rawText !== 'string') {
-    return {
-      fullName: '',
-      headline: '',
-      email: '',
-      phone: '',
-      location: '',
-      linkedin: '',
-      github: '',
-      summary: '',
-      experience: [],
-      education: [],
-      skills: [],
-      projects: [],
-      certifications: [],
-      achievements: [],
-    };
+const SECTION_KEYWORDS = [
+  { key: 'summary', regex: /^(summary|professional summary|career summary|about me|profile|objective|career objective)\s*:?\s*$/i },
+  { key: 'experience', regex: /^(experience|work experience|employment|work history|professional experience|internships?)\s*:?\s*$/i },
+  { key: 'education', regex: /^(education|academic background|academics|qualifications)\s*:?\s*$/i },
+  { key: 'skills', regex: /^(skills|technical skills|core skills|technologies|tech stack|tools & technologies|competencies)\s*:?\s*$/i },
+  { key: 'projects', regex: /^(projects|key projects|academic projects|personal projects|selected projects)\s*:?\s*$/i },
+  { key: 'certifications', regex: /^(certifications?|licenses?( & certifications?)?|certificates?|credentials?)\s*:?\s*$/i },
+  { key: 'achievements', regex: /^(achievements?|honors?( & awards?)?|awards?|accomplishments?)\s*:?\s*$/i },
+  { key: 'languages', regex: /^(languages?|spoken languages?)\s*:?\s*$/i },
+];
+
+const BULLET_RE = /^[•\-*▪◦‣–—]\s*/;
+const DATE_RANGE_RE = /\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4})\s*(?:[-–—to]+)\s*(Present|Current|Now|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4})\b/i;
+
+const cleanBullet = (line) => line.replace(BULLET_RE, '').trim();
+
+const normalizeUrl = (raw) => {
+  if (!raw) return '';
+  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+};
+
+const emptyResume = () => ({
+  fullName: '',
+  headline: '',
+  email: '',
+  phone: '',
+  location: '',
+  linkedin: '',
+  github: '',
+  portfolio: '',
+  summary: '',
+  experience: [],
+  education: [],
+  skills: [],
+  projects: [],
+  certifications: [],
+  achievements: [],
+  languages: [],
+});
+
+const splitBlocks = (lines) => {
+  const blocks = [];
+  let current = [];
+  for (const line of lines) {
+    if (!line.trim()) {
+      if (current.length) {
+        blocks.push(current);
+        current = [];
+      }
+    } else {
+      current.push(line.trim());
+    }
   }
+  if (current.length) blocks.push(current);
+  return blocks;
+};
 
-  const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const fullContent = rawText;
+export const parseResumeText = (rawText) => {
+  if (!rawText || typeof rawText !== 'string') return emptyResume();
 
-  // 1. Email Extraction
-  const emailMatch = fullContent.match(/[\w.-]+@[\w.-]+\.[a-zA-Z]{2,}/);
+  const rawLines = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const lines = rawLines.map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0) return emptyResume();
+
+  // Contact signals extracted from full text
+  const emailMatch = rawText.match(/[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/);
   const email = emailMatch ? emailMatch[0] : '';
 
-  // 2. Phone Extraction
-  const phoneMatch = fullContent.match(/(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/);
-  const phone = phoneMatch ? phoneMatch[0] : '';
+  const phoneMatch = rawText.match(/(?:\+?\d{1,3}[-.\s]?)?(?:\(?\d{2,5}\)?[-.\s]?)\d{3,5}[-.\s]?\d{4,5}/);
+  const phone = phoneMatch ? phoneMatch[0].trim() : '';
 
-  // 3. LinkedIn & GitHub Links
-  const linkedinMatch = fullContent.match(/linkedin\.com\/in\/[\w-]+/i);
-  const linkedin = linkedinMatch ? `https://${linkedinMatch[0]}` : '';
+  const linkedinMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[\w-]+/i);
+  const linkedin = linkedinMatch ? normalizeUrl(linkedinMatch[0]) : '';
 
-  const githubMatch = fullContent.match(/github\.com\/[\w-]+/i);
-  const github = githubMatch ? `https://${githubMatch[0]}` : '';
+  const githubMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[\w-]+/i);
+  const github = githubMatch ? normalizeUrl(githubMatch[0]) : '';
 
-  // 4. Name Extraction (usually line 0 if it doesn't contain contact info)
-  let fullName = '';
-  if (lines.length > 0) {
-    const firstLine = lines[0];
-    if (!firstLine.includes('@') && !firstLine.includes('http') && firstLine.length < 50) {
-      fullName = firstLine.replace(/[^a-zA-Z\s]/g, '').trim();
-    }
-  }
+  const urlMatches = rawText.match(/https?:\/\/[^\s,;|)]+/gi) || [];
+  const portfolio =
+    urlMatches.find((u) => !/linkedin\.com|github\.com|mailto:/i.test(u)) || '';
 
-  // 5. Headline
-  let headline = '';
-  if (lines.length > 1) {
-    const secondLine = lines[1];
-    if (
-      !secondLine.includes('@') &&
-      !secondLine.includes('http') &&
-      /(engineer|developer|architect|designer|scientist|student|intern)/i.test(secondLine)
-    ) {
-      headline = secondLine;
-    } else {
-      headline = 'Software Engineer & Full-Stack Developer';
-    }
-  }
-
-  // 6. Section Splitter based on standard headings
-  const sectionKeywords = [
-    { key: 'summary', regex: /^(summary|professional summary|about me|profile)/i },
-    { key: 'experience', regex: /^(experience|work experience|employment|work history)/i },
-    { key: 'education', regex: /^(education|academic background|academics)/i },
-    { key: 'skills', regex: /^(skills|technical skills|technologies|tech stack)/i },
-    { key: 'projects', regex: /^(projects|key projects|academic projects)/i },
-    { key: 'certifications', regex: /^(certifications|licenses|certificates)/i },
-    { key: 'achievements', regex: /^(achievements|honors|awards)/i },
-  ];
-
-  const sections = {};
+  // Group raw lines (keeping blank lines inside sections for entry splitting)
+  const sectionLines = { header: [] };
   let currentSection = 'header';
-  sections[currentSection] = [];
-
-  lines.forEach((line) => {
-    const matched = sectionKeywords.find((s) => s.regex.test(line));
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      sectionLines[currentSection].push('');
+      continue;
+    }
+    const matched = SECTION_KEYWORDS.find((s) => s.regex.test(trimmed));
     if (matched) {
       currentSection = matched.key;
-      if (!sections[currentSection]) sections[currentSection] = [];
+      if (!sectionLines[currentSection]) sectionLines[currentSection] = [];
     } else {
-      if (!sections[currentSection]) sections[currentSection] = [];
-      sections[currentSection].push(line);
+      if (!sectionLines[currentSection]) sectionLines[currentSection] = [];
+      sectionLines[currentSection].push(trimmed);
     }
-  });
+  }
+
+  const headerLines = (sectionLines.header || []).filter(Boolean);
+  let fullName = '';
+  let headline = '';
+  let location = '';
+
+  if (headerLines.length > 0) {
+    const first = headerLines[0];
+    if (!first.includes('@') && !/https?:|www\./i.test(first) && first.length <= 60) {
+      fullName = first.replace(/\s+/g, ' ').trim();
+    }
+  }
+  for (const line of headerLines.slice(1, 5)) {
+    if (line.includes('@') || /linkedin\.com|github\.com|https?:\/\//i.test(line)) continue;
+    if (!headline && line.length <= 90 && !/^\+?\d/.test(line)) {
+      headline = line;
+    } else if (!location && /,/.test(line) && line.length <= 60) {
+      location = line;
+    }
+  }
 
   // Summary
-  const summary = (sections.summary || []).join(' ');
+  const summary = (sectionLines.summary || []).filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
-  // Skills
-  const rawSkills = sections.skills || [];
-  const foundSkills = new Set();
-  const knownTokens = [
-    'React', 'Next.js', 'TypeScript', 'JavaScript', 'Node.js', 'Python', 'Java', 'C++',
-    'Tailwind CSS', 'Redux', 'HTML5', 'CSS3', 'Express', 'PostgreSQL', 'MongoDB',
-    'Docker', 'Kubernetes', 'AWS', 'Git', 'GitHub', 'GraphQL', 'REST APIs', 'Linux',
-    'Redis', 'Kafka', 'SQL', 'FastAPI', 'CI/CD', 'Firebase', 'Figma'
-  ];
-
-  const allSkillsText = rawSkills.join(', ');
-  knownTokens.forEach((token) => {
-    if (new RegExp(`\\b${token.replace('+', '\\+')}\\b`, 'i').test(allSkillsText)) {
-      foundSkills.add(token);
+  // Skills — extract ALL real tokens grouped by category when formatted as "Category: a, b, c"
+  const skillGroups = [];
+  const uncategorized = new Set();
+  for (const line of (sectionLines.skills || []).filter(Boolean)) {
+    const cleaned = cleanBullet(line);
+    const colonIdx = cleaned.indexOf(':');
+    if (colonIdx > 1 && colonIdx < 36) {
+      const cat = cleaned.slice(0, colonIdx).trim();
+      const items = cleaned
+        .slice(colonIdx + 1)
+        .split(/[,;|•]/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0 && t.length <= 40);
+      if (items.length > 0) {
+        skillGroups.push({ category: cat, skills: Array.from(new Set(items)) });
+        continue;
+      }
     }
-  });
-
-  const parsedSkills = [
-    {
-      category: 'Languages & Frameworks',
-      skills: Array.from(foundSkills).slice(0, 10),
-    },
-    {
-      category: 'Tools & Cloud',
-      skills: Array.from(foundSkills).slice(10, 20),
-    },
-  ].filter((s) => s.skills.length > 0);
-
-  // Education
-  const eduLines = sections.education || [];
-  const parsedEducation = [];
-  if (eduLines.length > 0) {
-    parsedEducation.push({
-      institution: eduLines[0] || 'University / Institute',
-      degree: eduLines[1] || 'Bachelor of Technology',
-      fieldOfStudy: 'Computer Science & Engineering',
-      location: 'India',
-      startDate: '2022',
-      endDate: '2026',
-      score: '8.8 CGPA',
-      description: eduLines.slice(2, 4).join('. '),
-    });
+    cleaned
+      .split(/[,;|•]/)
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0 && t.length <= 40)
+      .forEach((t) => uncategorized.add(t));
+  }
+  if (uncategorized.size > 0) {
+    skillGroups.push({ category: skillGroups.length ? 'Additional Skills' : 'Skills', skills: Array.from(uncategorized) });
   }
 
   // Experience
-  const expLines = sections.experience || [];
-  const parsedExperience = [];
-  if (expLines.length > 0) {
-    const bullets = expLines.filter((l) => /^[•\-\*]/.test(l) || l.length > 30).slice(0, 4);
-    parsedExperience.push({
-      position: expLines[0]?.replace(/^[•\-\*\s]+/, '') || 'Software Engineering Intern',
-      company: expLines[1] || 'Tech Labs',
-      location: 'Bengaluru, India (Hybrid)',
-      employmentType: 'Full-time',
-      startDate: 'May 2025',
-      endDate: 'Present',
-      currentlyWorking: true,
-      responsibilities: bullets.length > 0 ? bullets : [
-        'Developed full-stack web modules with responsive layouts and scalable backend endpoints.',
-        'Collaborated with engineering peers on code reviews and microservice integrations.'
-      ],
-      technologies: ['React', 'Node.js', 'PostgreSQL', 'Docker'],
-    });
-  }
+  const experience = splitBlocks(sectionLines.experience || []).map((block) => {
+    const header = block[0] || '';
+    const second = block[1] && !BULLET_RE.test(block[1]) ? block[1] : '';
+    const dateLine = block.find((l) => DATE_RANGE_RE.test(l)) || '';
+    const dateMatch = dateLine.match(DATE_RANGE_RE);
+    const bullets = block
+      .slice(second ? 2 : 1)
+      .filter((l) => l !== dateLine && l.length > 3)
+      .map(cleanBullet);
+    return {
+      position: cleanBullet(header.replace(DATE_RANGE_RE, '').trim()),
+      company: second.replace(DATE_RANGE_RE, '').trim(),
+      location: '',
+      employmentType: '',
+      startDate: dateMatch ? dateMatch[1] : '',
+      endDate: dateMatch ? dateMatch[2] : '',
+      currentlyWorking: Boolean(dateMatch && /present|current|now/i.test(dateMatch[2])),
+      responsibilities: bullets,
+      technologies: [],
+    };
+  }).filter((e) => e.position || e.company || e.responsibilities.length > 0);
+
+  // Education
+  const education = splitBlocks(sectionLines.education || []).map((block) => {
+    const dateLine = block.find((l) => DATE_RANGE_RE.test(l)) || '';
+    const dateMatch = dateLine.match(DATE_RANGE_RE);
+    const scoreLine = block.find((l) => /(cgpa|gpa|percentage|%)/i.test(l)) || '';
+    const scoreMatch = scoreLine.match(/(\d+(?:\.\d+)?\s*(?:\/\s*\d+(?:\.\d+)?|%|CGPA|GPA))/i);
+    return {
+      institution: cleanBullet(block[0] || ''),
+      degree: cleanBullet(block[1] || ''),
+      fieldOfStudy: '',
+      location: '',
+      startDate: dateMatch ? dateMatch[1] : '',
+      endDate: dateMatch ? dateMatch[2] : '',
+      score: scoreMatch ? scoreMatch[1].trim() : '',
+      description: block.slice(2).filter((l) => l !== dateLine).join(' '),
+    };
+  }).filter((e) => e.institution || e.degree);
 
   // Projects
-  const projLines = sections.projects || [];
-  const parsedProjects = [];
-  if (projLines.length > 0) {
-    parsedProjects.push({
-      title: projLines[0]?.replace(/^[•\-\*\s]+/, '') || 'Cloud Cache System',
-      description: projLines.slice(1, 3).join(' ') || 'High throughput distributed caching system built with microsecond response SLAs.',
-      technologies: ['TypeScript', 'Redis', 'Docker'],
-      duration: '2025',
-      github: github || 'https://github.com/project',
-      liveDemo: '',
-    });
-  }
+  const projects = splitBlocks(sectionLines.projects || []).map((block) => {
+    const dateMatch = block[0]?.match(DATE_RANGE_RE);
+    const projUrl = block.join(' ').match(/https?:\/\/[^\s,;|)]+/i)?.[0] || '';
+    return {
+      title: cleanBullet((block[0] || '').replace(DATE_RANGE_RE, '').trim()),
+      description: block.slice(1).map(cleanBullet).join(' ').trim(),
+      technologies: [],
+      duration: dateMatch ? `${dateMatch[1]} - ${dateMatch[2]}` : '',
+      github: /github\.com/i.test(projUrl) ? projUrl : '',
+      liveDemo: projUrl && !/github\.com/i.test(projUrl) ? projUrl : '',
+    };
+  }).filter((p) => p.title || p.description);
+
+  // Certifications, Achievements, Languages
+  const certifications = (sectionLines.certifications || [])
+    .filter(Boolean)
+    .map((l) => ({ name: cleanBullet(l), issuer: '', date: '' }));
+
+  const achievements = (sectionLines.achievements || [])
+    .filter(Boolean)
+    .map((l) => ({ title: cleanBullet(l), description: '' }));
+
+  const languages = (sectionLines.languages || [])
+    .filter(Boolean)
+    .flatMap((l) => cleanBullet(l).split(/[,;|]/))
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((name) => ({ name, proficiency: '' }));
 
   return {
-    fullName: fullName || 'Candidate Name',
-    headline: headline || 'Software Engineer',
-    email: email || '',
-    phone: phone || '',
-    location: 'Bengaluru, India',
-    linkedin: linkedin || '',
-    github: github || '',
-    summary: summary || 'Passionate software engineer skilled in designing scalable full-stack web applications and collaborating on agile engineering sprints.',
-    experience: parsedExperience,
-    education: parsedEducation,
-    skills: parsedSkills.length > 0 ? parsedSkills : [
-      { category: 'Core Stack', skills: ['JavaScript', 'TypeScript', 'React.js', 'Node.js', 'SQL', 'Docker', 'Git'] }
-    ],
-    projects: parsedProjects,
-    certifications: [],
-    achievements: [],
+    fullName,
+    headline,
+    email,
+    phone,
+    location,
+    linkedin,
+    github,
+    portfolio,
+    summary,
+    experience,
+    education,
+    skills: skillGroups,
+    projects,
+    certifications,
+    achievements,
+    languages,
   };
 };
-

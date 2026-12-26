@@ -1,3 +1,6 @@
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { db as imageQuotaDb } from '../config/firebase.js';
 import { withImageQuota } from '../services/researchImageQuota.service.js';
 import fs from 'fs';
@@ -841,7 +844,7 @@ function parseFollowUpsFromReply(raw = '') {
 function lexicalPageFallback(pages, queryText, currentPage) {
   const tokens = String(queryText || '')
     .toLowerCase()
-    .split(/[^a-z0-9\u0900-\u097f]+/)
+    .split(/[^\u0900-\u097fa-z0-9]+/)
     .filter((t) => t.length >= 3);
   const scored = pages
     .map((p) => {
@@ -2621,7 +2624,7 @@ router.patch('/plans/:id/tasks/:taskId', async (req, res) => {
     const nextEnd = endTime !== undefined ? String(endTime) : (minutes !== undefined || startTime !== undefined ? minutesToTimeStr(parseTimeToMinutes(nextStart || '17:00') + (Number(nextMin) || 45)) : t.endTime);
     return {
       ...t,
-      ...(completed !== undefined ? { completed: Boolean(completed), progress: Boolean(completed) ? 100 : (progress ?? 0) } : {}),
+      ...(completed !== undefined ? { completed: Boolean(completed), progress: completed ? 100 : (progress ?? 0) } : {}),
       ...(date !== undefined ? { date: String(date) } : {}),
       ...(startTime !== undefined ? { startTime: nextStart } : {}),
       ...(endTime !== undefined || minutes !== undefined || startTime !== undefined ? { endTime: nextEnd } : {}),

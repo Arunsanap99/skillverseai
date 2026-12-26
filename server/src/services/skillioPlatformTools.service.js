@@ -2183,7 +2183,7 @@ export function enforceActiveAptitudeGuard(text = '', activeContext = null) {
   // Neutralize explicit answer statements if the LLM attempts to disclose Option A/B/C/D
   const spoilerPatterns = [
     /(?:the\s+)?(?:correct|final|right)\s+(?:answer|option|choice)\s*(?:is|:)\s*(?:option\s*)?\*{0,2}\(?[A-Da-d]\)?\b[^\n.]*\.?/gi,
-    /^\s*(?:answer|correct option)\s*[:\-]\s*\*{0,2}\(?[A-Da-d]\)?\b[^\n]*$/gim,
+    /^\s*(?:answer|correct option)\s*[:-]\s*\*{0,2}\(?[A-Da-d]\)?\b[^\n]*$/gim,
     /\bselect\s+option\s+\*{0,2}[A-Da-d]\*{0,2}/gi,
   ];
 

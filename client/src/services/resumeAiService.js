@@ -27,7 +27,7 @@ const getClientSideFallback = (actionType, currentText = '') => {
         .map((l) => l.trim())
         .filter(Boolean);
       const enhancedLines = lines.map((line) => {
-        let clean = line.replace(/^[•\-\*\s]+/, '');
+        let clean = line.replace(/^[•\-*\s]+/, '');
         if (/^worked on/i.test(clean)) clean = clean.replace(/^worked on/i, 'Engineered');
         else if (/^helped/i.test(clean)) clean = clean.replace(/^helped/i, 'Collaborated with team to deploy');
         else if (/^made/i.test(clean)) clean = clean.replace(/^made/i, 'Developed and optimized');

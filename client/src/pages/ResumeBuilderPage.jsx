@@ -150,15 +150,15 @@ export const ResumeBuilderPage = () => {
           />
         </div>
       ) : (
-        /* 3. Professional Resume Editor: Fixed 40% Editor + 60% Live Preview Layout */
+        /* 3. Professional Resume Editor: Equal Editor and Live Preview Layout */
         <ResizableSplitPane
           mobileView={mobileView}
           left={
-            <div className="flex-1 overflow-y-auto p-3 sm:p-5 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto px-2 sm:px-3 custom-scrollbar">
               {activeTab === 'design' ? (
                 <ResumeDesignWorkspace />
               ) : (
-                <ResumeWriteWorkspace />
+                <ResumeWriteWorkspace key={resume.id} />
               )}
             </div>
           }

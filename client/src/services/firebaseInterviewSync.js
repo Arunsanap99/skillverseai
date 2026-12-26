@@ -1,7 +1,7 @@
-import { db, rtdb, auth } from './firebase';
-import { doc, setDoc, getDoc, collection, getDocs, writeBatch, query, where } from 'firebase/firestore';
-import { ref, set as setRtdb, get as getRtdb } from 'firebase/database';
+import { getDb, getRtdb, auth } from './firebase';
 import { interviewService } from './interviewService';
+
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 
 const isSyntheticId = (id) =>
   typeof id === 'string' && (id.startsWith('intv_bench_') || id.startsWith('intv_demo_'));
@@ -29,14 +29,16 @@ export const saveInterviewToFirebase = async (report, userId = 'guest') => {
 
   // 1. Persist to Cloud Firestore
   try {
+    const [db, { doc, setDoc }] = await loadFs();
     const firestoreRef = doc(db, 'interview_sessions', docId);
     await setDoc(firestoreRef, payload, { merge: true });
   } catch (err) {
     console.warn('Firestore interview report sync notice:', err.message);
   }
 
-  // 2. Persist to Realtime Database
+  // 2. Persist to Realtime Database (lazily loaded)
   try {
+    const [rtdb, { ref, set: setRtdb }] = await Promise.all([getRtdb(), import('firebase/database')]);
     const rtdbRef = ref(rtdb, `interview_sessions/${authUid}/${report.interviewId}`);
     await setRtdb(rtdbRef, payload);
   } catch (err) {
@@ -51,6 +53,7 @@ export const saveInterviewToFirebase = async (report, userId = 'guest') => {
  * Safely writes in chunks of 400 items to respect Firestore batch limits.
  */
 export const syncUniversalDatasetToFirestore = async (questions = [], sources = [], roles = []) => {
+  const [db, { doc, setDoc, writeBatch }] = await loadFs();
   if (!db) return { success: false, message: 'Firestore not initialized' };
 
   try {
@@ -143,14 +146,16 @@ export const syncAllDataToFirebase = async () => {
 
     // 1. Write master data to Cloud Firestore
     try {
+      const [db, { doc, setDoc }] = await loadFs();
       const kbRef = doc(db, 'interview_knowledge_base', 'master_dataset');
       await setDoc(kbRef, payload, { merge: true });
     } catch (err) {
       console.warn('Firestore knowledge base sync notice:', err.message);
     }
 
-    // 2. Write to Firebase Realtime Database
+    // 2. Write to Firebase Realtime Database (lazily loaded)
     try {
+      const [rtdb, { ref, set: setRtdb }] = await Promise.all([getRtdb(), import('firebase/database')]);
       const rtdbRef = ref(rtdb, 'interview_knowledge_base');
       await setRtdb(rtdbRef, payload);
     } catch (err) {
@@ -176,6 +181,7 @@ export const loadInterviewHistoryFromFirebase = async (userId = null) => {
 
   // 1. Query Firestore interview_sessions collection for this user
   try {
+    const [db, { collection, query, where, getDocs }] = await loadFs();
     if (db) {
       const sessionsRef = collection(db, 'interview_sessions');
       const q = query(sessionsRef, where('userId', '==', currentUserId));
@@ -191,8 +197,9 @@ export const loadInterviewHistoryFromFirebase = async (userId = null) => {
     console.warn('Firestore interview_sessions read notice:', err.message);
   }
 
-  // 2. Supplement from Realtime Database
+  // 2. Supplement from Realtime Database (lazily loaded)
   try {
+    const [rtdb, { ref, get: getRtdb }] = await Promise.all([getRtdb(), import('firebase/database')]);
     if (rtdb) {
       const rtdbRef = ref(rtdb, `interview_sessions/${currentUserId}`);
       const snap = await getRtdb(rtdbRef);

@@ -3,8 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
 import { GlobalLoader } from '../components/common/GlobalLoader';
+import { usePageSeo } from '../hooks/usePageSeo';
 
 export const LogoutActionPage = () => {
+  usePageSeo({
+    title: 'Signing Out | SkillVerse AI',
+    robots: 'noindex, nofollow',
+  });
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
 

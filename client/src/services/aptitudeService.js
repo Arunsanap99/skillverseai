@@ -1,7 +1,6 @@
 import { api } from './api.js';
-import { db, auth } from './firebase.js';
-import { collection, doc, getDoc, getDocs, query, where, setDoc } from 'firebase/firestore';
-import companyDatasetFallback from '../data/company_questions_dataset.json';
+import { getDb, auth } from './firebase.js';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 
 /**
  * SkillVerse AI — Aptitude Practice Client Service
@@ -12,56 +11,47 @@ import companyDatasetFallback from '../data/company_questions_dataset.json';
  * 3. Bundled Master Dataset (/data/aptitude_master_dataset.json) for 100% offline resilience
  */
 
-// Memory cache for bundled dataset
+// Memory cache & in-flight deduplication for on-demand public JSON datasets
 let cachedDataset = null;
 let cachedRepeatedDataset = null;
 let cachedCompanyDataset = null;
+const inFlightDatasets = new Map();
+
+async function fetchPublicJsonDataset(url, label) {
+  const existing = inFlightDatasets.get(url);
+  if (existing) return existing;
+  const promise = (async () => {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (err) {
+      console.warn(`[aptitudeService] ${label} load error:`, err);
+    }
+    return null;
+  })().finally(() => {
+    inFlightDatasets.delete(url);
+  });
+  inFlightDatasets.set(url, promise);
+  return promise;
+}
 
 async function loadLocalDataset() {
   if (cachedDataset) return cachedDataset;
-  try {
-    const mod = await import('../data/aptitude_master_dataset.json');
-    cachedDataset = mod.default || mod;
-    if (cachedDataset) return cachedDataset;
-  } catch (e) {
-    // Continue to fetch fallback
-  }
-  try {
-    const res = await fetch('/data/aptitude_master_dataset.json');
-    if (res.ok) {
-      cachedDataset = await res.json();
-      return cachedDataset;
-    }
-  } catch (err) {
-    console.warn('[aptitudeService] Local dataset fallback load error:', err);
-  }
-  return null;
+  cachedDataset = await fetchPublicJsonDataset('/data/aptitude_master_dataset.json', 'Local dataset');
+  return cachedDataset;
 }
 
 async function loadRepeatedDataset() {
   if (cachedRepeatedDataset) return cachedRepeatedDataset;
-  try {
-    const mod = await import('../data/most_repeated_questions_dataset.json');
-    cachedRepeatedDataset = mod.default || mod;
-    if (cachedRepeatedDataset) return cachedRepeatedDataset;
-  } catch (e) {
-    // Continue to fetch fallback
-  }
-  try {
-    const res = await fetch('/data/most_repeated_questions_dataset.json');
-    if (res.ok) {
-      cachedRepeatedDataset = await res.json();
-      return cachedRepeatedDataset;
-    }
-  } catch (err) {
-    console.warn('[aptitudeService] Repeated dataset fallback load error:', err);
-  }
-  return null;
+  cachedRepeatedDataset = await fetchPublicJsonDataset('/data/most_repeated_questions_dataset.json', 'Repeated dataset');
+  return cachedRepeatedDataset;
 }
 
 async function loadCompanyDataset() {
   if (cachedCompanyDataset) return cachedCompanyDataset;
-  cachedCompanyDataset = companyDatasetFallback;
+  cachedCompanyDataset = await fetchPublicJsonDataset('/data/company_questions_dataset.json', 'Company dataset');
   return cachedCompanyDataset;
 }
 
@@ -85,6 +75,7 @@ export const aptitudeService = {
   async getPlacementCompanies() {
     // 1. Try Firestore direct query
     try {
+      const [db, { collection, getDocs }] = await loadFs();
       const snap = await getDocs(collection(db, 'placementCompanies'));
       if (!snap.empty) {
         const list = [];
@@ -112,6 +103,7 @@ export const aptitudeService = {
     const norm = (companyId || '').toLowerCase().trim();
     // 1. Try Firestore
     try {
+      const [db, { doc, getDoc }] = await loadFs();
       const snap = await getDoc(doc(db, 'placementCompanies', norm));
       if (snap.exists()) return snap.data();
     } catch (e) { }
@@ -140,6 +132,7 @@ export const aptitudeService = {
     const norm = (companyId || '').toLowerCase().trim();
     // 1. Try Firestore
     try {
+      const [db, { collection, query, where, getDocs }] = await loadFs();
       let q;
       if (norm === 'all') {
         q = query(collection(db, 'aptitudeTests'));
@@ -195,6 +188,7 @@ export const aptitudeService = {
     const norm = (companyId || '').toLowerCase().trim();
     // 1. Try Firestore direct query
     try {
+      const [db, { collection, query, where, getDocs }] = await loadFs();
       let qQuery;
       if (norm === 'all') {
         qQuery = query(collection(db, 'aptitudeQuestions'));
@@ -249,6 +243,7 @@ export const aptitudeService = {
   async getMostRepeatedTests({ search = '' } = {}) {
     // 1. Try Firestore direct query
     try {
+      const [db, { collection, query, where, getDocs }] = await loadFs();
       const q = query(collection(db, 'aptitudeTests'), where('categoryId', '==', 'repeated'));
       const snap = await getDocs(q);
       if (!snap.empty) {
@@ -295,6 +290,7 @@ export const aptitudeService = {
   async getCategories() {
     // 1. Try Firestore direct read
     try {
+      const [db, { collection, getDocs }] = await loadFs();
       const snap = await getDocs(collection(db, 'aptitudeCategories'));
       if (!snap.empty) {
         const categories = [];
@@ -366,6 +362,7 @@ export const aptitudeService = {
   async getTopics(categoryId, { search = '', group = '' } = {}) {
     // 1. Try Firestore
     try {
+      const [db, { collection, query, where, getDocs }] = await loadFs();
       const q = query(collection(db, 'aptitudeTopics'), where('categoryId', '==', categoryId));
       const snap = await getDocs(q);
       if (!snap.empty) {
@@ -422,6 +419,7 @@ export const aptitudeService = {
   async getTopicById(topicId) {
     // 1. Try Firestore
     try {
+      const [db, { doc, getDoc }] = await loadFs();
       const snap = await getDoc(doc(db, 'aptitudeTopics', topicId));
       if (snap.exists()) {
         const topic = snap.data();
@@ -463,6 +461,7 @@ export const aptitudeService = {
   async getTestById(testId) {
     // 1. Try Firestore
     try {
+      const [db, { doc, getDoc }] = await loadFs();
       const snap = await getDoc(doc(db, 'aptitudeTests', testId));
       if (snap.exists()) {
         const test = snap.data();
@@ -539,7 +538,8 @@ export const aptitudeService = {
           const user = auth.currentUser;
           if (user?.uid) {
             const attemptId = `attempt_${testId}_${Date.now()}`;
-            await setDoc(doc(db, 'users', user.uid, 'aptitudeAttempts', attemptId), {
+            const [db, { doc, setDoc }] = await loadFs();
+          await setDoc(doc(db, 'users', user.uid, 'aptitudeAttempts', attemptId), {
               ...data,
               submittedAt: new Date().toISOString(),
             });
@@ -667,6 +667,7 @@ export const aptitudeService = {
         const user = auth.currentUser;
         if (user?.uid) {
           const attemptId = `attempt_${testId}_${Date.now()}`;
+          const [db, { doc, setDoc }] = await loadFs();
           await setDoc(doc(db, 'users', user.uid, 'aptitudeAttempts', attemptId), {
             ...localResult,
             attemptId,
@@ -698,6 +699,7 @@ export const aptitudeService = {
     try {
       const user = auth.currentUser;
       if (user?.uid) {
+        const [db, { collection, getDocs }] = await loadFs();
         const snap = await getDocs(collection(db, 'users', user.uid, 'aptitudeAttempts'));
         if (!snap.empty) {
           const userAttempts = [];
@@ -746,6 +748,7 @@ export const aptitudeService = {
     try {
       const user = auth.currentUser;
       if (user?.uid) {
+        const [db, { collection, getDocs }] = await loadFs();
         const snap = await getDocs(collection(db, 'users', user.uid, 'aptitudeAttempts'));
         snap.forEach((d) => {
           const data = d.data();

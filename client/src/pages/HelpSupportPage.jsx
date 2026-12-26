@@ -363,7 +363,7 @@ export const HelpSupportPage = () => {
               <Card className="p-8 text-center border-[#DCE3EE] dark:border-[#303C50] bg-app-card">
                 <HelpCircle className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-50" />
                 <div className="text-sm font-bold text-app-text">No questions match your filter</div>
-                <p className="text-xs text-app-muted mt-1">Try clearing your search query or selecting "All".</p>
+                <p className="text-xs text-app-muted mt-1">Try clearing your search query or selecting &quot;All&quot;.</p>
               </Card>
             ) : (
               filteredFaqs.map((faq) => {

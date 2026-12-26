@@ -636,7 +636,7 @@ export const AptitudeTestPage = () => {
           {filteredQuestions.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500 dark:text-[#B4BFD6] rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-white/40 dark:bg-white/[0.01] space-y-3">
               <p className="font-semibold text-slate-700 dark:text-[#A8B5CA]">
-                No questions found under the "{analysisFilter}" filter.
+                No questions found under the &quot;{analysisFilter}&quot; filter.
               </p>
               <p className="text-slate-400">
                 Switch to another filter above or view all test questions below.

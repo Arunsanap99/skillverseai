@@ -115,10 +115,8 @@ export default function TemplateRendererBase({
   onDuplicateCard = null,
   onDeleteCard = null,
 }) {
-  if (!doc) return null;
-
-  const templateMeta = getTemplateMeta(doc.templateId);
-  const theme = doc.globalTheme || templateMeta.defaultTokens;
+  const templateMeta = getTemplateMeta(doc?.templateId);
+  const theme = doc?.globalTheme || templateMeta.defaultTokens;
   const palette = theme.colorPalette || templateMeta.defaultTokens.colorPalette;
   const typo = theme.typography || templateMeta.defaultTokens.typography;
 
@@ -139,6 +137,7 @@ export default function TemplateRendererBase({
     link.href = `https://fonts.googleapis.com/css2?${families}&display=swap`;
   }, [typo.headingFont, typo.bodyFont]);
   const spacingClass = SPACING_MAP[theme.spacing || 'comfortable'];
+  if (!doc) return null;
   const visibleSections = (doc.sections || []).filter((s) => s.visible !== false).sort((a, b) => a.order - b.order);
 
   const isSidebarLayout = templateMeta.layoutMode === 'sidebar' || templateMeta.layoutMode === 'two-col';

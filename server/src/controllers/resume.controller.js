@@ -41,7 +41,7 @@ const getDeterministicFallback = (actionType, currentText = '') => {
         .map((l) => l.trim())
         .filter(Boolean);
       const enhancedLines = lines.map((line) => {
-        let clean = line.replace(/^[•\-\*\s]+/, '');
+        let clean = line.replace(/^[•\-*\s]+/, '');
         // Replace weak start verbs if found
         if (/^worked on/i.test(clean)) clean = clean.replace(/^worked on/i, 'Engineered');
         else if (/^helped/i.test(clean)) clean = clean.replace(/^helped/i, 'Collaborated to build');
@@ -280,3 +280,90 @@ export const handleCoverLetterDraft = async (req, res) => {
   }
 };
 
+
+/**
+ * Extracts real text from uploaded PDF, DOCX, TXT, or JSON resume files in memory.
+ * Never persists files to disk; enforces allowed extensions and 10MB limit via multer.
+ */
+export const handleParseResumeFile = async (req, res) => {
+  try {
+    const file = req.file;
+    if (!file || !file.buffer?.length) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'NO_FILE', message: 'Please upload a PDF, DOCX, TXT, or JSON resume file.' },
+      });
+    }
+
+    const name = String(file.originalname || '').toLowerCase();
+    const mime = String(file.mimetype || '').toLowerCase();
+    let text = '';
+    let method = 'text';
+
+    if (name.endsWith('.pdf') || mime === 'application/pdf') {
+      method = 'pdf-parse';
+      const { PDFParse } = await import('pdf-parse');
+      const parser = new PDFParse({ data: file.buffer });
+      try {
+        const result = await parser.getText();
+        text = String(result?.text || '').trim();
+      } finally {
+        await parser.destroy().catch(() => {});
+      }
+      if (text.length < 30) {
+        return res.status(422).json({
+          success: false,
+          error: {
+            code: 'SCANNED_PDF_DETECTED',
+            message:
+              'This PDF appears to be scanned or image-based with little selectable text. Please upload a text-based PDF/DOCX or paste the text directly.',
+          },
+        });
+      }
+    } else if (
+      name.endsWith('.docx') ||
+      mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ) {
+      method = 'mammoth';
+      const mammothMod = await import('mammoth');
+      const mammoth = mammothMod.default || mammothMod;
+      const result = await mammoth.extractRawText({ buffer: file.buffer });
+      text = String(result?.value || '').trim();
+    } else if (name.endsWith('.txt') || name.endsWith('.md') || name.endsWith('.json') || mime.startsWith('text/')) {
+      method = 'utf8';
+      text = file.buffer.toString('utf8').trim();
+    } else {
+      return res.status(415).json({
+        success: false,
+        error: { code: 'UNSUPPORTED_FORMAT', message: 'Supported formats: PDF, DOCX, TXT, MD, or JSON.' },
+      });
+    }
+
+    if (!text) {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'EMPTY_CONTENT', message: 'No readable text could be extracted from this file.' },
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        fileName: file.originalname,
+        method,
+        charCount: text.length,
+        text,
+      },
+    });
+  } catch (err) {
+    logger.warn({ err: err?.message }, '[ResumeParse] Failed to parse uploaded resume');
+    const isInvalidInput = /invalid pdf|corrupt|password|format|unsupported/i.test(String(err?.message || ''));
+    return res.status(isInvalidInput ? 422 : 500).json({
+      success: false,
+      error: {
+        code: isInvalidInput ? 'INVALID_RESUME_FILE' : 'PARSE_FAILED',
+        message: 'Could not extract text from this resume file. Try a different PDF/DOCX or paste the text directly.',
+      },
+    });
+  }
+};

@@ -1,6 +1,7 @@
 import { api } from './api';
-import { db, auth } from './firebase';
-import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
+import { getDb, auth } from './firebase';
+
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 
 /**
  * SkillVerse AI — Skillio AI Assistant Service Client
@@ -58,6 +59,7 @@ export const aiAssistantService = {
 
     // 1. Try Firestore direct (check skillioChats first, fallback to aiPlacementChats)
     try {
+      const [db, { collection, query, orderBy, limit, getDocs }] = await loadFs();
       const q = query(
         collection(db, 'users', userId, 'skillioChats'),
         orderBy('updatedAt', 'desc'),
@@ -74,6 +76,7 @@ export const aiAssistantService = {
     }
 
     try {
+      const [db, { collection, query, orderBy, limit, getDocs }] = await loadFs();
       const qLegacy = query(
         collection(db, 'users', userId, 'aiPlacementChats'),
         orderBy('updatedAt', 'desc'),
@@ -107,6 +110,7 @@ export const aiAssistantService = {
 
     // 1. Direct Firestore save
     try {
+      const [db, { doc, setDoc }] = await loadFs();
       const chatDocRef = doc(db, 'users', userId, 'skillioChats', sessionId);
       await setDoc(
         chatDocRef,
@@ -140,9 +144,11 @@ export const aiAssistantService = {
     if (!userId || !sessionId) return;
 
     try {
+      const [db, { doc, deleteDoc }] = await loadFs();
       await deleteDoc(doc(db, 'users', userId, 'skillioChats', sessionId));
     } catch (e) {}
     try {
+      const [db, { doc, deleteDoc }] = await loadFs();
       await deleteDoc(doc(db, 'users', userId, 'aiPlacementChats', sessionId));
     } catch (e) {}
 
@@ -163,6 +169,7 @@ export const aiAssistantService = {
     if (!userId) return;
 
     try {
+      const [db, { doc, setDoc }] = await loadFs();
       const prefRef = doc(db, 'users', userId, 'preferences', 'voice');
       await setDoc(prefRef, {
         preferredVoiceAgent: voiceAgentId,
@@ -187,6 +194,7 @@ export const aiAssistantService = {
     if (!userId) return local;
 
     try {
+      const [db, { doc, getDoc }] = await loadFs();
       const prefRef = doc(db, 'users', userId, 'preferences', 'voice');
       const snap = await getDoc(prefRef);
       if (snap.exists() && snap.data()?.preferredVoiceAgent) {

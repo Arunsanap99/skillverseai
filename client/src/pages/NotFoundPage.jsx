@@ -2,8 +2,13 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Home } from 'lucide-react';
+import { usePageSeo } from '../hooks/usePageSeo';
 
 export const NotFoundPage = () => {
+  usePageSeo({
+    title: 'Page Not Found | SkillVerse AI',
+    robots: 'noindex, nofollow',
+  });
   const navigate = useNavigate();
 
   return (

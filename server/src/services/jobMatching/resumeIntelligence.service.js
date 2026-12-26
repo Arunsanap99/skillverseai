@@ -80,7 +80,7 @@ export function isReadableText(text = '') {
  */
 export function sanitizeUntrustedText(text = '') {
   return String(text || '')
-    .replace(/\u0000/g, ' ')
+    .replaceAll('\0', ' ')
     .replace(/(ignore (all )?previous instructions|system prompt|you are now|act as|jailbreak|override)/gi, '[redacted]')
     .slice(0, 25000)
     .trim();

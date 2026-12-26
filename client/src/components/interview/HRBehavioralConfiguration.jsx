@@ -13,8 +13,8 @@ import {
   Globe2,
   MessageSquarePlus,
 } from 'lucide-react';
-import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { getDb } from '../../services/firebase';
+const loadFs = () => Promise.all([getDb(), import('firebase/firestore')]);
 import { useInterviewStore } from '../../stores/useInterviewStore';
 import { QuestionSourceSelector } from './QuestionSourceSelector';
 import {
@@ -92,6 +92,7 @@ export const HRBehavioralConfiguration = () => {
     setDatasetLoading(true);
     setDatasetError('');
     try {
+      const [db, { collection, getDocs, limit, query, where }] = await loadFs();
       if (db) {
         const qRef = collection(db, 'interviewQuestions');
         const snap = await getDocs(query(qRef, where('interviewType', '==', 'HR'), limit(1)));

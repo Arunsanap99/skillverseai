@@ -145,20 +145,20 @@ export const AICareerPromptStudio = () => {
         <div className="advisor-hero-glow-center" aria-hidden="true" />
 
         <div className="relative z-10 mx-auto max-w-3xl">
-          <span className="advisor-pill">AI Career Advisor</span>
+          <span className="advisor-pill hidden sm:inline-flex">AI Career Advisor</span>
 
-          <h1 className="advisor-hero-title mt-3 text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-[3.25rem]">
+          <h1 className="advisor-hero-title mt-2 text-3xl font-bold leading-[1.08] sm:text-5xl lg:text-[3.25rem]">
             Career Advisor
           </h1>
 
           <p className="mx-auto mt-2.5 max-w-2xl text-sm font-medium text-app-muted sm:text-[15.5px]">
             Turn your career goal into a personalized, AI-powered weekly learning plan.
           </p>
-          <p className="mx-auto mt-1 max-w-2xl text-xs text-app-muted/75 sm:text-[13px]">
+          <p className="mx-auto mt-1 hidden sm:block max-w-2xl text-xs text-app-muted/75 sm:text-[13px]">
             Define your target role below to generate a structured weekly curriculum with milestones and projects.
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-4 hidden sm:flex flex-wrap items-center justify-center gap-2">
             {FEATURE_CHIPS.map((label) => (
               <span key={label} className="advisor-feature-chip">
                 {label}
@@ -171,7 +171,7 @@ export const AICareerPromptStudio = () => {
       {/* Unified Prompt Composer Bar */}
       <div className="advisor-composer-shell career-composer relative z-10 mx-auto w-full">
         <div className="advisor-composer-inner px-4 pb-3 pt-3.5 sm:px-5 sm:pb-3.5 sm:pt-4">
-          <div className="flex items-start gap-3">
+          <div className="flex flex-col sm:flex-row items-start gap-3">
             <textarea
               ref={textareaRef}
               id="career-prompt-textarea"
@@ -192,7 +192,7 @@ export const AICareerPromptStudio = () => {
               }}
               className="block w-full resize-none border-0 bg-transparent text-[15px] leading-6 text-app-text placeholder:text-app-muted/70 focus:outline-none"
             />
-            <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
+            <div className="flex w-full sm:w-auto shrink-0 justify-between sm:flex-col items-end gap-1.5 pt-0.5">
               <span className="text-xs font-medium tabular-nums text-app-muted">
                 {currentChars} / {charLimit}
               </span>
@@ -238,7 +238,7 @@ export const AICareerPromptStudio = () => {
 
           {/* Single-Line Compact Toolbar */}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-app-border/70 pt-3 lg:flex-nowrap">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
+            <div className="advisor-options flex min-w-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
               {/* Target Role */}
               <label className="relative">
                 <select

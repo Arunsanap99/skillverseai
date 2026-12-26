@@ -201,9 +201,9 @@ export const LanguagesSection = ({ onMoveUp, onMoveDown }) => {
               type="button"
               onClick={() => addLanguage({ name: '', proficiency: 'Intermediate (B1/B2)' })}
               variant={isRetro ? 'retro-indigo' : 'secondary'}
-              size="sm"
+              size="md"
               className="w-full"
-              leftIcon={<Plus className="w-3.5 h-3.5" />}
+              leftIcon={<Plus className="w-4 h-4" />}
             >
               Add Language
             </Button>

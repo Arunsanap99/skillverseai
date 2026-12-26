@@ -8,7 +8,8 @@ import {
   Trash2,
   ChevronDown,
   X,
-  Eye,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { ResumePreviewDocument } from './ResumePreviewDocument';
 import { useResumeStore } from '../../stores/useResumeStore';
@@ -17,6 +18,7 @@ import { cn } from '../../utils/cn';
 
 export const ResumeLivePreview = () => {
   const { resume, updateDesignSettings, zoomLevel, setZoomLevel, zoomIn, zoomOut, mobileView, setMobileView } = useResumeStore();
+  const [page, setPage] = React.useState(1);
   const canvasRef = useRef(null);
 
   const PAGE_DIMENSIONS = {
@@ -55,11 +57,18 @@ export const ResumeLivePreview = () => {
   };
 
   const totalDocPages = resume.design?.pageMode === 'multi'
-    ? Math.max(1, resume.design?.manualPageCount || Math.round(docHeight / baseHeight))
+    ? Math.max(1, resume.design?.manualPageCount || 1, Math.round(docHeight / baseHeight))
     : 1;
 
+  const pageHeight = baseHeight * zoomLevel;
+  const goToPage = (number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.scrollTop = (number - 1) * pageHeight;
+  };
+
   const handleAddPage = () => {
-    const currentPages = resume.design?.manualPageCount || (pageMode === 'multi' ? Math.max(1, Math.round(docHeight / baseHeight)) : 1);
+    const currentPages = totalDocPages;
     const nextPages = Math.min(5, currentPages + 1);
     updateDesignSettings({
       pageMode: 'multi',
@@ -68,7 +77,7 @@ export const ResumeLivePreview = () => {
   };
 
   const handleRemovePage = () => {
-    const currentPages = resume.design?.manualPageCount || (pageMode === 'multi' ? Math.max(1, Math.round(docHeight / baseHeight)) : 1);
+    const currentPages = totalDocPages;
     if (currentPages <= 2) {
       updateDesignSettings({
         pageMode: 'single',
@@ -96,39 +105,23 @@ export const ResumeLivePreview = () => {
     });
     observer.observe(canvas);
     canvas.scrollTop = 0;
+    setPage(1);
     return () => observer.disconnect();
   }, [fitPage, baseWidth, baseHeight, setZoomLevel, resume?.id, mobileView]);
 
   return (
-    <div className="flex flex-col h-full bg-slate-100/80 dark:bg-[#0B1222] overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
+    <div className="flex flex-col h-full bg-slate-100/80 dark:bg-app-bg overflow-hidden relative print:border-none print:bg-white print:h-auto print:shadow-none">
       {/* Top Preview Control Strip */}
-      <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-[#11182B] border-b border-slate-200 dark:border-[#26334A] flex flex-wrap items-center justify-between gap-2 no-print print:hidden z-10 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-violet-50 dark:bg-violet-500/15 border border-violet-200/70 dark:border-violet-400/25 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
-            <Eye className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-sm font-bold text-slate-900 dark:text-white tracking-tight block leading-tight">
-              Live Preview
-            </span>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate hidden xl:block">
-              Real-time preview of your resume as you edit.
-            </p>
-          </div>
-        </div>
-
-        {/* Studio Controls: Page 1 of 1, A4, + Add Page, Fit Page, Print */}
+      <div className="px-3 sm:px-4 py-2.5 bg-white dark:bg-app-card border-b border-slate-200 dark:border-app-border flex flex-wrap items-center justify-between gap-2 no-print print:hidden z-10 shrink-0">
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Live preview</h2>
         <div className="flex items-center gap-1.5 flex-wrap max-w-full">
-          <span className="h-8 px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#111A29] border border-[#DCE3EE] dark:border-[#303C50] text-[11px] font-medium text-[#64748B] dark:text-[#A8B5CA] hidden sm:inline-flex items-center whitespace-nowrap">
-            Page 1 of {totalDocPages}
-          </span>
 
           <div className="relative flex items-center">
             <select
               aria-label="Select paper size"
               value={pageSize}
               onChange={(e) => updateDesignSettings({ pageSize: e.target.value })}
-              className="h-8 pl-2 sm:pl-2.5 pr-6 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:border-[#5064F5] appearance-none"
+              className="h-8 pl-2 sm:pl-2.5 pr-6 rounded-[9px] bg-transparent dark:bg-transparent hover:bg-slate-100 dark:hover:bg-[#222E45] text-[#0F172A] dark:text-[#F8FAFC] border border-transparent text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:border-[#5064F5] appearance-none"
             >
               <option value="a4">A4</option>
               <option value="letter">US Letter</option>
@@ -141,8 +134,9 @@ export const ResumeLivePreview = () => {
           <button
             type="button"
             onClick={handleAddPage}
+            disabled={totalDocPages >= 5}
             title="Add extra page"
-            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-transparent dark:bg-transparent hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-transparent text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Add Page</span>
@@ -154,7 +148,7 @@ export const ResumeLivePreview = () => {
               onClick={handleRemovePage}
               title="Remove extra page"
               aria-label="Remove extra page"
-              className="w-8 h-8 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-rose-500/10 hover:border-rose-500/40 text-[#64748B] hover:text-rose-500 border border-[#DCE3EE] dark:border-[#303C50] transition-all cursor-pointer flex items-center justify-center"
+              className="w-8 h-8 rounded-[9px] bg-transparent dark:bg-transparent hover:bg-rose-500/10 hover:border-rose-500/40 text-[#64748B] hover:text-rose-500 border border-transparent transition-all cursor-pointer flex items-center justify-center"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -164,7 +158,7 @@ export const ResumeLivePreview = () => {
             type="button"
             onClick={() => setFitPage((current) => !current)}
             title={fitLabel} aria-label={fitLabel}
-            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-transparent dark:bg-transparent hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-transparent text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >
             <Maximize2 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
             <span className="hidden sm:inline">{fitLabel}</span>
@@ -174,7 +168,7 @@ export const ResumeLivePreview = () => {
             type="button"
             onClick={handlePrint}
             title="Print or Export Vector PDF (Ctrl+P)"
-            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-[#F8FAFC] dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
+            className="h-8 px-2 sm:px-2.5 rounded-[9px] bg-transparent dark:bg-transparent hover:bg-slate-100 dark:hover:bg-[#222E45] hover:border-[#5064F5]/50 text-[#0F172A] dark:text-[#F8FAFC] border border-transparent text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >
             <Printer className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A8B5CA]" />
             <span className="hidden sm:inline">Print</span>
@@ -186,7 +180,7 @@ export const ResumeLivePreview = () => {
               type="button"
               onClick={() => setMobileView('editor')}
               title="Close Preview (Back to Editor)"
-              className="lg:hidden w-8 h-8 rounded-[9px] border border-[#DCE3EE] dark:border-[#303C50] bg-[#F8FAFC] dark:bg-[#1B2436] text-[#64748B] hover:text-[#0F172A] dark:hover:text-white flex items-center justify-center cursor-pointer"
+              className="lg:hidden w-8 h-8 rounded-[9px] border border-transparent bg-transparent dark:bg-transparent text-[#64748B] hover:text-[#0F172A] dark:hover:text-white flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -197,16 +191,21 @@ export const ResumeLivePreview = () => {
       {/* Centered A4 Document Canvas (Navy Backdrop Matching Dark #111A29 / Light #F1F5F9) */}
       <div
         ref={canvasRef}
+        onScroll={({ currentTarget }) => {
+          const center = currentTarget.scrollTop + Math.min(currentTarget.clientHeight, pageHeight) / 2;
+          if (currentTarget.scrollTop > 0 && currentTarget.scrollTop + currentTarget.clientHeight >= currentTarget.scrollHeight - 1) return setPage(totalDocPages);
+          setPage(Math.min(totalDocPages, Math.floor(center / pageHeight) + 1));
+        }}
         className={cn(
-          'flex-1 overflow-auto flex justify-center relative custom-scrollbar select-none bg-[#F1F5F9] dark:bg-[#111A29] resume-canvas-scroll print:p-0 print:m-0 print:overflow-visible print:bg-white print:block',
-          'items-start p-4 sm:p-6'
+          'min-h-0 flex-1 overflow-auto flex relative custom-scrollbar select-none bg-[#f6f8fc] dark:bg-app-bg resume-canvas-scroll print:p-0 print:m-0 print:overflow-visible print:bg-white print:block',
+          'items-start px-4 pt-4 pb-20 sm:px-6'
         )}
       >
         <div
-          className="flex flex-col items-center overflow-clip print:overflow-visible resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block shrink-0"
+          className="mx-auto flex flex-col items-center overflow-clip print:overflow-visible resume-zoom-wrapper print:my-0 print:pb-0 print:w-full print:min-w-0 print:block shrink-0"
           style={{
             width: `${Math.round(baseWidth * zoomLevel)}px`,
-            height: `${Math.round(docHeight * zoomLevel)}px`,
+            height: `${Math.round(Math.max(docHeight, totalDocPages * baseHeight) * zoomLevel)}px`,
           }}
         >
           <div
@@ -221,6 +220,16 @@ export const ResumeLivePreview = () => {
             <ResumePreviewDocument />
           </div>
         </div>
+      </div>
+
+      <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-slate-950 px-1 py-0.5 text-[11px] font-medium tabular-nums text-white shadow-md ring-1 ring-white/15 print:hidden">
+        <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="grid size-8 sm:size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"><ChevronLeft size={16} /></button>
+        <span className="min-w-8 text-center">{Math.min(page, totalDocPages)} / {totalDocPages}</span>
+        <button type="button" aria-label="Next page" disabled={page >= totalDocPages} onClick={() => goToPage(page + 1)} className="grid size-8 sm:size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"><ChevronRight size={16} /></button>
+        <span className="mx-0.5 h-3 w-px bg-white/25" />
+        <button type="button" aria-label="Zoom out" disabled={zoomLevel <= 0.28} onClick={zoomOut} className="grid size-8 sm:size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"><Minus size={15} /></button>
+        <span className="min-w-8 text-center">{Math.round(zoomLevel * 100)}%</span>
+        <button type="button" aria-label="Zoom in" disabled={zoomLevel >= 1.5} onClick={zoomIn} className="grid size-8 sm:size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"><Plus size={15} /></button>
       </div>
 
       {/* Embedded Print Stylesheet for Pristine Vector PDF Output */}

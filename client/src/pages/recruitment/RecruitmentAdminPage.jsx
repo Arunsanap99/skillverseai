@@ -144,7 +144,7 @@ export default function RecruitmentAdminPage() {
   const loadAdmin = useCallback(async () => {
     setLoading(true);
     try {
-      const [ov, jobsRes, compRes, anRes, usrRes, pricingRes] = await Promise.all([
+      const [ovRes, jobsR, compR, anR, usrR, pricingR] = await Promise.allSettled([
         recruitmentService.getAdminOverview(),
         recruitmentService.getJobs({ limit: 1500, includeAllStatuses: true }),
         recruitmentService.getCompanies({ limit: 120 }),
@@ -152,11 +152,29 @@ export default function RecruitmentAdminPage() {
         recruitmentService.getAdminUsers(),
         recruitmentService.getAdminPricing(),
       ]);
-      setData(ov || { stats: {}, sources: [], scans: [], errors: [], settings: { autoScan: true, cron: '0 3 * * *' } });
-      setJobsList(jobsRes?.items || []);
-      setCompaniesList(compRes?.items || []);
-      setAnalytics(anRes || { trendingSkills: [], topCompanies: [] });
-      setUsersList(usrRes || []);
+      const ov = ovRes.status === 'fulfilled' ? ovRes.value : null;
+      const jobsRes = jobsR.status === 'fulfilled' ? jobsR.value : null;
+      const compRes = compR.status === 'fulfilled' ? compR.value : null;
+      const anRes = anR.status === 'fulfilled' ? anR.value : null;
+      const usrRes = usrR.status === 'fulfilled' ? usrR.value : null;
+      const pricingRes = pricingR.status === 'fulfilled' ? pricingR.value : null;
+      const failures = [
+        ['overview', ovRes],
+        ['jobs', jobsR],
+        ['companies', compR],
+        ['analytics', anR],
+        ['users', usrR],
+        ['pricing', pricingR],
+      ].filter(([, r]) => r.status === 'rejected');
+      if (failures.length > 0) {
+        const failedNames = failures.map(([n]) => n).join(', ');
+        toast.error(`Some admin data failed to load (${failedNames}).`);
+      }
+      if (ov) setData(ov);
+      if (jobsRes) setJobsList(jobsRes?.items || []);
+      if (compRes) setCompaniesList(compRes?.items || []);
+      if (anRes) setAnalytics(anRes || { trendingSkills: [], topCompanies: [] });
+      if (usrRes) setUsersList(usrRes || []);
       if (pricingRes) {
         setPricingForm({
           originalPrice: pricingRes.originalPrice ?? 299,

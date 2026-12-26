@@ -13,9 +13,15 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { useAuthStore } from '../stores/useAuthStore';
+import { usePageSeo } from '../hooks/usePageSeo';
 import { toast } from 'sonner';
 
 export const RegisterPage = () => {
+  usePageSeo({
+    title: 'Create Account | SkillVerse AI',
+    robots: 'noindex, nofollow',
+    canonicalPath: '/register',
+  });
   const navigate = useNavigate();
   const { authInitialized, isAuthenticated, isLoading, registerUser, loginWithGoogle } = useAuthStore();
 

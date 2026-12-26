@@ -12,7 +12,7 @@ class PrepInstaChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class PrepInstaChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('.company-card, .placement-card, [class*="company-card"]');
+            const cards = globalThis.document.querySelectorAll('.company-card, .placement-card, [class*="company-card"]');
             
             cards.forEach(card => {
               try {
@@ -67,10 +67,10 @@ class PrepInstaChromiumService {
       await page.waitForSelector('a[href*="apply"], .apply-btn, .career-link', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('a[href*="apply"]') || document.querySelector('.apply-btn') || document.querySelector('.career-link') || document.querySelector('a[href*="career"]');
+        const applyBtn = globalThis.document.querySelector('a[href*="apply"]') || globalThis.document.querySelector('.apply-btn') || globalThis.document.querySelector('.career-link') || globalThis.document.querySelector('a[href*="career"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('.description, .details, .company-details, .placement-details');
+        const descEl = globalThis.document.querySelector('.description, .details, .company-details, .placement-details');
         const description = descEl?.textContent?.trim() || '';
         
         return { externalLink, description };

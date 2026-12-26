@@ -1,3 +1,4 @@
+import { PORTFOLIO_SECTIONS } from '../data/portfolioSchema';
 /**
  * SkillVerse AI — Portfolio Editor Store (Phase 2)
  *

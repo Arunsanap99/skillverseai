@@ -1733,7 +1733,7 @@ export async function regenerateSingleChapter({ lesson, chapterIndex, renderPres
   await runBin(
     PYTHON_STUDY_EXE,
     [
-      WHITEBOARD_PY,
+      RENDERER_PY,
       '--manifest', singleManifest,
       '--ffmpeg', FFMPEG_EXE,
       '--output-mp4', singleMp4,

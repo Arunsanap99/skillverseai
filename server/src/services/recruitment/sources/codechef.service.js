@@ -12,7 +12,7 @@ class CodeChefChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class CodeChefChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('.job-card, .job-listing, [class*="job-item"]');
+            const cards = globalThis.document.querySelectorAll('.job-card, .job-listing, [class*="job-item"]');
             
             cards.forEach(card => {
               try {
@@ -67,10 +67,10 @@ class CodeChefChromiumService {
       await page.waitForSelector('a[href*="apply"], .apply-button, button[class*="apply"]', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('a[href*="apply"]') || document.querySelector('.apply-button') || document.querySelector('button[class*="apply"]');
+        const applyBtn = globalThis.document.querySelector('a[href*="apply"]') || globalThis.document.querySelector('.apply-button') || globalThis.document.querySelector('button[class*="apply"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('.job-description, .description, .details');
+        const descEl = globalThis.document.querySelector('.job-description, .description, .details');
         const description = descEl?.textContent?.trim() || '';
         
         return { externalLink, description };

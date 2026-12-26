@@ -74,7 +74,7 @@ const renderInlineTokens = (text) => {
   if (!text) return null;
 
   // Pre-normalize escaped backslashes in math delimiters: \\( -> \(
-  const normalized = text.replace(/\\\\([()\[\]])/g, '\\$1');
+  const normalized = text.replace(/\\\\([()[\]])/g, '\\$1');
 
   // Split by:
   // 1. Math \(...\)
@@ -552,7 +552,7 @@ const parseMarkdownBlocks = (text) => {
   // Normalize line endings, escaped LaTeX delimiters, and inline blockquotes
   const normalized = text
     .replace(/\r\n/g, '\n')
-    .replace(/\\\\([()\[\]])/g, '\\$1')
+    .replace(/\\\\([()[\]])/g, '\\$1')
     .replace(/([^\n])\s+>\s+/g, '$1\n\n> ');
 
   const lines = normalized.split('\n');
@@ -1913,11 +1913,11 @@ export const FloatingAIAssistant = () => {
             }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className="fixed right-3 sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-4 z-50 rounded-2xl border border-[#DCE3EE] dark:border-[#303C50] bg-white dark:bg-[#0E1422] backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden w-[calc(100vw-1.5rem)] sm:w-[448px] max-w-[calc(100vw-1.5rem)] h-[min(710px,calc(100dvh-6.25rem))] sm:max-h-[580px] lg:h-[min(580px,calc(100dvh-2rem))]"
+            className="fixed right-3 sm:right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 z-50 rounded-2xl border border-slate-200/90 dark:border-white/[0.1] bg-white dark:bg-[#0E1422] backdrop-blur-xl shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18)] dark:shadow-[0_28px_72px_-12px_rgba(0,0,0,0.88)] flex flex-col overflow-hidden w-[calc(100vw-1.5rem)] sm:w-[440px] lg:w-[460px] max-w-[calc(100vw-1.5rem)] h-[min(680px,calc(100dvh-6.25rem))] sm:max-h-[640px] lg:h-[min(640px,calc(100dvh-2.25rem))]"
           >
             {/* Header Bar */}
             <div
-              className={`relative z-30 px-3 py-2 gap-1 bg-app-card border-b border-app-border flex flex-col items-stretch shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-100/90 dark:hover:bg-[#141A26]' : ''
+              className={`relative z-30 px-3.5 py-2.5 gap-2 bg-white dark:bg-[#11182B] border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between shrink-0 ${isMinimized ? 'cursor-pointer hover:bg-slate-50 dark:hover:bg-[#151E35]' : ''
                 }`}
               onClick={isMinimized ? toggleMinimize : undefined}
             >
@@ -1931,11 +1931,11 @@ export const FloatingAIAssistant = () => {
                     }}
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm flex items-center justify-center shrink-0">
                     <SkillioBrandMark className="w-5 h-5" />
                   </div>
                 )}
-                <div className="min-w-0 flex flex-1 items-center justify-between gap-2">
+                <div className="min-w-0 flex flex-col">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight truncate">
                       Skillio AI
@@ -1982,7 +1982,7 @@ export const FloatingAIAssistant = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: -4, scale: 0.97 }}
                             transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute right-0 top-full mt-1.5 z-50 w-52 rounded-xl border border-[#DCE3EE] dark:border-[#303C50] bg-white/95 dark:bg-[#161D2E]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
+                            className="absolute left-0 top-full mt-2 z-50 w-52 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white/95 dark:bg-[#151E35]/95 backdrop-blur-xl shadow-xl p-1.5 space-y-0.5"
                           >
                             {[
                               { id: 'auto', label: 'Intelligent Assistant', hint: 'Balanced smart routing' },
@@ -2021,7 +2021,7 @@ export const FloatingAIAssistant = () => {
               </div>
 
               {/* Header Action Controls */}
-              <div className="flex flex-wrap justify-between items-center gap-0.5 text-app-muted shrink-0 [&>button]:min-w-8">
+              <div className="flex items-center gap-0.5 text-slate-500 dark:text-slate-400 shrink-0">
                 {!isMinimized && (
                   <>
                     <button
@@ -2031,7 +2031,7 @@ export const FloatingAIAssistant = () => {
                         if (isVoiceCallActive) endVoiceCall();
                         else startVoiceCall();
                       }}
-                      className={`h-9 px-2.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
+                      className={`h-8 px-2.5 mr-0.5 rounded-lg text-[11px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95 cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${isVoiceCallActive
                         ? 'bg-rose-500/15 text-rose-500 dark:text-rose-400 border border-rose-500/25 hover:bg-rose-500/25'
                         : 'text-slate-700 dark:text-slate-200 bg-white dark:bg-[#1B2436] hover:bg-slate-100 dark:hover:bg-[#222E45] border border-[#DCE3EE] dark:border-[#303C50]'
                         }`}
@@ -2046,7 +2046,7 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         startNewChat();
                       }}
-                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-8 h-8 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                       title="New chat"
                       aria-label="New chat"
                     >
@@ -2058,7 +2058,7 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         openHistory();
                       }}
-                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-8 h-8 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                       title="Chat history"
                       aria-label="Chat history"
                     >
@@ -2070,7 +2070,7 @@ export const FloatingAIAssistant = () => {
                         e.stopPropagation();
                         openMemoryTab();
                       }}
-                      className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="w-8 h-8 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                       title="30-Day Memory"
                       aria-label="30-Day Memory"
                     >
@@ -2084,7 +2084,7 @@ export const FloatingAIAssistant = () => {
                     e.stopPropagation();
                     toggleMinimize();
                   }}
-                  className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="w-8 h-8 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   title={isMinimized ? 'Expand' : 'Minimize'}
                   aria-label={isMinimized ? 'Expand' : 'Minimize'}
                 >
@@ -2101,7 +2101,7 @@ export const FloatingAIAssistant = () => {
                       setIsOpen(false);
                     }
                   }}
-                  className="w-9 h-9 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="w-8 h-8 rounded-lg hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors active:scale-95 cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   title="Close"
                   aria-label="Close"
                 >
@@ -2369,7 +2369,7 @@ export const FloatingAIAssistant = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.2, delay: idx * 0.04 }}
                                 onClick={() => sendMessage(text)}
-                                className="flex min-w-0 max-sm:items-center sm:flex-col sm:items-start gap-1.5 p-2 text-left rounded-xl border border-app-border bg-app-input hover:border-indigo-400 hover:bg-indigo-500/10 text-xs text-app-text transition-colors cursor-pointer"
+                                className="group flex min-w-0 max-sm:items-center sm:flex-col sm:items-start gap-1.5 p-3 text-left rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.03] hover:border-indigo-400/60 dark:hover:border-indigo-400/45 hover:bg-indigo-50/60 dark:hover:bg-indigo-500/10 text-xs text-app-text transition-all cursor-pointer"
                               >
                                 <Icon className="size-4 shrink-0 text-indigo-600 dark:text-indigo-300" />
                                 <span className="font-semibold">{text}</span>
@@ -2452,7 +2452,7 @@ export const FloatingAIAssistant = () => {
                             e.target.style.height = `${Math.min(e.target.scrollHeight, 96)}px`;
                           }}
                           onKeyDown={handleKeyDown}
-                          writingsuggestions="false"
+                          {...{ writingsuggestions: 'false' }}
                           data-ms-editor="false"
                           data-gramm="false"
                           data-enable-grammarly="false"

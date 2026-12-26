@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /p/
+
+# Block private dashboards, admin panels, auth flows, and internal routes
+Disallow: /app/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /logout
+Disallow: /__thumb__/
+Disallow: /api/
+
+Sitemap: https://skillverse.web.app/sitemap.xml

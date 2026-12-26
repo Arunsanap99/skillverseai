@@ -115,13 +115,6 @@ export const StudyDashboardView = ({
       accent: 'text-purple-700 dark:text-purple-300',
     },
     {
-      id: 'courses',
-      title: 'Courses',
-      desc: 'Explore structured courses and AI lesson content.',
-      icon: GraduationCap,
-      accent: 'text-emerald-700 dark:text-emerald-300',
-    },
-    {
       id: 'planner',
       title: 'Study Planner',
       desc: 'Create study plans, set goals and stay consistent.',
@@ -169,29 +162,15 @@ export const StudyDashboardView = ({
     })),
   ].slice(0, 3);
 
-  // Continue learning items from real courses or documents
-  const continueItems = courses.length > 0
-    ? courses.slice(0, 2).map((c) => {
-      const tot = (c.chapters || []).reduce((s, ch) => s + (ch.lessons || []).length, 0) || 1;
-      const done = (c.chapters || []).reduce((s, ch) => s + (ch.lessons || []).filter((l) => l.completed).length, 0);
-      const pct = Math.round((done / tot) * 100);
-      return {
-        id: c.id,
-        badge: (c.title || 'CS').slice(0, 2).toUpperCase(),
-        title: c.title,
-        subtitle: `Progress: ${done}/${tot} lessons`,
-        pct,
-        targetView: 'courses',
-      };
-    })
-    : (dashboard?.continueLearning || []).slice(0, 2).map((item) => ({
-      id: item.documentId,
-      badge: (item.subject || 'DOC').slice(0, 2).toUpperCase(),
-      title: item.title,
-      subtitle: `Last studied: Page ${item.lastPage || 1}`,
-      pct: Math.min(100, (item.lastPage || 1) * 15),
-      targetView: 'workspace',
-    }));
+  // Continue learning items from recent PDF reading sessions
+  const continueItems = (dashboard?.continueLearning || []).slice(0, 2).map((item) => ({
+    id: item.documentId,
+    badge: (item.subject || 'DOC').slice(0, 2).toUpperCase(),
+    title: item.title,
+    subtitle: `Last studied: Page ${item.lastPage || 1}`,
+    pct: Math.min(100, (item.lastPage || 1) * 15),
+    targetView: 'workspace',
+  }));
 
   const radius = 44;
   const circ = 2 * Math.PI * radius;
@@ -301,7 +280,7 @@ export const StudyDashboardView = ({
             </div>
             <button
               type="button"
-              onClick={() => onSwitchView?.(courses.length > 0 ? 'courses' : 'workspace')}
+              onClick={() => onSwitchView?.('workspace')}
               className="text-[11px] font-bold text-purple-primary hover:underline cursor-pointer inline-flex items-center gap-1"
             >
               View All <ArrowRight className="w-3 h-3" />
@@ -309,7 +288,7 @@ export const StudyDashboardView = ({
           </div>
           {continueItems.length === 0 ? (
             <div className="py-6 text-center space-y-2">
-              <p className="text-xs text-[#6B7280] dark:text-[#B4BFD6]">No active reading or course sessions yet.</p>
+              <p className="text-xs text-[#6B7280] dark:text-[#B4BFD6]">No active reading sessions yet.</p>
               <button
                 type="button"
                 onClick={() => onSwitchView?.('workspace')}

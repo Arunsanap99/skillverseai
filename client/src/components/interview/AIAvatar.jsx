@@ -372,6 +372,7 @@ export const AIAvatar = React.memo(({
     lastDrawnTileRef.current = '';
     let lastLipTickMs = 0;
     let lastTileSwitchMs = 0;
+    let drawnCue = null;
     let quietSince = null;
     // The 20 shipped 768x432 portraits have eyelids at y=82..124 and mouths at y=129..191.
     function paintRegion(key, x, y, w, h, alpha = 1) {
@@ -516,6 +517,7 @@ export const AIAvatar = React.memo(({
         if (stable && ready && targetKey !== lastDrawnTileRef.current) {
           prevPose = lastDrawnTileRef.current || 'REST';
           lastDrawnTileRef.current = targetKey;
+          drawnCue = cue;
           lastTileSwitchMs = now;
           poseBlend = 0;
         }
@@ -798,4 +800,5 @@ export const AIAvatar = React.memo(({
   );
 });
 
+AIAvatar.displayName = 'AIAvatar';
 export default AIAvatar;

@@ -12,7 +12,7 @@ class HirectChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class HirectChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('.job-card, .job-item, [class*="job-card"]');
+            const cards = globalThis.document.querySelectorAll('.job-card, .job-item, [class*="job-card"]');
             
             cards.forEach(card => {
               try {
@@ -67,10 +67,10 @@ class HirectChromiumService {
       await page.waitForSelector('a[href*="apply"], .apply-btn, button[class*="apply"], a[href*="chat"]', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('a[href*="apply"]') || document.querySelector('.apply-btn') || document.querySelector('button[class*="apply"]') || document.querySelector('a[href*="chat"]');
+        const applyBtn = globalThis.document.querySelector('a[href*="apply"]') || globalThis.document.querySelector('.apply-btn') || globalThis.document.querySelector('button[class*="apply"]') || globalThis.document.querySelector('a[href*="chat"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('.job-description, .description, .details, .job-details');
+        const descEl = globalThis.document.querySelector('.job-description, .description, .details, .job-details');
         const description = descEl?.textContent?.trim() || '';
         
         return { externalLink, description };

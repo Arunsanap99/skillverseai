@@ -243,7 +243,32 @@
   color: var(--primary-purple);
   box-shadow: none;
 }
+
+.advisor-composer-inner { container-type: inline-size; }
+@container (max-width: 52rem) {
+  .advisor-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    width: 100%;
+  }
+  .advisor-options label { min-width: 0; }
+  .advisor-options label:first-child,
+  .advisor-options label:nth-of-type(4) { grid-column: 1 / -1; }
+  .advisor-options :is(select, button), .career-content .advisor-create-btn {
+    width: 100%;
+    height: 2.75rem;
+    justify-content: center;
+    font-size: .875rem;
+  }
+  .career-content .advisor-options select { font-size: .875rem; }
+}
+@container (max-width: 22rem) {
+  .advisor-options label:nth-of-type(5), .advisor-options button { grid-column: 1 / -1; }
+}
 @media (max-width: 639px) {
+  .plan-builder { min-height: auto; padding: .5rem 0 4rem; }
+  .advisor-hero .advisor-pill { display: none; }
   .advisor-hero {
     padding: 0.5rem 0.25rem 0.75rem;
   }

@@ -38,6 +38,7 @@ import { toast } from 'sonner';
 import { FlashcardGenerationLoader } from './FlashcardGenerationLoader';
 import { QuizGenerationLoader } from './QuizGenerationLoader';
 import { FlashcardContentRenderer } from './FlashcardContentRenderer';
+import { FlashcardVoiceToolbar } from './FlashcardVoiceToolbar';
 
 const STUDY_MODES = [
   { id: 'daily', label: 'Daily Review' },
@@ -433,7 +434,8 @@ export const StudyQuizFlashcardsView = ({
         try {
           window.speechSynthesis.cancel();
           const utt = new SpeechSynthesisUtterance(clean);
-          utt.lang = /^(hindi|hinglish)$/i.test(String(langHint)) ? 'en-IN' : 'en-US';
+          const lh = String(langHint || '');
+          utt.lang = /marathi/i.test(lh) ? 'mr-IN' : /^(hindi|hinglish)$/i.test(lh) ? 'hi-IN' : 'en-IN';
           window.speechSynthesis.speak(utt);
         } catch {}
       }
@@ -1371,9 +1373,18 @@ export const StudyQuizFlashcardsView = ({
                         </div>
                       </div>
                     ) : (
-                      /* 3D Flip Card Stage */
-                      <div
-                        className="sv-fc-perspective w-full"
+                      /* Multilingual Voice Toolbar + 3D Flip Card Stage */
+                      <div className="space-y-3 w-full">
+                        <FlashcardVoiceToolbar
+                          cardId={currentCard.id}
+                          deckId={activeDeck?.id}
+                          questionText={currentCard.front || ''}
+                          answerText={`${currentCard.back || ''}${currentCard.explanation ? `. ${currentCard.explanation}` : ''}`}
+                          flipped={flipped}
+                          active={subTab === 'flashcards'}
+                        />
+                        <div
+                          className="sv-fc-perspective w-full"
                         onTouchStart={(e) => { touchStartXRef.current = e.changedTouches?.[0]?.clientX ?? null; }}
                         onTouchEnd={(e) => {
                           const startX = touchStartXRef.current;
@@ -1500,6 +1511,7 @@ export const StudyQuizFlashcardsView = ({
                               </button>
                             </div>
                           </div>
+                        </div>
                         </div>
                       </div>
                     )}

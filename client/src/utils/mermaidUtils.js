@@ -158,7 +158,7 @@ export const repairMermaidSyntax = (raw) => {
   clean = clean.split('\n').map(autoCloseLine).join('\n');
 
   // Step 3: Unchain multi-hop arrows and split multiple concatenated nodes safely
-  const regexSplit = /([\]\)\}])[ \t]+(?=[a-zA-Z0-9_]+(?:\s*(?:-->|-\.->|==>|->)|\[|\{|\(|\(\[))/g;
+  const regexSplit = /([\])}])[ \t]+(?=[a-zA-Z0-9_]+(?:\s*(?:-->|-\.->|==>|->)|\[|\{|\(|\(\[))/g;
   const expandedLines = [];
   for (const rawLine of clean.split('\n')) {
     const splitLine = rawLine.replace(regexSplit, '$1\n    ');
@@ -176,7 +176,7 @@ export const repairMermaidSyntax = (raw) => {
         changed = false;
         const nextBatch = [];
         for (const cur of currentLines) {
-          const match = cur.match(/^([\s\S]*?(?:-->|---|==>|\.->)(?:\|[^|\n]+\|)?\s*([a-zA-Z0-9_-]+)(?:\["[^"]*"\]|\{"[^"]*"\}|\(\["[^"]*"\]\)|\([^\(\)\n]+\)|\[[^\]\n]+\])?)\s*(?:-->|---|==>|\.->)\s*(.*)$/);
+          const match = cur.match(/^([\s\S]*?(?:-->|---|==>|\.->)(?:\|[^|\n]+\|)?\s*([a-zA-Z0-9_-]+)(?:\["[^"]*"\]|\{"[^"]*"\}|\(\["[^"]*"\]\)|\([^()\n]+\)|\[[^\]\n]+\])?)\s*(?:-->|---|==>|\.->)\s*(.*)$/);
           if (match) {
             const firstPart = match[1];
             const middleNodeId = match[2];
@@ -213,7 +213,7 @@ export const repairMermaidSyntax = (raw) => {
         stadiumTokens.push(`${id}(["${safeTxt || 'Step'}"])`);
         return ph;
       });
-      l = l.replace(/([a-zA-Z0-9_-]+)(\[\(|\[\[|\(\(|\{\{|\[\/|\[\\)"?([^"\]\)\}\/\n]+)"?(\)\]|\]\]|\)\)|\}\}|\/\]|\\\])/g, (_, id, openDelim, txt, closeDelim) => {
+      l = l.replace(/([a-zA-Z0-9_-]+)(\[\(|\[\[|\(\(|\{\{|\[\/|\[\\)"?([^"\])}/\n]+)"?(\)\]|\]\]|\)\)|\}\}|\/\]|\\\])/g, (_, id, openDelim, txt, closeDelim) => {
         const ph = `__STADIUM_${stadiumTokens.length}__`;
         const safeTxt = txt.replace(/["`]/g, "'").trim();
         stadiumTokens.push(`${id}${openDelim}"${safeTxt || 'Node'}"${closeDelim}`);
@@ -239,7 +239,7 @@ export const repairMermaidSyntax = (raw) => {
       });
 
       // NOW fix UNQUOTED decision diamonds: Node{unquoted} and protect as tokens
-      l = l.replace(/([a-zA-Z0-9_-]+)\{([^"\}\n]+)\}/g, (_, id, label) => {
+      l = l.replace(/([a-zA-Z0-9_-]+)\{([^"}\n]+)\}/g, (_, id, label) => {
         const safe = label
           .replace(/["`]/g, "'")
           .replace(/[{}]/g, '')
@@ -252,7 +252,7 @@ export const repairMermaidSyntax = (raw) => {
       });
 
       // Pre-sanitize nested array indexing like arr[mid] inside unquoted labels (only when enclosed in outer brackets)
-      l = l.replace(/([a-zA-Z0-9_]+)\[([a-zA-Z0-9_+\-*/\s]+)\](?=[^\[\]]*\])/g, '$1($2)');
+      l = l.replace(/([a-zA-Z0-9_]+)\[([a-zA-Z0-9_+\-*/\s]+)\](?=[^[\]]*\])/g, '$1($2)');
 
       // NOW fix UNQUOTED square brackets: Node[unquoted] and protect as tokens
       l = l.replace(/(^|\s|-->|---|==>|\.->)([a-zA-Z0-9_-]+)\[([^"\]\n]+)\](?=\s*(?:-->|---|==>|\.->|$))/g, (_, prefix, id, label) => {
@@ -296,14 +296,14 @@ export const repairMermaidSyntax = (raw) => {
       });
 
       // Fix unquoted rounded nodes: Node(label)
-      l = l.replace(/(^|\s|-->|---|==>|\.->)([a-zA-Z0-9_-]+)\(([^"'\(\)\[\]\n]+)\)/g, (_, prefix, id, label) => {
+      l = l.replace(/(^|\s|-->|---|==>|\.->)([a-zA-Z0-9_-]+)\(([^"'()[\]\n]+)\)/g, (_, prefix, id, label) => {
         const safe = label.replace(/["`]/g, "'").replace(/[{}]/g, '').trim();
         return `${prefix}${id}("${safe || 'Process'}")`;
       });
 
       // Sanitize arrow condition labels: -->|label|
       l = l.replace(/-->\|([^|\n]+)\|/g, (_, label) => {
-        const safe = label.replace(/[{}()"'`\[\]]/g, '').trim();
+        const safe = label.replace(/[{}()"'`[\]]/g, '').trim();
         return `-->|${safe}|`;
       });
 

@@ -144,7 +144,7 @@ export const scrapeInternshalaJobs = async ({ maxJobs = 0, onLog = null, shouldC
           if (shouldCancel?.()) break;
           const pageCards = await page.evaluate(() => {
             const out = [];
-            for (const card of document.querySelectorAll('.individual_internship, .internship_meta, .job_card, .view_detail_button')) {
+            for (const card of globalThis.document.querySelectorAll('.individual_internship, .internship_meta, .job_card, .view_detail_button')) {
               const linkEl = card.querySelector('a[href*="/internship/detail/"], a[href*="/job/detail/"]');
               if (!linkEl) continue;
               const href = linkEl.href;
@@ -174,7 +174,7 @@ export const scrapeInternshalaJobs = async ({ maxJobs = 0, onLog = null, shouldC
             continue;
           }
 
-          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await page.evaluate(() => globalThis.window.scrollTo(0, globalThis.document.body.scrollHeight));
           await page.waitForTimeout(1500);
           if (addedOnStep === 0) staleScrolls += 1;
           else staleScrolls = 0;
@@ -196,12 +196,12 @@ export const scrapeInternshalaJobs = async ({ maxJobs = 0, onLog = null, shouldC
           await page.goto(card.href, { waitUntil: 'domcontentloaded', timeout: 15000 });
           await page.waitForTimeout(1000);
           const ext = await page.evaluate(() => {
-            const links = Array.from(document.querySelectorAll('a[href^="http"]'))
+            const links = Array.from(globalThis.document.querySelectorAll('a[href^="http"]'))
               .map((a) => ({ href: a.href, text: (a.innerText || '').trim().toLowerCase() }))
               .filter((l) => !/internshala\.com|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me/i.test(l.href));
             const applyLink = links.find((l) => /apply|career|website|visit|company/i.test(l.text)) || links[0];
-            const text = document.body?.innerText || '';
-            const hasLoginOrPremiumGate = Array.from(document.querySelectorAll('a[href], button')).some((el) =>
+            const text = globalThis.document.body?.innerText || '';
+            const hasLoginOrPremiumGate = Array.from(globalThis.document.querySelectorAll('a[href], button')).some((el) =>
               /login to apply|register to apply|unlock apply/i.test(
                 `${el.getAttribute('href') || ''} ${el.innerText || ''}`
               )

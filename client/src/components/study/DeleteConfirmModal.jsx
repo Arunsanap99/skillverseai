@@ -35,7 +35,7 @@ export const DeleteConfirmModal = ({ isOpen, onClose, document, onConfirm }) => 
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-app-text">Delete Study Document?</h3>
           <p className="text-xs text-app-muted leading-relaxed">
-            Are you sure you want to delete <span className="font-semibold text-app-text">"{document.name}"</span>? All associated notes and chat history will be permanently removed.
+            Are you sure you want to delete <span className="font-semibold text-app-text">&quot;{document.name}&quot;</span>? All associated notes and chat history will be permanently removed.
           </p>
         </div>
 

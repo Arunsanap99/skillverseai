@@ -474,7 +474,7 @@ export const ResumeCheckWorkspace = () => {
                       if (firstExp) {
                         const newBullets = improvedText
                           .split('\n')
-                          .map((l) => l.replace(/^[•\-\*\s]+/, '').trim())
+                          .map((l) => l.replace(/^[•\-*\s]+/, '').trim())
                           .filter(Boolean);
                         updateExperience(firstExp.id, { responsibilities: newBullets });
                       }
@@ -517,7 +517,7 @@ export const ResumeCheckWorkspace = () => {
               <div>
                 <span className="text-xs font-bold text-app-text block">Suggest Engineering Action Verbs</span>
                 <p className="text-[11px] text-app-muted mt-1 leading-relaxed">
-                  Discover top technical action verbs to replace passive phrases like "worked on" or "helped with".
+                  Discover top technical action verbs to replace passive phrases like &quot;worked on&quot; or &quot;helped with&quot;.
                 </p>
               </div>
               <Button

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import '../components/study/StudyMobile.css';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -43,6 +43,8 @@ export const StudyAssistantPage = () => {
   const [pendingVideoNotePayload, setPendingVideoNotePayload] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [failedModules, setFailedModules] = useState([]);
+  const loadGenRef = useRef(0);
 
   const [dashboard, setDashboard] = useState({});
   const [subjects, setSubjects] = useState([]);
@@ -112,37 +114,58 @@ export const StudyAssistantPage = () => {
   }, []);
 
   const loadAll = useCallback(async () => {
-    try {
-      setSyncing(true);
-      const [dash, subjs, wss, docs, nts, crs, qz, dks, pls, trk, vid, resS, pln] = await Promise.all([
-        studyStudioApi.getDashboard().catch(() => ({})),
-        studyStudioApi.getSubjects().catch(() => []),
-        studyStudioApi.getWorkspaces().catch(() => []),
-        studyStudioApi.getDocuments().catch(() => []),
-        studyStudioApi.getNotes().catch(() => []),
-        studyStudioApi.getCourses().catch(() => []),
-        studyStudioApi.getQuizzes().catch(() => ({ quizzes: [], attempts: [] })),
-        studyStudioApi.getFlashcardDecks().catch(() => []),
-        studyStudioApi.getPlaylists().catch(() => []),
-        studyStudioApi.getTracker().catch(() => ({})),
-        studyStudioApi.getVideoLessonsAndJobs().catch(() => ({ lessons: [], jobs: [] })),
-        studyStudioApi.getResearchSessions().catch(() => []),
-        studyStudioApi.getStudyPlans().catch(() => []),
-      ]);
-      setDashboard({ ...dash, subjects: subjs, workspaces: wss, documents: docs, notes: nts });
-      setSubjects(subjs);
-      setWorkspaces(wss);
-      setDocuments(docs);
-      setNotes(nts);
-      setCourses(crs);
-      setQuizData(qz || { quizzes: [], attempts: [] });
-      setDecks(dks);
-      setPlaylists(pls);
-      setTracker(trk);
-      setVideoData(vid || { lessons: [], jobs: [] });
-      setResearchSessions(resS);
-      setStudyPlans(pln);
-    } finally {
+    const gen = ++loadGenRef.current;
+    const isCurrent = () => gen === loadGenRef.current;
+    const failures = [];
+
+    setSyncing(true);
+    setFailedModules([]);
+
+    const hydrate = (label, promise, onSuccess) =>
+      promise
+        .then((val) => {
+          if (isCurrent()) onSuccess(val);
+        })
+        .catch(() => {
+          if (isCurrent()) failures.push(label);
+        });
+
+    const dashPromise = hydrate('dashboard', studyStudioApi.getDashboard(), (dash) => {
+      setDashboard((prev) => ({ ...(prev || {}), ...(dash || {}) }));
+    }).finally(() => {
+      if (isCurrent()) setLoading(false);
+    });
+
+    await Promise.allSettled([
+      dashPromise,
+      hydrate('subjects', studyStudioApi.getSubjects(), (subjs) => {
+        setSubjects(subjs);
+        setDashboard((prev) => ({ ...(prev || {}), subjects: subjs }));
+      }),
+      hydrate('workspaces', studyStudioApi.getWorkspaces(), (wss) => {
+        setWorkspaces(wss);
+        setDashboard((prev) => ({ ...(prev || {}), workspaces: wss }));
+      }),
+      hydrate('documents', studyStudioApi.getDocuments(), (docs) => {
+        setDocuments(docs);
+        setDashboard((prev) => ({ ...(prev || {}), documents: docs }));
+      }),
+      hydrate('notes', studyStudioApi.getNotes(), (nts) => {
+        setNotes(nts);
+        setDashboard((prev) => ({ ...(prev || {}), notes: nts }));
+      }),
+      hydrate('courses', studyStudioApi.getCourses(), setCourses),
+      hydrate('quizzes', studyStudioApi.getQuizzes(), (qz) => setQuizData(qz || { quizzes: [], attempts: [] })),
+      hydrate('flashcards', studyStudioApi.getFlashcardDecks(), setDecks),
+      hydrate('playlists', studyStudioApi.getPlaylists(), setPlaylists),
+      hydrate('tracker', studyStudioApi.getTracker(), setTracker),
+      hydrate('videos', studyStudioApi.getVideoLessonsAndJobs(), (vid) => setVideoData(vid || { lessons: [], jobs: [] })),
+      hydrate('research', studyStudioApi.getResearchSessions(), setResearchSessions),
+      hydrate('plans', studyStudioApi.getStudyPlans(), setStudyPlans),
+    ]);
+
+    if (isCurrent()) {
+      setFailedModules(failures);
       setLoading(false);
       setSyncing(false);
     }
@@ -214,6 +237,25 @@ export const StudyAssistantPage = () => {
           onSync={loadAll}
           syncing={syncing}
         />
+
+        {failedModules.length > 0 && (
+          <div
+            role="alert"
+            className="mb-3 px-3.5 py-2.5 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200"
+          >
+            <span>
+              Some Study Studio data could not be loaded ({failedModules.slice(0, 4).join(', ')}
+              {failedModules.length > 4 ? ` +${failedModules.length - 4} more` : ''}).
+            </span>
+            <button
+              type="button"
+              onClick={loadAll}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {activeView === 'dashboard' && (
           <StudyDashboardView

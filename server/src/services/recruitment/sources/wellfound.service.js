@@ -12,7 +12,7 @@ class WellfoundChromiumService {
       sourceId: this.sourceId,
       headless: options.headless !== false,
       persistSession: false,
-      async fn(context) {
+      fn: async (context) => {
         const page = await context.newPage();
         
         try {
@@ -24,7 +24,7 @@ class WellfoundChromiumService {
           
           const jobs = await page.evaluate(() => {
             const results = [];
-            const cards = document.querySelectorAll('[data-test="JobSearchResult"]');
+            const cards = globalThis.document.querySelectorAll('[data-test="JobSearchResult"]');
             
             cards.forEach(card => {
               try {
@@ -67,13 +67,13 @@ class WellfoundChromiumService {
       await page.waitForSelector('[data-test="JobApplyButton"]', { timeout: 10000 }).catch(() => {});
       
       const detail = await page.evaluate(() => {
-        const applyBtn = document.querySelector('[data-test="JobApplyButton"]');
+        const applyBtn = globalThis.document.querySelector('[data-test="JobApplyButton"]');
         const externalLink = applyBtn?.href || '';
         
-        const descEl = document.querySelector('[data-test="JobDescription"]');
+        const descEl = globalThis.document.querySelector('[data-test="JobDescription"]');
         const description = descEl?.textContent?.trim() || '';
         
-        const salaryEl = document.querySelector('[data-test="JobCompensation"]');
+        const salaryEl = globalThis.document.querySelector('[data-test="JobCompensation"]');
         const salary = salaryEl?.textContent?.trim() || '';
         
         return { externalLink, description, salary };

@@ -37,7 +37,7 @@ const normalizePrivateKey = (rawKey) => {
 
 let isFirebaseInitialized = false;
 const isOfflineTestMode =
-  (env.NODE_ENV === 'test' && !process.env.FIRESTORE_EMULATOR_HOST && process.env.ALLOW_LIVE_FIREBASE_TESTS !== 'true') ||
+  ((env.NODE_ENV === 'test' || process.env.NODE_TEST_CONTEXT) && !process.env.FIRESTORE_EMULATOR_HOST && process.env.ALLOW_LIVE_FIREBASE_TESTS !== 'true') ||
   process.env.DISABLE_LIVE_FIREBASE === 'true';
 
 try {

@@ -357,9 +357,9 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
           type="button"
           onClick={() => addProject()}
           variant={isRetro ? 'retro-indigo' : 'secondary'}
-          size="sm"
+          size="md"
           className="w-full"
-          leftIcon={<Plus className="w-3.5 h-3.5" />}
+          leftIcon={<Plus className="w-4 h-4" />}
         >
           Add Project
         </Button>

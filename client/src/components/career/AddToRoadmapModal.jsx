@@ -78,7 +78,7 @@ export const AddToRoadmapModal = () => {
               </div>
               <h4 className="text-base font-bold text-app-text">Milestone Added!</h4>
               <p className="text-xs text-app-muted max-w-sm">
-                Successfully added <span className="text-emerald-600 dark:text-emerald-400 font-semibold">"{milestone.title}"</span> into your active Learning Roadmap.
+                Successfully added <span className="text-emerald-600 dark:text-emerald-400 font-semibold">&quot;{milestone.title}&quot;</span> into your active Learning Roadmap.
               </p>
             </div>
           ) : (

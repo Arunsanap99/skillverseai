@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownUp,
@@ -14,7 +14,7 @@ import {
 import { ResumeCard, getResumeAtsScore, getResumeCompletionPct } from './ResumeCard';
 import { TemplatePreviewModal } from '../templates/TemplatePreviewModal';
 import { useResumeStore } from '../../../stores/useResumeStore';
-import { getCurrentUserId, loadResumeLocally } from '../../../services/resumeService';
+import { getCurrentUserId, hasResumeUserContent, loadResumeLocally } from '../../../services/resumeService';
 import { triggerPdfExport } from '../../../utils/pdfExport';
 
 const SORT_OPTIONS = [
@@ -43,19 +43,11 @@ export const ResumeDashboardView = ({
   const duplicateResume = useResumeStore((state) => state.duplicateResume);
   const deleteResume = useResumeStore((state) => state.deleteResume);
   const renameResume = useResumeStore((state) => state.renameResume);
-  const cleanupEmptyDrafts = useResumeStore((state) => state.cleanupEmptyDrafts);
   const clearAllDrafts = useResumeStore((state) => state.clearAllDrafts);
 
-  // Auto-clean unbuilt redundant drafts silently in the background
-  useEffect(() => {
-    cleanupEmptyDrafts();
-  }, [cleanupEmptyDrafts]);
-
-  // STRICT FILTER: Display active resumes built, imported, or saved by the user, hydrated with full local body
   const displayResumes = useMemo(() => {
     const userId = getCurrentUserId();
     return catalog
-      .filter((item) => Boolean(item.isImported || item.isSavedByUser))
       .map((item) => {
         if (item.id === currentResume?.id) return currentResume;
         const fullLocal = loadResumeLocally(userId, item.id);
@@ -68,7 +60,7 @@ export const ResumeDashboardView = ({
       });
   }, [catalog, currentResume]);
 
-  const unbuiltCount = catalog.filter((c) => !c.isImported && !c.isSavedByUser).length;
+  const unbuiltCount = displayResumes.filter(item => !item.isImported && !item.isSavedByUser && !hasResumeUserContent(item)).length;
 
   const filteredResumes = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
