@@ -87,7 +87,7 @@ export const ResumeBuilderPage = () => {
   }, [location.pathname, setViewMode, resume?.id, navigate]);
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-72px)] lg:h-[calc(100dvh-84px)] space-y-2.5 sm:space-y-3.5 animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block">
+    <div className={`flex flex-col gap-1 animate-in fade-in duration-200 print:h-auto print:space-y-0 print:block ${viewMode === "form" ? "h-[calc(100dvh-5rem)]" : "min-h-[calc(100dvh-72px)] lg:h-[calc(100dvh-84px)]"}`}>
       {/* 1. Global Navigation Top Bar (Only visible in Editor or Analyzer mode) */}
       {(viewMode === 'editor' || viewMode === 'analyzer') && (
         <div className="no-print print:hidden">
@@ -105,7 +105,7 @@ export const ResumeBuilderPage = () => {
           <ResumeLandingView />
         </div>
       ) : viewMode === 'form' ? (
-        <div className="flex-1 overflow-y-auto custom-scrollbar no-print print:hidden rounded-2xl">
+        <div className="flex-1 min-h-0 no-print print:hidden">
           <ResumeInformationForm />
         </div>
       ) : viewMode === 'dashboard' ? (

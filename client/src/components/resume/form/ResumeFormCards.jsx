@@ -10,37 +10,25 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { getEditorInputClasses, getEditorLabelClasses, getEditorTextareaClasses } from '../../../utils/resumeEditorStyles';
 import { cn } from '../../../utils/cn';
 
-export const BTN_PRIMARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-[13px] font-semibold shadow-[0_4px_14px_rgba(79,70,229,0.28),inset_0_1px_0_0_rgba(255,255,255,0.16)] hover:shadow-[0_6px_18px_rgba(99,102,241,0.38)] transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
 
-export const BTN_SECONDARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#151F36] hover:bg-slate-50 dark:hover:bg-[#1C2946] hover:border-indigo-400/50 text-slate-900 dark:text-[#F4F6FC] text-xs sm:text-[13px] font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none shrink-0';
+const buttonBase = 'inline-flex items-center justify-center rounded-lg font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-40 disabled:pointer-events-none shrink-0 [&>svg]:size-4';
+const primary = 'border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:border-indigo-300 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25';
+const secondary = 'border border-app-border bg-app-card text-app-text hover:bg-app-hover';
 
-export const BTN_COMPACT_PRIMARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-semibold shadow-[0_2px_10px_rgba(79,70,229,0.26),inset_0_1px_0_0_rgba(255,255,255,0.16)] transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
+export const BTN_PRIMARY_CLASS = cn(buttonBase, primary, 'min-h-10 gap-2 px-4 text-sm');
+export const BTN_SECONDARY_CLASS = cn(buttonBase, secondary, 'min-h-10 gap-2 px-4 text-sm');
+export const BTN_COMPACT_PRIMARY_CLASS = BTN_PRIMARY_CLASS;
+export const BTN_COMPACT_SECONDARY_CLASS = BTN_SECONDARY_CLASS;
+export const BTN_ICON_ACTION_CLASS = cn(buttonBase, secondary, 'size-10 text-app-muted hover:text-app-text');
+export const BTN_ICON_DANGER_CLASS = cn(BTN_ICON_ACTION_CLASS, 'hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400');
 
-export const BTN_COMPACT_SECONDARY_CLASS =
-  'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#151F36] hover:border-indigo-400/50 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98] shrink-0';
-
-export const BTN_ICON_ACTION_CLASS =
-  'w-8 h-8 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0D1426]/80 text-slate-500 dark:text-slate-400 hover:border-indigo-400/45 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-500/10 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 disabled:opacity-30 disabled:pointer-events-none shrink-0';
-
-export const BTN_ICON_DANGER_CLASS =
-  'w-8 h-8 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0D1426]/80 text-slate-500 dark:text-slate-400 hover:border-rose-500/45 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 shrink-0';
-
-export const FORM_LABEL_CLASS =
-  'block text-[12.5px] font-semibold tracking-[0.01em] text-slate-700 dark:text-slate-200 mb-1.5';
-
-export const FORM_INPUT_CLASS =
-  'w-full h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-slate-500 hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all';
-
-export const FORM_SELECT_CLASS =
-  'w-full h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer';
-
-export const FORM_TEXTAREA_CLASS =
-  'w-full p-3.5 rounded-xl border border-slate-200 dark:border-white/[0.09] bg-white dark:bg-[#090F1D] text-[13.5px] text-slate-900 dark:text-[#F4F6FC] placeholder:text-slate-400 dark:placeholder:text-slate-500 hover:border-slate-300 dark:hover:border-white/[0.18] focus:outline-none focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none leading-relaxed';
+export const FORM_LABEL_CLASS = getEditorLabelClasses();
+export const FORM_INPUT_CLASS = getEditorInputClasses();
+export const FORM_SELECT_CLASS = getEditorInputClasses(false, 'cursor-pointer');
+export const FORM_TEXTAREA_CLASS = getEditorTextareaClasses();
 
 export const FormField = ({
   label,
@@ -156,10 +144,8 @@ export const ResumeEntryCard = ({
       exit={{ opacity: 0, y: -6, scale: 0.985 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       className={cn(
-        'rounded-2xl p-3.5 sm:p-5 border transition-all duration-200 space-y-3.5 sm:space-y-4',
-        expanded
-          ? 'border-slate-200 dark:border-indigo-400/25 bg-white dark:bg-gradient-to-b dark:from-[#151F38]/90 dark:to-[#11192E]/90 shadow-xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_12px_28px_-14px_rgba(2,6,23,0.7)]'
-          : 'border-slate-200/90 dark:border-white/[0.07] bg-slate-50/70 dark:bg-[#131C32]/60 hover:border-indigo-400/35 dark:hover:bg-[#151F38]/75 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]'
+        'rounded-xl border p-4 sm:p-5 bg-app-card shadow-sm transition-colors space-y-4 focus-within:border-indigo-400',
+        expanded ? 'border-app-border' : 'border-app-border hover:border-indigo-400/60'
       )}
     >
       {/* Shared Card Header (Skills & Tech Stack Standard) */}
@@ -169,19 +155,19 @@ export const ResumeEntryCard = ({
           toggleExpand();
         }}
         className={cn(
-          'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none',
-          expanded && 'pb-3.5 border-b border-slate-200/80 dark:border-white/[0.07]'
+          'flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 cursor-pointer select-none',
+          expanded && 'pb-4 border-b border-app-border'
         )}
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1 basis-60">
           {Icon && (
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/25 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+            <span className="size-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
               <Icon className="w-4 h-4" />
             </span>
           )}
 
           {badgeLabel && (
-            <span className="px-2 py-0.5 rounded-md bg-indigo-500/12 border border-indigo-400/20 text-indigo-600 dark:text-indigo-300 font-mono text-[11px] font-bold shrink-0">
+            <span className="hidden sm:inline px-2 py-0.5 rounded-md bg-indigo-500/12 border border-indigo-400/20 text-indigo-600 dark:text-indigo-300 font-mono text-[11px] font-bold shrink-0">
               {badgeLabel}
             </span>
           )}
@@ -207,7 +193,7 @@ export const ResumeEntryCard = ({
                   onClick={onTitleChange ? () => setEditingTitle(true) : undefined}
                   title={onTitleChange ? 'Click to rename' : title}
                   className={cn(
-                    'text-sm font-bold text-slate-900 dark:text-[#F4F6FC] truncate',
+                    'text-sm font-semibold text-app-text break-words',
                     onTitleChange && 'cursor-pointer hover:text-indigo-500 dark:hover:text-[#96A8FF]'
                   )}
                 >
@@ -235,9 +221,9 @@ export const ResumeEntryCard = ({
         </div>
 
         {/* Right Controls: Count, Status, Reorder, Expand/Collapse, Delete */}
-        <div className="flex items-center justify-end sm:justify-start gap-1.5 flex-wrap shrink-0">
+        <div className="flex max-w-full items-center gap-2 flex-wrap">
           {itemCountLabel && (
-            <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A101E]/80 border border-slate-200 dark:border-white/[0.08] text-[11px] font-mono font-medium tabular-nums text-slate-500 dark:text-slate-300">
+            <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0A101E]/80 border border-slate-200 dark:border-white/[0.08] text-xs font-medium tabular-nums text-slate-500 dark:text-slate-300">
               {itemCountLabel}
             </span>
           )}
@@ -406,7 +392,7 @@ export const SkillChipEditor = ({
           type="button"
           onClick={handleSubmit}
           disabled={!draft.trim()}
-          className={cn(BTN_PRIMARY_CLASS, 'h-[42px] px-3 sm:px-4 shrink-0')}
+          className={cn(BTN_PRIMARY_CLASS, 'h-10 px-3 sm:px-4 shrink-0')}
         >
           <Plus className="w-3.5 h-3.5 shrink-0" />
           <span>{addLabel}</span>
@@ -420,7 +406,7 @@ export const ResumeAddMoreButton = ({ label, onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="group w-full h-11 px-4 rounded-[14px] border border-dashed border-slate-300 dark:border-[#26334A] hover:border-indigo-500/60 bg-slate-50/70 dark:bg-[#151E35]/35 hover:bg-indigo-500/[0.06] text-[13px] font-semibold text-slate-900 dark:text-[#F4F6FC] hover:text-indigo-600 dark:hover:text-[#96A8FF] flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.99]"
+    className="group w-full min-h-10 px-4 rounded-lg border border-dashed border-app-border hover:border-indigo-500/60 bg-slate-50/70 dark:bg-[#151E35]/35 hover:bg-indigo-500/[0.06] text-[13px] font-semibold text-slate-900 dark:text-[#F4F6FC] hover:text-indigo-600 dark:hover:text-[#96A8FF] flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.99]"
   >
     <span className="w-6 h-6 rounded-lg bg-indigo-500/12 text-indigo-600 dark:text-[#96A8FF] group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition-colors">
       <Plus className="w-3.5 h-3.5" />
@@ -437,15 +423,15 @@ export const ResumeEmptyStateCard = ({
   onAction,
   secondarySlot = null,
 }) => (
-  <div className="rounded-[14px] p-5 border border-slate-200/90 dark:border-[#24324E]/80 bg-slate-50/70 dark:bg-[#151E35]/50 space-y-4">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="flex items-start gap-3.5">
+  <div className="rounded-xl p-5 sm:p-8 border border-dashed border-slate-300 dark:border-app-border bg-slate-50/70 dark:bg-app-card space-y-4">
+    <div className="flex flex-col items-center gap-5 text-center">
+      <div className="flex flex-col items-center gap-3.5">
         <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-[#96A8FF] flex items-center justify-center shrink-0">
           {Icon && <Icon className="w-5 h-5" />}
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-[#F4F6FC]">{title}</h3>
-          <p className="text-xs text-slate-500 dark:text-[#94A3B8] max-w-xl leading-relaxed">
+          <h3 className="text-base font-semibold text-app-text">{title}</h3>
+          <p className="text-sm text-app-muted max-w-md leading-relaxed">
             {description}
           </p>
         </div>

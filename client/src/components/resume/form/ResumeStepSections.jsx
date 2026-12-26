@@ -54,42 +54,19 @@ import { cn } from '../../../utils/cn';
 const PROFICIENCY_OPTIONS = ['Native', 'Fluent', 'Advanced', 'Intermediate', 'Beginner'];
 
 
-function PersonalInfoCard({ icon: Icon, title, filled, accent, optional = false, children }) {
-  const [open, setOpen] = useState(!optional || filled > 0);
-
+function PersonalInfoCard({ icon: Icon, title, filled, optional = false, children }) {
+  const [open, setOpen] = useState(true);
   return (
-    <section
-      style={{ '--accent': accent }}
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#151F32] focus-within:border-[rgb(var(--accent)/0.6)]"
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        style={{ backgroundImage: 'linear-gradient(105deg, rgb(var(--accent) / 0.14), transparent 75%)' }}
-        className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-slate-500/5 focus-visible:outline focus-visible:-outline-offset-2 sm:px-5"
-      >
-        <span style={{ backgroundColor: 'rgb(var(--accent))' }} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-sm">
-          <Icon className="h-5 w-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-slate-900 dark:text-white">{title}</span>
-          <span className="block text-xs text-slate-600 dark:text-slate-300">
-            {optional ? 'Optional' : filled === 3 ? 'Complete' : 'Required'}
-          </span>
-        </span>
-        <span className="grid w-14 shrink-0 gap-1 text-center text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300 sm:w-20">
-          {filled} / 3
-          <span className="flex gap-1" aria-hidden="true">
-            {[1, 2, 3].map(n => (
-              <span key={n} className="h-1 flex-1 rounded-full bg-slate-200 dark:bg-white/15"
-                style={n <= filled ? { backgroundColor: 'rgb(var(--accent))' } : undefined} />
-            ))}
-          </span>
-        </span>
-        <ChevronDown className={open ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
+    <section className="mb-5 last:mb-0 rounded-xl border border-app-border bg-app-card shadow-sm dark:shadow-none focus-within:border-indigo-300 focus-within:ring-2 focus-within:ring-indigo-500/10 transition-colors">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 rounded-xl aria-expanded:rounded-b-none bg-slate-50/80 dark:bg-app-input text-left text-app-text hover:text-indigo-700 dark:hover:text-indigo-300 focus-visible:ring-2 focus-visible:ring-primary">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-indigo-100 bg-white text-indigo-600 dark:border-app-border dark:bg-app-card dark:text-indigo-300"><Icon aria-hidden="true" className="size-[17px]" /></span>
+        <span className="flex-1 text-sm sm:text-[15px] font-semibold">{title}</span>
+        {filled === 3 ? <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" aria-label="Complete" /> :
+          <span className="text-xs font-medium text-app-muted">{optional ? 'Optional' : filled + ' of 3'}</span>}
+        <ChevronDown className={open ? 'size-4 rotate-180' : 'size-4'} />
       </button>
-      {open && <div className="space-y-4 border-t border-slate-200 p-4 dark:border-white/10 sm:p-5">{children}</div>}
+      {open && <div className="space-y-5 border-t border-app-border p-3.5 sm:p-5 xl:p-6">{children}</div>}
     </section>
   );
 }
@@ -170,9 +147,9 @@ export const ResumeStepSections = ({
   const totalSkillsCount = skills.reduce((sum, cat) => sum + (cat.skills || []).length, 0);
 
   const [additionalOpen, setAdditionalOpen] = useState(() => ({
-    courses: (resume.courses || []).length > 0,
-    extracurricular: (resume.extracurricular || []).length > 0,
-    publications: (resume.publications || []).length > 0,
+    courses: true,
+    extracurricular: true,
+    publications: true,
   }));
 
   // ── 1. PERSONAL INFORMATION ──
@@ -187,9 +164,9 @@ export const ResumeStepSections = ({
     const linksFilled = [personal.linkedin, personal.github, personal.portfolio || personal.website].filter(Boolean).length;
 
     return (
-      <div className="space-y-4">
+      <div>
         {/* Card 1: Core Identity (+ optional template photo) */}
-        <PersonalInfoCard icon={User} title="Identity & Role" filled={identityFilled} accent="79 92 230">
+        <PersonalInfoCard icon={User} title="Identity & Role" filled={identityFilled}>
           {isCurrentPhotoTemplate && (
             <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-400/5 border border-indigo-200/70 dark:border-indigo-400/20 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -251,16 +228,15 @@ export const ResumeStepSections = ({
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
             <FormField label="First Name" required icon={User}>
               <input autoComplete="off"
                 type="text"
-                value={personal.firstName || personal.fullName?.split(' ')[0] || ''}
+                value={personal.firstName ?? personal.fullName?.split(' ')[0] ?? ''}
                 onChange={(e) => {
                   const first = e.target.value;
-                  const last = personal.lastName || personal.fullName?.split(' ').slice(1).join(' ') || '';
-                  updatePersonal('firstName', first);
-                  updatePersonal('fullName', `${first} ${last}`.trim());
+                  const last = personal.lastName ?? personal.fullName?.split(' ').slice(1).join(' ') ?? '';
+                  updatePersonal({ firstName: first, lastName: last, fullName: `${first} ${last}`.trim() });
                 }}
                 placeholder="Enter your first name"
                 className={FORM_INPUT_CLASS}
@@ -270,12 +246,11 @@ export const ResumeStepSections = ({
             <FormField label="Last Name" required icon={User}>
               <input autoComplete="off"
                 type="text"
-                value={personal.lastName || personal.fullName?.split(' ').slice(1).join(' ') || ''}
+                value={personal.lastName ?? personal.fullName?.split(' ').slice(1).join(' ') ?? ''}
                 onChange={(e) => {
                   const last = e.target.value;
-                  const first = personal.firstName || personal.fullName?.split(' ')[0] || '';
-                  updatePersonal('lastName', last);
-                  updatePersonal('fullName', `${first} ${last}`.trim());
+                  const first = personal.firstName ?? personal.fullName?.split(' ')[0] ?? '';
+                  updatePersonal({ firstName: first, lastName: last, fullName: `${first} ${last}`.trim() });
                 }}
                 placeholder="Enter your last name"
                 className={FORM_INPUT_CLASS}
@@ -286,7 +261,7 @@ export const ResumeStepSections = ({
               <input autoComplete="off"
                 type="text"
                 value={personal.headline || ''}
-                onChange={(e) => updatePersonal('headline', e.target.value)}
+                onChange={(e) => updatePersonal({ headline: e.target.value, jobTarget: e.target.value })}
                 placeholder="e.g. Full-Stack Software Engineer"
                 className={FORM_INPUT_CLASS}
               />
@@ -295,8 +270,8 @@ export const ResumeStepSections = ({
         </PersonalInfoCard>
 
         {/* Card 2: Contact Information */}
-        <PersonalInfoCard icon={Mail} title="Contact Details" filled={contactFilled} accent="13 148 136">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <PersonalInfoCard icon={Mail} title="Contact Details" filled={contactFilled}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
             <FormField label="Email Address" required icon={Mail}>
               <input autoComplete="off"
                 type="email"
@@ -317,21 +292,26 @@ export const ResumeStepSections = ({
               />
             </FormField>
 
-            <FormField label="Location" required icon={MapPin} className="sm:col-span-2">
-              <input autoComplete="off"
-                type="text"
-                value={personal.location || ''}
-                onChange={(e) => updatePersonal('location', e.target.value)}
-                placeholder="City, State (e.g. Bengaluru, KA)"
-                className={FORM_INPUT_CLASS}
-              />
+            <FormField label="City, state" required icon={MapPin}>
+              <input autoComplete="address-level2" type="text"
+                value={personal.cityState ?? (personal.country ? '' : personal.location || '')}
+                onChange={(e) => updatePersonal({ cityState: e.target.value, location: [e.target.value, personal.country].filter(Boolean).join(', ') })}
+                placeholder="City, state" className={FORM_INPUT_CLASS} />
+            </FormField>
+            <FormField label="Country" icon={Globe}>
+              <input autoComplete="country-name" type="text" value={personal.country || ''}
+                onChange={(e) => {
+                  const cityState = personal.cityState ?? (personal.country ? '' : personal.location || '');
+                  updatePersonal({ cityState, country: e.target.value, location: [cityState, e.target.value].filter(Boolean).join(', ') });
+                }}
+                placeholder="Country" className={FORM_INPUT_CLASS} />
             </FormField>
           </div>
         </PersonalInfoCard>
 
         {/* Card 3: Social & Portfolio Links */}
-        <PersonalInfoCard icon={ExternalLink} title="Social & Portfolio Links" filled={linksFilled} accent="124 78 218" optional>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <PersonalInfoCard icon={Globe} title="Social & Portfolio Links" filled={linksFilled} optional>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
             <FormField label="LinkedIn Profile" icon={Linkedin}>
               <input autoComplete="off"
                 type="url"
@@ -447,7 +427,7 @@ export const ResumeStepSections = ({
           countLabel={education.length === 1 ? 'degree' : 'degrees'}
           statusText={education.length > 0 ? 'Active' : 'Required'}
           statusTone={education.length > 0 ? 'success' : 'neutral'}
-          actionLabel="Add Education"
+          actionLabel={education.length ? "Add Education" : null}
           onAction={newEdu}
         />
 
@@ -480,7 +460,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteEducation(edu.id)}
                     deleteTitle="Delete education"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="College / University" required className="sm:col-span-2">
                         <input autoComplete="off"
                           type="text"
@@ -554,7 +534,7 @@ export const ResumeStepSections = ({
         company: '',
         position: '',
         location: '',
-        employmentType: 'Full-Time',
+        employmentType: '',
         startDate: '',
         endDate: '',
         responsibilities: [''],
@@ -567,7 +547,7 @@ export const ResumeStepSections = ({
           countLabel={experience.length === 1 ? 'role' : 'roles'}
           statusText={isFresher ? 'Fresher Mode' : experience.length > 0 ? 'Active' : 'Required'}
           statusTone={experience.length > 0 || isFresher ? 'success' : 'neutral'}
-          actionLabel="Add Experience"
+          actionLabel={experience.length ? "Add Experience" : null}
           onAction={newExp}
           leftSlot={
             <button
@@ -631,7 +611,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteExperience(exp.id)}
                     deleteTitle="Delete role"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="Job Title" required>
                         <input autoComplete="off"
                           type="text"
@@ -663,6 +643,7 @@ export const ResumeStepSections = ({
                         <input autoComplete="off"
                           type="text"
                           value={exp.employmentType || ''}
+                          placeholder="Employment type"
                           onChange={(e) => updateExperience(exp.id, { employmentType: e.target.value })}
                           className={FORM_INPUT_CLASS}
                         />
@@ -783,8 +764,8 @@ export const ResumeStepSections = ({
           countLabel={totalSkillsCount === 1 ? 'skill' : 'skills'}
           statusText={totalSkillsCount >= 3 ? 'ATS Ready' : 'Min 3 skills'}
           statusTone={totalSkillsCount >= 3 ? 'success' : 'primary'}
-          actionLabel="Add Category"
-          onAction={() => addSkillCategory('New Category')}
+          actionLabel={skills.length ? "Add Category" : null}
+          onAction={() => addSkillCategory()}
         />
 
         {skills.length === 0 ? (
@@ -793,7 +774,7 @@ export const ResumeStepSections = ({
             title="Organize Your Tech Stack"
             description="Group programming languages, frameworks, databases, and cloud platforms for quick recruiter scanning."
             actionLabel="Add Skill Category"
-            onAction={() => addSkillCategory('Programming Languages')}
+            onAction={() => addSkillCategory()}
           />
         ) : (
           <div className="space-y-4">
@@ -836,7 +817,7 @@ export const ResumeStepSections = ({
               ))}
             </AnimatePresence>
 
-            <ResumeAddMoreButton label="Add Another Skill Category" onClick={() => addSkillCategory('New Category')} />
+            <ResumeAddMoreButton label="Add Another Skill Category" onClick={() => addSkillCategory()} />
           </div>
         )}
       </div>
@@ -855,7 +836,7 @@ export const ResumeStepSections = ({
           countLabel={projects.length === 1 ? 'project' : 'projects'}
           statusText={skipProjects ? 'Skipped' : projects.length > 0 ? 'Active' : 'Required'}
           statusTone={projects.length > 0 || skipProjects ? 'success' : 'neutral'}
-          actionLabel="Add Project"
+          actionLabel={projects.length ? "Add Project" : null}
           onAction={newProj}
           leftSlot={
             <button
@@ -918,7 +899,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteProject(proj.id)}
                     deleteTitle="Delete project"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="Project Name" required className="sm:col-span-2">
                         <input autoComplete="off"
                           type="text"
@@ -998,7 +979,7 @@ export const ResumeStepSections = ({
           countLabel="added"
           statusText="Optional"
           statusTone={certifications.length > 0 ? 'success' : 'neutral'}
-          actionLabel="Add Certification"
+          actionLabel={certifications.length ? "Add Certification" : null}
           onAction={newCert}
         />
 
@@ -1031,7 +1012,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteCertification(cert.id)}
                     deleteTitle="Delete certification"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="Certificate Name" required className="sm:col-span-2">
                         <input autoComplete="off"
                           type="text"
@@ -1091,7 +1072,7 @@ export const ResumeStepSections = ({
           countLabel="added"
           statusText="Optional"
           statusTone={achievements.length > 0 ? 'success' : 'neutral'}
-          actionLabel="Add Achievement"
+          actionLabel={achievements.length ? "Add Achievement" : null}
           onAction={newAch}
         />
 
@@ -1124,7 +1105,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteAchievement(ach.id)}
                     deleteTitle="Delete achievement"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="Achievement Title" required className="sm:col-span-2">
                         <input autoComplete="off"
                           type="text"
@@ -1175,7 +1156,7 @@ export const ResumeStepSections = ({
 
   // ── 9. LANGUAGES ──
   if (currentStep === 9) {
-    const newLang = () => addLanguage({ name: '', proficiency: 'Intermediate' });
+    const newLang = () => addLanguage({ name: '', proficiency: '' });
 
     return (
       <div className="space-y-4">
@@ -1184,7 +1165,7 @@ export const ResumeStepSections = ({
           countLabel="added"
           statusText="Optional"
           statusTone={languages.length > 0 ? 'success' : 'neutral'}
-          actionLabel="Add Language"
+          actionLabel={languages.length ? "Add Language" : null}
           onAction={newLang}
         />
 
@@ -1237,7 +1218,7 @@ export const ResumeStepSections = ({
                     onDelete={() => deleteLanguage(lang.id)}
                     deleteTitle="Delete language"
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                       <FormField label="Language Name" required>
                         <input autoComplete="off"
                           type="text"
@@ -1249,10 +1230,11 @@ export const ResumeStepSections = ({
 
                       <FormField label="Proficiency Level">
                         <select
-                          value={lang.proficiency || 'Intermediate'}
+                          value={lang.proficiency || ''}
                           onChange={(e) => updateLanguage(lang.id, { proficiency: e.target.value })}
                           className={FORM_SELECT_CLASS}
                         >
+                          <option value="">Select proficiency</option>
                           {PROFICIENCY_OPTIONS.map((prof) => (
                             <option key={prof} value={prof}>
                               {prof}
@@ -1311,7 +1293,7 @@ export const ResumeStepSections = ({
             type="button"
             onClick={() => {
               setAdditionalOpen((prev) => ({ ...prev, courses: true }));
-              addCourse({ name: '', platform: '', completionDate: '', courseworkDetails: '' });
+              addCourse({ title: '', institution: '', date: '', skillsLearned: '' });
             }}
             className={BTN_COMPACT_PRIMARY_CLASS}
           >
@@ -1368,16 +1350,18 @@ export const ResumeStepSections = ({
                   <FormField label="Course Name" required>
                     <input autoComplete="off"
                       type="text"
-                      value={c.name || ''}
-                      onChange={(e) => updateCourse(c.id, { name: e.target.value })}
+                      value={c.title ?? c.name ?? ''}
+                      onChange={(e) => updateCourse(c.id, { title: e.target.value, name: e.target.value })}
+                      placeholder="e.g. Distributed Systems"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
                   <FormField label="Institution / Platform">
                     <input autoComplete="off"
                       type="text"
-                      value={c.platform || ''}
-                      onChange={(e) => updateCourse(c.id, { platform: e.target.value })}
+                      value={c.institution ?? c.platform ?? ''}
+                      onChange={(e) => updateCourse(c.id, { institution: e.target.value, platform: e.target.value })}
+                      placeholder="e.g. Coursera, NPTEL"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
@@ -1404,7 +1388,7 @@ export const ResumeStepSections = ({
             type="button"
             onClick={() => {
               setAdditionalOpen((prev) => ({ ...prev, extracurricular: true }));
-              addExtracurricular({ role: '', organization: '', duration: '', impact: '' });
+              addExtracurricular({ role: '', organization: '', date: '', description: '' });
             }}
             className={BTN_COMPACT_PRIMARY_CLASS}
           >
@@ -1497,7 +1481,7 @@ export const ResumeStepSections = ({
             type="button"
             onClick={() => {
               setAdditionalOpen((prev) => ({ ...prev, publications: true }));
-              addPublication({ title: '', venue: '', date: '', link: '' });
+              addPublication({ title: '', publisher: '', date: '', link: '' });
             }}
             className={BTN_COMPACT_PRIMARY_CLASS}
           >
@@ -1562,8 +1546,9 @@ export const ResumeStepSections = ({
                   <FormField label="Conference / Venue">
                     <input autoComplete="off"
                       type="text"
-                      value={pub.venue || ''}
-                      onChange={(e) => updatePublication(pub.id, { venue: e.target.value })}
+                      value={pub.publisher ?? pub.venue ?? ''}
+                      onChange={(e) => updatePublication(pub.id, { publisher: e.target.value, venue: e.target.value })}
+                      placeholder="e.g. IEEE, ACM, Medium"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>
@@ -1572,6 +1557,7 @@ export const ResumeStepSections = ({
                       type="url"
                       value={pub.link || ''}
                       onChange={(e) => updatePublication(pub.id, { link: e.target.value })}
+                      placeholder="https://"
                       className={FORM_INPUT_CLASS}
                     />
                   </FormField>

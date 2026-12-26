@@ -102,7 +102,6 @@ export const ResumeInformationForm = () => {
       const moved = hookHandleNext();
       if (moved) {
         if (saveNow) saveNow();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } else {
       setValidationError(null);
@@ -114,12 +113,10 @@ export const ResumeInformationForm = () => {
 
   const handlePrev = () => {
     hookHandlePrev();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleStepClick = (stepId) => {
     hookHandleStepClick(stepId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleAiImproveSummary = async () => {
@@ -146,24 +143,23 @@ export const ResumeInformationForm = () => {
   };
 
   const activeStepMeta = STEPS[currentStep - 1] || STEPS[0];
-  const ActiveStepIcon = activeStepMeta.icon;
   const readinessLabel =
     atsScore >= 80 ? 'ATS Ready' : atsScore >= 55 ? 'Getting Strong' : 'In Progress';
 
   return (
-    <div className="w-full max-w-[1380px] mx-auto pt-0 pb-4 px-2 sm:px-4 space-y-3.5">
+    <div className="flex h-full flex-col w-full max-w-[1440px] mx-auto px-2 sm:px-4 gap-3 sm:gap-3.5">
       {/* Compact Top Action Toolbar */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-[#26334A] bg-white dark:bg-slate-900 px-3 sm:px-4 py-2.5 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="shrink-0 rounded-xl border border-app-border bg-app-card px-3 sm:px-4 py-2.5 shadow-sm dark:shadow-none">
         <div className="flex flex-col sm:flex-row flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
           {/* Left Group: Back, Section Indicator, Template Selector, Readiness Selector */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 flex-wrap">
             <button
               type="button"
               onClick={() => {
                 setViewMode('templates');
                 navigate('/app/career/resume-builder/templates');
               }}
-              className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+              className="h-10 px-3 sm:px-3.5 rounded-lg border border-app-border bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-sm font-semibold inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8]" />
               <span>Templates</span>
@@ -171,14 +167,10 @@ export const ResumeInformationForm = () => {
 
             <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
-            <span className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-[#F4F6FC] whitespace-nowrap">
-              Section {currentStep}/10
-            </span>
 
-            <span className="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-[#24324E]" />
 
             {/* Template Selector */}
-            <div className="inline-flex items-center gap-1.5 min-w-[140px] flex-1 sm:flex-initial">
+            <div className="inline-flex items-center gap-1.5 min-w-0 order-last basis-full sm:order-none sm:basis-auto">
               <span className="text-xs text-slate-500 dark:text-[#94A3B8] hidden md:inline">Template:</span>
               <div className="relative inline-flex items-center w-full sm:w-auto">
                 <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-[#94A3B8] absolute left-3 pointer-events-none" />
@@ -189,7 +181,7 @@ export const ResumeInformationForm = () => {
                     const tpl = TEMPLATE_CATALOG.find((t) => t.id === e.target.value);
                     applyTemplate?.(e.target.value, design.accentColor || tpl?.defaultAccentColor);
                   }}
-                  className="w-full sm:w-auto h-9 sm:h-10 pl-9 pr-7 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-xs font-semibold text-slate-900 dark:text-[#F4F6FC] appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
+                  className="w-full truncate sm:w-auto h-10 pl-9 pr-7 rounded-lg border border-app-border bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-sm font-semibold text-slate-900 dark:text-[#F4F6FC] appearance-none focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer"
                 >
                   {TEMPLATE_CATALOG.map((tpl) => (
                     <option key={tpl.id} value={tpl.id}>
@@ -209,7 +201,7 @@ export const ResumeInformationForm = () => {
               <button
                 type="button"
                 onClick={() => setShowReadinessMenu((prev) => !prev)}
-                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-xs font-semibold text-slate-900 dark:text-[#F4F6FC] inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer transition-all active:scale-[0.98]"
+                className="h-10 px-3 sm:px-3.5 rounded-lg border border-app-border bg-slate-50 dark:bg-[#151E35] hover:bg-slate-100 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-sm font-semibold text-slate-900 dark:text-[#F4F6FC] inline-flex items-center gap-2 sm:gap-2 cursor-pointer transition-all active:scale-[0.98]"
               >
                 <BarChart2 className="w-3.5 h-3.5 text-indigo-500 dark:text-[#96A8FF]" />
                 <span className="hidden sm:inline">{readinessLabel}</span>
@@ -276,7 +268,7 @@ export const ResumeInformationForm = () => {
                   if (clearDummyData) clearDummyData();
                 }}
                 title="Clear form fields and start fresh"
-                className="h-9 sm:h-10 px-3 sm:px-3.5 rounded-[10px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:border-rose-500/45 hover:bg-rose-500/10 hover:text-rose-500 text-slate-900 dark:text-[#F4F6FC] text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+                className="h-10 px-3 sm:px-3.5 rounded-lg border border-app-border bg-white dark:bg-[#151E35] hover:border-rose-500/45 hover:bg-rose-500/10 hover:text-rose-500 text-slate-900 dark:text-[#F4F6FC] text-sm font-semibold inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear</span>
@@ -285,7 +277,7 @@ export const ResumeInformationForm = () => {
               <button
                 type="button"
                 onClick={handleManualSave}
-                className="h-9 sm:h-10 px-3.5 sm:px-4 rounded-[10px] bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm hover:shadow-[0_4px_14px_rgba(79,70,229,0.3)] transition-all cursor-pointer active:scale-[0.98]"
+                className="h-10 px-3.5 sm:px-4 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200 text-sm font-semibold inline-flex items-center gap-2 transition-all cursor-pointer active:scale-[0.98]"
               >
                 {saveToast ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
                 <span>{saveToast ? 'Saved' : 'Save'}</span>
@@ -296,7 +288,7 @@ export const ResumeInformationForm = () => {
       </div>
 
       {/* Horizontal Numbered Progress Stepper (1 through 10) */}
-      <div className="hidden md:block px-2 sm:px-3 py-0.5">
+      <div className="hidden md:block lg:hidden px-2 mb-1 sm:px-3 py-0.5">
         <div className="relative flex items-center justify-between">
           <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[1.5px] bg-slate-200 dark:bg-[#24324E] z-0" />
           <div
@@ -315,7 +307,7 @@ export const ResumeInformationForm = () => {
                 title={`${s.id}. ${s.title}`}
                 aria-label={`Step ${s.id}: ${s.title}`}
                 className={cn(
-                  'relative z-10 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all cursor-pointer border',
+                  'relative z-10 size-9 rounded-full text-xs font-bold flex items-center justify-center transition-all cursor-pointer border',
                   isActive
                     ? 'bg-indigo-600 border-indigo-500 text-white ring-4 ring-indigo-500/20 shadow-sm'
                     : isPassed
@@ -342,8 +334,9 @@ export const ResumeInformationForm = () => {
                 key={s.id}
                 type="button"
                 onClick={() => handleStepClick(s.id)}
+                aria-current={isActive ? 'step' : undefined}
                 className={cn(
-                  'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs whitespace-nowrap flex-shrink-0 transition-all cursor-pointer border',
+                  'flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-xs whitespace-nowrap flex-shrink-0 transition-all cursor-pointer border',
                   isActive
                     ? 'bg-indigo-600 border-indigo-500 text-white font-semibold shadow-xs'
                     : 'bg-white dark:bg-[#11182B] border-slate-200 dark:border-[#24324E] text-slate-500 dark:text-[#94A3B8]'
@@ -359,11 +352,11 @@ export const ResumeInformationForm = () => {
       </div>
 
       {/* Main Grid: Preserved Left Section Navigation Panel + Active Section Form + Optional Right Live Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <div className="grid min-h-0 flex-1 grid-rows-1 grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Left Section Navigation Sidebar */}
         <aside
           className={cn(
-            'hidden lg:flex flex-col gap-1 rounded-2xl border border-slate-200/90 dark:border-[#26334A] bg-white dark:bg-slate-900 p-3 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] sticky top-2',
+            'hidden lg:flex flex-col gap-1 rounded-xl border border-app-border bg-app-card p-3 shadow-sm dark:shadow-none max-h-full overflow-y-auto overscroll-contain custom-scrollbar [&>button]:shrink-0',
             showLivePreview ? 'lg:col-span-3 xl:col-span-3' : 'lg:col-span-3 xl:col-span-3'
           )}
         >
@@ -375,14 +368,13 @@ export const ResumeInformationForm = () => {
             </div>
             <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-white/[0.07] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-400 transition-all duration-300"
+                className="h-full rounded-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
 
           {STEPS.map((s) => {
-            const Icon = s.icon;
             const isActive = currentStep === s.id;
             const isCompleted = isSectionCompleted(s.id);
 
@@ -391,35 +383,16 @@ export const ResumeInformationForm = () => {
                 key={s.id}
                 type="button"
                 onClick={() => handleStepClick(s.id)}
+                aria-current={isActive ? 'step' : undefined}
                 className={cn(
-                  'relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-[13px] transition-all cursor-pointer border',
+                  'relative w-full flex min-h-11 items-center justify-between px-3 py-2 rounded-lg text-left text-sm transition-all cursor-pointer border',
                   isActive
-                    ? 'bg-indigo-100 border-indigo-300 text-indigo-950 dark:bg-indigo-950 dark:border-indigo-400 dark:text-indigo-100 font-semibold'
+                    ? 'bg-indigo-50 border-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:border-indigo-400/30 dark:text-indigo-100 font-semibold'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-[#F4F6FC] font-medium'
                 )}
               >
-                {isActive && (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-indigo-500 dark:bg-indigo-400" />
-                )}
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    className={cn(
-                      'w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 border transition-colors',
-                      isActive
-                        ? 'bg-gradient-to-br from-indigo-500 to-violet-600 border-indigo-400/60 text-white shadow-[0_2px_8px_rgba(99,102,241,0.4)]'
-                        : isCompleted
-                          ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-600 dark:text-emerald-300'
-                          : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-[#26334A] text-slate-500 dark:text-slate-400'
-                    )}
-                  >
-                    {s.id}
-                  </span>
-                  <Icon
-                    className={cn(
-                      'w-4 h-4 shrink-0',
-                      isActive ? 'text-indigo-600 dark:text-indigo-300' : 'text-slate-400 dark:text-slate-500'
-                    )}
-                  />
+                <span className="flex min-w-0 items-center gap-3">
+                  <s.icon aria-hidden="true" className={cn("size-[17px] shrink-0", isActive ? "text-indigo-600 dark:text-indigo-300" : "text-slate-500 dark:text-slate-400")} />
                   <span className="truncate">{s.title}</span>
                 </span>
 
@@ -440,25 +413,23 @@ export const ResumeInformationForm = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16 }}
           className={cn(
-            'guided-builder-form min-w-0 rounded-xl border border-slate-200/90 dark:border-[#26334A] bg-white dark:bg-slate-900 p-3 sm:p-4 shadow-2xs dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] space-y-5',
+            'guided-builder-form max-h-full overflow-y-auto overscroll-contain custom-scrollbar min-w-0 rounded-2xl border border-app-border bg-app-card shadow-sm dark:shadow-none px-3 sm:px-6 xl:px-7 pb-1 space-y-5',
             showLivePreview ? 'lg:col-span-5 xl:col-span-5' : 'lg:col-span-9 xl:col-span-9'
           )}
         >
           {/* Consistent Header Strip Across All 10 Steps */}
-          <div className="flex items-center gap-3.5 pb-4 border-b border-slate-200/80 dark:border-[#26334A]">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-400/25 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-[0_4px_14px_rgba(99,102,241,0.12)]">
-              <ActiveStepIcon className="w-5 h-5" />
-            </div>
+          <div className="sticky top-0 z-10 bg-app-card flex items-center gap-3.5 py-3 sm:py-4 border-b border-app-border">
+
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg font-bold text-slate-900 dark:text-[#F4F6FC] tracking-tight leading-snug">
+                <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-[#F4F6FC] tracking-tight leading-snug">
                   {activeStepMeta.heading}
                 </h1>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-[#26334A] text-slate-500 dark:text-slate-400">
+                <span className="ml-auto rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold tabular-nums text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
                   Step {currentStep} of 10
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="hidden sm:block text-sm text-app-muted mt-1 leading-relaxed">
                 {activeStepMeta.desc}
               </p>
             </div>
@@ -500,21 +471,22 @@ export const ResumeInformationForm = () => {
           )}
 
           {/* Bottom Step Actions: Previous & Save & Continue */}
-          <div className="pt-4 border-t border-slate-200/80 dark:border-[#24324E]/80 flex items-center justify-between gap-4">
+          <div className="sticky bottom-0 z-10 py-4 border-t border-app-border bg-app-card flex items-center justify-between gap-3">
             <button
               type="button"
+              aria-label="Previous section"
               onClick={handlePrev}
               disabled={currentStep === 1}
-              className="h-11 px-5 rounded-[11px] border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#151E35] hover:bg-slate-50 dark:hover:bg-[#1A2540] hover:border-indigo-500/45 text-slate-900 dark:text-[#F4F6FC] text-[13px] font-semibold inline-flex items-center gap-2 transition-all duration-150 cursor-pointer active:scale-[0.98] disabled:opacity-45 disabled:pointer-events-none"
+              className="h-10 px-3 sm:px-4 rounded-lg border border-app-border bg-app-card hover:bg-app-hover text-app-text text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Previous</span>
+              <span className="hidden sm:inline">Previous</span>
             </button>
 
             <button
               type="button"
               onClick={handleNext}
-              className="h-11 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-violet-500 text-white text-[13px] font-semibold inline-flex items-center gap-2 shadow-[0_6px_18px_rgba(79,70,229,0.28),inset_0_1px_0_0_rgba(255,255,255,0.16)] hover:shadow-[0_8px_22px_rgba(99,102,241,0.38)] transition-all duration-150 cursor-pointer active:scale-[0.98]"
+              className="h-10 px-3 sm:px-5 rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary bg-primary hover:bg-indigo-700 text-primary-foreground text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]"
             >
               <span>{currentStep === 10 ? 'Save & Open Editor' : 'Save & Continue'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -524,7 +496,7 @@ export const ResumeInformationForm = () => {
 
         {/* Right: Sticky Live Real-Time Preview Canvas */}
         {showLivePreview && (
-          <div className="hidden lg:flex lg:col-span-4 xl:col-span-4 min-w-0 flex-col sticky top-4 h-[calc(100vh-140px)] bg-slate-50 dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] rounded-2xl overflow-hidden shadow-sm">
+          <div className="hidden lg:flex lg:col-span-4 xl:col-span-4 min-w-0 flex-col h-full bg-slate-50 dark:bg-[#0B1222] border border-slate-200 dark:border-[#24324E] rounded-2xl overflow-hidden shadow-sm">
             {/* Top Preview Control Strip */}
             <div className="px-3.5 py-2.5 bg-white/95 dark:bg-[#11182B]/95 border-b border-slate-200 dark:border-[#24324E] flex items-center justify-between gap-2 z-10 backdrop-blur-md">
               <div className="flex items-center gap-2 min-w-0">
