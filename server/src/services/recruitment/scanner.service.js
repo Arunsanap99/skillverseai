@@ -132,6 +132,7 @@ export const startRecruitmentScan = async ({
   country = '',
   atsProvider = '',
   platform = '',
+  scanMode = 'incremental',
   postedWithin = '',
   experienceLevel = '',
   category = '',
@@ -171,25 +172,39 @@ export const startRecruitmentScan = async ({
     try {
       if (mode === 'platform' && platform?.toLowerCase() === 'hiredoor') {
         scanState.total = 1;
+        scanState.scanMode = scanMode === 'full' ? 'full' : 'incremental';
+        scanState.category = category || 'all';
         try {
           if (await waitIfPaused(scanState)) return;
           scanState.apiCalls += 1;
           const result = await scrapeHireDoorJobs({
             maxJobs: 0,
+            category: category || 'all',
+            scanMode: scanState.scanMode,
             headless: true,
             onLog: (msg) => appendScanLog(scanState, msg),
+            onProgress: (p = {}) => {
+              if (typeof p.total === 'number') scanState.total = p.total;
+              if (typeof p.processed === 'number') scanState.processed = p.processed;
+              if (typeof p.inserted === 'number') scanState.inserted = p.inserted;
+              if (typeof p.updated === 'number') scanState.updated = p.updated;
+              if (typeof p.duplicates === 'number') scanState.duplicates = p.duplicates;
+            },
+            waitIfPaused: () => waitIfPaused(scanState),
             shouldCancel: () => scanState.status === 'cancelled',
           });
-          scanState.inserted += result?.inserted || 0;
-          scanState.updated += result?.updated || 0;
-          scanState.duplicates += result?.duplicates || 0;
+          scanState.inserted = result?.inserted || 0;
+          scanState.updated = result?.updated || 0;
+          scanState.duplicates = result?.duplicates || 0;
           if (result?.skippedUnverified) {
             appendScanLog(scanState, `Skipped ${result.skippedUnverified} listings without a verified official employer URL.`);
           }
           if (result?.rejectedInvalid) {
             appendScanLog(scanState, `Rejected ${result.rejectedInvalid} listings by posting validator (homepage/non-deep URLs).`);
           }
-          scanState.processed = 1;
+          if (!scanState.total || scanState.processed < scanState.total) {
+            scanState.processed = scanState.total || 1;
+          }
         } catch (err) {
           scanState.failed += 1;
           appendScanLog(scanState, `[Error] HireDoor scrape failed: ${err.message}`);

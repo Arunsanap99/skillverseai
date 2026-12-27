@@ -52,6 +52,7 @@ export const scanTriggerSchema = z.object({
   country: z.string().max(100).nullish(),
   atsProvider: z.string().max(50).nullish(),
   platform: z.string().max(60).nullish(),
+  scanMode: z.enum(['incremental', 'full']).nullish(),
   postedWithin: z.enum(['2d', '7d', '14d', '30d', 'all', '']).nullish(),
   experienceLevel: z.string().max(40).nullish(),
   category: z.string().max(40).nullish(),

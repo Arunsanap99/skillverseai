@@ -425,7 +425,7 @@ export default function RecruitmentAdminPage() {
           <>
             <Button
               size="sm"
-              onClick={() => handleTriggerScan('platform', { platform: 'hiredoor' })}
+              onClick={() => handleTriggerScan('platform', { platform: 'hiredoor', category: 'all', scanMode: 'incremental' })}
               className="h-8 gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Play className="w-3.5 h-3.5 fill-current" /> Scrape HireDoor
@@ -945,6 +945,9 @@ export default function RecruitmentAdminPage() {
         isOpen={showTerminalModal}
         scan={activeScan}
         onClose={() => setShowTerminalModal(false)}
+        onPause={(id) => recruitmentService.pauseScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to pause scan'))}
+        onResume={(id) => recruitmentService.resumeScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to resume scan'))}
+        onCancel={(id) => recruitmentService.cancelScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to stop scan'))}
       />
 
       <ScraperSettingsModal

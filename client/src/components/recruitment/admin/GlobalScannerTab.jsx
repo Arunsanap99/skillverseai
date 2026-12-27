@@ -38,6 +38,8 @@ export function GlobalScannerTab({
   const [postedWithin, setPostedWithin] = useState('2d');
   const [companySlug, setCompanySlug] = useState('');
   const [alphabet, setAlphabet] = useState('All');
+  const [hireDoorCategory, setHireDoorCategory] = useState('all');
+  const [hireDoorScanMode, setHireDoorScanMode] = useState('incremental');
   const [discoverSource, setDiscoverSource] = useState('ycombinator');
   const [autoScroll, setAutoScroll] = useState(true);
 
@@ -51,7 +53,12 @@ export function GlobalScannerTab({
       return;
     }
     if (sourceMode.startsWith('platform:')) {
-      onTriggerScan('platform', { platform: sourceMode.replace('platform:', '') });
+      const platform = sourceMode.replace('platform:', '');
+      if (platform === 'hiredoor') {
+        onTriggerScan('platform', { platform, category: hireDoorCategory, scanMode: hireDoorScanMode });
+        return;
+      }
+      onTriggerScan('platform', { platform });
       return;
     }
     if (alphabet !== 'All') {
@@ -153,8 +160,37 @@ export function GlobalScannerTab({
                 <option value="platform:weworkremotely">We Work Remotely</option>
                 <option value="platform:workingnomads">Working Nomads</option>
                 <option value="platform:hackernews">Hacker News Hiring</option>
+                <option value="platform:hiredoor">HireDoor (Tech &amp; Non-Tech)</option>
               </select>
             </div>
+
+            {sourceMode === 'platform:hiredoor' && (
+              <>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">HireDoor Category</label>
+                  <select
+                    value={hireDoorCategory}
+                    onChange={(e) => setHireDoorCategory(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120] text-xs"
+                  >
+                    <option value="all">Both (Tech &amp; Non-Tech)</option>
+                    <option value="tech">Tech Jobs</option>
+                    <option value="non-tech">Non-Tech Jobs</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">HireDoor Scan Mode</label>
+                  <select
+                    value={hireDoorScanMode}
+                    onChange={(e) => setHireDoorScanMode(e.target.value)}
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-[#24324D] bg-slate-50 dark:bg-[#0B1120] text-xs"
+                  >
+                    <option value="incremental">Incremental (Fast)</option>
+                    <option value="full">Full Scan</option>
+                  </select>
+                </div>
+              </>
+            )}
 
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Target Country</label>
