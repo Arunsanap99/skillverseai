@@ -59,6 +59,7 @@ import {
   testPlatformSource,
 } from '../services/recruitment/sources/globalSources.service.js';
 import { officialPosting, validEmployer } from '../services/recruitment/posting.js';
+import { isAdminUser } from '../middleware/authorize.js';
 
 import { researchCompany } from '../services/recruitment/companyResearch.service.js';
 
@@ -95,7 +96,7 @@ export const listRecruitmentJobs = async (req, res) => {
   const [data, companies] = await Promise.all([
     queryJobs({
       ...req.query,
-      includeAllStatuses: req.query.includeAllStatuses === 'true' && req.user?.role === 'admin',
+      includeAllStatuses: req.query.includeAllStatuses === 'true' && isAdminUser(req.user),
     }),
     listAllCompaniesRaw().catch(() => []),
   ]);
@@ -162,12 +163,14 @@ export const unsaveRecruitmentJob = async (req, res) => {
 
 // --- Admin Endpoints ---
 export const getAdminOverview = async (req, res) => {
-  const data = await getAdminDashboardData();
+  const forceRefresh = req.query?.fresh === '1';
+  const data = await getAdminDashboardData({ forceRefresh });
   return res.status(200).json({
     success: true,
     data: {
       ...data,
       sources: getSourcesCatalog(),
+      fetchedAt: new Date().toISOString(),
     },
   });
 };

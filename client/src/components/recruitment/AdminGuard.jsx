@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Card } from '../ui/Card';
@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 
 export const AdminGuard = ({ children }) => {
   const { user, isAuthenticated, authInitialized } = useAuthStore();
+  const location = useLocation();
   const isAdmin = Boolean(user?.role === 'admin' || user?.admin === true);
 
   if (!authInitialized) {
@@ -18,7 +19,7 @@ export const AdminGuard = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (!isAdmin) {

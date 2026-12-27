@@ -93,12 +93,33 @@ function postingChanged(old, next) {
     .some(key => old[key] !== next[key]);
 }
 
+let verifiedOwnerIndex = null;
+let verifiedOwnerIndexDirty = true;
+
+const invalidateVerifiedOwnerIndex = () => {
+  verifiedOwnerIndexDirty = true;
+};
+
+const getVerifiedOwner = (domain, nameLower) => {
+  if (!domain || !nameLower) return undefined;
+  if (verifiedOwnerIndexDirty || !verifiedOwnerIndex) {
+    verifiedOwnerIndex = new Map();
+    for (const c of memoryStore.companies.values()) {
+      if (c?.verified && c.officialWebsite && c.name) {
+        const d = normalizeDomain(c.officialWebsite);
+        const key = `${d}|${c.name.toLowerCase()}`;
+        if (!verifiedOwnerIndex.has(key)) verifiedOwnerIndex.set(key, c);
+      }
+    }
+    verifiedOwnerIndexDirty = false;
+  }
+  return verifiedOwnerIndex.get(`${domain}|${nameLower}`);
+};
+
 function employerSites(company = {}) {
   const domain = normalizeDomain(company.officialDomain || company.domain || '');
   if (!domain || placeholderDomain(domain)) return {};
-  const owner = Array.from(memoryStore.companies.values()).find(c =>
-    c.verified && c.officialWebsite && normalizeDomain(c.officialWebsite) === domain &&
-    c.name?.toLowerCase() === company.name?.toLowerCase());
+  const owner = getVerifiedOwner(domain, company.name?.toLowerCase());
   const officialWebsite = [company.officialWebsite, owner?.officialWebsite].find(url =>
     url?.startsWith('https://') && normalizeDomain(url) === domain);
   return { officialWebsite: officialWebsite || '', careersUrl: company.careersUrl || company.careerUrl || owner?.careersUrl || '' };
@@ -153,16 +174,22 @@ const runWithRetry = async (fn, ms) => {
 };
 
 let snapshotTimer = null;
+let snapshotWriteInFlight = false;
+let snapshotWriteQueued = false;
 const isTestRun = () =>
   process.env.NODE_ENV === 'test' ||
   Boolean(process.env.NODE_TEST_CONTEXT) ||
   process.argv.some((a) => a.includes('.test.'));
 
-const scheduleSaveSnapshot = () => {
-  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
-  if (snapshotTimer) clearTimeout(snapshotTimer);
-  snapshotTimer = setTimeout(() => {
-    try {
+const flushSnapshotAsync = async () => {
+  if (snapshotWriteInFlight) {
+    snapshotWriteQueued = true;
+    return;
+  }
+  snapshotWriteInFlight = true;
+  try {
+    do {
+      snapshotWriteQueued = false;
       const payload = {
         savedAt: new Date().toISOString(),
         companies: Array.from(memoryStore.companies.values()),
@@ -177,12 +204,26 @@ const scheduleSaveSnapshot = () => {
           return safe;
         }),
       };
-      fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
-      fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(payload));
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Failed to save recruitment snapshot');
-    }
-  }, 250);
+      const dir = path.dirname(SNAPSHOT_PATH);
+      const tmpPath = `${SNAPSHOT_PATH}.${process.pid}.tmp`;
+      await fs.promises.mkdir(dir, { recursive: true });
+      await fs.promises.writeFile(tmpPath, JSON.stringify(payload));
+      await fs.promises.rename(tmpPath, SNAPSHOT_PATH);
+    } while (snapshotWriteQueued);
+  } catch (err) {
+    logger.warn({ err: err.message }, 'Failed to save recruitment snapshot');
+  } finally {
+    snapshotWriteInFlight = false;
+  }
+};
+
+const scheduleSaveSnapshot = () => {
+  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
+  if (snapshotTimer) clearTimeout(snapshotTimer);
+  snapshotTimer = setTimeout(() => {
+    snapshotTimer = null;
+    flushSnapshotAsync();
+  }, 500);
   snapshotTimer.unref?.();
 };
 
@@ -240,9 +281,14 @@ const invalidateCollectionCache = (collectionName) => {
   }
 };
 
+export const invalidateAllCollectionCaches = () => {
+  collectionCache.clear();
+};
+
 function applyToMemory(operations) {
   for (const op of operations) {
     invalidateCollectionCache(op.collection);
+    if (op.collection === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
     const colMap = memoryStore[op.collection];
     if (colMap) {
       if (op.type === 'delete') colMap.delete(op.id);
@@ -339,6 +385,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
           memoryStore[collectionName].set(idKey, item);
         }
       }
+      if (collectionName === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
       scheduleSaveSnapshot();
       const merged = Array.from(memoryStore[collectionName]?.values() || items);
       collectionCache.set(cacheKey, { ts: Date.now(), items: merged });
@@ -999,7 +1046,8 @@ export const updateRecruitmentSettings = async (patch) => {
   return next;
 };
 
-export const getAdminDashboardData = async () => {
+export const getAdminDashboardData = async ({ forceRefresh = false } = {}) => {
+  if (forceRefresh) invalidateAllCollectionCaches();
   const [jobs, companies, scans, errors, settings, saved] = await Promise.all([
     listCollection(COLLECTIONS.jobs, 1500, JOB_LIST_FIELDS),
     listCollection(COLLECTIONS.companies, 1500),
@@ -1275,53 +1323,95 @@ const isSyntheticTestUser = (u) => {
   return /@skillverse\.edu$/i.test(email) || /^(dev_|rtdb_test_|checker_|test_|demo_)/i.test(email) || /^(dev_|rtdb_test_|checker_)/i.test(name);
 };
 
-export const listUsersForAdmin = async () => {
-  // Read saved_jobs in parallel with a tight cap so slow/quota-limited Firestore never blocks Auth users
-  const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
-    Array.from(memoryStore.saved_jobs.values())
-  );
-  const authPromise = isFirebaseInitialized
-    ? withTimeout(admin.auth().listUsers(200), DEFAULT_FS_TIMEOUT).catch((err) => {
-        logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
-        return null;
-      })
-    : Promise.resolve(null);
-
-  const [saved, listRes] = await Promise.all([savedPromise, authPromise]);
-  const counts = new Map();
-  for (const s of saved || []) {
-    counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
+const fetchAllFirebaseAuthUsers = async (maxUsers = 1000) => {
+  const collected = [];
+  let pageToken;
+  while (collected.length < maxUsers) {
+    const batchSize = Math.min(1000, maxUsers - collected.length);
+    const res = await withTimeout(admin.auth().listUsers(batchSize, pageToken), DEFAULT_FS_TIMEOUT);
+    if (Array.isArray(res?.users)) collected.push(...res.users);
+    if (!res?.pageToken) break;
+    pageToken = res.pageToken;
   }
+  return collected;
+};
 
-  if (listRes?.users) {
-    return listRes.users
-      .filter((u) => !isSyntheticTestUser(u))
-      .map((u) => ({
-        uid: u.uid,
-        email: u.email || '',
-        displayName: u.displayName || '',
-        role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
-        status: u.disabled ? 'disabled' : 'active',
-        savedCount: counts.get(u.uid) || 0,
-        lastSignInTime: u.metadata?.lastSignInTime || null,
-        lastRefreshTime: u.metadata?.lastRefreshTime || null,
-        creationTime: u.metadata?.creationTime || null,
-        photoURL: u.photoURL || '',
-      }))
-      .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
+const USERS_CACHE_TTL_MS = 15 * 1000;
+let adminUsersCache = { ts: 0, items: null };
+let adminUsersInFlight = null;
+
+const invalidateAdminUsersCache = () => {
+  adminUsersCache = { ts: 0, items: null };
+};
+
+export const listUsersForAdmin = async ({ forceRefresh = false } = {}) => {
+  if (!forceRefresh && adminUsersCache.items && Date.now() - adminUsersCache.ts < USERS_CACHE_TTL_MS) {
+    return adminUsersCache.items;
   }
-  return Array.from(counts.entries()).map(([uid, savedCount]) => ({
-    uid,
-    email: uid,
-    displayName: uid,
-    role: 'student',
-    status: 'active',
-    savedCount,
-    lastSignInTime: null,
-  }));
+  if (!forceRefresh && adminUsersInFlight) return adminUsersInFlight;
+
+  const work = (async () => {
+    // Read saved_jobs in parallel with a tight cap so slow/quota-limited Firestore never blocks Auth users
+    const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
+      Array.from(memoryStore.saved_jobs.values())
+    );
+    const authPromise = isFirebaseInitialized
+      ? fetchAllFirebaseAuthUsers(1000)
+          .then((users) => ({ users }))
+          .catch((err) => {
+            logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
+            return null;
+          })
+      : Promise.resolve(null);
+
+    const [saved, listRes] = await Promise.all([savedPromise, authPromise]);
+    const counts = new Map();
+    for (const s of saved || []) {
+      counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
+    }
+
+    let result;
+    if (listRes?.users) {
+      result = listRes.users
+        .filter((u) => !isSyntheticTestUser(u))
+        .map((u) => ({
+          uid: u.uid,
+          email: u.email || '',
+          displayName: u.displayName || '',
+          role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
+          status: u.disabled ? 'disabled' : 'active',
+          savedCount: counts.get(u.uid) || 0,
+          lastSignInTime: u.metadata?.lastSignInTime || null,
+          lastRefreshTime: u.metadata?.lastRefreshTime || null,
+          creationTime: u.metadata?.creationTime || null,
+          photoURL: u.photoURL || '',
+        }))
+        .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
+      adminUsersCache = { ts: Date.now(), items: result };
+    } else {
+      result = Array.from(counts.entries()).map(([uid, savedCount]) => ({
+        uid,
+        email: uid,
+        displayName: uid,
+        role: 'student',
+        status: 'active',
+        savedCount,
+        lastSignInTime: null,
+      }));
+    }
+    return result;
+  })();
+
+  adminUsersInFlight = work;
+  try {
+    return await work;
+  } finally {
+    if (adminUsersInFlight === work) adminUsersInFlight = null;
+  }
 };
 
 export const updateUserAccountAdmin = async (uid, { disabled, role } = {}) => {
+  invalidateAdminUsersCache();
   if (!isFirebaseInitialized) {
     return { uid, status: disabled ? 'disabled' : 'active', role: role || 'student', admin: role === 'admin' };
   }

@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button';
 import { jobMatchingApi } from '../../../services/jobMatchingService';
 import { toast } from 'sonner';
 
-export const JobMatchingAdminCard = () => {
+export const JobMatchingAdminCard = ({ refreshTick = 0 }) => {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -20,7 +20,7 @@ export const JobMatchingAdminCard = () => {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [refreshTick]);
 
   if (!analytics) return null;
 

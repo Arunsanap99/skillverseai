@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -84,7 +84,14 @@ export default function RecruitmentAdminPage() {
     initialTab && TAB_META[initialTab] ? initialTab : 'dashboard'
   );
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [syncError, setSyncError] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
   const [globalSearch, setGlobalSearch] = useState('');
+  const inFlightRef = useRef(false);
+  const lastAttemptRef = useRef(0);
+  const retryTimerRef = useRef(null);
   const [jobsInitialSubTab, setJobsInitialSubTab] = useState('list');
 
   const [data, setData] = useState({
@@ -141,38 +148,146 @@ export default function RecruitmentAdminPage() {
     }
   };
 
-  const loadAdmin = useCallback(async () => {
-    setLoading(true);
+  const loadAdmin = useCallback(async ({ silent = false, fresh = false, isRetry = false } = {}) => {
+    if (inFlightRef.current) return;
+    if (silent && !fresh && Date.now() - lastAttemptRef.current < 5000) return;
+
+    inFlightRef.current = true;
+    lastAttemptRef.current = Date.now();
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
     try {
-      const [ov, jobsRes, compRes, anRes, usrRes, pricingRes] = await Promise.all([
-        recruitmentService.getAdminOverview(),
+      const [ovRes, jobsRes, compRes, anRes, usrRes, pricingRes] = await Promise.allSettled([
+        recruitmentService.getAdminOverview({ fresh }),
         recruitmentService.getJobs({ limit: 1500, includeAllStatuses: true }),
         recruitmentService.getCompanies({ limit: 120 }),
         recruitmentService.getAdminAnalytics(),
         recruitmentService.getAdminUsers(),
         recruitmentService.getAdminPricing(),
       ]);
-      setData(ov || { stats: {}, sources: [], scans: [], errors: [], settings: { autoScan: true, cron: '0 3 * * *' } });
-      setJobsList(jobsRes?.items || []);
-      setCompaniesList(compRes?.items || []);
-      setAnalytics(anRes || { trendingSkills: [], topCompanies: [] });
-      setUsersList(usrRes || []);
-      if (pricingRes) {
-        setPricingForm({
-          originalPrice: pricingRes.originalPrice ?? 299,
-          sellingPrice: pricingRes.sellingPrice ?? 59,
-        });
-        setCouponsList(pricingRes.coupons || []);
+
+      const errors = [];
+      let anySuccess = false;
+
+      if (ovRes.status === 'fulfilled' && ovRes.value) {
+        if (ovRes.value.offline) {
+          errors.push('recruitment overview');
+          setData((prev) =>
+            prev?.stats?.totalJobs || prev?.stats?.totalCompanies ? prev : ovRes.value
+          );
+        } else {
+          anySuccess = true;
+          setData(ovRes.value);
+        }
+      } else {
+        errors.push('recruitment overview');
       }
-    } catch (err) {
-      toast.error(err?.message || 'Failed to load admin data');
-    } finally {
+
+      if (jobsRes.status === 'fulfilled') {
+        anySuccess = true;
+        setJobsList(jobsRes.value?.items || []);
+      } else {
+        errors.push('jobs');
+      }
+
+      if (compRes.status === 'fulfilled') {
+        if (!compRes.value?.offline) {
+          anySuccess = true;
+          setCompaniesList(compRes.value?.items || []);
+        } else {
+          errors.push('companies');
+        }
+      } else {
+        errors.push('companies');
+      }
+
+      if (anRes.status === 'fulfilled' && anRes.value) {
+        anySuccess = true;
+        setAnalytics(anRes.value);
+      } else {
+        errors.push('analytics');
+      }
+
+      if (usrRes.status === 'fulfilled') {
+        anySuccess = true;
+        setUsersList(usrRes.value || []);
+      } else {
+        errors.push('users');
+        const isTransientNet = usrRes.reason?.isNetworkError || usrRes.reason?.code === 'ECONNABORTED';
+        if (!silent && (!isTransientNet || isRetry)) {
+          toast.error(usrRes.reason?.message || 'Failed to load user accounts');
+        }
+      }
+
+      if (pricingRes.status === 'fulfilled' && pricingRes.value) {
+        anySuccess = true;
+        setPricingForm({
+          originalPrice: pricingRes.value.originalPrice ?? 299,
+          sellingPrice: pricingRes.value.sellingPrice ?? 59,
+        });
+        setCouponsList(pricingRes.value.coupons || []);
+      }
+
+      if (anySuccess) {
+        setLastUpdated(
+          ovRes.status === 'fulfilled' && ovRes.value?.fetchedAt
+            ? ovRes.value.fetchedAt
+            : new Date().toISOString()
+        );
+        setRefreshTick((t) => t + 1);
+      }
+
+      if (!anySuccess && !silent && !isRetry) {
+        setSyncError('Server is waking up. Retrying automatically…');
+        retryTimerRef.current = setTimeout(() => {
+          loadAdmin({ silent: false, fresh: false, isRetry: true });
+        }, 3000);
+        return;
+      }
+
+      setSyncError(
+        errors.length > 0
+          ? `Unable to sync live ${errors.join(', ')}. Showing latest available data.`
+          : ''
+      );
       setLoading(false);
+    } finally {
+      inFlightRef.current = false;
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     loadAdmin();
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, [loadAdmin]);
+
+  // Real-time background polling (paused when tab is hidden, deduped on focus)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (!document.hidden) loadAdmin({ silent: true });
+    }, 30000);
+    const onVisible = () => {
+      if (!document.hidden) loadAdmin({ silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [loadAdmin]);
 
   useEffect(() => {
@@ -374,8 +489,10 @@ export default function RecruitmentAdminPage() {
         headerActions={renderHeaderActions()}
         searchValue={globalSearch}
         onSearchChange={setGlobalSearch}
-        loading={loading}
-        onRefresh={loadAdmin}
+        loading={loading || refreshing}
+        onRefresh={() => loadAdmin({ fresh: true })}
+        lastUpdated={lastUpdated}
+        syncError={syncError}
       >
         {activeTab === 'dashboard' && (
           <>
@@ -394,7 +511,7 @@ export default function RecruitmentAdminPage() {
                 handleTabChange('jobs');
               }}
             />
-            <JobMatchingAdminCard />
+            <JobMatchingAdminCard refreshTick={refreshTick} />
           </>
         )}
 

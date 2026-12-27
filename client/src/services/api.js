@@ -106,6 +106,48 @@ api.interceptors.response.use(
 );
 
 /**
+ * Deduplicate identical concurrent GET requests to cut duplicate round-trips under load
+ */
+const inFlightGets = new Map();
+const rawApiGet = api.get.bind(api);
+
+const buildGetCacheKey = (url, config = {}) => {
+  const token = useAuthStore.getState()?.token || '';
+  const params = config.params
+    ? JSON.stringify(
+        Object.keys(config.params)
+          .sort()
+          .reduce((acc, k) => {
+            if (config.params[k] !== undefined) acc[k] = config.params[k];
+            return acc;
+          }, {})
+      )
+    : '';
+  return `${url}|${params}|${token.slice(-16)}`;
+};
+
+api.get = (url, config = {}) => {
+  const shouldBypass =
+    config.skipDedupe ||
+    config.responseType === 'blob' ||
+    config.responseType === 'arraybuffer' ||
+    config.params?.fresh === '1' ||
+    Boolean(config.signal);
+
+  if (shouldBypass) return rawApiGet(url, config);
+
+  const key = buildGetCacheKey(url, config);
+  const existing = inFlightGets.get(key);
+  if (existing) return existing;
+
+  const promise = rawApiGet(url, config).finally(() => {
+    inFlightGets.delete(key);
+  });
+  inFlightGets.set(key, promise);
+  return promise;
+};
+
+/**
  * Standard HTTP Helper Utilities
  */
 export const apiGet = (url, config = {}) => api.get(url, config);

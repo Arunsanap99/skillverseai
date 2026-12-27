@@ -11,17 +11,32 @@ import { UNIVERSAL_ROLE_REGISTRY } from '../data/roleRegistry.js';
 import { INTERVIEWER_PERSONAS } from '../data/interviewerPersonas.js';
 
 export const getProjectAdminOverview = async (req, res) => {
-  const [museTalk, recruitment, users] = await Promise.all([
-    getMuseTalkHealth().catch(() => ({ available: false, status: 'offline' })),
-    getAdminDashboardData().catch(() => ({ stats: {} })),
-    listUsersForAdmin().catch(() => []),
+  const forceRefresh = req.query?.fresh === '1';
+  const [museTalkRes, recruitmentRes, usersRes] = await Promise.allSettled([
+    getMuseTalkHealth(),
+    getAdminDashboardData({ forceRefresh }),
+    listUsersForAdmin(),
   ]);
+
+  const museTalk =
+    museTalkRes.status === 'fulfilled'
+      ? museTalkRes.value
+      : { available: false, status: 'offline' };
+  const recruitment =
+    recruitmentRes.status === 'fulfilled' ? recruitmentRes.value : { stats: {} };
+  const users = usersRes.status === 'fulfilled' ? usersRes.value : [];
 
   const masterQuestions = getMasterQuestionsBank();
 
   return res.status(200).json({
     success: true,
     data: {
+      fetchedAt: new Date().toISOString(),
+      sourceStatus: {
+        museTalkOk: museTalkRes.status === 'fulfilled',
+        recruitmentOk: recruitmentRes.status === 'fulfilled',
+        usersOk: usersRes.status === 'fulfilled',
+      },
       system: {
         nodeEnv: env.NODE_ENV,
         uptimeSec: Math.round(process.uptime()),
