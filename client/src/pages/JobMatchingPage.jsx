@@ -1,6 +1,7 @@
 import { employerLink, checkedAt, salaryLabel } from '../components/recruitment/jobDisplay';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import * as Popover from '@radix-ui/react-popover';
+import { motion } from 'framer-motion';
 import {
   Briefcase,
   Search,
