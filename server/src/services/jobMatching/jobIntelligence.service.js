@@ -116,6 +116,14 @@ export function isJobExpiredOrClosed(job) {
   return false;
 }
 
+const ACTIVE_JOBS_CACHE_TTL_MS = 3 * 60 * 1000;
+let activeJobsCache = { ts: 0, items: null };
+let activeJobsInFlight = null;
+
+export function clearNormalizedJobsCache() {
+  activeJobsCache = { ts: 0, items: null };
+}
+
 export class JobIntelligenceService {
   static async normalizeJob(job) {
     const jobId = String(job?.id || job?.jobId || '').trim();
@@ -198,38 +206,67 @@ export class JobIntelligenceService {
     return normalized;
   }
 
-  static async getActiveNormalizedJobs({ extraJobs = null } = {}) {
-    let rawJobs = Array.isArray(extraJobs) ? extraJobs : null;
-    if (!rawJobs) {
-      const res = await listPublishedJobs().catch(() => []);
-      rawJobs = Array.isArray(res) ? res : [];
+  static async getActiveNormalizedJobs({ extraJobs = null, forceRefresh = false } = {}) {
+    const useCache = !Array.isArray(extraJobs) && !forceRefresh && process.env.NODE_ENV !== 'test';
+    if (useCache && activeJobsCache.items && Date.now() - activeJobsCache.ts < ACTIVE_JOBS_CACHE_TTL_MS) {
+      return activeJobsCache.items;
     }
+    if (useCache && activeJobsInFlight) return activeJobsInFlight;
 
-    const seenFingerprints = new Set();
-    const results = [];
-    const HARD_INVALID_REASONS = new Set([
-      'accessibility_or_nav_link',
-      'marketing_or_culture_heading',
-      'concatenated_marketing_copy',
-      'fabricated_placeholder_description',
-      'fraudulent_listing_signal',
-      'non_job_url_path',
-      'bare_career_landing_page',
-    ]);
+    const compute = async () => {
+      let rawJobs = Array.isArray(extraJobs) ? extraJobs : null;
+      if (!rawJobs) {
+        const res = await listPublishedJobs().catch(() => []);
+        rawJobs = Array.isArray(res) ? res : [];
+      }
 
-    for (const job of rawJobs) {
-      const jid = job?.id || job?.jobId;
-      if (!job || !jid || isJobExpiredOrClosed(job)) continue;
-      const st = String(job.status || '').toLowerCase();
-      if (['quarantined', 'invalid', 'rejected'].includes(st)) continue;
-      const v = validateJobRecord(job);
-      if (v.reasons.some((r) => HARD_INVALID_REASONS.has(r))) continue;
-      const fp = `${String(job.title || '').toLowerCase().trim()}|${String(job.company || job.companyName || '').toLowerCase().trim()}|${String(job.location || '').toLowerCase().trim()}`;
-      if (seenFingerprints.has(fp)) continue;
-      seenFingerprints.add(fp);
-      const norm = await this.normalizeJob(job);
-      if (norm?.isActive) results.push(norm);
-    }
-    return results;
+      const seenFingerprints = new Set();
+      const candidates = [];
+      const HARD_INVALID_REASONS = new Set([
+        'accessibility_or_nav_link',
+        'marketing_or_culture_heading',
+        'concatenated_marketing_copy',
+        'fabricated_placeholder_description',
+        'fraudulent_listing_signal',
+        'non_job_url_path',
+        'bare_career_landing_page',
+      ]);
+
+      for (const job of rawJobs) {
+        const jid = job?.id || job?.jobId;
+        if (!job || !jid || isJobExpiredOrClosed(job)) continue;
+        const st = String(job.status || '').toLowerCase();
+        if (['quarantined', 'invalid', 'rejected'].includes(st)) continue;
+        const v = validateJobRecord(job);
+        if (v.reasons.some((r) => HARD_INVALID_REASONS.has(r))) continue;
+        const fp = `${String(job.title || '').toLowerCase().trim()}|${String(job.company || job.companyName || '').toLowerCase().trim()}|${String(job.location || '').toLowerCase().trim()}`;
+        if (seenFingerprints.has(fp)) continue;
+        seenFingerprints.add(fp);
+        candidates.push(job);
+      }
+
+      // Normalize in bounded parallel batches instead of 1,400+ sequential awaits
+      const results = [];
+      const BATCH = 40;
+      for (let i = 0; i < candidates.length; i += BATCH) {
+        const chunk = candidates.slice(i, i + BATCH);
+        const normalizedChunk = await Promise.all(chunk.map((job) => this.normalizeJob(job)));
+        for (const norm of normalizedChunk) {
+          if (norm?.isActive) results.push(norm);
+        }
+      }
+
+      if (useCache) {
+        activeJobsCache = { ts: Date.now(), items: results };
+      }
+      return results;
+    };
+
+    if (!useCache) return compute();
+    const promise = compute().finally(() => {
+      if (activeJobsInFlight === promise) activeJobsInFlight = null;
+    });
+    activeJobsInFlight = promise;
+    return promise;
   }
 }

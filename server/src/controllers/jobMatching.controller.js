@@ -1,5 +1,5 @@
 import { ResumeIntelligenceService } from '../services/jobMatching/resumeIntelligence.service.js';
-import { JobIntelligenceService } from '../services/jobMatching/jobIntelligence.service.js';
+import { JobIntelligenceService, clearNormalizedJobsCache } from '../services/jobMatching/jobIntelligence.service.js';
 import { buildInterviewPrepBrief, MatchingEngineService, scoreCandidateForJob } from '../services/jobMatching/matchingEngine.service.js';
 import { buildJobSpecificInterviewPlan, evaluateInterviewPrepAnswer } from '../services/jobMatching/interviewPrep.service.js';
 import { ApplicationTrackerService } from '../services/jobMatching/applicationTracker.service.js';
@@ -214,7 +214,8 @@ export const handleAdminUpdateConfig = async (req, res, next) => {
 
 export const handleAdminReprocessJobs = async (req, res, next) => {
   try {
-    const jobs = await JobIntelligenceService.getActiveNormalizedJobs();
+    clearNormalizedJobsCache();
+    const jobs = await JobIntelligenceService.getActiveNormalizedJobs({ forceRefresh: true });
     return res.status(200).json({ success: true, data: { reprocessedCount: jobs.length } });
   } catch (err) {
     return next(err);

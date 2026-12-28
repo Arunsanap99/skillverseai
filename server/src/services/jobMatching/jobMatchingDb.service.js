@@ -53,22 +53,39 @@ function loadJmSnapshot() {
   }
 }
 
-function scheduleJmSnapshotSave() {
-  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true' || jmSaveTimer) return;
-  jmSaveTimer = setTimeout(() => {
-    jmSaveTimer = null;
-    try {
+let jmWriteInFlight = false;
+let jmWriteQueued = false;
+
+async function flushJmSnapshotAsync() {
+  if (jmWriteInFlight) {
+    jmWriteQueued = true;
+    return;
+  }
+  jmWriteInFlight = true;
+  try {
+    do {
+      jmWriteQueued = false;
       const payload = {};
       for (const [col, map] of Object.entries(mem)) {
         payload[col] = Array.from(map.values());
       }
-      const tmp = `${JM_SNAPSHOT_PATH}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(payload));
-      fs.renameSync(tmp, JM_SNAPSHOT_PATH);
-    } catch (err) {
-      logger.warn({ err: err?.message }, '[JobMatchingDb] Failed to persist local snapshot');
-    }
-  }, 400);
+      const tmp = `${JM_SNAPSHOT_PATH}.${process.pid}.tmp`;
+      await fs.promises.writeFile(tmp, JSON.stringify(payload));
+      await fs.promises.rename(tmp, JM_SNAPSHOT_PATH);
+    } while (jmWriteQueued);
+  } catch (err) {
+    logger.warn({ err: err?.message }, '[JobMatchingDb] Failed to persist local snapshot');
+  } finally {
+    jmWriteInFlight = false;
+  }
+}
+
+function scheduleJmSnapshotSave() {
+  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true' || jmSaveTimer) return;
+  jmSaveTimer = setTimeout(() => {
+    jmSaveTimer = null;
+    flushJmSnapshotAsync();
+  }, 500);
   jmSaveTimer.unref?.();
 }
 

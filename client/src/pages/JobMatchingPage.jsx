@@ -1,7 +1,6 @@
-import { employerLink } from '../components/recruitment/jobDisplay';
+import { employerLink, checkedAt, salaryLabel } from '../components/recruitment/jobDisplay';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { motion } from 'framer-motion';
 import {
   Briefcase,
   Search,
@@ -22,8 +21,10 @@ import {
   Star,
   Zap,
   Layers,
+  Clock,
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useSkillioCapabilities, registerScreenDataProvider, unregisterScreenDataProvider } from '../services/skillioCapabilityRegistry';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -80,10 +81,63 @@ const ELIGIBILITY_STYLES = {
   'Insufficient Information': 'bg-slate-500/10 text-slate-800 dark:text-slate-300',
 };
 
+const JM_CACHE_FRESH_MS = 3 * 60 * 1000;
+const JM_FOCUS_STALE_MS = 5 * 60 * 1000;
+const JM_PAGE_SIZE = 30;
+
+const getJmCacheKey = (uid) => (uid ? `skillverse_jm_cache_${uid}` : null);
+
+const readJmCache = (uid) => {
+  const key = getJmCacheKey(uid);
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && parsed.data ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeJmCache = (uid, payload) => {
+  const key = getJmCacheKey(uid);
+  if (!key) return;
+  try {
+    const trimmed = {
+      ...payload,
+      data: payload.data
+        ? {
+            ...payload.data,
+            matches: Array.isArray(payload.data.matches) ? payload.data.matches.slice(0, 200) : [],
+          }
+        : payload.data,
+    };
+    localStorage.setItem(key, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
+const formatRelativePosted = (iso) => {
+  if (!iso) return '';
+  const diffMs = Date.now() - new Date(iso).getTime();
+  if (Number.isNaN(diffMs) || diffMs < 0) return '';
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 60) return `${Math.max(1, mins)}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+};
+
 export const JobMatchingPage = () => {
-  const [loading, setLoading] = useState(true);
+  const uid = useAuthStore((s) => s.user?.id || s.user?.uid || '');
+  const initialCache = useMemo(() => readJmCache(uid), [uid]);
+
+  const [loading, setLoading] = useState(!initialCache);
   const [errorMsg, setErrorMsg] = useState('');
   const [section, setSection] = useState('recommended');
+  const [visibleCount, setVisibleCount] = useState(JM_PAGE_SIZE);
 
   const [searchText, setSearchText] = useState('');
   const [nlQuery, setNlQuery] = useState('');
@@ -101,25 +155,31 @@ export const JobMatchingPage = () => {
   const [companyFilter, setCompanyFilter] = useState('');
   const [visaOnly, setVisaOnly] = useState(false);
 
-  const [data, setData] = useState({
-    candidate: null,
-    preferences: null,
-    totalActiveJobs: 0,
-    totalMatches: 0,
-    stats: { excellentCount: 0, strongCount: 0, eligibleCount: 0 },
-    matches: [],
-  });
-  const [applications, setApplications] = useState([]);
-  const [staleFollowUps, setStaleFollowUps] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
-  const [gmailStatus, setGmailStatus] = useState(null);
+  const [data, setData] = useState(
+    () =>
+      initialCache?.data || {
+        candidate: null,
+        preferences: null,
+        totalActiveJobs: 0,
+        totalMatches: 0,
+        stats: { excellentCount: 0, strongCount: 0, eligibleCount: 0 },
+        matches: [],
+      }
+  );
+  const [applications, setApplications] = useState(() => initialCache?.applications || []);
+  const [staleFollowUps, setStaleFollowUps] = useState(() => initialCache?.staleFollowUps || []);
+  const [analytics, setAnalytics] = useState(() => initialCache?.analytics || null);
+  const [gmailStatus, setGmailStatus] = useState(() => initialCache?.gmailStatus || null);
   const [draftApp, setDraftApp] = useState(null);
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() => initialCache?.notifications || []);
 
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
   const requestSeqRef = useRef(0);
+  const lastLoadedAtRef = useRef(initialCache?.ts || 0);
+  const hasCachedMatchesRef = useRef(Boolean(initialCache?.data));
+  const isUnfiltered = !nlQuery && !workMode && !experienceLevel && !industry && !minMatchScore && !locationFilter && !companyFilter && !visaOnly && sortBy === 'matchScore';
 
   useEffect(() => {
     registerScreenDataProvider('job_matching', () => ({
@@ -169,9 +229,17 @@ export const JobMatchingPage = () => {
     },
   });
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async ({ silent = false, force = false } = {}) => {
+    // Skip redundant fetch if unfiltered cache is still fresh and caller did not force a reload
+    if (!force && isUnfiltered && hasCachedMatchesRef.current && Date.now() - lastLoadedAtRef.current < JM_CACHE_FRESH_MS) {
+      setLoading(false);
+      return;
+    }
+
     const reqId = ++requestSeqRef.current;
-    setLoading(true);
+    if (!silent && !hasCachedMatchesRef.current) {
+      setLoading(true);
+    }
     setErrorMsg('');
     try {
       const [recRes, appRes, notifRes, analyticsRes, gmailRes] = await Promise.all([
@@ -192,12 +260,32 @@ export const JobMatchingPage = () => {
         jobMatchingApi.getGmailStatus().catch(() => null),
       ]);
       if (reqId !== requestSeqRef.current) return;
-      if (recRes) setData(recRes);
-      if (Array.isArray(appRes?.applications)) setApplications(appRes.applications);
-      if (Array.isArray(appRes?.staleFollowUps)) setStaleFollowUps(appRes.staleFollowUps);
-      if (Array.isArray(notifRes)) setNotifications(notifRes);
+      const nextTs = Date.now();
+      lastLoadedAtRef.current = nextTs;
+      if (recRes) {
+        setData(recRes);
+        hasCachedMatchesRef.current = true;
+      }
+      const nextApps = Array.isArray(appRes?.applications) ? appRes.applications : [];
+      const nextStale = Array.isArray(appRes?.staleFollowUps) ? appRes.staleFollowUps : [];
+      const nextNotifs = Array.isArray(notifRes) ? notifRes : [];
+      if (Array.isArray(appRes?.applications)) setApplications(nextApps);
+      if (Array.isArray(appRes?.staleFollowUps)) setStaleFollowUps(nextStale);
+      if (Array.isArray(notifRes)) setNotifications(nextNotifs);
       if (analyticsRes) setAnalytics(analyticsRes);
       if (gmailRes) setGmailStatus(gmailRes);
+
+      if (isUnfiltered && recRes && uid) {
+        writeJmCache(uid, {
+          ts: nextTs,
+          data: recRes,
+          applications: nextApps,
+          staleFollowUps: nextStale,
+          notifications: nextNotifs,
+          analytics: analyticsRes || null,
+          gmailStatus: gmailRes || null,
+        });
+      }
     } catch (err) {
       if (reqId !== requestSeqRef.current) return;
       const msg = err?.message || 'Could not load AI job matches. Please try again.';
@@ -205,11 +293,16 @@ export const JobMatchingPage = () => {
     } finally {
       if (reqId === requestSeqRef.current) setLoading(false);
     }
-  }, [nlQuery, workMode, experienceLevel, industry, minMatchScore, locationFilter, companyFilter, visaOnly, sortBy]);
+  }, [uid, isUnfiltered, nlQuery, workMode, experienceLevel, industry, minMatchScore, locationFilter, companyFilter, visaOnly, sortBy]);
 
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    setVisibleCount(JM_PAGE_SIZE);
+    loadAll({ silent: hasCachedMatchesRef.current, force: !isUnfiltered });
+  }, [loadAll, isUnfiltered]);
+
+  useEffect(() => {
+    setVisibleCount(JM_PAGE_SIZE);
+  }, [section]);
 
   useEffect(() => {
     if (section === 'tracker') {
@@ -220,12 +313,10 @@ export const JobMatchingPage = () => {
   }, [section, applications.length]);
 
   useEffect(() => {
-    let lastFocusAt = 0;
     const onFocus = () => {
-      const now = Date.now();
-      if (now - lastFocusAt < 10000) return;
-      lastFocusAt = now;
-      if (!loading && !uploadingResume) loadAll();
+      if (loading || uploadingResume) return;
+      if (Date.now() - lastLoadedAtRef.current < JM_FOCUS_STALE_MS) return;
+      loadAll({ silent: true, force: true });
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
@@ -307,7 +398,7 @@ export const JobMatchingPage = () => {
           toast.success(
             `Resume analyzed (${(parsed.explicitSkills || []).length} skills)! Showing your matching jobs.`
           );
-          await loadAll();
+          await loadAll({ force: true });
         } catch (err) {
           toast.error(err?.message || 'Failed to analyze resume');
         } finally {
@@ -341,7 +432,7 @@ export const JobMatchingPage = () => {
     try {
       await jobMatchingApi.resetPersonalization();
       toast.success('Personalization signals reset');
-      loadAll();
+      loadAll({ force: true });
     } catch {
       toast.error('Failed to reset personalization');
     }
@@ -354,6 +445,12 @@ export const JobMatchingPage = () => {
     requestSeqRef.current += 1;
     try {
       await jobMatchingApi.clearSessionProfile();
+      const cacheKey = getJmCacheKey(uid);
+      if (cacheKey) {
+        try { localStorage.removeItem(cacheKey); } catch { /* ignore */ }
+      }
+      hasCachedMatchesRef.current = false;
+      lastLoadedAtRef.current = 0;
       setData((prev) => ({
         ...prev,
         candidate: null,
@@ -798,7 +895,7 @@ export const JobMatchingPage = () => {
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
-          <Button variant="outline" size="sm" onClick={loadAll} className="h-8 text-xs">
+          <Button variant="outline" size="sm" onClick={() => loadAll({ force: true })} className="h-8 text-xs">
             Retry
           </Button>
         </Card>
@@ -1025,140 +1122,190 @@ export const JobMatchingPage = () => {
           </div>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {visibleMatches.map((m, idx) => {
+        <div className="space-y-2.5">
+          {visibleMatches.slice(0, visibleCount).map((m) => {
             const safeApplyUrl = employerLink(m.job.applicationUrl || m.job.directApplyUrl);
             const eligStyle = ELIGIBILITY_STYLES[m.eligibilityStatus] || ELIGIBILITY_STYLES['Insufficient Information'];
+            const expLabel =
+              m.job.minExperience != null
+                ? m.job.minExperience === 0
+                  ? 'Fresher (0–1 yrs)'
+                  : `${m.job.minExperience}+ yrs`
+                : null;
+            const payText = m.job.salaryText || salaryLabel(m.job);
+            const postedRel = formatRelativePosted(m.job.postedAt);
+            const seenStr = checkedAt(m.job);
+            const matched = Array.isArray(m.matchedSkills) ? m.matchedSkills : [];
+            const missing = Array.isArray(m.missingMandatorySkills) ? m.missingMandatorySkills : [];
+            const isSaved = savedSet.has(m.jobId);
+
             return (
-              <motion.div
+              <div
                 key={m.jobId}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, delay: Math.min(idx * 0.03, 0.2) }}
+                className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#131C33] hover:border-indigo-500/50 transition-colors duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
               >
-                <Card className="flex h-full flex-col gap-4 rounded-2xl border border-app-border bg-app-card p-4 sm:p-5 shadow-sm transition-colors hover:border-indigo-400">
-                  {/* Job Identity & Metadata */}
-                  <div className="flex items-start gap-3.5 min-w-0 [overflow-wrap:anywhere]">
-                    <CompanyAvatar name={m.job.company} logoUrl={m.job.companyLogo} size="md" />
-                    <div className="min-w-0 space-y-1.5">
-                      <h3 className="text-base font-semibold tracking-tight text-app-text leading-snug">
-                        {m.job.title}
-                      </h3>
-                      <p className="text-[13px] text-app-muted">
-                        {m.job.company} · {m.job.location}
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-app-muted">
-                        <span className="capitalize">
+                {/* Left: Avatar, Title, Company/Location & Metadata Chips (matches Jobs section) */}
+                <div className="flex items-start gap-3.5 min-w-0 lg:w-[36%]">
+                  <CompanyAvatar name={m.job.company} logoUrl={m.job.companyLogo} size="md" />
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-sm font-semibold text-app-text break-words leading-snug">
+                      {m.job.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-[#B4BFD6] truncate">
+                      {m.job.company} · {m.job.location || 'Location not listed'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-medium pt-0.5">
+                      {m.job.employmentType && (
+                        <span className="px-2 py-0.5 rounded bg-white dark:bg-[#1A2540] border border-slate-200 dark:border-[#2A3B5C] capitalize">
                           {m.job.employmentType}
                         </span>
-                        <span className="capitalize">
+                      )}
+                      {m.job.workMode && (
+                        <span className="px-2 py-0.5 rounded bg-white dark:bg-[#1A2540] border border-slate-200 dark:border-[#2A3B5C] capitalize">
                           {m.job.workMode}
                         </span>
-                        {m.job.minExperience != null && (
-                          <span>
-                            {m.job.minExperience === 0 ? 'Fresher (0–1 yrs)' : `${m.job.minExperience}+ yrs`}
-                          </span>
-                        )}
-                        {m.job.salaryText && (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                            {m.job.salaryText}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Match Percentage & Eligibility */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-                    <span className={`text-xl font-semibold tabular-nums leading-tight ${SCORE_COLORS(m.matchScore)}`}>
-                      {m.matchScore}%
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-app-muted">
-                        {m.matchBand}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${eligStyle}`}>
-                        {m.eligibilityStatus}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Matched & Missing Skills */}
-                  <div className="space-y-1.5 min-w-0 [overflow-wrap:anywhere]">
-                    <p className="text-[13px]">
-                      {m.matchedSkills?.length > 0 && <span className="mr-2 font-medium text-emerald-700 dark:text-emerald-400">Matched</span>}
-                      {m.matchedSkills?.slice(0, 4).join(', ') || 'Add skills to your profile'}
-                    </p>
-                    {m.missingMandatorySkills?.length > 0 && (
-                      <p className="text-[13px]">
-                        <span className="mr-2 font-medium text-amber-800 dark:text-amber-300">Missing</span>
-                        {m.missingMandatorySkills.slice(0, 3).join(', ')}
-                      </p>
-                    )}
-                    <p className="text-xs leading-5 text-app-muted">
-                      {m.resumeOptimization?.suggestedSkillsToAdd?.length > 0
-                        ? `AI Suggestion: Learn & add ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')}`
-                        : m.reasons?.[0] || 'Strong role & skill alignment'}
-                    </p>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="mt-auto grid grid-cols-[2rem_2rem_1fr_1fr] items-center gap-1 border-t border-app-border pt-3 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDismissJob(m)}
-                      title="Dismiss job"
-                      aria-label={`Dismiss ${m.job.title}`}
-                      className="h-9 w-8 sm:w-9 rounded-lg text-app-muted hover:text-rose-600 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleTrackApplication(m, 'Saved')}
-                      title="Save job"
-                      aria-label={`Save ${m.job.title}`}
-                      className={`h-9 w-8 sm:w-9 rounded-lg flex items-center justify-center cursor-pointer ${
-                        savedSet.has(m.jobId)
-                          ? 'bg-app-hover text-purple-primary'
-                          : 'text-app-muted hover:bg-app-hover hover:text-purple-primary'
-                      }`}
-                    >
-                      <Bookmark className="w-3.5 h-3.5" />
-                    </button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedMatch({ ...m, job: { ...m.job, applicationUrl: safeApplyUrl } });
-                        jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => {});
-                      }}
-                      className="min-w-0 px-1 sm:px-3 h-11 sm:h-9"
-                    >
-                      <BarChart3 className="hidden sm:block w-4 h-4" />
-                      <span>Analysis</span>
-                    </Button>
-                    {safeApplyUrl ? (
-                          <a
-                            href={safeApplyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Open employer posting"
-                            className="inline-flex items-center justify-center gap-1.5 h-11 sm:h-9 px-1 sm:px-4 rounded-lg text-[13px] font-semibold bg-primary hover:bg-indigo-700 text-white"
-                          >
-                          <span>Apply</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center text-center text-xs font-medium text-app-muted">
-                          Link unavailable
+                      )}
+                      {expLabel && (
+                        <span className="px-2 py-0.5 rounded bg-white dark:bg-[#1A2540] border border-slate-200 dark:border-[#2A3B5C]">
+                          {expLabel}
                         </span>
                       )}
+                      {payText && (
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          Pay · {payText}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </Card>
-              </motion.div>
+                </div>
+
+                {/* Middle-Left: Match Score, Eligibility & Posted/Last Seen */}
+                <div className="space-y-1 lg:w-[19%] min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`text-lg font-bold font-mono tabular-nums leading-none ${SCORE_COLORS(m.matchScore)}`}>
+                      {m.matchScore}%
+                    </span>
+                    <span className="text-[11px] font-medium text-app-muted">{m.matchBand}</span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${eligStyle}`}>
+                      {m.eligibilityStatus}
+                    </span>
+                  </div>
+                  {(postedRel || seenStr) && (
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-app-muted">
+                      {postedRel && <span>Posted {postedRel}</span>}
+                      {seenStr && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="size-3" /> {seenStr}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Middle-Right: Matched / Missing Skill Pills & AI Suggestion */}
+                <div className="space-y-1 lg:w-[24%] min-w-0">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {matched.slice(0, 3).map((sk) => (
+                      <span
+                        key={sk}
+                        className="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                    {missing.slice(0, 2).map((sk) => (
+                      <span
+                        key={`miss-${sk}`}
+                        className="px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300"
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                    {matched.length > 3 && (
+                      <span className="px-1.5 py-0.5 rounded-md text-[10.5px] font-mono bg-indigo-500/10 text-indigo-500">
+                        +{matched.length - 3}
+                      </span>
+                    )}
+                    {matched.length === 0 && missing.length === 0 && (
+                      <span className="text-[11px] text-app-muted">Add skills to your profile</span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-app-muted truncate">
+                    {m.resumeOptimization?.suggestedSkillsToAdd?.length > 0
+                      ? `AI: Learn ${m.resumeOptimization.suggestedSkillsToAdd.slice(0, 2).map((s) => s.skill).join(', ')}`
+                      : m.reasons?.[0] || 'Strong role & skill alignment'}
+                  </p>
+                </div>
+
+                {/* Right: Dismiss, Bookmark, Analysis & View/Apply (matches Jobs section) */}
+                <div className="flex items-center gap-1.5 shrink-0 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => handleDismissJob(m)}
+                    title="Dismiss job"
+                    aria-label={`Dismiss ${m.job.title}`}
+                    className="h-9 w-9 rounded-xl border border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-rose-600 hover:border-rose-500/40 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleTrackApplication(m, 'Saved')}
+                    title="Save job"
+                    aria-label={`Save ${m.job.title}`}
+                    className={`h-9 w-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                      isSaved
+                        ? 'border-indigo-500 bg-indigo-500/15 text-indigo-500'
+                        : 'border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-indigo-500'
+                    }`}
+                  >
+                    <Bookmark className="w-4 h-4" />
+                  </button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedMatch({ ...m, job: { ...m.job, applicationUrl: safeApplyUrl } });
+                      jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => {});
+                    }}
+                    className="h-9 px-3 rounded-xl gap-1.5 text-xs"
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    <span>Analysis</span>
+                  </Button>
+                  {safeApplyUrl ? (
+                    <a
+                      href={safeApplyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open employer posting"
+                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors whitespace-nowrap"
+                    >
+                      <span>View &amp; Apply</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center text-xs font-medium text-app-muted px-2">
+                      Unavailable
+                    </span>
+                  )}
+                </div>
+              </div>
             );
           })}
+
+          {visibleMatches.length > visibleCount && (
+            <div className="pt-2 flex justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setVisibleCount((c) => c + JM_PAGE_SIZE)}
+                className="h-9 px-5 text-xs font-semibold"
+              >
+                Show More ({visibleMatches.length - visibleCount} remaining)
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1173,7 +1320,7 @@ export const JobMatchingPage = () => {
         onClose={() => setProfileModalOpen(false)}
         initialProfile={data.candidate}
         initialPreferences={data.preferences}
-        onSaved={() => loadAll()}
+        onSaved={() => loadAll({ force: true })}
       />
 
       <FollowUpDraftModal
