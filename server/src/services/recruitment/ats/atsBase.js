@@ -1,4 +1,6 @@
 import { inspectUntrustedPosting, isSafeExternalUrl } from '../security.js';
+import { sanitizeCompanyLogoUrl } from '../branding.service.js';
+import { isAggregatorHost, resolveNormalizedApplicationUrls } from '../directApply.service.js';
 
 const providerHealth = new Map();
 const lastRequestAt = new Map();
@@ -168,14 +170,27 @@ export const normalizeAtsJob = ({
       String(u)
     );
   const rawSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
-  const resolvedSourceUrl = isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '';
   const rawDirectUrl = String(directApplyUrl || '').trim();
-  const resolvedDirectUrl =
-    (isSafeExternalUrl(rawDirectUrl) && !isAggregatorHost(rawDirectUrl) ? rawDirectUrl : '') ||
-    (resolvedSourceUrl && !isAggregatorHost(resolvedSourceUrl) ? resolvedSourceUrl : '') ||
-    '';
-  const finalApplyUrl = resolvedDirectUrl || resolvedSourceUrl;
+  const resolvedUrls = resolveNormalizedApplicationUrls(
+    {
+      source,
+      atsIdentifier: company.atsIdentifier || '',
+      originalSourceUrl: rawSourceUrl,
+      sourceApplyUrl: rawSourceUrl,
+      directApplyUrl: rawDirectUrl || (rawSourceUrl && !isAggregatorHost(rawSourceUrl) ? rawSourceUrl : ''),
+      applyUrl: rawDirectUrl || rawSourceUrl,
+    },
+    company
+  );
+  const resolvedSourceUrl = resolvedUrls.originalSourceUrl || (isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '');
+  const resolvedDirectUrl = resolvedUrls.directApplyUrl;
+  const finalApplyUrl = resolvedUrls.applyUrl || resolvedDirectUrl || resolvedSourceUrl;
   const resolvedAppType = applicationType || (resolvedDirectUrl ? 'direct_employer' : 'aggregator_source');
+  const isOfficialAts = new Set([
+    'greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday',
+    'recruitee', 'personio', 'breezy', 'pinpoint', 'jazzhr', 'bamboohr', 'dover', 'rippling', 'teamtailor',
+  ]).has(String(source || '').toLowerCase());
+  const cleanLogoUrl = sanitizeCompanyLogoUrl(company.logoUrl || '');
 
   const degreeMatches = cleanDesc.match(/\b(?:B\.?Tech|B\.?E\.?|M\.?Tech|MCA|BCA|B\.?Sc|M\.?Sc|MBA|Bachelor(?:'s)?|Master(?:'s)?)\b/gi) || [];
   const batchMatches = cleanDesc.match(/\b202[4-8]\b/g) || [];
@@ -185,10 +200,13 @@ export const normalizeAtsJob = ({
     companyId: company.companyId,
     companyName: company.name,
     companyDomain: company.officialDomain || company.domain || '',
-    officialWebsite: company.officialWebsite || '',
-    careersUrl: company.careersUrl || '',
-    logoUrl: company.logoUrl || '',
+    officialWebsite: resolvedUrls.companyWebsiteUrl || company.officialWebsite || '',
+    careersUrl: resolvedUrls.companyCareersUrl || company.careersUrl || '',
+    companyWebsiteUrl: resolvedUrls.companyWebsiteUrl || company.officialWebsite || '',
+    companyCareersUrl: resolvedUrls.companyCareersUrl || company.careersUrl || '',
+    logoUrl: cleanLogoUrl,
     primaryColor: company.primaryColor || '',
+    brandingSource: company.brandingSource || (cleanLogoUrl ? 'company_metadata' : 'deterministic-fallback'),
     companyVerified: Boolean(company.verified || company.verificationStatus === 'verified'),
     title: String(title || '').trim(),
     description: cleanDesc,
@@ -221,8 +239,14 @@ export const normalizeAtsJob = ({
     applicationUrl: finalApplyUrl,
     directApplyUrl: resolvedDirectUrl,
     originalApplyUrl: resolvedDirectUrl,
+    originalSourceUrl: resolvedUrls.originalSourceUrl || resolvedSourceUrl,
     sourceApplyUrl: resolvedSourceUrl,
+    applyUrlKind: resolvedUrls.applyUrlKind,
     applicationType: resolvedAppType,
+    vacancyVerifiedAt: isOfficialAts && resolvedDirectUrl ? now : null,
+    vacancyVerificationEvidence: isOfficialAts && resolvedDirectUrl
+      ? { method: 'ats_api_feed', status: 'active', reason: `fetched_from_${source}_board`, checkedAt: now }
+      : { method: 'ingestion', status: 'unverified', reason: resolvedDirectUrl ? 'non_ats_direct_url' : 'listing_fallback_only', checkedAt: now },
     availabilityStatus: 'active',
     postingIntegrity: { verdict: integrity.verdict, flagCount: integrity.flags.length },
     source,

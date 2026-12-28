@@ -1,4 +1,6 @@
 import { isBrokenWorkdayUrl, officialPosting } from '../recruitment/posting.js';
+import { sanitizeCompanyLogoUrl } from '../recruitment/branding.service.js';
+import { resolveNormalizedApplicationUrls } from '../recruitment/directApply.service.js';
 import crypto from 'crypto';
 import { listPublishedJobs } from '../recruitment/recruitmentDb.service.js';
 import { validateJobRecord } from '../recruitment/jobValidator.service.js';
@@ -129,7 +131,7 @@ export class JobIntelligenceService {
   static async normalizeJob(job) {
     const jobId = String(job?.id || job?.jobId || '').trim();
     if (!jobId) return null;
-    const contentSeed = `v5|${job.salaryPeriod}|${job.salaryText}|${job.salaryMin}|${job.salaryMax}|${job.currency}|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}|${job.directApplyUrl || ''}|${job.originalApplyUrl || ''}|${job.careersUrl || ''}|${job.officialWebsite || ''}|${job.applyUrl || ''}`;
+    const contentSeed = `v6|${job.salaryPeriod}|${job.salaryText}|${job.salaryMin}|${job.salaryMax}|${job.currency}|${job.title || ''}|${job.company || job.companyName || ''}|${job.description || ''}|${(job.skills || []).join(',')}|${job.location || ''}|${job.status || 'active'}|${job.directApplyUrl || ''}|${job.originalSourceUrl || ''}|${job.originalApplyUrl || ''}|${job.careersUrl || ''}|${job.officialWebsite || ''}|${job.applyUrl || ''}|${job.logoUrl || ''}`;
     const contentHash = crypto.createHash('sha1').update(contentSeed).digest('hex');
 
     const cached = await jobMatchingDb.getDoc(JM_COLLECTIONS.jobIntelligence, jobId);
@@ -155,14 +157,18 @@ export class JobIntelligenceService {
     const embedText = `${job.title || ''} ${job.company || ''} ${mandatorySkills.join(' ')} ${preferredSkills.join(' ')} ${String(job.description || '').slice(0, 1200)}`;
     const emb = await generateTextEmbedding(embedText);
 
-    const applicationUrl = officialPosting(job);
-    const applicationUrlStatus = applicationUrl ? 'verified' : 'unavailable';
+    const urls = resolveNormalizedApplicationUrls(job);
+    const applicationUrl = urls.directApplyUrl || officialPosting(job);
+    const applicationUrlStatus = urls.applyUrlKind === 'direct' ? 'verified' : urls.applyUrlKind === 'listing' ? 'listing' : 'unavailable';
+    const cleanLogo = sanitizeCompanyLogoUrl(job.logoUrl || job.companyLogo || '');
     const normalized = {
       id: jobId,
       jobId,
       title: job.title || 'Untitled Role',
       company: job.company || job.companyName || 'Unknown Company',
-      companyLogo: job.companyLogo || '',
+      companyLogo: cleanLogo,
+      logoUrl: cleanLogo,
+      primaryColor: job.primaryColor || '',
       mandatorySkills,
       preferredSkills,
       allSkills: normalizeSkillList([...mandatorySkills, ...preferredSkills]),
@@ -191,6 +197,14 @@ export class JobIntelligenceService {
       visaSponsorship,
       industry: job.category || job.industry || 'Technology',
       applicationUrl,
+      directApplyUrl: urls.directApplyUrl,
+      originalSourceUrl: urls.originalSourceUrl,
+      companyWebsiteUrl: urls.companyWebsiteUrl,
+      companyCareersUrl: urls.companyCareersUrl,
+      jobDetailsUrl: urls.jobDetailsUrl,
+      applyUrlKind: urls.applyUrlKind,
+      vacancyVerifiedAt: job.vacancyVerifiedAt || null,
+      vacancyVerificationEvidence: job.vacancyVerificationEvidence || null,
       applicationUrlStatus,
       postedAt: job.postedAt || job.createdAt || new Date().toISOString(),
       deadline: job.deadline || null,

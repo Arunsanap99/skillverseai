@@ -1,4 +1,4 @@
-import { employerLink, checkedAt, salaryLabel } from '../components/recruitment/jobDisplay';
+import { resolveApplyTarget, checkedAt, salaryLabel } from '../components/recruitment/jobDisplay';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { motion } from 'framer-motion';
@@ -86,7 +86,7 @@ const JM_CACHE_FRESH_MS = 3 * 60 * 1000;
 const JM_FOCUS_STALE_MS = 5 * 60 * 1000;
 const JM_PAGE_SIZE = 30;
 
-const getJmCacheKey = (uid) => (uid ? `skillverse_jm_cache_v2_${uid}` : null);
+const getJmCacheKey = (uid) => (uid ? `skillverse_jm_cache_v3_${uid}` : null);
 
 const readJmCache = (uid) => {
   const key = getJmCacheKey(uid);
@@ -109,9 +109,9 @@ const writeJmCache = (uid, payload) => {
       ...payload,
       data: payload.data
         ? {
-            ...payload.data,
-            matches: Array.isArray(payload.data.matches) ? payload.data.matches.slice(0, 200) : [],
-          }
+          ...payload.data,
+          matches: Array.isArray(payload.data.matches) ? payload.data.matches.slice(0, 200) : [],
+        }
         : payload.data,
     };
     localStorage.setItem(key, JSON.stringify(trimmed));
@@ -309,7 +309,7 @@ export const JobMatchingPage = () => {
     if (section === 'tracker') {
       jobMatchingApi.getCandidateAnalytics().then((res) => {
         if (res) setAnalytics(res);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [section, applications.length]);
 
@@ -551,11 +551,10 @@ export const JobMatchingPage = () => {
                           await jobMatchingApi.markNotificationRead(n.id);
                           setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
                         }}
-                        className={`w-full text-left p-2.5 rounded-lg border text-[11px] cursor-pointer ${
-                          n.read
+                        className={`w-full text-left p-2.5 rounded-lg border text-[11px] cursor-pointer ${n.read
                             ? 'border-slate-200/70 dark:border-[#24324E] opacity-70'
                             : 'border-indigo-500/40 bg-indigo-500/10 font-medium'
-                        }`}
+                          }`}
                       >
                         {n.title}
                       </button>
@@ -925,7 +924,7 @@ export const JobMatchingPage = () => {
                     label: 'Response Rate',
                     val:
                       analytics.observedFacts.conversionRates?.applicationResponseRate?.rate !== null &&
-                      analytics.observedFacts.conversionRates?.applicationResponseRate?.rate !== undefined
+                        analytics.observedFacts.conversionRates?.applicationResponseRate?.rate !== undefined
                         ? `${analytics.observedFacts.conversionRates.applicationResponseRate.rate}%`
                         : '—',
                   },
@@ -933,7 +932,7 @@ export const JobMatchingPage = () => {
                     label: 'Interview Conv.',
                     val:
                       analytics.observedFacts.conversionRates?.interviewConversionRate?.rate !== null &&
-                      analytics.observedFacts.conversionRates?.interviewConversionRate?.rate !== undefined
+                        analytics.observedFacts.conversionRates?.interviewConversionRate?.rate !== undefined
                         ? `${analytics.observedFacts.conversionRates.interviewConversionRate.rate}%`
                         : '—',
                   },
@@ -941,7 +940,7 @@ export const JobMatchingPage = () => {
                     label: 'Offer Conv.',
                     val:
                       analytics.observedFacts.conversionRates?.offerConversionRate?.rate !== null &&
-                      analytics.observedFacts.conversionRates?.offerConversionRate?.rate !== undefined
+                        analytics.observedFacts.conversionRates?.offerConversionRate?.rate !== undefined
                         ? `${analytics.observedFacts.conversionRates.offerConversionRate.rate}%`
                         : '—',
                   },
@@ -1050,7 +1049,7 @@ export const JobMatchingPage = () => {
                   {gmailStatus?.configured
                     ? 'Google OAuth configured. Connect your account to classify interview/offer emails (requires approval before status updates).'
                     : gmailStatus?.setupInstructions ||
-                      'Google OAuth is not configured on the server. Set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, and GOOGLE_OAUTH_REDIRECT_URI in server/.env.'}
+                    'Google OAuth is not configured on the server. Set GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, and GOOGLE_OAUTH_REDIRECT_URI in server/.env.'}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1125,7 +1124,8 @@ export const JobMatchingPage = () => {
       ) : (
         <div className="space-y-2.5">
           {visibleMatches.slice(0, visibleCount).map((m) => {
-            const safeApplyUrl = employerLink(m.job.applicationUrl || m.job.directApplyUrl);
+            const applyTarget = resolveApplyTarget(m.job);
+            const safeApplyUrl = applyTarget.url;
             const eligStyle = ELIGIBILITY_STYLES[m.eligibilityStatus] || ELIGIBILITY_STYLES['Insufficient Information'];
             const expLabel =
               m.job.minExperience != null
@@ -1254,11 +1254,10 @@ export const JobMatchingPage = () => {
                     onClick={() => handleTrackApplication(m, 'Saved')}
                     title="Save job"
                     aria-label={`Save ${m.job.title}`}
-                    className={`h-9 w-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
-                      isSaved
+                    className={`h-9 w-9 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${isSaved
                         ? 'border-indigo-500 bg-indigo-500/15 text-indigo-500'
                         : 'border-slate-200 dark:border-[#24324E] text-slate-400 hover:text-indigo-500'
-                    }`}
+                      }`}
                   >
                     <Bookmark className="w-4 h-4" />
                   </button>
@@ -1267,7 +1266,7 @@ export const JobMatchingPage = () => {
                     size="sm"
                     onClick={() => {
                       setSelectedMatch({ ...m, job: { ...m.job, applicationUrl: safeApplyUrl } });
-                      jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => {});
+                      jobMatchingApi.recordFeedback({ jobId: m.jobId, company: m.job.company, action: 'view' }).catch(() => { });
                     }}
                     className="h-9 px-3 rounded-xl gap-1.5 text-xs"
                   >
@@ -1279,10 +1278,10 @@ export const JobMatchingPage = () => {
                       href={safeApplyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title="Open employer posting"
+                      title={applyTarget.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
                       className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors whitespace-nowrap"
                     >
-                      <span>View &amp; Apply</span>
+                      <span>Apply Now</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   ) : (

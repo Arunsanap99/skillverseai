@@ -43,12 +43,70 @@ export function checkedAt(job) {
   });
 }
 
+const AGGREGATOR_LISTING_HOSTS = new Set([
+  'himalayas.app', 'www.himalayas.app',
+  'arbeitnow.com', 'www.arbeitnow.com', 'arbeitnow.co.uk', 'www.arbeitnow.co.uk',
+  'arbeitnow.de', 'www.arbeitnow.de', 'arbeitnow.nl', 'www.arbeitnow.nl',
+  'arbeitnow.fr', 'www.arbeitnow.fr', 'arbeitnow.ch', 'www.arbeitnow.ch',
+  'devsunite.com', 'www.devsunite.com',
+  'jobicy.com', 'www.jobicy.com',
+  'jobbank.gc.ca', 'www.jobbank.gc.ca',
+  'remoteok.com', 'www.remoteok.com',
+  'weworkremotely.com', 'www.weworkremotely.com',
+  'workingnomads.com', 'www.workingnomads.com',
+  'remotive.com', 'www.remotive.com',
+  'jobspresso.co', 'www.jobspresso.co',
+  'nodesk.co', 'www.nodesk.co',
+  'arbetsformedlingen.se', 'www.arbetsformedlingen.se',
+  'cutshort.io', 'www.cutshort.io',
+  'linkedin.com', 'www.linkedin.com',
+  'indeed.com', 'www.indeed.com', 'in.indeed.com',
+  'naukri.com', 'www.naukri.com',
+  'internshala.com', 'www.internshala.com',
+  'unstop.com', 'www.unstop.com',
+  'wellfound.com', 'www.wellfound.com',
+  'foundit.in', 'www.foundit.in',
+  'shine.com', 'www.shine.com',
+  'glassdoor.com', 'www.glassdoor.com', 'glassdoor.co.in',
+  'adzuna.com', 'www.adzuna.com', 'adzuna.in', 'www.adzuna.in',
+  'jooble.org', 'www.jooble.org',
+  'themuse.com', 'www.themuse.com',
+]);
+
+const BARE_CAREER_PATH_RE = /^\/(?:en(?:-[a-z]{2})?\/?)?(?:careers?|jobs?|openings?|opportunities|positions|join-us|work-with-us|search)?\/?$/i;
+const BAD_LOGO_PATH_RE = /(?:hiredoor[-_]?logo|devsunite[-_]?logo|arbeitnow[-_]?logo|jobicy[-_]?logo|remoteok[-_]?logo|himalayas[-_]?logo|remotive[-_]?logo|social-thumbnail-landscape|og[-_]?image|default[-_]?(?:avatar|logo)|placeholder[-_]?logo|favicon-16x16|\bavatar\b|16x16\.(?:png|ico|jpg|webp))/i;
+const BLOCKED_LOGO_HOST_RE = /(?:^|\.)(?:devsunite|arbeitnow|jobicy|remoteok|himalayas|hiredoor|remotive|weworkremotely|workingnomads|jobspresso|nodesk|linkedin|licdn|indeed|naukri|glassdoor|internshala|unstop|wellfound|foundit|shine|cutshort|instahyre|hirist|apna|adzuna|jooble|instagram|whatsapp|facebook|twitter|x|youtube|discord|telegram)\./i;
+
+export function getCompanyInitial(name = '') {
+  const clean = String(name || '').trim();
+  const match = clean.match(/[\p{L}\p{N}]/u);
+  return match ? match[0].toLocaleUpperCase() : 'C';
+}
+
+export function sanitizeCompanyLogoUrl(value) {
+  if (!value || typeof value !== 'string') return '';
+  const decoded = value.trim().replace(/&amp;/gi, '&');
+  if (!decoded || decoded.startsWith('data:')) return '';
+  try {
+    const url = new URL(decoded);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+    const host = url.hostname.toLowerCase();
+    const low = url.href.toLowerCase();
+    if (!host.includes('.') || /(?:^|\.)(?:localhost|local|internal|example\.(?:com|org|net))$/i.test(host)) return '';
+    if (BLOCKED_LOGO_HOST_RE.test(host) || BAD_LOGO_PATH_RE.test(low)) return '';
+    if (/google\.com\/s2\/favicons/i.test(low) && /[?&]sz=(?:16|24|32)(?:&|$)/i.test(url.search)) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
 // Old bookmarks can predate the API's employer-only policy.
 export function employerLink(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password ||
-        /hiredoor\.|(?:^|\.)(?:linkedin|naukri|indeed|glassdoor|remotive|arbeitnow|remoteok|himalayas|weworkremotely|internshala|unstop|foundit|telegram|whatsapp|skillverse)\./i.test(url.hostname) ||
+        /hiredoor\.|(?:^|\.)(?:linkedin|naukri|indeed|glassdoor|remotive|arbeitnow|remoteok|himalayas|weworkremotely|internshala|unstop|foundit|telegram|whatsapp|skillverse|devsunite|jobicy)\./i.test(url.hostname) ||
         /[?&](redirect|url|target|returnUrl)=/i.test(value)) return '';
     if (/^community\.workday\.com$/i.test(url.hostname) && /\/invalid-url/i.test(url.pathname)) return '';
     if (/\.wd\d+\.myworkdayjobs\.com$/i.test(url.hostname) && /^\/(?:[a-z]{2}-[A-Z]{2}\/)?job\//i.test(url.pathname)) return '';
@@ -56,4 +114,68 @@ export function employerLink(value) {
   } catch {
     return '';
   }
+}
+
+function specificListingLink(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+    const host = url.hostname.toLowerCase();
+    if (!host.includes('.') || /(?:^|\.)(?:localhost|local|internal|example\.(?:com|org|net)|hiredoor|whatsapp|wa\.me|t\.me|telegram|discord|skillverse)\./i.test(host)) return '';
+    if (/^community\.workday\.com$/i.test(host) && /\/invalid-url/i.test(url.pathname)) return '';
+    if (/\.wd\d+\.myworkdayjobs\.com$/i.test(host) && /^\/(?:[a-z]{2}-[A-Z]{2}\/)?job\//i.test(url.pathname)) return '';
+    if (/[?&](?:redirect|url|target|returnUrl)=/i.test(value)) return '';
+    if (BARE_CAREER_PATH_RE.test(url.pathname) && !url.search) return '';
+    const parts = url.pathname.split('/').filter(Boolean);
+    const hasId = /[?&](?:gh_jid|jobId|ashby_jid|lever|requisitionId|id)=[^&]+/i.test(url.search);
+    if (!hasId && parts.length === 0) return '';
+    if (AGGREGATOR_LISTING_HOSTS.has(host) && !hasId && parts.length < 2 && !(parts[0] && parts[0].length >= 6)) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
+export function resolveApplyTarget(job = {}) {
+  const jobId = job.jobId || job.id || '';
+  const jobDetailsUrl = job.jobDetailsUrl || (jobId ? `/app/recruitment/jobs/${encodeURIComponent(jobId)}` : '');
+  const companyWebsiteUrl = employerLink(job.companyWebsiteUrl || job.officialWebsite || '');
+  const companyCareersUrl = employerLink(job.companyCareersUrl || job.careersUrl || '');
+
+  const directUrl = employerLink(job.directApplyUrl || job.applicationUrl || '');
+  if (directUrl) {
+    return {
+      url: directUrl,
+      kind: 'direct',
+      label: 'Apply Now',
+      isDirect: true,
+      host: new URL(directUrl).hostname,
+      jobDetailsUrl,
+      companyWebsiteUrl,
+      companyCareersUrl,
+    };
+  }
+  const listingUrl = specificListingLink(job.originalSourceUrl || job.sourceApplyUrl || job.sourceUrl || job.applyUrl || '');
+  if (listingUrl) {
+    return {
+      url: listingUrl,
+      kind: 'listing',
+      label: 'Apply Now',
+      isDirect: false,
+      host: new URL(listingUrl).hostname,
+      jobDetailsUrl,
+      companyWebsiteUrl,
+      companyCareersUrl,
+    };
+  }
+  return {
+    url: '',
+    kind: 'unavailable',
+    label: 'Unavailable',
+    isDirect: false,
+    host: '',
+    jobDetailsUrl,
+    companyWebsiteUrl,
+    companyCareersUrl,
+  };
 }

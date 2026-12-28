@@ -1,5 +1,5 @@
 import { useActiveJobs } from '../../hooks/useActiveJobs';
-import { checkedAt, employerLink, salaryLabel } from '../../components/recruitment/jobDisplay';
+import { checkedAt, resolveApplyTarget, salaryLabel } from '../../components/recruitment/jobDisplay';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -150,13 +150,14 @@ export default function JobDetailsPage() {
                 </div>
                 <div className="flex flex-wrap gap-3 pt-2">
                   {(() => {
-                    const directUrl = employerLink(job.directApplyUrl);
-                    if (directUrl) {
+                    const target = resolveApplyTarget(job);
+                    if (target.url) {
                       return (
                         <a
-                          href={directUrl}
+                          href={target.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          title={target.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
                         >
                           <Button className="gap-1.5">
                             Apply Now <ExternalLink className="w-4 h-4" />
@@ -166,7 +167,7 @@ export default function JobDetailsPage() {
                     }
                     return (
                       <Button variant="outline" disabled className="gap-1.5 opacity-70 cursor-not-allowed">
-                        Application Link Unavailable
+                        Unavailable
                       </Button>
                     );
                   })()}

@@ -193,7 +193,7 @@ export const CompanyCard = ({ company }) => {
         </Link>
         {directLink ? <a href={directLink} target="_blank" rel="noopener noreferrer" aria-label={`Apply for ${opening.title} at ${company.name}`}
           className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-indigo-600 dark:bg-[#5064F5] px-3 text-xs font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-500 transition-colors">
-          Apply now <ExternalLink className="size-3.5" />
+          Apply Now <ExternalLink className="size-3.5" />
         </a> : <Link to={profilePath} className="text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 hover:underline">View profile</Link>}
       </div>
     </Card>

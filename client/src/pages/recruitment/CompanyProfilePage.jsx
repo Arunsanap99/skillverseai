@@ -1,5 +1,5 @@
 import { useActiveJobs } from '../../hooks/useActiveJobs';
-import { checkedAt, employerLink, salaryLabel } from '../../components/recruitment/jobDisplay';
+import { checkedAt, employerLink, resolveApplyTarget, salaryLabel } from '../../components/recruitment/jobDisplay';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -414,13 +414,28 @@ export default function CompanyProfilePage() {
                           >
                             <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
                           </Button>
-                          {employerLink(job.directApplyUrl) && (
-                            <a href={employerLink(job.directApplyUrl)} target="_blank" rel="noopener noreferrer">
-                              <Button size="sm" className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
-                                Apply Directly <ExternalLink className="w-3 h-3" />
-                              </Button>
-                            </a>
-                          )}
+                          {(() => {
+                            const target = resolveApplyTarget(job);
+                            if (!target.url) {
+                              return (
+                                <Button size="sm" variant="outline" disabled className="h-8 text-xs opacity-70 cursor-not-allowed">
+                                  Unavailable
+                                </Button>
+                              );
+                            }
+                            return (
+                              <a
+                                href={target.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={target.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
+                              >
+                                <Button size="sm" className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5">
+                                  Apply Now <ExternalLink className="w-3 h-3" />
+                                </Button>
+                              </a>
+                            );
+                          })()}
                         </div>
                       </Card>
                     );

@@ -1,4 +1,5 @@
 import { listAllCompaniesRaw, upsertCompany } from './recruitmentDb.service.js';
+import { getConfirmedAtsBoards } from './directApply.service.js';
 import { makeCompanyId } from './security.js';
 
 /**
@@ -159,4 +160,101 @@ export const seedCuratedEmployers = async (names = null) => {
     inserted += 1;
   }
   return { totalCurated: CURATED_VERIFIED_EMPLOYERS.length, inserted };
+};
+
+/**
+ * Idempotently integrate the verified MatchVerse-referenced ATS board registry (909 boards)
+ * into SkillVerse's Firestore companies collection without overwriting verified domains or duplicating boards.
+ */
+export const seedConfirmedAtsBoards = async ({ providers = null, limit = 0, existingCompanies = null } = {}) => {
+  const boards = getConfirmedAtsBoards();
+  const allowedProviders = Array.isArray(providers) && providers.length
+    ? new Set(providers.map((p) => String(p).toLowerCase()))
+    : null;
+  const existing = existingCompanies || (await listAllCompaniesRaw());
+  const byBoardKey = new Set();
+  const byId = new Map();
+  for (const c of existing) {
+    if (c.companyId) byId.set(c.companyId, c);
+    if (c.atsProvider && c.atsIdentifier) {
+      byBoardKey.add(`${String(c.atsProvider).toLowerCase()}:${String(c.atsIdentifier).toLowerCase()}`);
+    }
+    for (const b of c.careerBoards || []) {
+      if (b?.atsProvider && b?.atsIdentifier) {
+        byBoardKey.add(`${String(b.atsProvider).toLowerCase()}:${String(b.atsIdentifier).toLowerCase()}`);
+      }
+    }
+  }
+
+  let inserted = 0;
+  let skipped = 0;
+  const nowIso = new Date().toISOString();
+  for (const board of boards) {
+    if (limit > 0 && inserted >= limit) break;
+    const provider = String(board.atsProvider || '').toLowerCase();
+    const identifier = String(board.atsIdentifier || '').trim();
+    if (!provider || !identifier) {
+      skipped += 1;
+      continue;
+    }
+    if (allowedProviders && !allowedProviders.has(provider)) continue;
+    const boardKey = `${provider}:${identifier.toLowerCase()}`;
+    if (byBoardKey.has(boardKey)) {
+      skipped += 1;
+      continue;
+    }
+
+    const companyId = makeCompanyId(`${board.name || identifier}-${provider}`);
+    if (byId.has(companyId)) {
+      skipped += 1;
+      continue;
+    }
+
+    const careersUrl =
+      provider === 'greenhouse' ? `https://boards.greenhouse.io/${identifier}`
+        : provider === 'lever' ? `https://jobs.lever.co/${identifier}`
+          : provider === 'ashby' ? `https://jobs.ashbyhq.com/${identifier}`
+            : provider === 'workable' ? `https://apply.workable.com/${identifier}`
+              : provider === 'smartrecruiters' ? `https://jobs.smartrecruiters.com/${identifier}`
+                : provider === 'recruitee' ? `https://${identifier}.recruitee.com`
+                  : provider === 'rippling' ? `https://ats.rippling.com/${identifier}`
+                    : provider === 'teamtailor' ? `https://${identifier}.teamtailor.com`
+                      : provider === 'breezy' ? `https://${identifier}.breezy.hr`
+                        : provider === 'pinpoint' ? `https://${identifier}.pinpointhq.com`
+                          : provider === 'jazzhr' ? `https://${identifier}.applytojob.com`
+                            : provider === 'bamboohr' ? `https://${identifier}.bamboohr.com/careers`
+                              : provider === 'personio' ? `https://${identifier}.jobs.personio.de`
+                                : provider === 'workday' && identifier.includes('|')
+                                  ? (() => {
+                                      const [t, cl, s] = identifier.split('|');
+                                      return t && cl && s ? `https://${t}.${cl}.myworkdayjobs.com/${encodeURIComponent(s)}` : '';
+                                    })()
+                                  : '';
+
+    const doc = {
+      companyId,
+      name: board.name || identifier,
+      domain: '',
+      officialDomain: '',
+      officialWebsite: '',
+      careersUrl,
+      country: 'Global',
+      industry: 'Technology',
+      atsProvider: provider,
+      atsIdentifier: identifier,
+      atsCompanySlug: identifier,
+      careerBoards: [{ atsProvider: provider, atsIdentifier: identifier, careerUrl: careersUrl, verified: true }],
+      verificationStatus: 'verified',
+      verificationConfidence: 0.9,
+      sourceReferences: [board.source || 'confirmed_ats_boards', board.evidence].filter(Boolean),
+      discoveredAt: nowIso,
+      lastVerifiedAt: nowIso,
+      enabled: true,
+    };
+    await upsertCompany(doc);
+    byBoardKey.add(boardKey);
+    byId.set(companyId, doc);
+    inserted += 1;
+  }
+  return { totalBoards: boards.length, inserted, skipped };
 };

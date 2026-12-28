@@ -1,12 +1,12 @@
 import { detectAtsFromUrl } from './ats/index.js';
+import {
+  buildVerifiedVacancyIndex,
+  isAggregatorHost,
+  matchLeadToVerifiedVacancy,
+  resolveNormalizedApplicationUrls,
+  sanitizeListingUrl,
+} from './directApply.service.js';
 import { isSafeExternalUrl, normalizeDomain } from './security.js';
-
-const AGGREGATOR_DOMAINS = new Set([
-  'hiredoor.in', 'hiredoor.io', 'naukri.com', 'linkedin.com', 'indeed.com', 'in.indeed.com',
-  'internshala.com', 'unstop.com', 'foundit.in', 'shine.com', 'timesjobs.com', 'glassdoor.com',
-  'remotive.com', 'remoteok.com', 'arbeitnow.com', 'himalayas.app', 'jobicy.com', 'weworkremotely.com',
-  'adzuna.in', 'adzuna.com', 'jooble.org', 'careerjet.co.in', 'simplyhired.com', 'talent.com',
-]);
 
 const NON_APPLY_SOCIAL_HOSTS = new Set([
   'whatsapp.com', 'www.whatsapp.com', 'chat.whatsapp.com', 'wa.me',
@@ -25,7 +25,7 @@ export const classifyApplicationUrl = (url = '', officialDomain = '') => {
   if (cleanOfficial && (host === cleanOfficial || host.endsWith(`.${cleanOfficial}`))) {
     return 'direct_employer';
   }
-  if (!AGGREGATOR_DOMAINS.has(host)) {
+  if (!isAggregatorHost(host) && !/(?:^|\.)hiredoor\./i.test(host)) {
     return 'direct_employer';
   }
   return 'aggregator_source';
@@ -57,7 +57,7 @@ export const resolveSafeRedirects = async (rawUrl, timeoutMs = 6000) => {
       }
       return {
         finalUrl: currentUrl,
-        reachable: res.ok || res.status === 405, // some career sites reject HEAD with 405
+        reachable: res.ok || res.status === 405,
         status: res.status,
       };
     } catch {
@@ -69,34 +69,24 @@ export const resolveSafeRedirects = async (rawUrl, timeoutMs = 6000) => {
 };
 
 /**
- * Resolve verified direct employer / ATS application URL for a job without fabricating URLs.
+ * Resolve verified direct employer / ATS application URL for a job without guessing URLs
+ * or assigning another company's vacancy via ambiguous substring matches.
  */
-export const resolveDirectApplyUrl = async (job = {}, verifiedCompanyJobs = [], { checkLiveRedirect = false } = {}) => {
-  const sourceApplyUrl = String(job.sourceApplyUrl || job.applyUrl || '').trim();
+export const resolveDirectApplyUrl = async (
+  job = {},
+  verifiedCompanyJobs = [],
+  { checkLiveRedirect = false, vacancyIndex = null } = {}
+) => {
+  const sourceApplyUrl = sanitizeListingUrl(job.originalSourceUrl || job.sourceApplyUrl || job.sourceUrl || job.applyUrl || '');
   const officialDomain = job.officialDomain || job.companyDomain || '';
-  const jobComp = String(job.companyName || job.companyId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const jobTitle = String(job.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const idx = vacancyIndex || buildVerifiedVacancyIndex(verifiedCompanyJobs);
 
-  // 1. Match against verified official employer / ATS listings
-  let matchedDirectUrl = '';
-  for (const candidate of verifiedCompanyJobs) {
-    const cUrl = String(candidate?.directApplyUrl || candidate?.applyUrl || '').trim();
-    if (!cUrl || !isSafeExternalUrl(cUrl)) continue;
-    const cType = classifyApplicationUrl(cUrl, officialDomain);
-    if (cType === 'aggregator_source') continue;
+  // 1. Exact employer + requisition ID or high-confidence title/location match
+  const matched = matchLeadToVerifiedVacancy(job, idx);
+  let matchedDirectUrl = matched?.matched ? matched.directApplyUrl : '';
 
-    const cComp = String(candidate.companyName || candidate.companyId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!cComp || (cComp !== jobComp && !cComp.includes(jobComp) && !jobComp.includes(cComp))) continue;
-
-    const sameReq = job.atsRequisitionId && candidate.atsRequisitionId && String(job.atsRequisitionId) === String(candidate.atsRequisitionId);
-    const cTitle = String(candidate.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (sameReq || (cTitle && (cTitle === jobTitle || cTitle.includes(jobTitle) || jobTitle.includes(cTitle)))) {
-      matchedDirectUrl = cUrl;
-      break;
-    }
-  }
-
-  let finalDirectUrl = matchedDirectUrl || (classifyApplicationUrl(sourceApplyUrl, officialDomain) !== 'aggregator_source' ? sourceApplyUrl : '');
+  const seedDirect = classifyApplicationUrl(sourceApplyUrl, officialDomain) !== 'aggregator_source' ? sourceApplyUrl : '';
+  let finalDirectUrl = matchedDirectUrl || seedDirect;
   let verifiedLive = false;
 
   if (checkLiveRedirect && (finalDirectUrl || sourceApplyUrl)) {
@@ -108,16 +98,39 @@ export const resolveDirectApplyUrl = async (job = {}, verifiedCompanyJobs = [], 
     }
   }
 
-  const applicationType = finalDirectUrl
-    ? classifyApplicationUrl(finalDirectUrl, officialDomain)
+  const normalized = resolveNormalizedApplicationUrls(
+    {
+      ...job,
+      originalSourceUrl: sourceApplyUrl,
+      directApplyUrl: finalDirectUrl,
+      applyUrl: finalDirectUrl || sourceApplyUrl,
+    },
+    { officialDomain, officialWebsite: job.officialWebsite, careersUrl: job.careersUrl }
+  );
+
+  const applicationType = normalized.directApplyUrl
+    ? classifyApplicationUrl(normalized.directApplyUrl, officialDomain)
     : 'aggregator_source';
 
+  const nowIso = new Date().toISOString();
   return {
-    directApplyUrl: finalDirectUrl || '',
+    ...normalized,
     sourceApplyUrl,
-    applyUrl: finalDirectUrl || sourceApplyUrl,
-    originalApplyUrl: finalDirectUrl || job.originalApplyUrl || '',
+    originalApplyUrl: normalized.directApplyUrl || job.originalApplyUrl || '',
     applicationType,
-    applyUrlVerifiedAt: verifiedLive || matchedDirectUrl ? new Date().toISOString() : job.applyUrlVerifiedAt || '',
+    applyUrlVerifiedAt: verifiedLive || matchedDirectUrl ? nowIso : job.applyUrlVerifiedAt || '',
+    ...(matchedDirectUrl
+      ? {
+          vacancyVerifiedAt: nowIso,
+          vacancyVerificationEvidence: {
+            method: 'ats_lead_match',
+            status: 'active',
+            reason: matched.reason,
+            confidence: matched.confidence,
+            matchedJobId: matched.matchedJobId,
+            checkedAt: nowIso,
+          },
+        }
+      : {}),
   };
 };

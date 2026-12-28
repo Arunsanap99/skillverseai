@@ -1,5 +1,7 @@
 import { isHiringExpired, jobExpiryMs } from './deadline.js';
 import { placeholderDomain, officialPosting, salaryFields, validEmployer } from './posting.js';
+import { sanitizeCompanyLogoUrl, extractEmployerDomainFromUrl, normalizeEmployerDomain } from './branding.service.js';
+import { resolveNormalizedApplicationUrls } from './directApply.service.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -58,37 +60,52 @@ let firestoreCooldownUntil = 0;
 function preparePosting(input) {
   const job = enrichExtractedJob(input);
   const company = memoryStore.companies.get(job.companyId);
-  const strictLink = officialPosting(job, company);
-  const candidate = job.directApplyUrl || job.originalApplyUrl || '';
-  const link = strictLink || (
-    job.source === 'hiredoor' && isSafeExternalUrl(candidate) &&
-    !/hiredoor\.|linkedin\.|whatsapp\.|wa\.me|t\.me/i.test(candidate)
-      ? candidate
-      : ''
-  );
+  const urls = resolveNormalizedApplicationUrls(job, company);
+  const cleanLogo = sanitizeCompanyLogoUrl(company?.logoUrl || job.logoUrl || '');
+  const companyDomain =
+    normalizeEmployerDomain(company?.officialDomain || company?.domain || job.companyDomain || '') ||
+    extractEmployerDomainFromUrl(urls.directApplyUrl);
   return {
     ...job,
     ...salaryFields(job, job.description),
-    applyUrl: link,
-    directApplyUrl: link,
-    originalApplyUrl: link,
-    applicationType: strictLink ? (job.applicationType || 'direct_employer') : (link ? 'company_website' : job.applicationType),
+    companyDomain,
+    logoUrl: cleanLogo,
+    primaryColor: job.primaryColor || company?.primaryColor || '',
+    applyUrl: urls.applyUrl,
+    directApplyUrl: urls.directApplyUrl,
+    originalApplyUrl: urls.directApplyUrl,
+    originalSourceUrl: urls.originalSourceUrl,
+    companyWebsiteUrl: urls.companyWebsiteUrl,
+    companyCareersUrl: urls.companyCareersUrl,
+    jobDetailsUrl: urls.jobDetailsUrl,
+    applyUrlKind: urls.applyUrlKind,
+    officialWebsite: urls.companyWebsiteUrl || job.officialWebsite || '',
+    careersUrl: urls.companyCareersUrl || job.careersUrl || '',
+    applicationType: urls.applyUrlKind === 'direct' ? (job.applicationType || 'direct_employer') : urls.applyUrlKind === 'listing' ? 'listing_fallback' : 'unavailable',
   };
 }
 
 function publicationFields(job, existing) {
   return {
     ...salaryFields(job),
-    companyDomain: job.companyDomain || '',
-    atsIdentifier: job.atsIdentifier || '',
-    directApplyUrl: job.applyUrl,
-    originalApplyUrl: job.applyUrl,
+    companyDomain: job.companyDomain || existing?.companyDomain || '',
+    atsIdentifier: job.atsIdentifier || existing?.atsIdentifier || '',
+    directApplyUrl: job.directApplyUrl || '',
+    originalApplyUrl: job.directApplyUrl || '',
+    originalSourceUrl: job.originalSourceUrl || existing?.originalSourceUrl || '',
+    companyWebsiteUrl: job.companyWebsiteUrl || existing?.companyWebsiteUrl || '',
+    companyCareersUrl: job.companyCareersUrl || existing?.companyCareersUrl || '',
+    jobDetailsUrl: job.jobDetailsUrl || existing?.jobDetailsUrl || '',
+    applyUrlKind: job.applyUrlKind || existing?.applyUrlKind || 'unavailable',
+    vacancyVerifiedAt: job.vacancyVerifiedAt ?? existing?.vacancyVerifiedAt ?? null,
+    vacancyVerificationEvidence: job.vacancyVerificationEvidence ?? existing?.vacancyVerificationEvidence ?? null,
+    shadowVacancyStatus: job.shadowVacancyStatus ?? existing?.shadowVacancyStatus ?? null,
     applicationDeadline: job.applicationDeadline || job.deadline || job.validThrough || existing?.applicationDeadline || existing?.deadline || null,
   };
 }
 
 function postingChanged(old, next) {
-  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'salaryText',
+  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'originalSourceUrl', 'applyUrlKind', 'logoUrl', 'salaryText',
     'salaryPeriod', 'salaryMin', 'salaryMax', 'currency', 'applicationDeadline', 'employmentType', 'workMode']
     .some(key => old[key] !== next[key]);
 }
@@ -129,8 +146,26 @@ function publicPosting(job) {
   job = { ...job, expiresAtMs: jobExpiryMs(job) };
   if (job.status === 'published' && isHiringExpired(job)) job.status = 'expired';
   const company = memoryStore.companies.get(job.companyId) || catalogCompanies.get(job.companyId);
-  const url = officialPosting(job, company);
-  return { ...job, ...employerSites(company), companyDomain: job.companyDomain || company?.domain || '', atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '', ...salaryFields(job, job.description), applyUrl: url, originalApplyUrl: url, directApplyUrl: url };
+  const urls = resolveNormalizedApplicationUrls(job, company);
+  const sites = employerSites(company);
+  const cleanLogo = sanitizeCompanyLogoUrl(company?.logoUrl || job.logoUrl || '');
+  return {
+    ...job,
+    ...sites,
+    logoUrl: cleanLogo,
+    primaryColor: job.primaryColor || company?.primaryColor || '',
+    companyDomain: job.companyDomain || company?.officialDomain || company?.domain || extractEmployerDomainFromUrl(urls.directApplyUrl) || '',
+    atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '',
+    ...salaryFields(job, job.description),
+    originalSourceUrl: urls.originalSourceUrl,
+    companyWebsiteUrl: urls.companyWebsiteUrl || sites.officialWebsite || '',
+    companyCareersUrl: urls.companyCareersUrl || sites.careersUrl || '',
+    jobDetailsUrl: urls.jobDetailsUrl,
+    applyUrlKind: urls.applyUrlKind,
+    applyUrl: urls.applyUrl,
+    originalApplyUrl: urls.directApplyUrl,
+    directApplyUrl: urls.directApplyUrl,
+  };
 }
 
 const isJobVisible = (j) => {
@@ -848,6 +883,7 @@ export const queryCompanies = async (params = {}) => {
         companyId: cid,
         name: c.name || c.companyName || fallbackName,
         domain: c.domain || c.officialDomain || '',
+        logoUrl: sanitizeCompanyLogoUrl(c.logoUrl || ''),
         ...employerSites(c),
         alphabet: c.alphabet || computeAlphabet(c.name || fallbackName),
       };

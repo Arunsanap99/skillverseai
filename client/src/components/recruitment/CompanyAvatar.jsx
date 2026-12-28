@@ -1,5 +1,6 @@
 import { IconBrandAirbnb, IconBrandDiscordFilled } from '@tabler/icons-react';
 import React, { useState } from 'react';
+import { getCompanyInitial, sanitizeCompanyLogoUrl } from './jobDisplay';
 
 const FALLBACK_PALETTE = [
   '#4F46E5',
@@ -11,6 +12,9 @@ const FALLBACK_PALETTE = [
   '#0F766E',
   '#C2410C',
 ];
+
+// Memoize failed logo URLs across cards so broken icons never retry repeatedly
+const failedLogoCache = new Set();
 
 export const getDeterministicBrandColor = (name = '') => {
   const str = String(name || 'Company');
@@ -28,10 +32,11 @@ export const CompanyAvatar = ({
   size = 'md',
   className = '',
 }) => {
-  const [failedUrl, setFailedUrl] = useState(null);
-  const cleanName = String(name || 'C').trim();
-  const initial = cleanName.charAt(0).toUpperCase() || 'C';
+  const [, forceTick] = useState(0);
+  const cleanName = String(name || 'Company').trim();
+  const initial = getCompanyInitial(cleanName);
   const bg = primaryColor || getDeterministicBrandColor(cleanName);
+  const safeLogoUrl = sanitizeCompanyLogoUrl(logoUrl);
 
   const sizeClasses = {
     sm: 'w-9 h-9 text-sm rounded-lg',
@@ -39,16 +44,20 @@ export const CompanyAvatar = ({
     lg: 'w-16 h-16 text-2xl rounded-2xl',
   }[size] || 'w-11 h-11 text-base rounded-xl';
 
-  if (logoUrl && failedUrl !== logoUrl) {
+  if (safeLogoUrl && !failedLogoCache.has(safeLogoUrl)) {
     return (
       <div
         className={`${sizeClasses} shrink-0 overflow-hidden border border-slate-200 dark:border-[#24324E] bg-white flex items-center justify-center p-1.5 ${className}`}
       >
         <img
-          src={logoUrl}
+          src={safeLogoUrl}
           alt={`${cleanName} logo`}
           loading="lazy"
-          onError={() => setFailedUrl(logoUrl)}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            failedLogoCache.add(safeLogoUrl);
+            forceTick((n) => n + 1);
+          }}
           className="w-full h-full object-contain"
         />
       </div>

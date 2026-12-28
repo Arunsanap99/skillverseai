@@ -1,7 +1,8 @@
 import { validEmployer, officialPosting } from './posting.js';
 import { discoveryBoard, fetchEmployerSearch } from './ats/employerSearch.js';
 import { fetchJobsFromAts } from './ats/index.js';
-import { resolveCompanyBranding } from './branding.service.js';
+import { resolveCompanyBranding, sanitizeCompanyLogoUrl } from './branding.service.js';
+import { buildVerifiedVacancyIndex, normalizeCompanyKey } from './directApply.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { verifyAndEnrichCompany } from './companyVerification.service.js';
 import { seedCuratedEmployers } from './curatedEmployers.js';
@@ -274,7 +275,7 @@ export const startRecruitmentScan = async ({
             if (mode === 'ats' && atsProvider && c.atsProvider !== atsProvider) return false;
             if (mode === 'auto-sync' && !c.autoSync) return false;
             const hasBoards = Array.isArray(c.careerBoards) && c.careerBoards.length > 0;
-            return (discovered && discoveryBoard(c)) || hasBoards || ['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday'].includes(c.atsProvider);
+            return (discovered && discoveryBoard(c)) || hasBoards || ['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday', 'recruitee', 'personio', 'breezy', 'pinpoint', 'jazzhr', 'bamboohr', 'dover', 'rippling', 'teamtailor'].includes(c.atsProvider);
           })
           // Prioritize verified and active hiring companies first
           .sort((a, b) => Number(b.verified || 0) - Number(a.verified || 0) || Number(b.activeJobs || 0) - Number(a.activeJobs || 0));
@@ -282,6 +283,12 @@ export const startRecruitmentScan = async ({
         scanState.total = targets.length;
         if (discovered) appendScanLog(scanState, `Matched ${targets.length} registered employers.`);
         const allExistingJobs = await listAllJobsRaw();
+        const vacancyIndex = buildVerifiedVacancyIndex(allExistingJobs);
+        const compByKey = new Map();
+        for (const c of companies) {
+          const k = normalizeCompanyKey(c.name);
+          if (k && !compByKey.has(k)) compByKey.set(k, c);
+        }
 
         // These feeds supply leads only. A cached role with a similar title can
         // be expired or for another city. Publish only the fresh board rows below.
@@ -290,29 +297,39 @@ export const startRecruitmentScan = async ({
           const resolvedLeads = [];
           for (const lead of discoveryLeads) {
             if (!validEmployer(lead.companyName)) continue;
-            const matchedCompany = companies.find(
-              (c) => c.name?.trim().toLowerCase() === lead.companyName.trim().toLowerCase()
-            );
+            const matchedCompany = compByKey.get(normalizeCompanyKey(lead.companyName)) || null;
             const enrichedLead = {
               ...lead,
               companyId: matchedCompany?.companyId || lead.companyId,
               officialDomain: matchedCompany?.officialDomain || matchedCompany?.domain || lead.companyDomain || '',
               officialWebsite: matchedCompany?.officialWebsite || lead.officialWebsite || '',
+              logoUrl: sanitizeCompanyLogoUrl(matchedCompany?.logoUrl || ''),
+              primaryColor: matchedCompany?.primaryColor || lead.primaryColor || '',
             };
-            const resolved = await resolveDirectApplyUrl(enrichedLead, allExistingJobs, { checkLiveRedirect: true });
-            if (resolved.directApplyUrl && resolved.applicationType !== 'aggregator_source') {
+            const resolved = await resolveDirectApplyUrl(enrichedLead, [], {
+              checkLiveRedirect: true,
+              vacancyIndex,
+            });
+            // Keep verified direct URLs and exact listing fallbacks (never aggregator homepages or aggregator logos)
+            if (resolved.directApplyUrl || resolved.originalSourceUrl) {
               resolvedLeads.push({
                 ...enrichedLead,
                 ...resolved,
+                logoUrl: sanitizeCompanyLogoUrl(enrichedLead.logoUrl || ''),
                 source: platform,
               });
             }
           }
           if (resolvedLeads.length > 0) {
-            const ingestRes = await upsertJobsBatch(resolvedLeads, allExistingJobs);
-            scanState.jobsAdded = (scanState.jobsAdded || 0) + (ingestRes?.added || 0);
-            scanState.jobsUpdated = (scanState.jobsUpdated || 0) + (ingestRes?.updated || 0);
-            appendScanLog(scanState, `Resolved ${resolvedLeads.length} official direct-apply links from ${platform} leads (${ingestRes?.added || 0} added).`);
+            const ingestRes = await upsertJobsBatch(resolvedLeads);
+            scanState.inserted += ingestRes?.inserted || 0;
+            scanState.updated += ingestRes?.updated || 0;
+            scanState.duplicates += ingestRes?.duplicates || 0;
+            const directCount = resolvedLeads.filter((l) => l.applyUrlKind === 'direct').length;
+            appendScanLog(
+              scanState,
+              `Processed ${resolvedLeads.length} ${platform} leads (${directCount} direct official, ${resolvedLeads.length - directCount} listing fallback, +${ingestRes?.inserted || 0} new).`
+            );
           }
         }
 
@@ -362,8 +379,43 @@ export const startRecruitmentScan = async ({
                 return true;
               });
               totalFetchedForCompany += filteredFetched.length;
-              appendScanLog(scanState, `[${company.name}] Fetched ${filteredFetched.length} matching jobs via ${board.atsProvider}`);
-              const batchRes = await upsertJobsBatch(filteredFetched);
+              let brand = null;
+              if (filteredFetched.length > 0) {
+                const sampleApply = filteredFetched.find((fj) => fj.directApplyUrl)?.directApplyUrl || '';
+                brand = await resolveCompanyBranding({
+                  name: company.name,
+                  domain: company.officialDomain || company.domain || '',
+                  officialWebsite: company.officialWebsite || '',
+                  careersUrl: company.careersUrl || company.careerUrl || '',
+                  applyUrl: sampleApply,
+                  existing: company,
+                }).catch(() => null);
+                if (brand && (brand.logoUrl !== company.logoUrl || (brand.domain && !company.officialDomain) || brand.logoStatus !== company.logoStatus)) {
+                  await upsertCompany({
+                    ...company,
+                    domain: company.domain || brand.domain || '',
+                    officialDomain: company.officialDomain || brand.domain || '',
+                    officialWebsite: company.officialWebsite || (brand.domain ? `https://${brand.domain}` : ''),
+                    logoUrl: brand.logoUrl || '',
+                    primaryColor: brand.primaryColor || company.primaryColor || '',
+                    secondaryColor: brand.secondaryColor || company.secondaryColor || '',
+                    brandingSource: brand.brandingSource || company.brandingSource || '',
+                    logoStatus: brand.logoStatus || '',
+                    logoCheckedAt: brand.logoCheckedAt || new Date().toISOString(),
+                  }).catch(() => {});
+                }
+              }
+              const brandedBatch = brand
+                ? filteredFetched.map((fj) => ({
+                    ...fj,
+                    logoUrl: sanitizeCompanyLogoUrl(brand.logoUrl || fj.logoUrl || ''),
+                    primaryColor: brand.primaryColor || fj.primaryColor || '',
+                    brandingSource: brand.brandingSource || fj.brandingSource || '',
+                    companyDomain: fj.companyDomain || brand.domain || '',
+                  }))
+                : filteredFetched;
+              appendScanLog(scanState, `[${company.name}] Fetched ${brandedBatch.length} matching jobs via ${board.atsProvider}`);
+              const batchRes = await upsertJobsBatch(brandedBatch);
               if (batchRes.rejectedInvalid || !fetchedJobs.length) complete = false;
               for (const jId of batchRes.jobIds) seenIds.add(jId);
               scanState.inserted += batchRes.inserted;
