@@ -129,6 +129,7 @@ export const startRecruitmentScan = async ({
   mode = 'all',
   alphabet = '',
   companyId = '',
+  companyIds = [],
   country = '',
   atsProvider = '',
   platform = '',
@@ -268,6 +269,7 @@ export const startRecruitmentScan = async ({
             if (c.status === 'inactive' || !validEmployer(c.name) || /hiredoor/i.test(c.domain || '')) return false;
             if (mode === 'letter' && alphabet && c.alphabet !== alphabet.toUpperCase()) return false;
             if (mode === 'company' && companyId && c.companyId !== companyId && c.atsIdentifier !== companyId) return false;
+            if (mode === 'companies' && Array.isArray(companyIds) && companyIds.length > 0 && !companyIds.includes(c.companyId) && !companyIds.includes(c.atsIdentifier)) return false;
             if (mode === 'country' && country && !String(c.country || '').toLowerCase().includes(country.toLowerCase())) return false;
             if (mode === 'ats' && atsProvider && c.atsProvider !== atsProvider) return false;
             if (mode === 'auto-sync' && !c.autoSync) return false;
@@ -427,19 +429,60 @@ export const startRecruitmentScan = async ({
 
 export const retryFailedScanErrors = async () => {
   const unresolved = await listUnresolvedErrors();
-  let retried = 0;
-  for (const err of unresolved.slice(0, 20)) {
+  if (!unresolved.length) {
+    return { retried: 0, scans: [], primaryScan: null, message: 'No unresolved failed scans to retry.' };
+  }
+
+  const companyIds = [];
+  const seenCompanies = new Set();
+  const companyErrors = [];
+  const platformErrors = [];
+
+  for (const err of unresolved.slice(0, 50)) {
     if (err.companyId) {
-      await startRecruitmentScan({ mode: 'company', companyId: err.companyId });
-      await markErrorResolved(err.id);
-      retried += 1;
-    } else if (err.source) {
-      await startRecruitmentScan({ mode: 'platform', platform: err.source });
-      await markErrorResolved(err.id);
-      retried += 1;
+      if (!seenCompanies.has(err.companyId) && companyIds.length < 20) {
+        seenCompanies.add(err.companyId);
+        companyIds.push(err.companyId);
+      }
+      companyErrors.push(err);
+    } else if (err.source && !String(err.source).includes(':')) {
+      platformErrors.push(err);
     }
   }
-  return { retried };
+
+  const scans = [];
+  let retried = 0;
+
+  if (companyIds.length > 0) {
+    const scan = await startRecruitmentScan({ mode: 'companies', companyIds });
+    scans.push(scan);
+    for (const err of companyErrors) {
+      if (seenCompanies.has(err.companyId)) {
+        await markErrorResolved(err.id);
+        retried += 1;
+      }
+    }
+  }
+
+  const seenPlatforms = new Set();
+  for (const err of platformErrors) {
+    const platform = String(err.source || '').trim().toLowerCase();
+    if (!platform || seenPlatforms.has(platform)) continue;
+    seenPlatforms.add(platform);
+    const scan = await startRecruitmentScan({ mode: 'platform', platform });
+    scans.push(scan);
+    await markErrorResolved(err.id);
+    retried += 1;
+  }
+
+  return {
+    retried,
+    scans,
+    primaryScan: scans[0] || null,
+    message: retried > 0
+      ? `Queued retry for ${retried} failed target${retried === 1 ? '' : 's'}.`
+      : 'No retryable failed scans found.',
+  };
 };
 
 const getIstDateParts = () => {

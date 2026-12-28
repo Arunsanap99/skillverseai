@@ -46,9 +46,10 @@ export const createCompanySchema = z.object({
 });
 
 export const scanTriggerSchema = z.object({
-  mode: z.enum(['all', 'a-z', 'letter', 'company', 'country', 'ats', 'platform', 'fresher-global', 'auto-sync']),
+  mode: z.enum(['all', 'a-z', 'letter', 'company', 'companies', 'country', 'ats', 'platform', 'fresher-global', 'auto-sync']),
   alphabet: z.string().max(4).nullish(),
   companyId: z.string().max(120).nullish(),
+  companyIds: z.array(z.string().max(120)).max(50).nullish(),
   country: z.string().max(100).nullish(),
   atsProvider: z.string().max(50).nullish(),
   platform: z.string().max(60).nullish(),

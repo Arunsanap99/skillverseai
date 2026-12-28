@@ -85,6 +85,7 @@ export default function RecruitmentAdminPage() {
   );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [retryingFailed, setRetryingFailed] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [syncError, setSyncError] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
@@ -187,6 +188,18 @@ export default function RecruitmentAdminPage() {
         } else {
           anySuccess = true;
           setData(ovRes.value);
+          const runningScan = (ovRes.value.scans || []).find((s) =>
+            ['running', 'paused'].includes(s?.status)
+          );
+          if (runningScan) {
+            setActiveScan((prev) =>
+              prev && prev.scanId === runningScan.scanId
+                ? { ...prev, ...runningScan }
+                : prev && ['running', 'paused'].includes(prev.status)
+                  ? prev
+                  : runningScan
+            );
+          }
         }
       } else {
         errors.push('recruitment overview');
@@ -343,6 +356,28 @@ export default function RecruitmentAdminPage() {
     }
   };
 
+  const handleRetryFailed = async () => {
+    if (retryingFailed) return;
+    setRetryingFailed(true);
+    try {
+      const res = await recruitmentService.retryFailedScans();
+      if (res?.retried > 0) {
+        toast.success(res.message || `Retried ${res.retried} failed scan(s).`);
+        if (res.primaryScan) {
+          setActiveScan(res.primaryScan);
+          setShowTerminalModal(true);
+        }
+      } else {
+        toast.info(res?.message || 'No unresolved failed scans to retry.');
+      }
+      await loadAdmin({ silent: true });
+    } catch (err) {
+      toast.error(err?.message || 'Failed to retry failed scans.');
+    } finally {
+      setRetryingFailed(false);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
     const q = (userSearch || globalSearch).trim().toLowerCase();
     return usersList.filter((u) => {
@@ -384,9 +419,19 @@ export default function RecruitmentAdminPage() {
       case 'scanner':
         return (
           <>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Scanner Service: Online
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
+                syncError
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  syncError ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'
+                }`}
+              />
+              {syncError ? 'Scanner Service: Offline' : 'Scanner Service: Online'}
             </span>
             <Button
               variant="outline"
@@ -519,12 +564,15 @@ export default function RecruitmentAdminPage() {
           <GlobalScannerTab
             activeScan={activeScan}
             scans={data.scans || []}
+            isOnline={!syncError}
+            unresolvedErrorsCount={(data.errors || []).filter((e) => !e.resolved).length}
+            retryingFailed={retryingFailed}
             onTriggerScan={handleTriggerScan}
             onDiscover={handleDiscover}
-            onPauseScan={(id) => recruitmentService.pauseScan(id).then(setActiveScan)}
-            onResumeScan={(id) => recruitmentService.resumeScan(id).then(setActiveScan)}
-            onCancelScan={(id) => recruitmentService.cancelScan(id).then(setActiveScan)}
-            onRetryFailed={() => recruitmentService.retryFailedScans().then(loadAdmin)}
+            onPauseScan={(id) => recruitmentService.pauseScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to pause scan'))}
+            onResumeScan={(id) => recruitmentService.resumeScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to resume scan'))}
+            onCancelScan={(id) => recruitmentService.cancelScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to cancel scan'))}
+            onRetryFailed={handleRetryFailed}
             onOpenFullTerminal={() => setShowTerminalModal(true)}
             onViewAllHistory={() => handleTabChange('automation')}
           />
@@ -649,12 +697,7 @@ export default function RecruitmentAdminPage() {
               await handleTriggerScan('auto-sync', filters);
               setShowTerminalModal(true);
             }}
-            onRetryFailed={() =>
-              recruitmentService.retryFailedScans().then(() => {
-                toast.success('Retrying failed scans');
-                loadAdmin();
-              })
-            }
+            onRetryFailed={handleRetryFailed}
             onOpenTerminal={() => setShowTerminalModal(true)}
           />
         )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -22,6 +22,9 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export function GlobalScannerTab({
   activeScan,
   scans = [],
+  isOnline = true,
+  unresolvedErrorsCount = 0,
+  retryingFailed = false,
   onTriggerScan,
   onDiscover,
   onPauseScan,
@@ -42,6 +45,16 @@ export function GlobalScannerTab({
   const [hireDoorScanMode, setHireDoorScanMode] = useState('incremental');
   const [discoverSource, setDiscoverSource] = useState('ycombinator');
   const [autoScroll, setAutoScroll] = useState(true);
+  const logContainerRef = useRef(null);
+
+  const displayScan = activeScan || scans[0] || null;
+  const displayLogs = Array.isArray(displayScan?.logs) ? displayScan.logs : [];
+
+  useEffect(() => {
+    if (autoScroll && logContainerRef.current) {
+      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+    }
+  }, [displayLogs.length, autoScroll]);
 
   const handleStartScan = () => {
     if (companySlug.trim()) {
@@ -85,9 +98,9 @@ export function GlobalScannerTab({
     setAlphabet('All');
   };
 
-  const total = Number(activeScan?.total || 0);
-  const processed = Number(activeScan?.processed || 0);
-  const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : activeScan?.status === 'completed' ? 100 : 0;
+  const total = Number(displayScan?.total || 0);
+  const processed = Number(displayScan?.processed || 0);
+  const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : displayScan?.status === 'completed' ? 100 : 0;
 
   return (
     <div className="space-y-4">
@@ -118,9 +131,15 @@ export function GlobalScannerTab({
           </button>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          Scanner Service: Online
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium ${
+            isOnline
+              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+              : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+          }`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+          {isOnline ? 'Scanner Service: Online' : 'Scanner Service: Offline'}
         </span>
       </div>
 
@@ -308,40 +327,58 @@ export function GlobalScannerTab({
       {/* Scan Activity Card */}
       <Card className="p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <Radar className="w-4 h-4 text-indigo-500" />
-            <h3 className="text-sm font-semibold">Scan Activity {activeScan ? `(${activeScan.mode})` : ''}</h3>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
-                activeScan?.status === 'running'
-                  ? 'bg-emerald-500/15 text-emerald-500'
-                  : activeScan?.status === 'paused'
-                  ? 'bg-amber-500/15 text-amber-500'
-                  : 'bg-slate-200 dark:bg-[#1E293B] text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {activeScan?.status || 'idle'}
-            </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <Radar className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-sm font-semibold">Scan Activity {displayScan?.mode ? `(${displayScan.mode})` : ''}</h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                  displayScan?.status === 'running'
+                    ? 'bg-emerald-500/15 text-emerald-500'
+                    : displayScan?.status === 'paused'
+                    ? 'bg-amber-500/15 text-amber-500'
+                    : displayScan?.status === 'failed'
+                    ? 'bg-rose-500/15 text-rose-500'
+                    : 'bg-slate-200 dark:bg-[#1E293B] text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {displayScan?.status || 'idle'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Tracks live progress, pause/resume/cancel controls, and results for the current or latest scan.
+            </p>
           </div>
 
           <div className="flex items-center gap-1.5">
-            {activeScan?.status === 'running' && (
-              <Button size="sm" variant="outline" onClick={() => onPauseScan(activeScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1">
+            {displayScan?.status === 'running' && (
+              <Button size="sm" variant="outline" onClick={() => onPauseScan(displayScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1">
                 <Pause className="w-3 h-3" /> Pause
               </Button>
             )}
-            {activeScan?.status === 'paused' && (
-              <Button size="sm" variant="outline" onClick={() => onResumeScan(activeScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1">
+            {displayScan?.status === 'paused' && (
+              <Button size="sm" variant="outline" onClick={() => onResumeScan(displayScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1">
                 <Play className="w-3 h-3" /> Resume
               </Button>
             )}
-            {activeScan && ['running', 'paused'].includes(activeScan.status) && (
-              <Button size="sm" variant="outline" onClick={() => onCancelScan(activeScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1 text-rose-500">
+            {displayScan && ['running', 'paused'].includes(displayScan.status) && (
+              <Button size="sm" variant="outline" onClick={() => onCancelScan(displayScan.scanId)} className="h-7 px-2.5 text-[11px] gap-1 text-rose-500">
                 <Square className="w-3 h-3" /> Cancel
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={onRetryFailed} className="h-7 px-2.5 text-[11px] gap-1">
-              <RotateCcw className="w-3 h-3" /> Retry Failed
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={retryingFailed}
+              onClick={onRetryFailed}
+              className="h-7 px-2.5 text-[11px] gap-1"
+            >
+              <RotateCcw className={`w-3 h-3 ${retryingFailed ? 'animate-spin' : ''}`} />
+              {retryingFailed
+                ? 'Retrying…'
+                : unresolvedErrorsCount > 0
+                  ? `Retry Failed (${unresolvedErrorsCount})`
+                  : 'Retry Failed'}
             </Button>
           </div>
         </div>
@@ -368,21 +405,21 @@ export function GlobalScannerTab({
             <Briefcase className="w-4 h-4 text-emerald-500 shrink-0" />
             <div>
               <p className="text-[10px] text-slate-500">New Jobs Imported</p>
-              <p className="text-base font-bold text-emerald-500">{activeScan?.inserted || 0}</p>
+              <p className="text-base font-bold text-emerald-500">{displayScan?.inserted || 0}</p>
             </div>
           </div>
           <div className="p-3 rounded-xl border border-slate-200 dark:border-[#24324D] bg-slate-50/70 dark:bg-[#0B1120] flex items-center gap-2.5">
             <Layers className="w-4 h-4 text-amber-500 shrink-0" />
             <div>
               <p className="text-[10px] text-slate-500">Duplicates Skipped</p>
-              <p className="text-base font-bold text-amber-500">{activeScan?.duplicates || 0}</p>
+              <p className="text-base font-bold text-amber-500">{displayScan?.duplicates || 0}</p>
             </div>
           </div>
           <div className="p-3 rounded-xl border border-slate-200 dark:border-[#24324D] bg-slate-50/70 dark:bg-[#0B1120] flex items-center gap-2.5">
             <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
             <div>
               <p className="text-[10px] text-slate-500">Failed Requests</p>
-              <p className="text-base font-bold text-rose-500">{activeScan?.failed || 0}</p>
+              <p className="text-base font-bold text-rose-500">{displayScan?.failed || 0}</p>
             </div>
           </div>
         </div>
@@ -405,11 +442,11 @@ export function GlobalScannerTab({
               </Button>
             </div>
           </div>
-          <div className="h-48 overflow-y-auto rounded-xl bg-[#090D16] p-3 font-mono text-[11px] text-slate-300 space-y-1 border border-slate-800">
-            {(activeScan?.logs || []).length === 0 ? (
+          <div ref={logContainerRef} className="h-48 overflow-y-auto rounded-xl bg-[#090D16] p-3 font-mono text-[11px] text-slate-300 space-y-1 border border-slate-800">
+            {displayLogs.length === 0 ? (
               <p className="text-slate-500">&gt; Ready. Start a scan to stream real-time logs.</p>
             ) : (
-              (activeScan.logs || []).slice(-40).map((line, i) => (
+              displayLogs.slice(-40).map((line, i) => (
                 <p
                   key={i}
                   className={
@@ -449,7 +486,15 @@ export function GlobalScannerTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1E293B]">
-                {scans.slice(0, 5).map((s) => (
+                {scans.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                      {isOnline
+                        ? 'No scans recorded yet. Click Start Scan above to begin.'
+                        : 'Waiting for server connection to load scan history.'}
+                    </td>
+                  </tr>
+                ) : scans.slice(0, 5).map((s) => (
                   <tr key={s.scanId}>
                     <td className="py-2 pr-2 font-medium capitalize">{s.mode}</td>
                     <td className="py-2 pr-2 text-slate-500">+{s.inserted || 0} new, {s.duplicates || 0} dup</td>

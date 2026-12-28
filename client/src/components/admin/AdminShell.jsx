@@ -17,7 +17,6 @@ import {
   Search,
   Sun,
   Moon,
-  RefreshCw,
   Menu,
   X,
   ArrowLeft,
@@ -248,12 +247,6 @@ export function AdminShell({
                   })}
                 </span>
               </span>
-            )}
-            {onRefresh && (
-              <Button variant="outline" size="sm" onClick={onRefresh} className="h-8 gap-1.5 text-xs">
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Refresh</span>
-              </Button>
             )}
             <div className="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-[#24324D]">
               <div className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
