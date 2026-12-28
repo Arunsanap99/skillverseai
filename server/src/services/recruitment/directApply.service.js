@@ -248,10 +248,14 @@ export const buildVerifiedVacancyIndex = (verifiedJobs = []) => {
     const key = normalizeCompanyKey(job.companyName || job.companyId);
     if (!key) continue;
     if (!index.has(key)) index.set(key, []);
+    const tokens = tokenizeTitle(job.title);
     index.get(key).push({
       ...job,
       _directUrl: directUrl,
-      _tokens: tokenizeTitle(job.title),
+      _titleLower: String(job.title || '').trim().toLowerCase(),
+      _tokens: tokens,
+      _tokenSet: new Set(tokens),
+      _locLower: String(job.location || '').toLowerCase().trim(),
     });
   }
   return index;
@@ -268,6 +272,7 @@ export const matchLeadToVerifiedVacancy = (lead = {}, vacancyIndex = new Map()) 
   if (!bucket || bucket.length === 0) return null;
 
   const leadReq = String(lead.atsRequisitionId || '').trim();
+  const leadTitleLower = String(lead.title || '').trim().toLowerCase();
   const leadTokens = tokenizeTitle(lead.title);
   if (leadTokens.length === 0 && !leadReq) return null;
 
@@ -282,25 +287,34 @@ export const matchLeadToVerifiedVacancy = (lead = {}, vacancyIndex = new Map()) 
         matchedJobId: cand.jobId || cand.id || '',
       };
     }
-    if (!locationsCompatible(lead.location, cand.location)) continue;
-    const cTokens = cand._tokens || tokenizeTitle(cand.title);
-    if (cTokens.length === 0) continue;
-    const overlap = leadTokens.filter((t) => cTokens.includes(t)).length;
-    const union = new Set([...leadTokens, ...cTokens]).size || 1;
-    const jaccard = overlap / union;
-    const coverage = overlap / Math.max(leadTokens.length, 1);
-    const exactTitle =
-      String(lead.title || '').trim().toLowerCase() === String(cand.title || '').trim().toLowerCase();
-    const score = exactTitle ? 0.96 : Math.max(jaccard, coverage * 0.85);
-    if (score >= 0.78 && (!best || score > best.confidence)) {
-      best = {
+    const exactTitle = leadTitleLower && cand._titleLower === leadTitleLower;
+    if (exactTitle && locationsCompatible(lead.location, cand._locLower ?? cand.location)) {
+      return {
         matched: true,
         directApplyUrl: cand._directUrl,
-        confidence: Number(score.toFixed(3)),
-        reason: exactTitle ? 'exact_company_title_location' : 'high_confidence_title_location',
+        confidence: 0.96,
+        reason: 'exact_company_title_location',
         matchedJobId: cand.jobId || cand.id || '',
       };
     }
+    const cTokenSet = cand._tokenSet || new Set(cand._tokens || tokenizeTitle(cand.title));
+    if (cTokenSet.size === 0) continue;
+    let overlap = 0;
+    for (const t of leadTokens) if (cTokenSet.has(t)) overlap += 1;
+    if (overlap === 0) continue;
+    const union = leadTokens.length + cTokenSet.size - overlap;
+    const jaccard = union > 0 ? overlap / union : 0;
+    const coverage = overlap / Math.max(leadTokens.length, 1);
+    const score = Math.max(jaccard, coverage * 0.85);
+    if (score < 0.78 || (best && score <= best.confidence)) continue;
+    if (!locationsCompatible(lead.location, cand._locLower ?? cand.location)) continue;
+    best = {
+      matched: true,
+      directApplyUrl: cand._directUrl,
+      confidence: Number(score.toFixed(3)),
+      reason: 'high_confidence_title_location',
+      matchedJobId: cand.jobId || cand.id || '',
+    };
   }
   return best;
 };
