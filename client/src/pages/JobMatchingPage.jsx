@@ -86,7 +86,7 @@ const JM_CACHE_FRESH_MS = 3 * 60 * 1000;
 const JM_FOCUS_STALE_MS = 5 * 60 * 1000;
 const JM_PAGE_SIZE = 30;
 
-const getJmCacheKey = (uid) => (uid ? `skillverse_jm_cache_${uid}` : null);
+const getJmCacheKey = (uid) => (uid ? `skillverse_jm_cache_v2_${uid}` : null);
 
 const readJmCache = (uid) => {
   const key = getJmCacheKey(uid);

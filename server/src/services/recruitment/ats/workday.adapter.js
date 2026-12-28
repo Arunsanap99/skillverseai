@@ -17,6 +17,24 @@ export const parseWorkdayParams = (company) => {
   return null;
 };
 
+export const buildWorkdayJobUrl = (baseHost, site, externalPath = '') => {
+  const raw = String(externalPath || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const normalized = raw.startsWith('/') ? raw : `/${raw}`;
+  const siteSlug = String(site || '').trim();
+  if (!siteSlug) return '';
+  const escapedSite = siteSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`^/(?:[a-z]{2}-[A-Z]{2}/)?${escapedSite}(?:/|$)`, 'i').test(normalized)) {
+    return `${baseHost}${normalized}`;
+  }
+  const localeMatch = normalized.match(/^(\/[a-z]{2}-[A-Z]{2})(\/.*)$/i);
+  if (localeMatch) {
+    return `${baseHost}${localeMatch[1]}/${encodeURIComponent(siteSlug)}${localeMatch[2]}`;
+  }
+  return `${baseHost}/${encodeURIComponent(siteSlug)}${normalized}`;
+};
+
 export const fetchWorkdayJobs = async (company, options = {}) => {
   const wd = parseWorkdayParams(company);
   if (!wd) throw new Error('Invalid Workday identifier (expected tenant|wdX|site or myworkdayjobs URL)');
@@ -53,6 +71,8 @@ export const fetchWorkdayJobs = async (company, options = {}) => {
 
     for (const j of postings) {
       const extPath = j.externalPath || '';
+      const applyUrl = buildWorkdayJobUrl(baseHost, wd.site, extPath);
+      if (!applyUrl) continue;
       all.push(
         normalizeAtsJob({
           company,
@@ -61,7 +81,7 @@ export const fetchWorkdayJobs = async (company, options = {}) => {
           title: j.title,
           description: (j.bulletFields || []).join(' • '),
           location: j.locationsText || '',
-          applyUrl: extPath.startsWith('http') ? extPath : `${baseHost}${extPath}`,
+          applyUrl,
           postedAt: j.postedOn || null,
         })
       );

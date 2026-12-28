@@ -1,4 +1,4 @@
-import { officialPosting } from '../recruitment/posting.js';
+import { isBrokenWorkdayUrl, officialPosting } from '../recruitment/posting.js';
 import crypto from 'crypto';
 import { listPublishedJobs } from '../recruitment/recruitmentDb.service.js';
 import { validateJobRecord } from '../recruitment/jobValidator.service.js';
@@ -27,7 +27,8 @@ export function verifyApplicationUrl(url = '') {
   if (
     /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(host) ||
     /example\.com$/i.test(host) ||
-    /(whatsapp\.com|wa\.me|t\.me|telegram\.|discord\.|instagram\.com|youtube\.com|youtu\.be|facebook\.com|twitter\.com|x\.com)/i.test(host)
+    /(whatsapp\.com|wa\.me|t\.me|telegram\.|discord\.|instagram\.com|youtube\.com|youtu\.be|facebook\.com|twitter\.com|x\.com)/i.test(host) ||
+    isBrokenWorkdayUrl(u)
   ) {
     return { applicationUrl: '', applicationUrlStatus: 'unavailable' };
   }

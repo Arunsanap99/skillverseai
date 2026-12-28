@@ -50,6 +50,8 @@ export function employerLink(value) {
     if (url.protocol !== 'https:' || url.username || url.password ||
         /hiredoor\.|(?:^|\.)(?:linkedin|naukri|indeed|glassdoor|remotive|arbeitnow|remoteok|himalayas|weworkremotely|internshala|unstop|foundit|telegram|whatsapp|skillverse)\./i.test(url.hostname) ||
         /[?&](redirect|url|target|returnUrl)=/i.test(value)) return '';
+    if (/^community\.workday\.com$/i.test(url.hostname) && /\/invalid-url/i.test(url.pathname)) return '';
+    if (/\.wd\d+\.myworkdayjobs\.com$/i.test(url.hostname) && /^\/(?:[a-z]{2}-[A-Z]{2}\/)?job\//i.test(url.pathname)) return '';
     return url.href;
   } catch {
     return '';

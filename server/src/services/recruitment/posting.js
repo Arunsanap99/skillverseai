@@ -10,16 +10,40 @@ export function placeholderDomain(value) {
   return /(?:^|\.)(?:example\.(?:com|org|net)|example|test|invalid|localhost)$/i.test(normalizeDomain(value));
 }
 
+export function isBrokenWorkdayUrl(value = '') {
+  try {
+    const u = value instanceof URL ? value : new URL(value);
+    if (/^community\.workday\.com$/i.test(u.hostname) && /\/invalid-url/i.test(u.pathname)) return true;
+    return /\.wd\d+\.myworkdayjobs\.com$/i.test(u.hostname) && /^\/(?:[a-z]{2}-[A-Z]{2}\/)?job\//i.test(u.pathname);
+  } catch {
+    return true;
+  }
+}
+
+function normalizeWorkdayUrl(url, rawIdentifiers = []) {
+  if (/^community\.workday\.com$/i.test(url.hostname) && /\/invalid-url/i.test(url.pathname)) return null;
+  const hostMatch = url.hostname.match(/^([^.]+)\.(wd\d+)\.myworkdayjobs\.com$/i);
+  const pathMatch = url.pathname.match(/^(\/[a-z]{2}-[A-Z]{2})?(\/job\/.+)$/i);
+  if (!hostMatch || !pathMatch) return url;
+  const parsedIds = rawIdentifiers
+    .map(v => String(v || '').split('|').map(s => s.trim()))
+    .filter(p => p.length >= 3 && p[0].toLowerCase() === hostMatch[1].toLowerCase() && p[2]);
+  const match = parsedIds.find(p => p[1].toLowerCase() === hostMatch[2].toLowerCase()) || parsedIds[0];
+  if (!match) return null;
+  return new URL(`${url.origin}${pathMatch[1] || ''}/${encodeURIComponent(match[2])}${pathMatch[2]}${url.search}`);
+}
+
 export function officialPosting(job, company = {}) {
   const domain = normalizeDomain(company.officialDomain || company.domain || company.officialWebsite || job.companyDomain || job.officialWebsite || '');
-  const tenants = [company.atsIdentifier, ...(company.careerBoards || []).map(b => b.atsIdentifier), job.atsIdentifier]
-    .filter(Boolean).map(v => String(v).split('|')[0].toLowerCase());
+  const rawIdentifiers = [company.atsIdentifier, ...(company.careerBoards || []).map(b => b.atsIdentifier), job.atsIdentifier].filter(Boolean);
+  const tenants = rawIdentifiers.map(v => String(v).split('|')[0].toLowerCase());
   for (const link of [job.directApplyUrl, job.originalApplyUrl, job.applyUrl, job.applicationUrl]) {
     if (!isSafeExternalUrl(link)) continue;
-    const url = new URL(link);
+    const url = normalizeWorkdayUrl(new URL(link), rawIdentifiers);
+    if (!url) continue;
     const host = url.hostname;
     if (url.protocol !== 'https:' || url.username || url.password || blocked.test(host) ||
-        /hiredoor\.|[?&](redirect|url|target|returnUrl)=/i.test(link)) continue;
+        /hiredoor\.|[?&](redirect|url|target|returnUrl)=/i.test(url.href)) continue;
     const parts = url.pathname.toLowerCase().split('/').filter(Boolean);
     const hasId = /[?&](gh_jid|jobId|ashby_jid|lever|requisitionId)=[^&]+/i.test(url.search);
     if (!hasId && (!parts.length || /^(careers?|jobs?|join-us|openings?|apply|search|positions)$/.test(parts.at(-1)))) continue;
