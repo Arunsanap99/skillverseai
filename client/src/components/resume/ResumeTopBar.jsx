@@ -65,7 +65,7 @@ export const ResumeTopBar = ({
   };
 
   return (
-    <header className="z-20 bg-white dark:bg-[#111524] px-4 sm:px-6 py-2.5 transition-colors no-print">
+    <header className="z-20 bg-white dark:bg-[#111524] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 sm:px-4 py-2.5 transition-colors no-print shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 max-w-full">
         {/* Left: Back Navigation + Editable Document Title & Inline Save Dot */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 sm:flex-initial">
