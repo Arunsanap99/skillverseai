@@ -65,7 +65,7 @@ export const UNIVERSAL_SOURCE_REGISTRY = [
 
   // ── Authorized Chromium Collection ──────────────────────────────────────────
   { id: 'hiredoor', name: 'HireDoor · public listings', category: 'Discovery', websiteUrl: 'https://hiredoor.in/latest-jobs', collectionMethod: 'public_search', authRequired: false, enabledByDefault: true, rateLimitRpm: 8 },
-  { id: 'linkedin', name: 'LinkedIn Jobs · public listings', category: 'Discovery', websiteUrl: 'https://www.linkedin.com/jobs/', collectionMethod: 'public_search', authRequired: false, enabledByDefault: true, rateLimitRpm: 5 },
+  { id: 'linkedin', name: 'LinkedIn Jobs · public listings', category: 'Discovery', websiteUrl: 'https://www.linkedin.com/jobs/', collectionMethod: 'public_search', authRequired: false, enabledByDefault: true, accessStatus: ACCESS_STATUS.PARTIAL, rateLimitRpm: 5, licensingNote: 'Public search only (no login/cookie bypass); bare HTTP gets 429 and browser results may hit rate limits or authwall' },
   { id: 'internshala', name: 'Internshala (Chromium)', category: 'Authorized Chromium', websiteUrl: 'https://internshala.com', collectionMethod: 'chromium_authorized', authRequired: true, envKeys: ['INTERNSHALA_EMAIL', 'INTERNSHALA_PASSWORD'], accessStatus: ACCESS_STATUS.CREDENTIALS_REQUIRED, rateLimitRpm: 5 },
   { id: 'wellfound', name: 'Wellfound (AngelList) - Public', category: 'Authorized Chromium', websiteUrl: 'https://wellfound.com/', collectionMethod: 'chromium_public', authRequired: false, enabledByDefault: true, rateLimitRpm: 6 },
   { id: 'remote_co', name: 'Remote.co - Public', category: 'Authorized Chromium', websiteUrl: 'https://remote.co/', collectionMethod: 'chromium_public', authRequired: false, enabledByDefault: true, rateLimitRpm: 6 },

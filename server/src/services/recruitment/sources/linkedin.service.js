@@ -1,26 +1,77 @@
 import { runWithBrowserContext } from '../browserManager.service.js';
+import { sanitizeListingUrl } from '../directApply.service.js';
 
-// Public search only. Never sign in or use a saved browser session.
-export const scrapeLinkedInJobs = async ({ maxJobs = 30 } = {}) =>
+// Public search only. Never sign in, use saved cookies, or bypass 429/authwall/challenges.
+export const scrapeLinkedInJobs = async ({
+  maxJobs = 30,
+  keywords = 'Software Engineer',
+  location = 'India',
+} = {}) =>
   runWithBrowserContext({
     sourceId: 'linkedin',
     persistSession: false,
     maxRetries: 0,
     async fn(context) {
       const page = await context.newPage();
-      const response = await page.goto('https://www.linkedin.com/jobs/search/?keywords=Software%20Engineer&location=India', {
-        waitUntil: 'domcontentloaded', timeout: 25000,
+      const params = new URLSearchParams({ keywords, location });
+      const searchUrl = `https://www.linkedin.com/jobs/search/?${params.toString()}`;
+      const response = await page.goto(searchUrl, {
+        waitUntil: 'domcontentloaded',
+        timeout: 25000,
       });
-      if (!response?.ok() || /authwall|checkpoint|login|challenge/i.test(page.url())) {
-        throw new Error('LinkedIn public listings unavailable. Scan stopped.');
+      const status = response?.status() || 0;
+      const finalUrl = page.url();
+      if (status === 429) {
+        throw new Error('LinkedIn rate limited public search (HTTP 429). Scan stopped without retry.');
       }
-      const jobs = await page.locator('.base-search-card').evaluateAll((cards, limit) =>
-        cards.slice(0, limit).map(card => ({
-          companyName: card.querySelector('.base-search-card__subtitle')?.textContent.trim(),
-          title: card.querySelector('.base-search-card__title')?.textContent.trim(),
-          location: card.querySelector('.job-search-card__location')?.textContent.trim(),
-        })).filter(job => job.companyName && job.title), maxJobs);
-      if (!jobs.length) throw new Error('No public job cards returned by LinkedIn.');
+      if (!response?.ok()) {
+        throw new Error(`LinkedIn public listings unavailable (HTTP ${status || 'error'}). Scan stopped.`);
+      }
+      if (/authwall|checkpoint|login|challenge|signup/i.test(finalUrl)) {
+        throw new Error('LinkedIn redirected to login/authwall challenge. Scan stopped.');
+      }
+
+      const rawJobs = await page.locator('.base-search-card').evaluateAll(
+        (cards, limit) =>
+          cards.slice(0, limit).map((card) => {
+            const linkEl = card.querySelector('a.base-card__full-link, a[href*="/jobs/view/"]');
+            const timeEl = card.querySelector('time');
+            return {
+              companyName: card.querySelector('.base-search-card__subtitle')?.textContent?.trim() || '',
+              title: card.querySelector('.base-search-card__title')?.textContent?.trim() || '',
+              location: card.querySelector('.job-search-card__location')?.textContent?.trim() || '',
+              rawUrl: linkEl?.getAttribute('href') || '',
+              postedAt: timeEl?.getAttribute('datetime') || '',
+            };
+          }).filter((job) => job.companyName && job.title),
+        maxJobs
+      );
+
+      if (!rawJobs.length) {
+        throw new Error('No public job cards returned by LinkedIn.');
+      }
+
+      const jobs = rawJobs.map((j) => {
+        let cleanUrl = sanitizeListingUrl(j.rawUrl);
+        if (cleanUrl) {
+          try {
+            const u = new URL(cleanUrl);
+            ['position', 'pageNum', 'refId', 'trackingId', 'trk', 'trkInfo'].forEach((k) => u.searchParams.delete(k));
+            cleanUrl = u.href;
+          } catch {
+            // keep sanitized url
+          }
+        }
+        return {
+          companyName: j.companyName,
+          title: j.title,
+          location: j.location,
+          originalSourceUrl: cleanUrl,
+          sourceUrl: cleanUrl,
+          postedAt: j.postedAt || null,
+          source: 'linkedin',
+        };
+      });
       return { jobs };
     },
   });
