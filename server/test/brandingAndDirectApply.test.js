@@ -163,14 +163,24 @@ test('Lead-to-vacancy matching enforces exact normalized employer key and reject
 
 test('Shadow vacancy verifier avoids treating bare hostname/old sync as active', () => {
   const stale = classifyVacancyShadow({
-    jobId: 'sf_old',
+    jobId: 'sf_stale_5d',
+    source: 'workday',
+    atsIdentifier: 'salesforce|wd12|External_Career_Site',
+    directApplyUrl: 'https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/SF/Eng_1',
+    lastSeenAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+    status: 'published',
+  });
+  assert.equal(stale.shadowVacancyStatus, 'unverified');
+
+  const expiredOld = classifyVacancyShadow({
+    jobId: 'sf_old_10d',
     source: 'workday',
     atsIdentifier: 'salesforce|wd12|External_Career_Site',
     directApplyUrl: 'https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/SF/Eng_1',
     lastSeenAt: new Date(Date.now() - 10 * 86400000).toISOString(),
     status: 'published',
   });
-  assert.equal(stale.shadowVacancyStatus, 'unverified');
+  assert.equal(expiredOld.shadowVacancyStatus, 'expired');
 
   const fresh = classifyVacancyShadow({
     jobId: 'gh_fresh',
@@ -199,3 +209,4 @@ test('Confirmed ATS board registry loads 900+ boards with normalized Workday pip
     assert.equal(b.atsIdentifier.split('|').length, 3, `Expected tenant|cluster|site for ${b.name}`);
   }
 });
+

@@ -1,5 +1,5 @@
 const DAY_MS = 86400000;
-export const DEFAULT_JOB_MAX_STALE_DAYS = 30;
+export const DEFAULT_JOB_MAX_STALE_DAYS = 7;
 
 export const getJobMaxStaleDays = () => {
   const n = Number(process.env.JOB_MAX_STALE_DAYS);

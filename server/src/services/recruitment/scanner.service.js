@@ -574,7 +574,7 @@ export const initRecruitmentScheduler = async () => {
   const settings = await getRecruitmentSettings();
   logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 15 * * *' }, 'Recruitment daily scheduler initialized');
 
-  schedulerTimer = setInterval(async () => {
+  const runSchedulerTick = async () => {
     try {
       const cfg = await getRecruitmentSettings();
       if (!cfg.autoScan) return;
@@ -584,8 +584,8 @@ export const initRecruitmentScheduler = async () => {
       const targetTotalMins = target.hour * 60 + target.minute;
       const diffMins = nowTotalMins - targetTotalMins;
 
-      // Trigger once per IST day within a 15-minute window of the configured cron time
-      if (diffMins >= 0 && diffMins < 15 && lastScheduledIstDate !== ist.date) {
+      // Trigger once per IST day within a 30-minute window so Render cold starts never miss the tick
+      if (diffMins >= 0 && diffMins < 30 && lastScheduledIstDate !== ist.date) {
         lastScheduledIstDate = ist.date;
         logger.info({ ist, cron: cfg.cron }, 'Starting scheduled daily recruitment scan (ATS companies)');
         await startRecruitmentScan({
@@ -597,7 +597,7 @@ export const initRecruitmentScheduler = async () => {
       }
       // Separate discovery & 7-day company verification worker 1 hour after the daily job scan
       const discoveryHour = (target.hour + 1) % 24;
-      if (ist.hour === discoveryHour && ist.minute < 15 && lastDiscoveryIstDate !== ist.date) {
+      if (ist.hour === discoveryHour && ist.minute < 30 && lastDiscoveryIstDate !== ist.date) {
         lastDiscoveryIstDate = ist.date;
         logger.info({ ist }, 'Starting scheduled company discovery & 7-day verification worker');
         await seedCuratedEmployers().catch(() => null);
@@ -607,7 +607,12 @@ export const initRecruitmentScheduler = async () => {
     } catch (err) {
       logger.warn({ err: err.message }, 'Scheduled recruitment worker check failed');
     }
-  }, 15 * 60 * 1000);
+  };
+
+  // Run shortly after startup and every 5 min so wake-up pings catch the window before Render sleeps
+  const bootTimer = setTimeout(runSchedulerTick, 60 * 1000);
+  if (bootTimer.unref) bootTimer.unref();
+  schedulerTimer = setInterval(runSchedulerTick, 5 * 60 * 1000);
   if (schedulerTimer.unref) schedulerTimer.unref();
 };
 
