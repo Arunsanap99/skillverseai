@@ -139,7 +139,17 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
     ? persona.introMessage || buildStandardizedIntro(persona.name, language)
     : '';
 
+  const fallbackAudioRef = useRef(null);
   const stopFallbackSpeech = useCallback(() => {
+    if (fallbackAudioRef.current) {
+      try {
+        fallbackAudioRef.current.pause();
+        const prevSrc = fallbackAudioRef.current.src;
+        fallbackAudioRef.current.src = '';
+        if (prevSrc?.startsWith('blob:')) URL.revokeObjectURL(prevSrc);
+      } catch (_) {}
+      fallbackAudioRef.current = null;
+    }
     try {
       window.speechSynthesis?.cancel();
     } catch (_) {}
@@ -147,9 +157,36 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
     setIsPlaying(false);
   }, []);
 
-  const startFallbackSpeech = useCallback(() => {
+  const startFallbackSpeech = useCallback(async () => {
     if (!persona || !introQuote) return;
     stopFallbackSpeech();
+
+    // First try the exact same neural Gemini voice used in the live interview
+    try {
+      const audioUrl = await interviewService.getSpeechAudio(
+        introQuote,
+        persona.ttsVoice || persona.voice,
+        persona.geminiVoice
+      );
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        audio.volume = isMuted ? 0 : volume;
+        fallbackAudioRef.current = audio;
+        audio.onplay = () => {
+          setIsFallbackSpeaking(true);
+          setIsPlaying(true);
+        };
+        audio.onended = () => {
+          stopFallbackSpeech();
+        };
+        audio.onerror = () => {
+          stopFallbackSpeech();
+        };
+        await audio.play();
+        return;
+      }
+    } catch (_) {}
+
     if (typeof window === 'undefined' || !window.speechSynthesis) {
       setIsFallbackSpeaking(true);
       setIsPlaying(true);
@@ -157,8 +194,20 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
     }
     try {
       const utter = new SpeechSynthesisUtterance(introQuote);
-      utter.lang = /hindi/i.test(language) ? 'hi-IN' : 'en-IN';
-      utter.rate = 0.98;
+      const langCode = /hindi/i.test(language) ? 'hi-IN' : /marathi/i.test(language) ? 'mr-IN' : 'en-IN';
+      utter.lang = langCode;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const isFemale = String(persona?.gender || '').toLowerCase() === 'female';
+      const femaleHints = /(female|woman|neerja|swara|heera|kalpana|zira|aria|jenny|samantha|victoria|karen|veena|lekha|priya|aditi|raveena)/i;
+      const maleHints = /(\bmale\b|\bman\b|prabhat|ravi|hemant|madhur|david|mark|daniel|alex|guy|ryan|rishabh|arjun)/i;
+      const neuralHints = /(natural|neural|online|google)/i;
+      const langPool = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(langCode.slice(0, 2)));
+      const pool = langPool.length ? langPool : voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
+      const genderPool = (pool.length ? pool : voices).filter((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name)));
+      const matchedVoice = genderPool.find((v) => neuralHints.test(v.name)) || genderPool[0] || pool.find((v) => neuralHints.test(v.name)) || pool[0];
+      if (matchedVoice) utter.voice = matchedVoice;
+      utter.pitch = isFemale ? 1.04 : 0.94;
+      utter.rate = 0.96;
       utter.volume = isMuted ? 0 : volume;
       utter.onstart = () => {
         setIsFallbackSpeaking(true);
@@ -292,6 +341,9 @@ const InterviewerPreviewModal = ({ persona, language = 'English', onClose }) => 
     if (videoRef.current) {
       videoRef.current.volume = volume;
       videoRef.current.muted = isMuted;
+    }
+    if (fallbackAudioRef.current) {
+      fallbackAudioRef.current.volume = isMuted ? 0 : volume;
     }
   }, [volume, isMuted]);
 

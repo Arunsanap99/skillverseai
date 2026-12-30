@@ -247,14 +247,14 @@ export const AIAvatar = React.memo(({
   const streamMatchesPersona = !webrtcMeta?.personaId || webrtcMeta.personaId === persona?.id;
   const showLiveVideo = Boolean(webrtcStream && streamMatchesPersona && isWebrtcPlaying && !showActiveMuseTalk &&
     (!isSpeaking || avatarMode === 'wav2lip256' || avatarMode === 'musetalk_remote'));
+  // Prefer real audio-clock-synced viseme + LivePortrait idle eye-contact/motion track whenever the atlas is ready;
+  // only fall back to the looped intro preview MP4 if the viseme atlas has not loaded yet.
+  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
+    visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
   const showTalkingPreview = Boolean(!showLiveVideo && !showActiveMuseTalk &&
+    !showWordVisemeCanvas &&
     talkingPreviewUrl && !talkingPreviewFailed && isSpeaking && isAudioPlaying);
   const showActiveTalkingPreview = Boolean(showTalkingPreview && playingTalkingPreview === talkingPreviewUrl);
-  // Fall back to the 60fps viseme + blink + head-motion canvas whenever live WebRTC
-  // or the full-frame talking/idle MP4 is unavailable or still failing to play.
-  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
-    !showActiveTalkingPreview &&
-    visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
 
   const motionTrack = !idleFailed && playingIdle === idleVideoUrl && visemeAtlas?.mouth
     ? mouthTracks[avatarKey] : null;
@@ -334,7 +334,8 @@ export const AIAvatar = React.memo(({
       }, 125 + Math.random() * 35);
     };
     const scheduleBlink = () => {
-      const delayMs = 2200 + Math.random() * 1800;
+      // Natural human blink interval (~2.8–5.0s) for steady, attentive eye contact
+      const delayMs = 2800 + Math.random() * 2200;
       blinkTimeout = setTimeout(() => triggerBlink(true), delayMs);
     };
     scheduleBlink();
@@ -372,6 +373,7 @@ export const AIAvatar = React.memo(({
     lastDrawnTileRef.current = '';
     let lastLipTickMs = 0;
     let lastTileSwitchMs = 0;
+    let drawnCue = null;
     let quietSince = null;
     // The 20 shipped 768x432 portraits have eyelids at y=82..124 and mouths at y=129..191.
     function paintRegion(key, x, y, w, h, alpha = 1) {
@@ -516,15 +518,16 @@ export const AIAvatar = React.memo(({
         if (stable && ready && targetKey !== lastDrawnTileRef.current) {
           prevPose = lastDrawnTileRef.current || 'REST';
           lastDrawnTileRef.current = targetKey;
+          drawnCue = cue || null;
           lastTileSwitchMs = now;
           poseBlend = 0;
         }
       }
 
-      // Smooth cross-fade (~50ms) between consecutive viseme poses so lips glide naturally.
+      // Smooth cross-fade (~65ms) between consecutive viseme poses so lips glide naturally.
       const wasBlending = poseBlend < 1;
       if (wasBlending) {
-        poseBlend = Math.min(1, poseBlend + dt / 50);
+        poseBlend = Math.min(1, poseBlend + dt / 65);
       }
 
       if (motionTrack) {
@@ -544,10 +547,11 @@ export const AIAvatar = React.memo(({
 
       if (headStage) {
         const tSec = now * 0.001;
-        const easing = 1 - Math.exp(-dt / 145);
-        const targetX = (latestHeadCue?.x || 0) * 0.55 + Math.sin(tSec * 0.72) * 2;
-        const targetY = (latestHeadCue?.y || 0) * 0.55 + Math.sin(tSec * 1.35) * 1.6 + latestSampleLevel * 2;
-        const targetRot = (latestHeadCue?.rot || 0) * 0.55 + Math.sin(tSec * 0.65) * 0.55;
+        const easing = 1 - Math.exp(-dt / 180);
+        // Subtle, composed head breathing and eye-line steadiness toward the candidate
+        const targetX = (latestHeadCue?.x || 0) * 0.4 + Math.sin(tSec * 0.58) * 1.1;
+        const targetY = (latestHeadCue?.y || 0) * 0.4 + Math.sin(tSec * 1.15) * 1.2 + latestSampleLevel * 1.4;
+        const targetRot = (latestHeadCue?.rot || 0) * 0.35 + Math.sin(tSec * 0.52) * 0.35;
         smoothHead.x += (targetX - smoothHead.x) * easing;
         smoothHead.y += (targetY - smoothHead.y) * easing;
         smoothHead.rot += (targetRot - smoothHead.rot) * easing;

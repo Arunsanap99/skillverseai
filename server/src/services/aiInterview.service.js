@@ -1147,8 +1147,16 @@ const setCachedTts = (key, buf) => {
   return buf;
 };
 
+const sanitizeSpeechText = (raw = '') =>
+  String(raw || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*_~`#]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = null) =>
   new Promise((resolve, reject) => {
+    const cleanSpeech = sanitizeSpeechText(text).slice(0, 1400);
     const modelName = env.GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-latest';
     const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${geminiKey}`;
     const ws = new WebSocket(wsUrl);
@@ -1202,7 +1210,7 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
             systemInstruction: {
               parts: [
                 {
-                  text: 'You are a verbatim text-to-speech reader. Read aloud ONLY the exact words inside the brackets, word for word, with natural human pronunciation and zero additions.',
+                  text: 'You are a verbatim text-to-speech reader for a calm, attentive corporate technical interviewer. Read aloud ONLY the exact words inside the brackets, word for word, with zero additions. Speak fluently and clearly with natural human pacing, crisp pronunciation of technical terms, warm conversational tone, and brief natural pauses at punctuation.',
                 },
               ],
             },
@@ -1222,7 +1230,7 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
                 turns: [
                   {
                     role: 'user',
-                    parts: [{ text: `Speak verbatim: [${String(text).slice(0, 1400)}]` }],
+                    parts: [{ text: `Speak verbatim: [${cleanSpeech}]` }],
                   },
                 ],
                 turnComplete: true,
