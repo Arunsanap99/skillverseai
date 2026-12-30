@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { placeholderDomain, officialPosting, validEmployer, salaryFields, isBrokenWorkdayUrl } from '../src/services/recruitment/posting.js';
 import { buildWorkdayJobUrl } from '../src/services/recruitment/ats/workday.adapter.js';
+import { isHiringExpired, isJobStale } from '../src/services/recruitment/deadline.js';
 
 test('exclude metadata and aggregator links even when listed as employer domains', () => {
   for (const name of ['5h ago', '2 days ago', 'Dummy Company']) assert.equal(validEmployer(name), false);
@@ -63,4 +64,15 @@ test('Workday job URLs include the site slug, repair legacy links, and reject in
   );
   assert.equal(officialPosting({ applyUrl: legacy }), '');
   assert.equal(officialPosting({ applyUrl: 'https://community.workday.com/invalid-url', atsIdentifier: 'salesforce|wd12|External_Career_Site' }), '');
+});
+
+test('Old unseen jobs automatically expire after stale threshold while fresh jobs remain active', () => {
+  const now = Date.now();
+  const oldIso = new Date(now - 31 * 86400000).toISOString();
+  const freshIso = new Date(now - 2 * 86400000).toISOString();
+  assert.equal(isJobStale({ lastSeenAt: oldIso }, now), true);
+  assert.equal(isHiringExpired({ status: 'published', lastSeenAt: oldIso }, now), true);
+  assert.equal(isJobStale({ lastSeenAt: freshIso }, now), false);
+  assert.equal(isHiringExpired({ status: 'published', lastSeenAt: freshIso }, now), false);
+  assert.equal(isJobStale({ status: 'published' }, now), false);
 });

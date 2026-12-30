@@ -11,7 +11,9 @@ import { scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import { resolveDirectApplyUrl } from './directApplyResolver.service.js';
 import {
   chunkedBatchWrite,
+  cleanupInterruptedScans,
   COLLECTIONS,
+  expireStaleJobsInDb,
   getRecruitmentSettings,
   listAllCompaniesRaw,
   listAllJobsRaw,
@@ -556,10 +558,10 @@ const getIstDateParts = () => {
   };
 };
 
-const parseDailyCron = (cronExpr = '0 3 * * *') => {
-  const parts = String(cronExpr || '0 3 * * *').trim().split(/\s+/);
+const parseDailyCron = (cronExpr = '0 15 * * *') => {
+  const parts = String(cronExpr || '0 15 * * *').trim().split(/\s+/);
   const minute = Number.isFinite(Number(parts[0])) ? Number(parts[0]) : 0;
-  const hour = Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 3;
+  const hour = Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 15;
   return {
     hour: Math.max(0, Math.min(23, hour)),
     minute: Math.max(0, Math.min(59, minute)),
@@ -568,8 +570,9 @@ const parseDailyCron = (cronExpr = '0 3 * * *') => {
 
 export const initRecruitmentScheduler = async () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
+  await cleanupInterruptedScans({ activeScanIds: new Set(activeScans.keys()) }).catch(() => null);
   const settings = await getRecruitmentSettings();
-  logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 3 * * *' }, 'Recruitment daily scheduler initialized');
+  logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 15 * * *' }, 'Recruitment daily scheduler initialized');
 
   schedulerTimer = setInterval(async () => {
     try {
@@ -590,6 +593,7 @@ export const initRecruitmentScheduler = async () => {
           postedWithin: cfg.defaultPostedWithin || '2d',
           experienceLevel: cfg.defaultExperienceLevel || 'fresher',
         });
+        await expireStaleJobsInDb().catch(() => null);
       }
       // Separate discovery & 7-day company verification worker 1 hour after the daily job scan
       const discoveryHour = (target.hour + 1) % 24;

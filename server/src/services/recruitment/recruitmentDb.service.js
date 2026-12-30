@@ -400,7 +400,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
   if (inFlightCollections.has(cacheKey)) return inFlightCollections.get(cacheKey);
   const db = getDb();
-  const readTimeout = mem.length > 0 ? Math.min(4000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
+  const readTimeout = mem.length > 0 ? Math.min(8000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
   const reqPromise = (async () => {
     try {
       let q = db.collection(collectionName);
@@ -1066,7 +1066,7 @@ export const getRecruitmentSettings = async () => {
     existing || {
       id: 'scanner_config',
       autoScan: process.env.RECRUITMENT_AUTO_SCAN !== 'false',
-      cron: process.env.RECRUITMENT_SCAN_CRON || '0 3 * * *',
+      cron: process.env.RECRUITMENT_SCAN_CRON || '0 15 * * *',
       timezone: process.env.RECRUITMENT_TIMEZONE || 'Asia/Kolkata',
       maxConcurrency: Number(process.env.SCAN_MAX_CONCURRENCY || 5),
       maxRetries: Number(process.env.SCAN_MAX_RETRIES || 3),
@@ -1191,6 +1191,54 @@ export const getDiscoveryCheckpoint = async (key) => {
 export const listUnresolvedErrors = async () => {
   const errs = await listCollection(COLLECTIONS.scanErrors, 200);
   return errs.filter((e) => !e.resolved);
+};
+
+export const expireStaleJobsInDb = async ({ maxStaleDays, maxUpdates = 400 } = {}) => {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const { isHiringExpired: checkExpired } = await import('./deadline.js');
+  const jobs = await listAllJobsRaw();
+  const ops = [];
+  for (const j of jobs) {
+    if (ops.length >= maxUpdates) break;
+    if (j.status !== 'published') continue;
+    const isExpired = maxStaleDays
+      ? (() => {
+          const seen = j.lastSeenAt || j.lastVerifiedAt || j.firstSeenAt || j.postedAt;
+          const ms = seen ? Date.parse(seen) : NaN;
+          return Number.isFinite(ms) && now - ms > maxStaleDays * 86400000;
+        })() || checkExpired(j, now)
+      : checkExpired(j, now);
+    if (!isExpired) continue;
+    ops.push({
+      collection: COLLECTIONS.jobs,
+      id: j.jobId || j.id,
+      data: { status: 'expired', expiredReason: 'stale_or_deadline_passed', expiredAt: nowIso },
+    });
+  }
+  if (ops.length > 0) await chunkedBatchWrite(ops);
+  return { checked: jobs.length, expired: ops.length };
+};
+
+export const cleanupInterruptedScans = async ({ activeScanIds = new Set(), maxAgeMs = 2 * 3600000 } = {}) => {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const scans = await listCollection(COLLECTIONS.scanHistory, 100);
+  const ops = [];
+  for (const s of scans) {
+    const id = s.scanId || s.id;
+    if (!id || s.status !== 'running' || activeScanIds.has(id)) continue;
+    const startedMs = s.startedAt ? Date.parse(s.startedAt) : 0;
+    if (!startedMs || now - startedMs >= maxAgeMs) {
+      ops.push({
+        collection: COLLECTIONS.scanHistory,
+        id,
+        data: { status: 'interrupted', finishedAt: s.finishedAt || nowIso, interruptedReason: 'server_restart_or_sleep' },
+      });
+    }
+  }
+  if (ops.length > 0) await chunkedBatchWrite(ops);
+  return { cleaned: ops.length };
 };
 export const markErrorResolved = async (id) => {
   await chunkedBatchWrite([{ collection: COLLECTIONS.scanErrors, id, data: { resolved: true, resolvedAt: new Date().toISOString() } }]);
