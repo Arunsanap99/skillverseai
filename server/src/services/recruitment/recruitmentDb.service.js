@@ -308,12 +308,19 @@ const cleanUndefined = (obj) => {
 
 const collectionCache = new Map();
 const inFlightCollections = new Map();
-const COLLECTION_CACHE_TTL = 10 * 60 * 1000; // 10 minutes — writes invalidate immediately
+const COLLECTION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes — writes update memoryStore & cache in place
 
-const invalidateCollectionCache = (collectionName) => {
-  for (const key of collectionCache.keys()) {
-    if (key.startsWith(`${collectionName}:`)) collectionCache.delete(key);
-  }
+const getCollectionTtl = (collectionName) =>
+  collectionName === COLLECTIONS.jobs || collectionName === COLLECTIONS.companies
+    ? COLLECTION_CACHE_TTL
+    : 10 * 60 * 1000;
+
+const refreshCollectionCache = (collectionName) => {
+  const cached = collectionCache.get(collectionName);
+  if (!cached) return;
+  const colMap = memoryStore[collectionName];
+  if (!colMap) return;
+  cached.items = Array.from(colMap.values());
 };
 
 export const invalidateAllCollectionCaches = () => {
@@ -321,8 +328,9 @@ export const invalidateAllCollectionCaches = () => {
 };
 
 function applyToMemory(operations) {
+  const touched = new Set();
   for (const op of operations) {
-    invalidateCollectionCache(op.collection);
+    touched.add(op.collection);
     if (op.collection === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
     const colMap = memoryStore[op.collection];
     if (colMap) {
@@ -331,6 +339,7 @@ function applyToMemory(operations) {
       else colMap.set(op.id, { ...(colMap.get(op.id) || {}), ...cleanUndefined(op.data) });
     }
   }
+  for (const col of touched) refreshCollectionCache(col);
   scheduleSaveSnapshot();
 }
 
@@ -383,41 +392,45 @@ function publicCatalogFallback(collectionName) {
       ![COLLECTIONS.jobs, COLLECTIONS.companies].includes(collectionName)) return [];
   if (!publicCatalog) {
     publicCatalog = { jobs: [], companies: [] };
-    try {
-      const { jobs, companies } = JSON.parse(fs.readFileSync(new URL('../../data/public-recruitment.json', import.meta.url), 'utf8'));
-      publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
-      for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
-      publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Public recruitment catalog unavailable');
+    const catalogPath = new URL('../../data/public-recruitment.json', import.meta.url);
+    if (fs.existsSync(catalogPath)) {
+      try {
+        const { jobs, companies } = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+        publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
+        for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
+        publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
+      } catch (err) {
+        logger.warn({ err: err.message }, 'Public recruitment catalog unavailable');
+      }
     }
   }
   return publicCatalog[collectionName];
 }
 
 export const listCollection = async (collectionName, limit = 500, selectFields = null) => {
-  const cacheKey = `${collectionName}:${limit}:${Array.isArray(selectFields) ? selectFields.join(',') : 'full'}`;
-  const cached = collectionCache.get(cacheKey);
-  if (cached && Date.now() - cached.ts < COLLECTION_CACHE_TTL) {
+  const needsFull = !Array.isArray(selectFields) || selectFields.length === 0;
+  const cached = collectionCache.get(collectionName);
+  const ttl = getCollectionTtl(collectionName);
+  if (cached && Date.now() - cached.ts < ttl && (!needsFull || cached.isFull) && (cached.loadedLimit >= limit || cached.hitEnd)) {
     return cached.items;
   }
 
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
   if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
-  if (inFlightCollections.has(cacheKey)) return inFlightCollections.get(cacheKey);
+  if (inFlightCollections.has(collectionName)) return inFlightCollections.get(collectionName);
   const db = getDb();
   const readTimeout = mem.length > 0 ? Math.min(8000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
   const reqPromise = (async () => {
     try {
       let q = db.collection(collectionName);
       if (collectionName === COLLECTIONS.jobs) q = q.orderBy('lastSeenAt', 'desc');
-      if (Array.isArray(selectFields) && selectFields.length > 0) {
+      if (!needsFull) {
         q = q.select(...selectFields);
       }
       const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
       if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
       const items = snap.docs.map((d) => ({
-        ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
+        ...(!needsFull ? memoryStore[collectionName]?.get(d.id) : {}),
         id: d.id, ...d.data(),
       }));
       for (const item of items) {
@@ -429,20 +442,32 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
       if (collectionName === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
       scheduleSaveSnapshot();
       const merged = Array.from(memoryStore[collectionName]?.values() || items);
-      collectionCache.set(cacheKey, { ts: Date.now(), items: merged });
+      collectionCache.set(collectionName, {
+        ts: Date.now(),
+        items: merged,
+        isFull: needsFull || Boolean(cached?.isFull),
+        loadedLimit: Math.max(limit, cached?.loadedLimit || 0),
+        hitEnd: snap.size < limit,
+      });
       return merged;
     } catch (err) {
       handleFirestoreFailure(err);
       logger.warn({ err: err.message, collectionName }, 'Firestore read fallback to memory');
       if (mem.length > 0) {
-        collectionCache.set(cacheKey, { ts: Date.now(), items: mem });
+        collectionCache.set(collectionName, {
+          ts: Date.now(),
+          items: mem,
+          isFull: true,
+          loadedLimit: Math.max(limit, mem.length),
+          hitEnd: true,
+        });
       }
       return mem.length ? mem : publicCatalogFallback(collectionName);
     } finally {
-      inFlightCollections.delete(cacheKey);
+      inFlightCollections.delete(collectionName);
     }
   })();
-  inFlightCollections.set(cacheKey, reqPromise);
+  inFlightCollections.set(collectionName, reqPromise);
   return reqPromise;
 };
 
@@ -1147,6 +1172,16 @@ export const updateCompanyCounts = async (companyId) => {
   const activeJobs = companyJobs.filter(isJobVisible).length;
   const todayStr = new Date().toISOString().slice(0, 10);
   const newJobsToday = companyJobs.filter((j) => String(j.firstSeenAt || '').startsWith(todayStr)).length;
+  const existing = memoryStore.companies.get(companyId);
+  const lastScannedMs = existing?.lastScannedAt ? Date.parse(existing.lastScannedAt) : 0;
+  const countsUnchanged =
+    existing &&
+    existing.totalJobs === companyJobs.length &&
+    existing.activeJobs === activeJobs &&
+    existing.newJobsToday === newJobsToday &&
+    Number.isFinite(lastScannedMs) &&
+    Date.now() - lastScannedMs < 12 * 60 * 60 * 1000;
+  if (countsUnchanged) return;
   await chunkedBatchWrite([
     {
       collection: COLLECTIONS.companies,
@@ -1161,8 +1196,9 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
   const expected = alphabet === '0-9' ? '#' : String(alphabet || 'All').toUpperCase();
   if (expected === 'ALL') return listAllCompaniesRaw();
 
-  const db = getDb();
-  if (db) {
+  const cached = collectionCache.get(COLLECTIONS.companies);
+  if (!cached && canUseFirestore()) {
+    const db = getDb();
     try {
       const snap = await withTimeout(
         db.collection(COLLECTIONS.companies).where('alphabet', '==', expected).limit(limit).get(),
@@ -1177,6 +1213,7 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
         return items;
       }
     } catch (err) {
+      handleFirestoreFailure(err);
       logger.warn({ err: err.message, expected }, 'Firestore alphabet query fallback to full list');
     }
   }
@@ -1315,8 +1352,8 @@ export const deleteSavedSearchForUser = async (uid, id) => {
 
 export const getAdminAnalyticsData = async () => {
   const [jobs, companies, scans] = await Promise.all([
-    listCollection(COLLECTIONS.jobs, 2000),
-    listCollection(COLLECTIONS.companies, 2000),
+    listCollection(COLLECTIONS.jobs, 1500),
+    listCollection(COLLECTIONS.companies, 1500),
     listCollection(COLLECTIONS.scanHistory, 200),
   ]);
 

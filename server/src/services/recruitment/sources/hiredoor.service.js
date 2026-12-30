@@ -282,7 +282,7 @@ export const scrapeHireDoorJobs = async ({
         const passInput = page.locator('input[type="password"]').first();
         if ((await emailInput.count()) > 0 && (await passInput.count()) > 0) {
           // Wait briefly for client-side React hydration before submitting
-          await page.waitForTimeout(800);
+          await page.waitForTimeout(1800);
           await emailInput.fill(email);
           await passInput.fill(password);
           await Promise.all([
@@ -346,17 +346,17 @@ export const scrapeHireDoorJobs = async ({
 
         for (let pageIdx = 0; pageIdx < maxApiPages; pageIdx += 1) {
           if (await checkPausedOrCancelled()) break;
-          const offset = pageIdx * 50;
-          const res = await page.evaluate(async ({ lim, off }) => {
+          const skip = pageIdx * 50;
+          const res = await page.evaluate(async ({ lim, sk }) => {
             try {
-              const r = await fetch(`/api/jobs?limit=${lim}&offset=${off}`, { credentials: 'include' });
+              const r = await fetch(`/api/jobs?limit=${lim}&skip=${sk}`, { credentials: 'include' });
               if (!r.ok) return { ok: false, status: r.status, items: [] };
               const d = await r.json().catch(() => ({}));
               return { ok: true, status: r.status, total: d?.total || 0, items: Array.isArray(d?.items) ? d.items : [] };
             } catch {
               return { ok: false, status: 0, items: [] };
             }
-          }, { lim: 50, off: offset });
+          }, { lim: 50, sk: skip });
 
           if (!res.ok || !res.items.length) break;
           usedApi = true;
@@ -377,7 +377,7 @@ export const scrapeHireDoorJobs = async ({
             if (mode === 'incremental' && existingHireDoorMap.has(slug)) {
               consecutiveKnown += 1;
               if (consecutiveKnown >= 5) {
-                log(`Incremental stop (API): reached 5 consecutive previously indexed jobs at offset ${offset}.`);
+                log(`Incremental stop (API): reached 5 consecutive previously indexed jobs at skip ${skip}.`);
                 hitIncrementalStop = true;
                 break;
               }
@@ -396,7 +396,7 @@ export const scrapeHireDoorJobs = async ({
       }
 
       if (usedApi && apiItems.length > 0) {
-        log(`Fetched ${apiItems.length} HireDoor listings via authenticated /api/jobs feed.`);
+        log(`Fetched ${apiItems.length} HireDoor listings via /api/jobs feed (${sessionActive ? 'authenticated' : 'public accessible'}).`);
         const companyMap = new Map();
         const extracted = [];
         let skippedLockedOrUnverified = 0;
