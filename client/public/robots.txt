@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /logout
+Disallow: /forgot-password
+Disallow: /__thumb__/
+
+Sitemap: https://skillverse.web.app/sitemap.xml
+
