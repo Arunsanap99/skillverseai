@@ -647,7 +647,26 @@ export class MatchingEngineService {
               m.matchScore >= 20
           )
         : eligibleOnly;
-    const finalMatches = relevantScored.length > 0 ? relevantScored : eligibleOnly;
+    const rawFinalMatches = relevantScored.length > 0 ? relevantScored : eligibleOnly;
+    // Prevent a single high-volume employer (e.g. 1,000+ Workday postings) from monopolizing the top of the feed
+    let finalMatches = rawFinalMatches;
+    if (!mergedFilters.company && rawFinalMatches.length > 10) {
+      const MAX_PER_COMPANY_FIRST_WAVE = 2;
+      const companyCounts = new Map();
+      const firstWave = [];
+      const overflow = [];
+      for (const item of rawFinalMatches) {
+        const compKey = String(item.job?.company || item.job?.companyName || '').trim().toLowerCase();
+        const count = companyCounts.get(compKey) || 0;
+        if (count < MAX_PER_COMPANY_FIRST_WAVE) {
+          companyCounts.set(compKey, count + 1);
+          firstWave.push(item);
+        } else {
+          overflow.push(item);
+        }
+      }
+      finalMatches = [...firstWave, ...overflow];
+    }
 
     return {
       candidate,

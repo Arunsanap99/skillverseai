@@ -5,7 +5,7 @@ import { resolveCompanyBranding, sanitizeCompanyLogoUrl } from './branding.servi
 import { buildVerifiedVacancyIndex, normalizeCompanyKey } from './directApply.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { verifyAndEnrichCompany } from './companyVerification.service.js';
-import { seedCuratedEmployers } from './curatedEmployers.js';
+import { CURATED_VERIFIED_EMPLOYERS, seedCuratedEmployers } from './curatedEmployers.js';
 import { fetchJobsFromPlatform, isDiscoverySource } from './sources/globalSources.service.js';
 import { scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import { resolveDirectApplyUrl } from './directApplyResolver.service.js';
@@ -266,6 +266,44 @@ export const startRecruitmentScan = async ({
           await seedCuratedEmployers(discovered);
         }
         const companies = await listAllCompaniesRaw();
+        // Self-heal stale curated company ATS boards (e.g. HashiCorp acquired by IBM, PhonePe -> SmartRecruiters, Postman -> Workday)
+        const curatedByDomain = new Map(
+          CURATED_VERIFIED_EMPLOYERS.map((e) => [String(e.domain || '').toLowerCase(), e])
+        );
+        const retiredGreenhouseDomains = new Set(['hashicorp.com', 'phonepe.com', 'postman.com']);
+        const companyBoardRepairs = [];
+        for (let i = 0; i < companies.length; i += 1) {
+          const c = companies[i];
+          const dom = String(c.officialDomain || c.domain || '').toLowerCase();
+          if (!retiredGreenhouseDomains.has(dom)) continue;
+          const curated = curatedByDomain.get(dom);
+          if (!curated) continue;
+          const wantProvider = curated.atsProvider || '';
+          const wantId = curated.atsIdentifier || '';
+          const hasStaleBoard =
+            (c.atsProvider || '') !== wantProvider ||
+            (c.atsIdentifier || '') !== wantId ||
+            (Array.isArray(c.careerBoards) && c.careerBoards.some((b) => b?.atsProvider === 'greenhouse'));
+          if (!hasStaleBoard) continue;
+          const nextBoards = wantProvider && wantId
+            ? [{ atsProvider: wantProvider, atsIdentifier: wantId, careerUrl: curated.careersUrl || '', verified: true }]
+            : [];
+          const patch = {
+            atsProvider: wantProvider || 'custom',
+            atsIdentifier: wantId,
+            atsCompanySlug: wantId,
+            careersUrl: curated.careersUrl || c.careersUrl || '',
+            careerUrl: curated.careersUrl || c.careerUrl || '',
+            careerBoards: nextBoards,
+          };
+          companies[i] = { ...c, ...patch };
+          companyBoardRepairs.push({ collection: COLLECTIONS.companies, id: c.companyId || c.id, data: patch });
+        }
+        if (companyBoardRepairs.length > 0) {
+          await chunkedBatchWrite(companyBoardRepairs).catch(() => { });
+          appendScanLog(scanState, `Updated ${companyBoardRepairs.length} outdated ATS board record(s) from verified registry.`);
+        }
+
         const rawTargets = companies
           .filter((c) => {
             if (discovered && !discovered.has(c.name?.trim().toLowerCase())) return false;
@@ -401,9 +439,14 @@ export const startRecruitmentScan = async ({
                 if (mode === 'fresher-global' && !(fj.experienceLevel === 'fresher' || fj.experienceLevel === 'internship' || fj.experienceLevel === 'junior')) {
                   return false;
                 }
-                if (cutoffMs > 0 && fj.postedAt) {
-                  const postedMs = new Date(fj.postedAt).getTime();
-                  if (!Number.isNaN(postedMs) && postedMs < cutoffMs) return false;
+                if (cutoffMs > 0) {
+                  if (fj.postedAt) {
+                    const postedMs = new Date(fj.postedAt).getTime();
+                    if (!Number.isNaN(postedMs) && postedMs < cutoffMs) return false;
+                    if (Number.isNaN(postedMs) && fj.source === 'workday') return false;
+                  } else if (fj.source === 'workday') {
+                    return false;
+                  }
                 }
                 if (experienceLevel && experienceLevel !== 'all' && fj.experienceLevel !== experienceLevel) {
                   return false;
