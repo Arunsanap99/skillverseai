@@ -1,6 +1,21 @@
 import { runWithBrowserContext } from '../browserManager.service.js';
 import { sanitizeListingUrl } from '../directApply.service.js';
 
+/**
+ * Build a safe public LinkedIn Jobs search link for a role or employer.
+ * Never fabricates a LinkedIn job ID and never bypasses authwalls/rate limits.
+ */
+export const buildLinkedInJobSearchUrl = ({ title = '', companyName = '', location = '' } = {}) => {
+  const kw = [companyName, title].map((v) => String(v || '').trim()).filter(Boolean).join(' ').trim();
+  if (!kw) return '';
+  const params = new URLSearchParams({ keywords: kw });
+  const loc = String(location || '').trim();
+  if (loc && !/^(?:global|worldwide|not specified|n\/a)$/i.test(loc)) {
+    params.set('location', loc);
+  }
+  return `https://www.linkedin.com/jobs/search/?${params.toString()}`;
+};
+
 // Public search only. Never sign in, use saved cookies, or bypass 429/authwall/challenges.
 export const scrapeLinkedInJobs = async ({
   maxJobs = 30,

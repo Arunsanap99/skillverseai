@@ -2,6 +2,8 @@ import { isHiringExpired, jobExpiryMs } from './deadline.js';
 import { placeholderDomain, officialPosting, salaryFields, validEmployer } from './posting.js';
 import { sanitizeCompanyLogoUrl, extractEmployerDomainFromUrl, normalizeEmployerDomain } from './branding.service.js';
 import { resolveNormalizedApplicationUrls } from './directApply.service.js';
+import { buildLinkedInJobSearchUrl } from './sources/linkedin.service.js';
+import { fetchLiveAtsFallback } from './liveFallback.service.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -165,6 +167,11 @@ function publicPosting(job) {
     applyUrl: urls.applyUrl,
     originalApplyUrl: urls.directApplyUrl,
     directApplyUrl: urls.directApplyUrl,
+    linkedinSearchUrl: job.linkedinSearchUrl || buildLinkedInJobSearchUrl({
+      title: job.title,
+      companyName: job.companyName || company?.name || '',
+      location: job.location,
+    }),
   };
 }
 
@@ -407,6 +414,60 @@ function publicCatalogFallback(collectionName) {
   return publicCatalog[collectionName];
 }
 
+let liveFallbackInFlight = null;
+let liveFallbackNextAttemptAt = 0;
+const LIVE_FALLBACK_TTL_MS = 15 * 60 * 1000;
+
+async function ensureLiveFallbackIfEmpty() {
+  if (isTestRun() || memoryStore.jobs.size > 0 || Date.now() < liveFallbackNextAttemptAt) {
+    return Array.from(memoryStore.jobs.values());
+  }
+  if (!liveFallbackInFlight) {
+    liveFallbackInFlight = (async () => {
+      try {
+        const { companies, jobs } = await fetchLiveAtsFallback();
+        for (const c of companies) {
+          const cid = getRecordKey(COLLECTIONS.companies, c);
+          if (cid && !memoryStore.companies.has(cid)) {
+            memoryStore.companies.set(cid, c);
+          }
+        }
+        invalidateVerifiedOwnerIndex();
+        for (const j of jobs) {
+          const jid = getRecordKey(COLLECTIONS.jobs, j);
+          if (jid) memoryStore.jobs.set(jid, j);
+        }
+        const liveJobs = Array.from(memoryStore.jobs.values());
+        if (liveJobs.length > 0) {
+          collectionCache.set(COLLECTIONS.jobs, {
+            ts: Date.now() - (COLLECTION_CACHE_TTL - LIVE_FALLBACK_TTL_MS),
+            items: liveJobs,
+            isFull: true,
+            loadedLimit: Math.max(1500, liveJobs.length),
+            hitEnd: true,
+          });
+          collectionCache.set(COLLECTIONS.companies, {
+            ts: Date.now() - (COLLECTION_CACHE_TTL - LIVE_FALLBACK_TTL_MS),
+            items: Array.from(memoryStore.companies.values()),
+            isFull: true,
+            loadedLimit: Math.max(1500, memoryStore.companies.size),
+            hitEnd: true,
+          });
+        }
+        liveFallbackNextAttemptAt = Date.now() + (liveJobs.length > 0 ? LIVE_FALLBACK_TTL_MS : 2 * 60 * 1000);
+        return liveJobs;
+      } catch (err) {
+        logger.warn({ err: err.message }, 'Live ATS fallback failed');
+        liveFallbackNextAttemptAt = Date.now() + 2 * 60 * 1000;
+        return [];
+      } finally {
+        liveFallbackInFlight = null;
+      }
+    })();
+  }
+  return liveFallbackInFlight;
+}
+
 export const listCollection = async (collectionName, limit = 500, selectFields = null) => {
   const needsFull = !Array.isArray(selectFields) || selectFields.length === 0;
   const cached = collectionCache.get(collectionName);
@@ -416,7 +477,14 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   }
 
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
-  if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
+  if (!canUseFirestore()) {
+    if (mem.length) return mem;
+    if (collectionName === COLLECTIONS.jobs) {
+      const fb = await ensureLiveFallbackIfEmpty();
+      if (fb.length) return fb;
+    }
+    return publicCatalogFallback(collectionName);
+  }
   if (inFlightCollections.has(collectionName)) return inFlightCollections.get(collectionName);
   const db = getDb();
   const readTimeout = mem.length > 0 ? Math.min(8000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
@@ -461,8 +529,13 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
           loadedLimit: Math.max(limit, mem.length),
           hitEnd: true,
         });
+        return mem;
       }
-      return mem.length ? mem : publicCatalogFallback(collectionName);
+      if (collectionName === COLLECTIONS.jobs) {
+        const fb = await ensureLiveFallbackIfEmpty();
+        if (fb.length) return fb;
+      }
+      return publicCatalogFallback(collectionName);
     } finally {
       inFlightCollections.delete(collectionName);
     }
@@ -796,7 +869,7 @@ const JOB_LIST_FIELDS = [
   'jobId', 'companyId', 'companyName', 'logoUrl', 'primaryColor', 'companyVerified',
   'title', 'category', 'skills', 'experienceLevel', 'experienceMin', 'experienceMax',
   'eligibleDegrees', 'eligibleBatches', 'employmentType', 'workMode', 'location',
-  'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
+  'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'linkedinSearchUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
   'postedAt', 'firstSeenAt', 'lastSeenAt', 'status', 'programTags', 'qualityFlags',
 ];
 
@@ -921,6 +994,7 @@ export const queryCompanies = async (params = {}) => {
         name: c.name || c.companyName || fallbackName,
         domain: c.domain || c.officialDomain || '',
         logoUrl: sanitizeCompanyLogoUrl(c.logoUrl || ''),
+        linkedinJobsUrl: c.linkedinJobsUrl || buildLinkedInJobSearchUrl({ companyName: c.name || c.companyName || fallbackName }),
         ...employerSites(c),
         alphabet: c.alphabet || computeAlphabet(c.name || fallbackName),
       };

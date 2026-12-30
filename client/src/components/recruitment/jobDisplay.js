@@ -168,6 +168,21 @@ export function resolveApplyTarget(job = {}) {
       companyCareersUrl,
     };
   }
+  const linkedinUrl = typeof job.linkedinSearchUrl === 'string' && job.linkedinSearchUrl.startsWith('https://www.linkedin.com/jobs/search/')
+    ? job.linkedinSearchUrl
+    : '';
+  if (linkedinUrl) {
+    return {
+      url: linkedinUrl,
+      kind: 'linkedin',
+      label: 'Find on LinkedIn',
+      isDirect: false,
+      host: 'www.linkedin.com',
+      jobDetailsUrl,
+      companyWebsiteUrl,
+      companyCareersUrl,
+    };
+  }
   return {
     url: '',
     kind: 'unavailable',
