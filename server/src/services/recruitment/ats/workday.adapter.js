@@ -48,24 +48,32 @@ export const fetchWorkdayJobs = async (company, options = {}) => {
 
   const maxPages = Math.max(1, Number(options.maxPages) || 200);
   for (let page = 0; page < maxPages; page += 1) {
-    const data = await fetchJsonWithRetry(
-      endpoint,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Origin: baseHost,
-          Referer: `${baseHost}/${encodeURIComponent(wd.site)}`,
+    let data;
+    try {
+      data = await fetchJsonWithRetry(
+        endpoint,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: baseHost,
+            Referer: `${baseHost}/${encodeURIComponent(wd.site)}`,
+          },
+          body: JSON.stringify({
+            appliedFacets: {},
+            limit,
+            offset,
+            searchText: '',
+          }),
         },
-        body: JSON.stringify({
-          appliedFacets: {},
-          limit,
-          offset,
-          searchText: '',
-        }),
-      },
-      { provider: 'workday', minIntervalMs: 1200, maxRetries: 1, ...options }
-    );
+        { provider: 'workday', minIntervalMs: 1800, maxRetries: 2, ...options }
+      );
+    } catch (err) {
+      if (err?.status === 429 && err?.rateLimitBlock) {
+        err.message = `HTTP 429 from workday (rate-limit/WAF block on ${wd.tenant}.${wd.cluster})`;
+      }
+      throw err;
+    }
 
     const postings = Array.isArray(data?.jobPostings) ? data.jobPostings : [];
     if (postings.length === 0) break;

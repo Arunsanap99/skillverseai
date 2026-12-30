@@ -335,6 +335,9 @@ function applyToMemory(operations) {
 }
 
 let writeCooldownUntil = 0;
+const BATCH_CHUNK_SIZE = 200;
+const BATCH_FS_TIMEOUT = process.env.NODE_ENV === 'test' ? 1500 : 25000;
+const DUPLICATE_TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000; // Refresh lastSeenAt at most once per 24h (well inside 7d expiry)
 
 export const chunkedBatchWrite = async (operations = []) => {
   if (!operations.length) return;
@@ -348,22 +351,25 @@ export const chunkedBatchWrite = async (operations = []) => {
     return;
   }
 
-  for (let i = 0; i < operations.length; i += 450) {
-    const chunk = operations.slice(i, i + 450);
-    const batch = db.batch();
-    for (const op of chunk) {
-      const ref = db.collection(op.collection).doc(op.id);
-      if (op.type === 'delete') batch.delete(ref);
-      else batch.set(ref, cleanUndefined(op.data), { merge: op.merge !== false });
-    }
+  for (let i = 0; i < operations.length; i += BATCH_CHUNK_SIZE) {
+    const chunk = operations.slice(i, i + BATCH_CHUNK_SIZE);
+    const commitChunk = () => {
+      const batch = db.batch();
+      for (const op of chunk) {
+        const ref = db.collection(op.collection).doc(op.id);
+        if (op.type === 'delete') batch.delete(ref);
+        else batch.set(ref, cleanUndefined(op.data), { merge: op.merge !== false });
+      }
+      return batch.commit();
+    };
     try {
-      await withTimeout(batch.commit(), DEFAULT_FS_TIMEOUT);
+      await runWithRetry(commitChunk, BATCH_FS_TIMEOUT);
     } catch (err) {
       if (err.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(err.message)) {
         writeCooldownUntil = Date.now() + 15 * 60 * 1000;
       }
       if (durableJobs) throw err;
-      logger.warn({ err: err.message }, 'Firestore batch write failed; in-memory & snapshot state preserved');
+      logger.warn({ err: err.message, chunkSize: chunk.length }, 'Firestore batch write failed; in-memory & snapshot state preserved');
     }
     applyToMemory(chunk);
   }
@@ -718,8 +724,14 @@ export const upsertJobsBatch = async (rawJobs = []) => {
 
       if (!changed) {
         duplicates += 1;
-        ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
-        pending.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
+        const lastSeenMs = existing.lastSeenAt ? Date.parse(existing.lastSeenAt) : 0;
+        const needsTouch = !Number.isFinite(lastSeenMs) || (nowMs - lastSeenMs) >= DUPLICATE_TOUCH_INTERVAL_MS;
+        if (needsTouch) {
+          ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
+          pending.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
+        } else {
+          pending.set(nextDoc.jobId, existing);
+        }
       } else {
         updated += 1;
         const versionId = `${nextDoc.jobId}_${nowMs}_${updated}`;
@@ -1589,8 +1601,8 @@ const maskEmail = (email) => {
 export const getRawScraperCredentials = async () => {
   const saved = await getDoc(COLLECTIONS.settings, 'scraper_config');
   return {
-    scraperEmail: saved?.scraperEmail || process.env.SCRAPER_EMAIL || '',
-    scraperPassword: saved?.scraperPassword || process.env.SCRAPER_PASSWORD || '',
+    scraperEmail: saved?.scraperEmail || process.env.SCRAPER_EMAIL || process.env.HIREDOOR_EMAIL || '',
+    scraperPassword: saved?.scraperPassword || process.env.SCRAPER_PASSWORD || process.env.HIREDOOR_PASSWORD || '',
     groqApiKey: saved?.groqApiKey || process.env.GROQ_API_KEY || '',
   };
 };

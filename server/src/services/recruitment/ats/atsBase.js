@@ -20,15 +20,30 @@ export const recordProviderHealth = (provider, ok, latencyMs = 0, error = null) 
 
 export const getProviderHealthStats = () => Array.from(providerHealth.values());
 
+const parseRetryAfterMs = (headerVal) => {
+  if (!headerVal) return 0;
+  const secs = Number(headerVal);
+  if (Number.isFinite(secs) && secs > 0) return Math.min(10000, Math.max(1500, Math.round(secs * 1000)));
+  const dateMs = Date.parse(headerVal);
+  if (Number.isFinite(dateMs)) {
+    const delta = dateMs - Date.now();
+    if (delta > 0) return Math.min(10000, Math.max(1500, delta));
+  }
+  return 0;
+};
+
 export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', timeoutMs = 10000, maxRetries = 1, minIntervalMs = 40 } = {}) => {
   if (!isSafeExternalUrl(url)) {
     throw new Error(`Blocked unsafe external URL: ${url}`);
   }
 
+  // Reserve the next request slot BEFORE awaiting so concurrent workers actually space requests
+  const nowTs = Date.now();
   const prevAt = lastRequestAt.get(provider) || 0;
-  const waitMs = Math.max(0, minIntervalMs - (Date.now() - prevAt));
+  const scheduledAt = Math.max(nowTs, prevAt + minIntervalMs);
+  lastRequestAt.set(provider, scheduledAt);
+  const waitMs = scheduledAt - nowTs;
   if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
-  lastRequestAt.set(provider, Date.now());
 
   let lastErr;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -49,6 +64,13 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
       if (!res.ok) {
         const err = new Error(`HTTP ${res.status} from ${provider}`);
         err.status = res.status;
+        if (res.status === 429) {
+          err.retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after')) || 2500 * (attempt + 1);
+          const ct = String(res.headers.get('content-type') || '');
+          if (ct.includes('text/html')) {
+            err.rateLimitBlock = true;
+          }
+        }
         throw err;
       }
       const json = await res.json();
@@ -62,7 +84,8 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
         throw err;
       }
       if (attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+        const delayMs = err.retryAfterMs || 300 * (attempt + 1);
+        await new Promise((r) => setTimeout(r, delayMs));
       }
     }
   }

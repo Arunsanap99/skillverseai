@@ -266,7 +266,7 @@ export const startRecruitmentScan = async ({
           await seedCuratedEmployers(discovered);
         }
         const companies = await listAllCompaniesRaw();
-        const targets = companies
+        const rawTargets = companies
           .filter((c) => {
             if (discovered && !discovered.has(c.name?.trim().toLowerCase())) return false;
             if (c.status === 'inactive' || !validEmployer(c.name) || /hiredoor/i.test(c.domain || '')) return false;
@@ -279,8 +279,43 @@ export const startRecruitmentScan = async ({
             const hasBoards = Array.isArray(c.careerBoards) && c.careerBoards.length > 0;
             return (discovered && discoveryBoard(c)) || hasBoards || ['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday', 'recruitee', 'personio', 'breezy', 'pinpoint', 'jazzhr', 'bamboohr', 'dover', 'rippling', 'teamtailor'].includes(c.atsProvider);
           })
-          // Prioritize verified and active hiring companies first
-          .sort((a, b) => Number(b.verified || 0) - Number(a.verified || 0) || Number(b.activeJobs || 0) - Number(a.activeJobs || 0));
+          // Prioritize verified, domain-bearing, and active hiring companies first so dedupe keeps the canonical record
+          .sort((a, b) =>
+            Number(b.verified || 0) - Number(a.verified || 0) ||
+            Number(Boolean(b.officialDomain || b.domain)) - Number(Boolean(a.officialDomain || a.domain)) ||
+            Number(b.activeJobs || 0) - Number(a.activeJobs || 0)
+          );
+
+        // Deduplicate identical ATS boards so duplicate company docs (e.g. airbnb/airbnb-com, linear/linear-app) are only scanned once
+        const seenBoardKeys = new Set();
+        const targets = [];
+        let dedupedCompanies = 0;
+        for (const c of rawTargets) {
+          const boards = Array.isArray(c.careerBoards) && c.careerBoards.length > 0
+            ? c.careerBoards
+            : (c.atsProvider && c.atsIdentifier ? [{ atsProvider: c.atsProvider, atsIdentifier: c.atsIdentifier, careerUrl: c.careerUrl }] : []);
+          if (!boards.length) {
+            targets.push(c);
+            continue;
+          }
+          const uniqueBoards = boards.filter((b) => {
+            const p = String(b?.atsProvider || '').toLowerCase().trim();
+            const id = String(b?.atsIdentifier || '').toLowerCase().trim();
+            if (!p || !id) return true;
+            const key = `${p}:${id}`;
+            if (seenBoardKeys.has(key)) return false;
+            seenBoardKeys.add(key);
+            return true;
+          });
+          if (!uniqueBoards.length) {
+            dedupedCompanies += 1;
+            continue;
+          }
+          targets.push(uniqueBoards.length === boards.length ? c : { ...c, careerBoards: uniqueBoards });
+        }
+        if (dedupedCompanies > 0) {
+          appendScanLog(scanState, `Deduplicated ${dedupedCompanies} duplicate company board entries before scanning.`);
+        }
 
         scanState.total = targets.length;
         if (discovered) appendScanLog(scanState, `Matched ${targets.length} registered employers.`);
@@ -404,17 +439,17 @@ export const startRecruitmentScan = async ({
                     brandingSource: brand.brandingSource || company.brandingSource || '',
                     logoStatus: brand.logoStatus || '',
                     logoCheckedAt: brand.logoCheckedAt || new Date().toISOString(),
-                  }).catch(() => {});
+                  }).catch(() => { });
                 }
               }
               const brandedBatch = brand
                 ? filteredFetched.map((fj) => ({
-                    ...fj,
-                    logoUrl: sanitizeCompanyLogoUrl(brand.logoUrl || fj.logoUrl || ''),
-                    primaryColor: brand.primaryColor || fj.primaryColor || '',
-                    brandingSource: brand.brandingSource || fj.brandingSource || '',
-                    companyDomain: fj.companyDomain || brand.domain || '',
-                  }))
+                  ...fj,
+                  logoUrl: sanitizeCompanyLogoUrl(brand.logoUrl || fj.logoUrl || ''),
+                  primaryColor: brand.primaryColor || fj.primaryColor || '',
+                  brandingSource: brand.brandingSource || fj.brandingSource || '',
+                  companyDomain: fj.companyDomain || brand.domain || '',
+                }))
                 : filteredFetched;
               appendScanLog(scanState, `[${company.name}] Fetched ${brandedBatch.length} matching jobs via ${board.atsProvider}`);
               const batchRes = await upsertJobsBatch(brandedBatch);

@@ -1,25 +1,18 @@
 import { runWithBrowserContext } from '../browserManager.service.js';
 import { verifyAndEnrichCompany } from '../companyVerification.service.js';
+import { extractEmployerDomainFromUrl, normalizeEmployerDomain, sanitizeCompanyLogoUrl } from '../branding.service.js';
+import { buildVerifiedVacancyIndex, isSpecificListingUrl, matchLeadToVerifiedVacancy, sanitizeListingUrl } from '../directApply.service.js';
+import { isBrokenWorkdayUrl } from '../posting.js';
 import { getRawScraperCredentials, listAllCompaniesRaw, listAllJobsRaw, upsertCompany, upsertJobsBatch } from '../recruitmentDb.service.js';
 import { normalizeAtsJob } from '../ats/atsBase.js';
 import { isSafeExternalUrl, makeCompanyId } from '../security.js';
 import { logger } from '../../../config/logger.js';
 
-export function resolveOfficialApplyUrlFromAtsJobs(hdJob, atsJobs = []) {
-  const hdComp = String(hdJob.companyName || hdJob.companyId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const hdTitle = String(hdJob.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!hdComp || !hdTitle) return '';
-
-  for (const j of atsJobs) {
-    if (!j || j.source === 'hiredoor' || !j.applyUrl || /hiredoor\.in/i.test(j.applyUrl)) continue;
-    const jComp = String(j.companyName || j.companyId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!jComp || (jComp !== hdComp && !jComp.includes(hdComp) && !hdComp.includes(jComp))) continue;
-    const jTitle = String(j.title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (jTitle === hdTitle || jTitle.includes(hdTitle) || hdTitle.includes(jTitle)) {
-      return j.applyUrl;
-    }
-  }
-  return '';
+export function resolveOfficialApplyUrlFromAtsJobs(hdJob, atsJobs = [], vacancyIndex = null) {
+  if (!hdJob?.companyName && !hdJob?.companyId) return '';
+  const idx = vacancyIndex || buildVerifiedVacancyIndex(atsJobs);
+  const matched = matchLeadToVerifiedVacancy(hdJob, idx);
+  return matched?.matched ? matched.directApplyUrl : '';
 }
 
 const CATEGORY_SLUGS = new Set([
@@ -154,10 +147,15 @@ export const discoverHireDoorJobs = (limit = 60) => runWithBrowserContext({
 });
 
 const NON_OFFICIAL_URL_RE =
-  /hiredoor\.in|linkedin\.com|twitter\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me|whatsapp\.com|t\.me/i;
+  /hiredoor\.(?:in|io)|linkedin\.com|twitter\.com|x\.com|facebook\.com|instagram\.com|youtube\.com|wa\.me|whatsapp\.com|t\.me|telegram\.me/i;
 
 function isOfficialExternalUrl(url) {
-  return Boolean(url && isSafeExternalUrl(url) && !NON_OFFICIAL_URL_RE.test(url));
+  if (!url) return false;
+  const clean = sanitizeListingUrl(url);
+  if (!clean || !isSafeExternalUrl(clean)) return false;
+  if (NON_OFFICIAL_URL_RE.test(clean)) return false;
+  if (isBrokenWorkdayUrl(clean)) return false;
+  return isSpecificListingUrl(clean);
 }
 
 function resolveVerticalTargets(category = 'all') {
@@ -283,18 +281,38 @@ export const scrapeHireDoorJobs = async ({
         const emailInput = page.locator('input[type="email"]').first();
         const passInput = page.locator('input[type="password"]').first();
         if ((await emailInput.count()) > 0 && (await passInput.count()) > 0) {
+          // Wait briefly for client-side React hydration before submitting
+          await page.waitForTimeout(800);
           await emailInput.fill(email);
           await passInput.fill(password);
-          await page.locator('form button[type="submit"], button:has-text("Sign in")').last().click();
-          await page.waitForTimeout(2800);
+          await Promise.all([
+            page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 10000 }).catch(() => {}),
+            page.locator('form button[type="submit"], button:has-text("Sign in")').last().click(),
+          ]);
+          await page.waitForTimeout(1500);
+          const meStatus = await page.evaluate(async () => {
+            try {
+              const r = await fetch('/api/auth/me', { credentials: 'include' });
+              if (!r.ok) return { ok: false, status: r.status };
+              const d = await r.json().catch(() => null);
+              return { ok: Boolean(d?.user), status: r.status, isPremium: Boolean(d?.user?.isPremium) };
+            } catch {
+              return { ok: false, status: 0 };
+            }
+          }).catch(() => ({ ok: false, status: 0 }));
+
           const oauthNotice = await page.evaluate(() =>
             /uses google\/linkedin sign-in|set a password/i.test(document.body?.innerText || '')
           );
-          if (oauthNotice) {
+          if (meStatus.ok) {
+            sessionActive = true;
+            log(`Signed in to HireDoor (${meStatus.isPremium ? 'premium' : 'standard'} access verified via /api/auth/me).`);
+          } else if (oauthNotice) {
             log('Note: HireDoor account uses Google/LinkedIn OAuth (no password set). Extracting permitted listings...');
           } else if (await isSignedOutPage()) {
             log('Warning: HireDoor login did not confirm an authenticated session; continuing with accessible listings only.');
           } else {
+            sessionActive = true;
             log(`Signed in to HireDoor (current URL: ${page.url()})`);
           }
         }
@@ -305,12 +323,195 @@ export const scrapeHireDoorJobs = async ({
         listAllJobsRaw().catch(() => []),
         listAllCompaniesRaw().catch(() => []),
       ]);
+      const vacancyIndex = buildVerifiedVacancyIndex(existingAtsJobs);
       const existingCompMap = new Map(existingCompanies.map((c) => [c.companyId, c]));
       const existingHireDoorMap = new Map();
       for (const j of existingAtsJobs) {
         if (j?.source === 'hiredoor' && j.sourceJobId) {
           existingHireDoorMap.set(String(j.sourceJobId).trim(), j);
         }
+      }
+
+      // Fast path: use HireDoor's own authenticated JSON API (/api/jobs) respecting server-side access gates
+      const apiItems = [];
+      let usedApi = false;
+      try {
+        if (!page.url().includes('hiredoor.in')) {
+          await page.goto('https://hiredoor.in/latest-jobs', { waitUntil: 'domcontentloaded', timeout: 20000 });
+        }
+        const wantedVertical = category === 'non-tech' || category === 'nontech' ? 'non-tech' : category === 'tech' || category === 'engineering' ? 'tech' : 'all';
+        const maxApiPages = maxJobs > 0 ? Math.max(1, Math.ceil(maxJobs / 50) + 1) : (mode === 'full' ? 8 : 3);
+        const seenApiSlugs = new Set();
+        let consecutiveKnown = 0;
+
+        for (let pageIdx = 0; pageIdx < maxApiPages; pageIdx += 1) {
+          if (await checkPausedOrCancelled()) break;
+          const offset = pageIdx * 50;
+          const res = await page.evaluate(async ({ lim, off }) => {
+            try {
+              const r = await fetch(`/api/jobs?limit=${lim}&offset=${off}`, { credentials: 'include' });
+              if (!r.ok) return { ok: false, status: r.status, items: [] };
+              const d = await r.json().catch(() => ({}));
+              return { ok: true, status: r.status, total: d?.total || 0, items: Array.isArray(d?.items) ? d.items : [] };
+            } catch {
+              return { ok: false, status: 0, items: [] };
+            }
+          }, { lim: 50, off: offset });
+
+          if (!res.ok || !res.items.length) break;
+          usedApi = true;
+
+          let addedThisPage = 0;
+          let hitIncrementalStop = false;
+          for (const it of res.items) {
+            const slug = String(it?.slug || '').trim();
+            if (!slug || seenApiSlugs.has(slug)) continue;
+            seenApiSlugs.add(slug);
+            addedThisPage += 1;
+
+            const v = String(it.vertical || '').toLowerCase();
+            if (wantedVertical === 'tech' && v === 'non-tech') continue;
+            if (wantedVertical === 'non-tech' && v !== 'non-tech') continue;
+
+            apiItems.push(it);
+            if (mode === 'incremental' && existingHireDoorMap.has(slug)) {
+              consecutiveKnown += 1;
+              if (consecutiveKnown >= 5) {
+                log(`Incremental stop (API): reached 5 consecutive previously indexed jobs at offset ${offset}.`);
+                hitIncrementalStop = true;
+                break;
+              }
+            } else {
+              consecutiveKnown = 0;
+            }
+            if (maxJobs > 0 && apiItems.length >= maxJobs) break;
+          }
+          // Stop if the API ignored offset (no new slugs returned) or reached end
+          if (hitIncrementalStop || addedThisPage === 0 || (maxJobs > 0 && apiItems.length >= maxJobs) || res.items.length < 50) {
+            break;
+          }
+        }
+      } catch {
+        usedApi = false;
+      }
+
+      if (usedApi && apiItems.length > 0) {
+        log(`Fetched ${apiItems.length} HireDoor listings via authenticated /api/jobs feed.`);
+        const companyMap = new Map();
+        const extracted = [];
+        let skippedLockedOrUnverified = 0;
+        let reusedCachedApply = 0;
+        let verifiedThisRun = 0;
+
+        for (const it of apiItems) {
+          if (await checkPausedOrCancelled()) break;
+          const slug = String(it.slug || '').trim();
+          const title = String(it.title || '').trim();
+          const companyName = String(it.company || '').trim();
+          if (!slug || !title || !companyName) continue;
+
+          const existingJob = existingHireDoorMap.get(slug);
+          const apiLink = isOfficialExternalUrl(it.applicationLink) ? sanitizeListingUrl(it.applicationLink) : '';
+          const cachedLink = existingJob && isOfficialExternalUrl(existingJob.directApplyUrl) ? sanitizeListingUrl(existingJob.directApplyUrl) : '';
+          if (!apiLink && cachedLink) reusedCachedApply += 1;
+
+          const companyId = makeCompanyId(companyName);
+          const existingComp = existingCompMap.get(companyId);
+          const rawLinkDomain = extractEmployerDomainFromUrl(apiLink || cachedLink);
+          const apiWebsiteDomain = normalizeEmployerDomain(it.companyWebsite || '');
+          const officialDomain = existingComp?.officialDomain || existingComp?.domain || apiWebsiteDomain || rawLinkDomain || '';
+
+          let comp = companyMap.get(companyId);
+          if (!comp) {
+            comp = existingComp && existingComp.name?.toLowerCase().replace(/[^a-z0-9]/g, '') === companyId
+              ? existingComp
+              : {
+                  companyId,
+                  name: companyName,
+                  domain: officialDomain,
+                  officialDomain,
+                  officialWebsite: officialDomain ? `https://${officialDomain}` : '',
+                  logoUrl: sanitizeCompanyLogoUrl(it.companyLogo && /^https:\/\//i.test(it.companyLogo) ? it.companyLogo : ''),
+                  country: it.companyCountry || 'India',
+                };
+          }
+          if (!comp.lastVerifiedAt && !comp.officialWebsite && verifiedThisRun < 5 && officialDomain) {
+            comp = await Promise.race([
+              verifyAndEnrichCompany(comp).catch(() => comp),
+              new Promise((resolve) => setTimeout(() => resolve(comp), 4000)),
+            ]);
+            verifiedThisRun += 1;
+          }
+          companyMap.set(companyId, comp);
+
+          const isNonTech = String(it.vertical || '').toLowerCase() === 'non-tech';
+          const workMode = /remote/i.test(String(it.workMode || '')) || it.remote ? 'remote' : /hybrid/i.test(String(it.workMode || '')) ? 'hybrid' : 'onsite';
+          const empType = /intern/i.test(String(it.jobType || title)) ? 'internship' : /contract/i.test(String(it.jobType || '')) ? 'contract' : 'full-time';
+
+          const baseJob = normalizeAtsJob({
+            company: comp,
+            source: 'hiredoor',
+            sourceJobId: slug,
+            title,
+            description: String(it.description || `${title} at ${companyName} (${it.location || 'India'})`).trim(),
+            category: isNonTech ? 'non-tech' : 'engineering',
+            location: String(it.location || 'India').trim(),
+            country: String(it.companyCountry || 'India').trim(),
+            workMode,
+            employmentType: empType,
+            salaryText: String(it.salary || '').trim(),
+            salaryMin: typeof it.payMin === 'number' ? it.payMin : undefined,
+            salaryMax: typeof it.payMax === 'number' ? it.payMax : undefined,
+            currency: it.payCurrency || undefined,
+            salaryPeriod: it.payPeriod || '',
+            skills: Array.isArray(it.skills) ? it.skills : [],
+            applyUrl: `https://hiredoor.in/jobs/${slug}`,
+            postedAt: it.postedAt || null,
+          });
+
+          // Prefer exact ATS vacancy match > permitted HireDoor applicationLink > cached verified direct URL (NEVER generic homepages!)
+          const atsResolved = resolveOfficialApplyUrlFromAtsJobs(baseJob, existingAtsJobs, vacancyIndex);
+          const resolvedDirectUrl = (isOfficialExternalUrl(atsResolved) ? sanitizeListingUrl(atsResolved) : '') || apiLink || cachedLink;
+
+          if (!resolvedDirectUrl) {
+            skippedLockedOrUnverified += 1;
+            continue;
+          }
+
+          extracted.push({
+            ...baseJob,
+            category: isNonTech ? 'non-tech' : baseJob.category || 'engineering',
+            sourceUrl: `https://hiredoor.in/jobs/${slug}`,
+            originalSourceUrl: `https://hiredoor.in/jobs/${slug}`,
+            originalApplyUrl: resolvedDirectUrl,
+            directApplyUrl: resolvedDirectUrl,
+            applyUrl: resolvedDirectUrl,
+            careersUrl: comp.careersUrl || '',
+            officialWebsite: comp.officialWebsite || '',
+            companyEmails: it.applicationEmail ? [String(it.applicationEmail).toLowerCase()] : [],
+            applicationType: atsResolved ? 'ats_board' : 'direct_employer',
+            requiresSourceLogin: Boolean(it.premium && it.premiumFreeAt && Date.parse(it.premiumFreeAt) > Date.now()),
+            applyUrlVerifiedAt: new Date().toISOString(),
+          });
+        }
+
+        const activeCompanyIds = new Set(extracted.map((j) => j.companyId));
+        const companiesToUpsert = Array.from(companyMap.values()).filter((c) => activeCompanyIds.has(c.companyId) && c.domain);
+        for (let i = 0; i < companiesToUpsert.length; i += 10) {
+          await Promise.all(companiesToUpsert.slice(i, i + 10).map((c) => upsertCompany(c)));
+        }
+
+        const batchRes = await upsertJobsBatch(extracted);
+        reportProgress({
+          phase: 'done',
+          total: apiItems.length,
+          processed: apiItems.length,
+          inserted: batchRes.inserted,
+          updated: batchRes.updated,
+          duplicates: batchRes.duplicates,
+        });
+        log(`HireDoor ${mode} API scrape complete: fetched ${extracted.length}, reusedCache ${reusedCachedApply}, skippedUnverified ${skippedLockedOrUnverified}, inserted ${batchRes.inserted}, updated ${batchRes.updated}, duplicates ${batchRes.duplicates}`);
+        return { fetched: extracted.length, reusedCachedApply, skippedUnverified: skippedLockedOrUnverified, ...batchRes, jobs: extracted };
       }
 
       const rawCards = [];
@@ -474,7 +675,8 @@ export const scrapeHireDoorJobs = async ({
         };
         const atsPreMatch = resolveOfficialApplyUrlFromAtsJobs(
           { companyId: compCandidate.companyId, companyName: compCandidate.name, title: parsed.title },
-          existingAtsJobs
+          existingAtsJobs,
+          vacancyIndex
         );
         if (isOfficialExternalUrl(atsPreMatch)) {
           detailExternalLinks.set(parsed.slug, { externalUrl: atsPreMatch, fromAts: true });
@@ -610,17 +812,19 @@ export const scrapeHireDoorJobs = async ({
           existingComp.name.toLowerCase().replace(/[^a-z0-9]/g, '') === companyId
         );
 
+        const derivedDomain = extractEmployerDomainFromUrl(detailExt.externalUrl);
         if (!comp) {
           comp = existingMatches ? existingComp : {
             companyId,
             name: parsed.companyName,
-            domain: `${companyId}.com`,
-            officialWebsite: isOfficialExternalUrl(detailExt.externalUrl) ? new URL(detailExt.externalUrl).origin : '',
+            domain: derivedDomain || '',
+            officialDomain: derivedDomain || '',
+            officialWebsite: derivedDomain ? `https://${derivedDomain}` : '',
             country: 'India',
           };
         }
 
-        if (!comp.lastVerifiedAt && !comp.officialWebsite && verifiedThisRun < 5 && !existingMatches) {
+        if (!comp.lastVerifiedAt && !comp.officialWebsite && derivedDomain && verifiedThisRun < 5 && !existingMatches) {
           comp = await Promise.race([
             verifyAndEnrichCompany(comp).catch(() => comp),
             new Promise((resolve) => setTimeout(() => resolve(comp), 4000)),
@@ -647,10 +851,9 @@ export const scrapeHireDoorJobs = async ({
           postedAt: parsed.postedAt,
         });
 
-        const atsResolved = detailExt.fromAts ? detailExt.externalUrl : resolveOfficialApplyUrlFromAtsJobs(baseJob, existingAtsJobs);
-        const detailUrl = isOfficialExternalUrl(detailExt.externalUrl) ? detailExt.externalUrl : '';
-        const officialFallback = comp.careersUrl || comp.officialWebsite || '';
-        const resolvedOriginalUrl = atsResolved || detailUrl || officialFallback;
+        const atsResolved = detailExt.fromAts ? detailExt.externalUrl : resolveOfficialApplyUrlFromAtsJobs(baseJob, existingAtsJobs, vacancyIndex);
+        const detailUrl = isOfficialExternalUrl(detailExt.externalUrl) ? sanitizeListingUrl(detailExt.externalUrl) : '';
+        const resolvedOriginalUrl = (isOfficialExternalUrl(atsResolved) ? sanitizeListingUrl(atsResolved) : '') || detailUrl;
 
         if (!isOfficialExternalUrl(resolvedOriginalUrl)) {
           skippedUnverified += 1;
