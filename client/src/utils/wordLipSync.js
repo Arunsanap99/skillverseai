@@ -402,13 +402,8 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
     if (!cue || clampedT < cue.startSec || clampedT > cue.endSec + 0.04) {
       return {
         viseme: 'REST',
-        openness: 0.08,
-        headCue: {
-          x: Math.sin(t * 1.15) * 3.0,
-          y: Math.sin(t * 2.15) * 2.8,
-          rot: Math.sin(t * 0.95) * 0.95,
-          scale: 1.045,
-        },
+        openness: 0,
+        headCue: { x: 0, y: 0, rot: 0, scale: 1 },
       };
     }
 
@@ -418,12 +413,7 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
     return {
       viseme: vis,
       openness,
-      headCue: {
-        x: Math.sin(t * 1.25) * (3.2 + openness * 2.6),
-        y: Math.sin(t * 2.55) * (2.8 + openness * 3.4) + Math.cos(t * 1.05) * 1.2,
-        rot: Math.sin(t * 0.95) * (0.85 + openness * 0.85),
-        scale: 1.045 + openness * 0.012,
-      },
+      headCue: { x: 0, y: 0, rot: 0, scale: 1 },
     };
   }
 
@@ -437,12 +427,7 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
     return {
       viseme: 'REST',
       openness: 0,
-      headCue: {
-        x: Math.sin(t * 1.1) * 2.8,
-        y: Math.sin(t * 2.0) * 2.6,
-        rot: Math.sin(t * 0.9) * 0.85,
-        scale: 1.045,
-      },
+      headCue: { x: 0, y: 0, rot: 0, scale: 1 },
     };
   }
 
@@ -469,12 +454,7 @@ export const sampleVisemeAtTime = (timeline, currentTimeSec = 0) => {
   return {
     viseme,
     openness: normEnergy,
-    headCue: {
-      x: Math.sin(t * 1.3) * (3.2 + normEnergy * 2.8),
-      y: Math.sin(t * 2.65) * (2.8 + normEnergy * 3.6) + Math.cos(t * 1.1) * 1.2,
-      rot: Math.sin(t * 0.95) * (0.9 + normEnergy * 0.9),
-      scale: 1.045 + normEnergy * 0.012,
-    },
+    headCue: { x: 0, y: 0, rot: 0, scale: 1 },
   };
 };
 

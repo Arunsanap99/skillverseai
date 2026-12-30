@@ -216,6 +216,9 @@ export const interviewService = {
       const baseURL = env.api.baseURL;
       const makeHeaders = async (forceRefresh = false) => {
         const headers = { 'Content-Type': 'application/json' };
+        if (typeof auth?.authStateReady === 'function' && !auth.currentUser) {
+          await Promise.race([auth.authStateReady().catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
+        }
         if (auth?.currentUser) {
           try {
             const token = await auth.currentUser.getIdToken(forceRefresh);

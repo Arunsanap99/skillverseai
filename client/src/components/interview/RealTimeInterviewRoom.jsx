@@ -962,7 +962,14 @@ export const RealTimeInterviewRoom = () => {
             setAvatarMode('voice-only');
             setIsAudioPlaying(false);
             const blobUrl = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
-            prepareLipTimeline(blobUrl, clean);
+            await Promise.race([
+              prepareLipTimeline(blobUrl, clean),
+              new Promise((r) => setTimeout(r, 250)),
+            ]);
+            if (narrationNonceRef.current !== nonce) {
+              revokeBlobUrlSafe(blobUrl);
+              return;
+            }
             const audio = new Audio(blobUrl);
             audio.muted = isSpeakerMuted;
             audioElRef.current = audio;
@@ -1003,15 +1010,7 @@ export const RealTimeInterviewRoom = () => {
               } else if (narrationNonceRef.current === nonce) {
                 audio.onerror?.();
               }
-              audio.play().catch((playErr) => {
-                if (playErr?.name === 'NotAllowedError') {
-                  pendingAudioRef.current = audio;
-                  setNeedsAudioResume(true);
-                } else if (narrationNonceRef.current === nonce) {
-                  audio.onerror?.();
-                }
-              });
-            }, 350);
+            });
             return;
           } catch (err) {
             lastErr = err;
@@ -1046,7 +1045,17 @@ export const RealTimeInterviewRoom = () => {
       }
 
       if (resolvedAudioUrl) {
-        prepareLipTimeline(resolvedAudioUrl, text);
+        console.info('[VoiceMatchProof]', {
+          personaId: activePersona.id,
+          name: activePersona.name,
+          geminiVoice: activePersona.geminiVoice,
+          voice: activePersona.ttsVoice || activePersona.voice,
+          source: 'server-gemini-tts',
+        });
+        await Promise.race([
+          prepareLipTimeline(resolvedAudioUrl, text),
+          new Promise((r) => setTimeout(r, 250)),
+        ]);
         if (narrationNonceRef.current !== nonce) {
           revokeBlobUrlSafe(resolvedAudioUrl);
           return;

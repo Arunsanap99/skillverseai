@@ -515,7 +515,7 @@ export const generateInterviewPlan = async (config, user = null) => {
       await studentQuestionHistoryService.hydrateFromFirestore(studentId);
       const profile = studentQuestionHistoryService.getStudentLearningProfile(studentId);
       previouslyAsked = (profile?.recentQuestions || []).map((q) => q.questionText).filter(Boolean);
-    } catch (_) {}
+    } catch (_) { }
   }
 
   let questions = [];
@@ -595,97 +595,97 @@ export const generateInterviewPlan = async (config, user = null) => {
     });
   }
 
-    const persona = config.personaId ? getInterviewerPersona(config.personaId) : null;
-    const personalizedIntro = `Welcome to your ${roleSpec.name} interview focusing on ${technology}. We will evaluate your technical logic, system considerations, and implementation depth.`;
-    const persistentSystemInstruction = buildPersistentSystemInstruction({
+  const persona = config.personaId ? getInterviewerPersona(config.personaId) : null;
+  const personalizedIntro = `Welcome to your ${roleSpec.name} interview focusing on ${technology}. We will evaluate your technical logic, system considerations, and implementation depth.`;
+  const persistentSystemInstruction = buildPersistentSystemInstruction({
+    interviewId,
+    studentId,
+    personaName: persona?.name || 'AI Interviewer',
+    roleName: roleSpec.name,
+    track,
+    skills: selectedSkills,
+    subject: selectedSubject,
+    hrRounds,
+    interviewType,
+    difficulty: lockedDifficulty,
+    language,
+    duration: effectiveDuration,
+    questionSource: resolvedSource,
+    adaptiveFollowUps: config.adaptiveFollowUps !== false,
+    resumeText,
+  });
+
+  if (generatedByGemini) {
+    persistGeneratedQuestionsToFirebase(questions.filter(q => q.source !== 'question-bank'), {
       interviewId,
       studentId,
-      personaName: persona?.name || 'AI Interviewer',
       roleName: roleSpec.name,
-      track,
-      skills: selectedSkills,
-      subject: selectedSubject,
-      hrRounds,
       interviewType,
       difficulty: lockedDifficulty,
       language,
-      duration: effectiveDuration,
-      questionSource: resolvedSource,
-      adaptiveFollowUps: config.adaptiveFollowUps !== false,
-      resumeText,
     });
+  }
 
-    if (generatedByGemini) {
-      persistGeneratedQuestionsToFirebase(questions.filter(q => q.source !== 'question-bank'), {
-        interviewId,
-        studentId,
-        roleName: roleSpec.name,
-        interviewType,
-        difficulty: lockedDifficulty,
-        language,
-      });
-    }
-
-    const sessionData = {
-      id: interviewId,
-      userId: studentId,
-      ownerId: studentId,
-      config: {
-        ...config,
-        track,
-        role: roleSpec.name,
-        roleId: roleSpec.id,
-        technology,
-        difficulty: lockedDifficulty,
-        language,
-        questionSource: resolvedSource,
-        hrRounds,
-        studentId,
-        personaId: persona?.id || null,
-      },
-      persistentSystemInstruction,
-      sessionMemory: {
-        interviewId,
-        userId: studentId,
-        lockedDifficulty,
-        lockedLanguage: language,
-        questionSource: resolvedSource,
-        introDelivered: false,
-        completedQuestionIds: [],
-        recentInterviewerPhrases: [],
-        turns: [],
-      },
-      roleSpecification: roleSpec,
-      interviewerPersona: persona,
-      interviewerIntro: personalizedIntro,
-      questions,
-      codingProblem,
-      status: 'configured',
-      createdAt: new Date().toISOString(),
-      history: [],
-      transcripts: [],
-      codeSubmissions: [],
-    };
-
-    interviewSessions.set(interviewId, sessionData);
-    persistSessionToFirebase(sessionData);
-
-    return {
-      interviewId,
+  const sessionData = {
+    id: interviewId,
+    userId: studentId,
+    ownerId: studentId,
+    config: {
+      ...config,
+      track,
       role: roleSpec.name,
-      roleBadge: roleSpec.badge,
+      roleId: roleSpec.id,
       technology,
       difficulty: lockedDifficulty,
-      questionSource: resolvedSource,
       language,
-      experienceLevel,
-      duration,
-      questionsCount: questions.length,
-      questions,
-      codingProblem,
-      interviewerPersona: persona,
-      interviewerIntro: personalizedIntro,
-    };
+      questionSource: resolvedSource,
+      hrRounds,
+      studentId,
+      personaId: persona?.id || null,
+    },
+    persistentSystemInstruction,
+    sessionMemory: {
+      interviewId,
+      userId: studentId,
+      lockedDifficulty,
+      lockedLanguage: language,
+      questionSource: resolvedSource,
+      introDelivered: false,
+      completedQuestionIds: [],
+      recentInterviewerPhrases: [],
+      turns: [],
+    },
+    roleSpecification: roleSpec,
+    interviewerPersona: persona,
+    interviewerIntro: personalizedIntro,
+    questions,
+    codingProblem,
+    status: 'configured',
+    createdAt: new Date().toISOString(),
+    history: [],
+    transcripts: [],
+    codeSubmissions: [],
+  };
+
+  interviewSessions.set(interviewId, sessionData);
+  persistSessionToFirebase(sessionData);
+
+  return {
+    interviewId,
+    role: roleSpec.name,
+    roleBadge: roleSpec.badge,
+    technology,
+    difficulty: lockedDifficulty,
+    questionSource: resolvedSource,
+    language,
+    experienceLevel,
+    duration,
+    questionsCount: questions.length,
+    questions,
+    codingProblem,
+    interviewerPersona: persona,
+    interviewerIntro: personalizedIntro,
+  };
 };
 
 /**
@@ -729,8 +729,8 @@ export const processInterviewTurn = async ({
     typeof questionIndex === 'number' && questionIndex >= 0
       ? questionIndex
       : Array.isArray(session?.questions) && question
-      ? session.questions.findIndex((q) => q?.question === question)
-      : -1;
+        ? session.questions.findIndex((q) => q?.question === question)
+        : -1;
   const matchedSessionQ =
     resolvedIndex >= 0 && Array.isArray(session?.questions) ? session.questions[resolvedIndex] || null : null;
   const currentQuestion = matchedSessionQ || (question ? { question, expectedPoints: ['Clarity', 'Correctness', 'Trade-offs'] } : null);
@@ -742,17 +742,17 @@ export const processInterviewTurn = async ({
   const advanceTransitions =
     langNorm === 'hindi'
       ? [
-          'ठीक है, धन्यवाद। आइए अगले प्रश्न की ओर बढ़ते हैं।',
-          'समझ गया। अब मैं आपसे अगला प्रश्न पूछता हूँ।',
-          'आपका दृष्टिकोण स्पष्ट है। चलिए अगले विषय पर चलते हैं।',
-        ]
+        'ठीक है, धन्यवाद। आइए अगले प्रश्न की ओर बढ़ते हैं।',
+        'समझ गया। अब मैं आपसे अगला प्रश्न पूछता हूँ।',
+        'आपका दृष्टिकोण स्पष्ट है। चलिए अगले विषय पर चलते हैं।',
+      ]
       : langNorm === 'marathi'
-      ? [
+        ? [
           'ठीक आहे, धन्यवाद. आता आपण पुढच्या प्रश्नाकडे वळूया.',
           'समजले. आता पुढचा प्रश्न पाहूया.',
           'तुमचा मुद्दा स्पष्ट झाला. चला पुढच्या भागाकडे जाऊया.',
         ]
-      : [
+        : [
           'Understood, let us move on to the next question.',
           'Thank you for sharing that perspective. Let us look at the next topic.',
           'Alright, that clarifies your approach. Let us proceed to the next question.',
@@ -765,26 +765,26 @@ export const processInterviewTurn = async ({
       langNorm === 'hindi'
         ? 'बिल्कुल, आप अपना समय लें। जब आप तैयार हों, तब बताएं।'
         : langNorm === 'marathi'
-        ? 'नक्कीच, तुम्ही तुमचा वेळ घ्या. तयार झाल्यावर मला सांगा.'
-        : 'Take your time. Think it through and let me know whenever you are ready.',
+          ? 'नक्कीच, तुम्ही तुमचा वेळ घ्या. तयार झाल्यावर मला सांगा.'
+          : 'Take your time. Think it through and let me know whenever you are ready.',
     silence:
       langNorm === 'hindi'
         ? 'कोई जल्दी नहीं है — जब आप तैयार हों तो उत्तर दें, या यदि आप चाहें तो मैं प्रश्न स्पष्ट कर सकता हूँ।'
         : langNorm === 'marathi'
-        ? 'काही घाई नाही — तयार झाल्यावर उत्तर द्या, किंवा तुम्हाला हवे असल्यास मी प्रश्न स्पष्ट करू शकतो.'
-        : 'No rush at all — feel free to respond whenever you are ready, or let me know if you would like me to clarify the question.',
+          ? 'काही घाई नाही — तयार झाल्यावर उत्तर द्या, किंवा तुम्हाला हवे असल्यास मी प्रश्न स्पष्ट करू शकतो.'
+          : 'No rush at all — feel free to respond whenever you are ready, or let me know if you would like me to clarify the question.',
     repeatPrefix:
       langNorm === 'hindi'
         ? 'जी बिल्कुल, मैं प्रश्न दोहराता हूँ:'
         : langNorm === 'marathi'
-        ? 'हो नक्की, मी प्रश्न पुन्हा सांगतो:'
-        : 'Of course. Here is the question again:',
+          ? 'हो नक्की, मी प्रश्न पुन्हा सांगतो:'
+          : 'Of course. Here is the question again:',
     skip:
       langNorm === 'hindi'
         ? 'कोई बात नहीं। आइए अगले प्रश्न पर चलते हैं।'
         : langNorm === 'marathi'
-        ? 'हरकत नाही. चला पुढच्या प्रश्नाकडे वळूया.'
-        : 'That is completely fine. Let us move on to the next question.',
+          ? 'हरकत नाही. चला पुढच्या प्रश्नाकडे वळूया.'
+          : 'That is completely fine. Let us move on to the next question.',
     advance: variedTransition,
   };
 
@@ -879,7 +879,7 @@ export const processInterviewTurn = async ({
           temperature: 0.35,
         });
         clarified = res?.text?.trim() || null;
-      } catch {}
+      } catch { }
     }
     return {
       interviewerSpokenText: clarified || `${localizedPhrase.repeatPrefix} ${currentQuestion?.question || ''}`.trim(),
@@ -1013,8 +1013,8 @@ export const processInterviewTurn = async ({
       ? langNorm === 'hindi'
         ? 'क्या आप अपने समाधान के प्रमुख ट्रेड-ऑफ़ या संभावित एज केसेस के बारे में थोड़ा विस्तार से बता सकते हैं?'
         : langNorm === 'marathi'
-        ? 'तुमच्या उपायातील मुख्य ट्रेड-ऑफ किंवा संभाव्य एज केसेसबद्दल थोडे अधिक स्पष्ट कराल का?'
-        : 'Could you walk me through one key trade-off or edge case in your approach?'
+          ? 'तुमच्या उपायातील मुख्य ट्रेड-ऑफ किंवा संभाव्य एज केसेसबद्दल थोडे अधिक स्पष्ट कराल का?'
+          : 'Could you walk me through one key trade-off or edge case in your approach?'
       : localizedPhrase.advance;
 
     return {
@@ -1176,7 +1176,7 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
       settled = true;
       if (timer) clearTimeout(timer);
       if (totalTimer) clearTimeout(totalTimer);
-      try { ws.close(); } catch (_) {}
+      try { ws.close(); } catch (_) { }
       if (err) reject(err);
       else resolve(buf);
     };
@@ -1247,7 +1247,7 @@ const synthesizeGeminiLiveSpeech = (text, geminiVoice, geminiKey, onPcmChunk = n
             if (typeof onPcmChunk === 'function') {
               try {
                 onPcmChunk(chunkBuf, 24000);
-              } catch (_) {}
+              } catch (_) { }
             }
             bumpTimer(900, true);
           }
@@ -1292,7 +1292,7 @@ const synthesizeTurn = async (cleanText, voice, geminiVoice, cacheKey) => {
   // 0. Prioritize Gemini Live Native Audio WebSocket (verified 1.8s latency & zero 429 across all 20 voices), with 1 retry + REST TTS fallback
   const geminiKey = env.GEMINI_API_KEY || env.AI_API_KEY;
   if (geminiVoice && geminiKey) {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return setCachedTts(cacheKey, await synthesizeGeminiLiveSpeech(cleanText, geminiVoice, geminiKey));
       } catch (liveErr) {
@@ -1326,7 +1326,7 @@ const synthesizeTurn = async (cleanText, voice, geminiVoice, cacheKey) => {
             const pcm = Buffer.from(inline.data, 'base64');
             const rateMatch = String(inline.mimeType || '').match(/rate=(\d+)/);
             const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-            return GEMINI_PCM_TO_WAV(pcm, sampleRate);
+            return setCachedTts(cacheKey, GEMINI_PCM_TO_WAV(pcm, sampleRate));
           }
         }
         logger.warn({ status: gRes.status, ttsModel, geminiVoice }, 'Gemini TTS returned non-200, trying next model.');
@@ -1513,21 +1513,21 @@ export const generateFinalEvaluation = async ({
   const effectiveTranscripts =
     sessionQuestions.length > 0
       ? sessionQuestions.map((q, idx) => {
-          const matched =
-            rawTranscripts.find((t) => (t.questionId && q.id && t.questionId === q.id) || t.questionIndex === idx) ||
-            null;
-          const answerText = matched?.candidateAnswer?.trim() || '';
-          return {
-            questionId: q.id || `q_${idx + 1}`,
-            questionIndex: idx,
-            questionText: q.question,
-            referenceAnswer: q.referenceAnswer || q.expectedAnswer || q.detailedAnswer || q.modelAnswer || null,
-            explanation: q.explanation || q.detailedExplanation || null,
-            expectedPoints: q.expectedPoints || q.evaluationCriteria || [],
-            candidateAnswer: answerText || null,
-            status: answerText ? 'Answered' : 'Skipped',
-          };
-        })
+        const matched =
+          rawTranscripts.find((t) => (t.questionId && q.id && t.questionId === q.id) || t.questionIndex === idx) ||
+          null;
+        const answerText = matched?.candidateAnswer?.trim() || '';
+        return {
+          questionId: q.id || `q_${idx + 1}`,
+          questionIndex: idx,
+          questionText: q.question,
+          referenceAnswer: q.referenceAnswer || q.expectedAnswer || q.detailedAnswer || q.modelAnswer || null,
+          explanation: q.explanation || q.detailedExplanation || null,
+          expectedPoints: q.expectedPoints || q.evaluationCriteria || [],
+          candidateAnswer: answerText || null,
+          status: answerText ? 'Answered' : 'Skipped',
+        };
+      })
       : rawTranscripts;
 
   const effectivePersona = effectiveConfig.personaId ? getInterviewerPersona(effectiveConfig.personaId) : null;
@@ -1604,14 +1604,13 @@ Total Duration: ${Math.round(durationSeconds / 60)} minutes
 
 Interview Questions and Candidate Answers:
 ${effectiveTranscripts
-  .map((t, idx) => `Q${idx + 1} [${t.questionText}]: Candidate Answer: "${t.candidateAnswer || 'Not answered.'}"`)
-  .join('\n\n')}
+          .map((t, idx) => `Q${idx + 1} [${t.questionText}]: Candidate Answer: "${t.candidateAnswer || 'Not answered.'}"`)
+          .join('\n\n')}
 
-${
-  codeSubmissions.length > 0
-    ? `Code Submissions: ${JSON.stringify(codeSubmissions.map((c) => ({ lang: c.language, code: c.code?.slice(0, 300) })))}`
-    : ''
-}
+${codeSubmissions.length > 0
+          ? `Code Submissions: ${JSON.stringify(codeSubmissions.map((c) => ({ lang: c.language, code: c.code?.slice(0, 300) })))}`
+          : ''
+        }
 
 Evaluation Criteria (Transparent and based strictly on technical competence, communication structure, and problem solving):
 - Technical Knowledge (0-100)
