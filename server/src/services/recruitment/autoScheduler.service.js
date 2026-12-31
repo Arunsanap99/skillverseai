@@ -16,8 +16,12 @@ const MAX_ROTATING_BACKUPS = 8;
 
 /**
  * Save a rotating JSON backup snapshot (never overwrites existing backups with an empty database).
+ * Skipped automatically in ephemeral production containers to avoid burning full-collection Firestore reads.
  */
 export const createRotatingDatabaseBackup = async () => {
+  if (process.env.NODE_ENV === 'production' && !process.env.FIRESTORE_EMULATOR_HOST) {
+    return { created: false, reason: 'skipped_in_ephemeral_production', count: 0 };
+  }
   const jobs = await scanAllJobsPaginated({ pageSize: 500 }).catch(() => []);
   if (!jobs.length) {
     return { created: false, reason: 'empty_database_skipped', count: 0 };
@@ -85,11 +89,15 @@ export const DEFAULT_SCHEDULE_REGISTRY = [
 ];
 
 const CHECKPOINT_KEY = 'centralized_scheduler_state';
+const QUOTA_COOLDOWN_MS = 60 * 60 * 1000; // Auto-pause scheduled runs for 1h on Firestore RESOURCE_EXHAUSTED
+const DAILY_SCHEDULE_BUDGET = Number(process.env.DAILY_SCHEDULE_BUDGET || 96);
 const inFlight = new Set();
 const stateMap = new Map();
 let historyLog = [];
 let schedulerInterval = null;
 let loadedFromDb = false;
+let quotaCooldownUntil = 0;
+let dailyRuns = { date: '', count: 0 };
 
 export const computeNextRunIso = (entry, nowMs = Date.now()) => {
   if (entry.dailyTimeIst) {
@@ -180,6 +188,16 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
   const entry = stateMap.get(sourceId);
   if (!entry) return { ok: false, error: 'unknown_source' };
   if (inFlight.has(sourceId)) return { ok: false, error: 'already_running' };
+  const nowCheck = Date.now();
+  if (trigger === 'schedule' && nowCheck < quotaCooldownUntil) {
+    return { ok: false, error: 'quota_cooldown_active', resumeAt: new Date(quotaCooldownUntil).toISOString() };
+  }
+  const budgetDate = new Date(nowCheck + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  if (dailyRuns.date !== budgetDate) dailyRuns = { date: budgetDate, count: 0 };
+  if (trigger === 'schedule' && dailyRuns.count >= DAILY_SCHEDULE_BUDGET) {
+    return { ok: false, error: 'daily_quota_budget_reached', budget: DAILY_SCHEDULE_BUDGET };
+  }
+  dailyRuns.count += 1;
 
   inFlight.add(sourceId);
   const startedAt = Date.now();
@@ -203,8 +221,8 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
       const save = res.jobs?.length ? await upsertJobsBatch(res.jobs) : { inserted: 0 };
       jobsAdded = Number(save?.inserted || 0);
     } else if (entry.mode === 'enrichment' || entry.mode === 'branding_enrichment') {
-      const jobs = await listAllJobsRaw(5000).catch(() => []);
-      const targets = jobs.filter((j) => j.isTechJob && j.indiaEligible && (entry.mode === 'enrichment' ? !j.directApplyUrl : !j.logoUrl)).slice(0, 20);
+      const jobs = await listAllJobsRaw(250).catch(() => []);
+      const targets = jobs.filter((j) => j.isTechJob && j.indiaEligible && (entry.mode === 'enrichment' ? !j.directApplyUrl : !j.logoUrl)).slice(0, 15);
       if (targets.length > 0) {
         const res = await enrichUnresolvedJobs(targets, {
           maxDirectLookups: entry.mode === 'enrichment' ? 15 : 0,
@@ -241,7 +259,7 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
       jobsAdded = Number(res?.batch?.companies || 0) + Number(res?.batch?.jobsInserted || 0);
       logger.info({ batch: res?.batch, totalStates: ALL_INDIA_STATE_QUERIES.length }, '[AutoScheduler] PRN All-India sweep tick');
     } else if (entry.mode === 'reconciliation') {
-      const jobs = await listAllJobsRaw(5000).catch(() => []);
+      const jobs = await listAllJobsRaw(500).catch(() => []);
       jobsAdded = jobs.length;
     }
 
@@ -251,6 +269,10 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
     entry.jobsAddedToday += jobsAdded;
   } catch (err) {
     failureReason = err.message || 'unknown_error';
+    if (/RESOURCE_EXHAUSTED|Quota exceeded/i.test(failureReason)) {
+      quotaCooldownUntil = Date.now() + QUOTA_COOLDOWN_MS;
+      logger.warn({ resumeAt: new Date(quotaCooldownUntil).toISOString(), sourceId }, '[AutoScheduler] Firestore quota exhausted — pausing scheduled runs for 1h');
+    }
     entry.status = 'failed';
     entry.failureReason = failureReason;
   } finally {

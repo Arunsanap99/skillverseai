@@ -351,7 +351,10 @@ const firestoreMetrics = {
 };
 export const getFirestoreMetrics = () => ({ ...firestoreMetrics, cachedCollections: collectionCache.size });
 const inFlightCollections = new Map();
-const COLLECTION_CACHE_TTL = 2 * 60 * 1000; // 2 minutes — fast reads + automatic cross-process freshness
+const isEmulator = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
+const COLLECTION_CACHE_TTL = isEmulator
+  ? 2 * 60 * 1000 // 2 minutes on local Emulator for fast feedback
+  : 30 * 60 * 1000; // 30 minutes in production to protect Spark 50k/day read quota
 
 const getCollectionTtl = (collectionName) =>
   collectionName === COLLECTIONS.jobs || collectionName === COLLECTIONS.companies

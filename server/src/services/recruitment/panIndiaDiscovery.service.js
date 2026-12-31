@@ -211,13 +211,20 @@ const computeStateProgress = (scannedDistricts = [], failedDistricts = []) => {
   return Object.values(progress).sort((a, b) => b.completed - a.completed || a.state.localeCompare(b.state));
 };
 
-export const reconcilePrnJobMetrics = async (st = {}) => {
+let prnMetricsCache = { ts: 0, data: null };
+const PRN_METRICS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 min cache to avoid repeated Firestore scans
+
+export const reconcilePrnJobMetrics = async (st = {}, { forceRefresh = false } = {}) => {
+  if (!forceRefresh && prnMetricsCache.data && Date.now() - prnMetricsCache.ts < PRN_METRICS_CACHE_TTL_MS) {
+    return prnMetricsCache.data;
+  }
   const { listAllJobsRaw } = await import('./recruitmentDb.service.js');
-  const all = await listAllJobsRaw(10000).catch(() => []);
+  // Reuse warm collection cache instead of issuing a fresh 10,000-doc scan
+  const all = await listAllJobsRaw(1500).catch(() => []);
   const prnJobs = all.filter((j) => j.source === 'prn' || (Array.isArray(j.sourceReferences) && j.sourceReferences.some((r) => String(r).startsWith('prn:'))));
   const uniqueDirect = new Set(prnJobs.map((j) => j.directApplyUrl).filter(Boolean));
   const uniqueLinkedin = new Set(prnJobs.map((j) => j.originalSourceUrl).filter((u) => /linkedin\.com\/jobs\/view\/\d+/i.test(u || '')));
-  return {
+  const data = {
     persistedPrnJobs: prnJobs.length,
     uniqueDirectUrls: uniqueDirect.size,
     linkedinFallbackCount: uniqueLinkedin.size,
@@ -226,6 +233,8 @@ export const reconcilePrnJobMetrics = async (st = {}) => {
     sampleDirectUrls: Array.from(uniqueDirect).slice(0, 5),
     totalJobsInDb: all.length,
   };
+  prnMetricsCache = { ts: Date.now(), data };
+  return data;
 };
 
 export const getPrnStatus = async () => {
