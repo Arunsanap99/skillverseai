@@ -14,6 +14,7 @@ test('PRN is registered as internal PAN India Discovery Engine (not UNSUPPORTED)
 test('PAN_INDIA_DISTRICTS covers all 28 Indian states and 8 union territories', () => {
   const states = new Set(PAN_INDIA_DISTRICTS.map((d) => d.state));
   assert.equal(states.size, 36);
+  assert.ok(PAN_INDIA_DISTRICTS.length >= 700, `Expected 700+ districts, got ${PAN_INDIA_DISTRICTS.length}`);
   const names = PAN_INDIA_DISTRICTS.map((d) => d.district);
   assert.ok(names.includes('Nashik'));
   assert.ok(names.includes('Chhatrapati Sambhajinagar'));

@@ -8,7 +8,9 @@ import {
   updateSourceSchedule,
 } from '../services/recruitment/autoScheduler.service.js';
 import {
+  controlPrnEngine,
   getPrnStatus,
+  getStatesAndDistricts,
   runPanIndiaDiscoveryBatch,
 } from '../services/recruitment/panIndiaDiscovery.service.js';
 import {
@@ -161,6 +163,20 @@ router.get('/admin/prn/status', allowAdminOrCron, async (_req, res, next) => {
   try {
     const status = await getPrnStatus();
     res.json({ success: true, status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/admin/prn/districts', allowAdminOrCron, (_req, res) => {
+  res.json({ success: true, ...getStatesAndDistricts() });
+});
+
+router.post('/admin/prn/control', allowAdminOrCron, async (req, res, next) => {
+  try {
+    const { action = '', autoEnabled = null } = req.body || {};
+    const result = await controlPrnEngine({ action, autoEnabled });
+    res.json({ success: true, ...result });
   } catch (err) {
     next(err);
   }

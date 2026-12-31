@@ -40,8 +40,10 @@ export function AutoScheduleCard() {
   const load = useCallback(async () => {
     try {
       const res = await api.get('/recruitment/admin/schedules');
-      setSchedules(Array.isArray(res.data?.schedules) ? res.data.schedules : []);
-      setHistory(Array.isArray(res.data?.history) ? res.data.history : []);
+      const scheds = res?.schedules || res?.data?.schedules;
+      const hist = res?.history || res?.data?.history;
+      setSchedules(Array.isArray(scheds) ? scheds : []);
+      setHistory(Array.isArray(hist) ? hist : []);
     } catch {
       // silent if offline
     } finally {

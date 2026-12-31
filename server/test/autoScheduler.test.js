@@ -14,6 +14,7 @@ test('Centralized scheduler uses Asia/Kolkata and registers all 24 required sour
     'naukri', 'wellfound', 'cutshort', 'direct_url_recovery',
     'indeed', 'foundit', 'shine', 'aicte', 'freshersworld', 'instahyre', 'hirist', 'glassdoor', 'weekday',
     'logo_and_hr_enrichment', 'ats_boards_and_discovery',
+    'prn_pan_india', 'prn_startup_discovery', 'prn_careers_refresh', 'prn_directory_refresh',
     'expired_cleanup', 'historical_reconciliation', 'all_india_36_regions',
   ]) {
     assert.ok(ids.has(required), `Missing required schedule: ${required}`);

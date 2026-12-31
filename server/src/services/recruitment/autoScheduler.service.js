@@ -8,7 +8,7 @@ import { enrichUnresolvedJobs } from './directUrlDiscovery.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { discoverIndiaPortalJobs } from './sources/indiaPortals.service.js';
 import { ALL_INDIA_STATE_QUERIES, getNextAllIndiaStateBatch } from './allIndiaQueryMatrix.js';
-import { runPanIndiaDiscoveryBatch } from './panIndiaDiscovery.service.js';
+import { crawlExistingCareersPages, refreshDistrictDirectory, runPanIndiaDiscoveryBatch } from './panIndiaDiscovery.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKUPS_DIR = path.resolve(__dirname, '../../data/backups');
@@ -69,8 +69,12 @@ export const DEFAULT_SCHEDULE_REGISTRY = [
   { id: 'glassdoor', label: 'Glassdoor', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 51, mode: 'india-portal', portal: 'glassdoor' },
   { id: 'weekday', label: 'Weekday', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 54, mode: 'india-portal', portal: 'weekday' },
 
+  // PRN — PAN India Discovery Engine dedicated schedules
+  { id: 'prn_pan_india', label: 'PRN — New Vacancy Discovery (1h)', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 8, mode: 'prn_discovery' },
+  { id: 'prn_startup_discovery', label: 'PRN — Startup & Employer Discovery (3h)', group: 'maintenance', enabled: true, intervalMinutes: 180, staggerOffsetMin: 14, mode: 'prn_startups' },
+  { id: 'prn_careers_refresh', label: 'PRN — Career Pages Refresh (6h)', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 26, mode: 'prn_careers_refresh' },
+  { id: 'prn_directory_refresh', label: 'PRN — Geographical Directory Refresh (Weekly)', group: 'maintenance', enabled: true, intervalMinutes: 10080, staggerOffsetMin: 40, mode: 'prn_directory_refresh' },
   // Every 3 hours & 6 hours
-  { id: 'prn_pan_india', label: 'PRN — PAN India Startup & District Discovery', group: 'maintenance', enabled: true, intervalMinutes: 180, staggerOffsetMin: 8, mode: 'prn_discovery' },
   { id: 'logo_and_hr_enrichment', label: 'Logo & HR Contact Enrichment', group: 'maintenance', enabled: true, intervalMinutes: 180, staggerOffsetMin: 10, mode: 'branding_enrichment' },
   { id: 'ats_boards_and_discovery', label: 'All ATS Boards & New Employers', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 20, mode: 'ats_discovery' },
 
@@ -223,6 +227,15 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
     } else if (entry.mode === 'prn_discovery') {
       const res = await runPanIndiaDiscoveryBatch({ maxDistricts: 4, mode: 'all' });
       jobsAdded = Number(res?.batch?.companies || 0) + Number(res?.batch?.jobsInserted || 0);
+    } else if (entry.mode === 'prn_startups') {
+      const res = await runPanIndiaDiscoveryBatch({ maxDistricts: 4, mode: 'startups' });
+      jobsAdded = Number(res?.batch?.startups || 0) + Number(res?.batch?.jobsInserted || 0);
+    } else if (entry.mode === 'prn_careers_refresh') {
+      const res = await crawlExistingCareersPages({ maxPages: 30 });
+      jobsAdded = Number(res?.jobsInserted || 0);
+    } else if (entry.mode === 'prn_directory_refresh') {
+      const info = refreshDistrictDirectory();
+      jobsAdded = Number(info?.totalDistricts || 0);
     } else if (entry.mode === 'all_india') {
       const res = await runPanIndiaDiscoveryBatch({ maxDistricts: 8, mode: 'all' });
       jobsAdded = Number(res?.batch?.companies || 0) + Number(res?.batch?.jobsInserted || 0);
