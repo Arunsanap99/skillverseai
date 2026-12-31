@@ -36,7 +36,8 @@ export function SourcesTab({
   const isChromiumSource = (s) =>
     s.collectionMethod === 'chromium_authorized' ||
     s.collectionMethod === 'chromium_public' ||
-    s.id === 'hiredoor';
+    s.id === 'hiredoor' ||
+    s.id === 'devsunite';
 
   const activeCount = sources.filter((s) => s.enabled).length;
   const disabledCount = sources.filter((s) => !s.enabled).length;

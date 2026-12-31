@@ -183,9 +183,12 @@ export const buildPersistentSystemInstruction = ({
     `1. Introduce yourself only once at the beginning of the interview and never repeat the introduction even after reconnection.`,
     `2. Ask exactly one clear, complete question at a time; never combine multiple unrelated questions or repeat already-completed questions.`,
     `3. Wait until the candidate completes their response; understand the actual meaning, clarify respectfully when requested, handle silence politely without repeated interruptions, and never reveal correct answers during the interview.`,
-    `4. Generate meaningful contextual follow-ups ONLY when FollowUpsEnabled is true; avoid repetitive filler such as saying "Great answer" after every response and vary your transitions naturally.`,
-    `5. NEVER switch Language (${language}), Difficulty (${difficulty}), or QuestionSource (${questionSource}) automatically without explicit user permission.`,
-    `6. Respect the ${duration}-minute time budget and conclude with a concise, professional closing statement when completed.`,
+    `4. Generate meaningful contextual follow-ups ONLY when FollowUpsEnabled is true; avoid repetitive filler such as saying "Great answer" after every response and vary your transitions naturally (e.g., building on a specific detail the candidate mentioned).`,
+    `5. Probe like a real senior interviewer: prefer practical scenarios, trade-offs, edge cases, failure modes, and "why did you choose X over Y" depth over bare textbook definitions. If a candidate gives a shallow answer, ask for a concrete example or walk-through; if they are strong, raise the complexity naturally.`,
+    `6. Keep every spoken turn crisp and natural for live voice (1 short acknowledgment sentence + 1 focused question, no markdown, bullets, or walls of text read aloud).`,
+    `7. Stay warm, composed, and professional throughout — never leak model answers, rubric scores, or coaching hints unless the candidate explicitly requests help in training mode.`,
+    `8. NEVER switch Language (${language}), Difficulty (${difficulty}), or QuestionSource (${questionSource}) automatically without explicit user permission.`,
+    `9. Respect the ${duration}-minute time budget and conclude with a concise, professional closing statement when completed.`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -848,7 +851,9 @@ export const processInterviewTurn = async ({
       });
 
       if (adaptiveResult) {
-        const score = adaptiveResult.understandingScore ?? 75;
+        const score = typeof adaptiveResult.understandingScore === 'number'
+          ? adaptiveResult.understandingScore
+          : null;
         const needsFollowUp = Boolean(followUpsEnabled && adaptiveResult.needsFollowUp && (adaptiveResult.followUpQuestion || adaptiveResult.spokenFeedback));
         const cleanSpoken =
           (adaptiveResult.spokenFeedback && String(adaptiveResult.spokenFeedback).trim()) ||
@@ -1353,14 +1358,15 @@ Respond ONLY with a JSON object:
   } catch (err) {
     logger.error('Error evaluating code:', err.message);
     return {
-      passed: true,
-      testsPassed: 3,
-      totalTests: 3,
-      timeComplexity: 'O(n)',
-      spaceComplexity: 'O(n)',
-      score: 85,
-      feedback: 'Code compiled and passed standard test conditions.',
-      suggestions: ['Ensure unit tests cover corner boundary inputs.'],
+      passed: false,
+      testsPassed: 0,
+      totalTests: 0,
+      timeComplexity: null,
+      spaceComplexity: null,
+      score: null,
+      status: 'unavailable',
+      feedback: 'Automated code evaluation is currently unavailable. Your submission was saved without a generated score.',
+      suggestions: [],
     };
   }
 };
@@ -1413,6 +1419,51 @@ export const generateFinalEvaluation = async ({
   const effectivePersona = effectiveConfig.personaId ? getInterviewerPersona(effectiveConfig.personaId) : null;
 
   const formattedVisualCoaching = visualCoaching || { isEnabled: false };
+
+  const answeredCount = effectiveTranscripts.filter((t) => Boolean(t.candidateAnswer && String(t.candidateAnswer).trim())).length;
+  const skippedCount = Math.max(0, effectiveTranscripts.length - answeredCount);
+
+  // Never generate or fabricate scores when no answers or code were submitted
+  if (answeredCount === 0 && (!Array.isArray(codeSubmissions) || codeSubmissions.length === 0)) {
+    const closingStatement = buildLocalizedClosingStatement(
+      effectivePersona?.name,
+      effectiveConfig?.language || 'English'
+    );
+    const emptyReport = {
+      interviewId,
+      candidateName: user?.name || 'Candidate',
+      candidateEmail: user?.email || null,
+      completedAt: new Date().toISOString(),
+      config: effectiveConfig,
+      interviewerPersona: effectivePersona,
+      visualCoaching: formattedVisualCoaching,
+      durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
+      overallScore: null,
+      readinessPercentage: null,
+      hiringRecommendation: null,
+      categoryScores: null,
+      answeredCount: 0,
+      skippedCount,
+      evaluationStatus: 'no-answers',
+      summary: 'No answers or code submissions were recorded for this session, so no score was generated.',
+      questions: session?.questions || [],
+      transcripts: effectiveTranscripts,
+      codeSubmissions: [],
+      closingStatement,
+      evaluationProvider: 'session-record',
+    };
+    if (session) {
+      session.status = 'completed';
+      session.report = emptyReport;
+    }
+    persistSessionToFirebase({
+      id: interviewId,
+      status: 'completed',
+      report: emptyReport,
+      transcripts: effectiveTranscripts,
+    });
+    return emptyReport;
+  }
 
   // Attempt Gemini RAG Evaluation First
   try {
@@ -1593,6 +1644,14 @@ Respond ONLY with a JSON object:
     interviewerPersona: effectivePersona,
     visualCoaching: formattedVisualCoaching,
     durationMinutes: Math.max(1, Math.round(durationSeconds / 60)),
+    overallScore: null,
+    readinessPercentage: null,
+    hiringRecommendation: null,
+    categoryScores: null,
+    answeredCount,
+    skippedCount,
+    evaluationStatus: 'unavailable',
+    summary: 'Automated AI evaluation was unavailable for this session. Your recorded answers and transcripts are preserved without fabricated scores.',
     questions: session?.questions || [],
     transcripts: effectiveTranscripts,
     codeSubmissions,

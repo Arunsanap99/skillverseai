@@ -72,8 +72,8 @@ export function drawSkillioOrbFrame(
     contactGrad.addColorStop(0, 'rgba(0, 0, 0, 0.56)');
     contactGrad.addColorStop(0.6, 'rgba(2, 6, 23, 0.24)');
   } else {
-    contactGrad.addColorStop(0, isUnavailable ? 'rgba(136, 19, 55, 0.20)' : 'rgba(15, 23, 42, 0.18)');
-    contactGrad.addColorStop(0.58, isUnavailable ? 'rgba(136, 19, 55, 0.07)' : 'rgba(30, 58, 138, 0.07)');
+    contactGrad.addColorStop(0, isUnavailable ? 'rgba(51, 65, 85, 0.16)' : 'rgba(15, 23, 42, 0.18)');
+    contactGrad.addColorStop(0.58, isUnavailable ? 'rgba(51, 65, 85, 0.06)' : 'rgba(30, 58, 138, 0.07)');
   }
   contactGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
   ctx.fillStyle = contactGrad;
@@ -201,9 +201,9 @@ export function drawSkillioOrbFrame(
     orbR * 1.08
   );
   if (isUnavailable) {
-    baseGrad.addColorStop(0, isDark ? '#9F1239' : '#BE123C');
-    baseGrad.addColorStop(0.55, isDark ? '#4C0519' : '#881337');
-    baseGrad.addColorStop(1, '#1E1B4B');
+    baseGrad.addColorStop(0, isDark ? '#4F5D85' : '#64748B');
+    baseGrad.addColorStop(0.52, isDark ? '#232B45' : '#334155');
+    baseGrad.addColorStop(1, isDark ? '#0B1222' : '#1E293B');
   } else if (muted) {
     baseGrad.addColorStop(0, isDark ? '#475569' : '#94A3B8');
     baseGrad.addColorStop(0.62, isDark ? '#1E293B' : '#475569');
@@ -937,13 +937,16 @@ export const SkillioVoiceMode = ({
           </button>
 
           {errorMessage && (
-            <div className="w-full max-w-[360px] px-2 text-center flex flex-col items-center justify-center gap-2">
-              <p className="text-xs text-rose-600 dark:text-rose-400 leading-snug">{errorMessage}</p>
-              <div className="flex items-center gap-2 flex-wrap justify-center">
+            <div className="w-full max-w-[340px] rounded-2xl border border-app-border bg-app-card px-4 py-3.5 text-center shadow-sm flex flex-col items-center justify-center gap-2.5">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-app-text leading-snug">Connection lost</p>
+                <p className="text-xs text-app-muted leading-relaxed">{errorMessage}</p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap justify-center pt-0.5">
                 <button
                   type="button"
                   onClick={() => startLiveSession()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-medium transition-opacity hover:opacity-90 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retry</span>
@@ -955,7 +958,7 @@ export const SkillioVoiceMode = ({
                       onSwitchModelPreference('auto');
                       startLiveSession('auto');
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-800 dark:text-[#F4F6FC] border border-[#DCE3EE] dark:border-[#303C50] text-xs font-medium hover:bg-slate-200/70 dark:hover:bg-[#222E45] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-secondary hover:bg-app-hover text-app-text border border-app-border text-xs font-medium transition-colors cursor-pointer"
                   >
                     <span>Use Auto Router</span>
                   </button>

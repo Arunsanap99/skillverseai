@@ -1,26 +1,26 @@
 .studio-hero {
-  background: radial-gradient(ellipse at 58% 70%, #dcdcff 0%, transparent 54%),
-    linear-gradient(110deg, #f3f5ff, #fafaff 55%, #e7f7fa);
+  background: radial-gradient(ellipse at 65% 50%, color-mix(in srgb, var(--primary) 8%, transparent) 0%, transparent 60%),
+    linear-gradient(120deg, var(--card-bg), color-mix(in srgb, var(--hover-bg) 55%, var(--card-bg)));
 }
 .dark .studio-hero {
-  background: radial-gradient(ellipse at 58% 70%, #453b8a 0%, transparent 54%),
-    linear-gradient(110deg, #201e4d, #181b39 55%, #102d3e);
+  background: radial-gradient(ellipse at 62% 55%, rgba(116, 139, 255, 0.14) 0%, transparent 58%),
+    linear-gradient(120deg, var(--card-bg) 0%, #141d34 60%, var(--surface-secondary) 100%);
 }
 .studio-hero .studio-open {
-  background-color: #5140d8;
-  color: #fff;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }
-.dark .studio-hero .studio-open {
-  background-color: #c4baff;
-  color: #211849;
+.studio-hero .studio-open:hover {
+  filter: brightness(1.08);
 }
-.studio-hero .studio-open:hover { filter: brightness(1.09); }
 .studio-module {
-  background-color: color-mix(in srgb, currentColor 5%, var(--card-bg));
-  border-color: color-mix(in srgb, currentColor 20%, var(--border-color));
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
 }
-.studio-symbol { background-color: color-mix(in srgb, currentColor 13%, transparent); }
+.studio-symbol {
+  background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
 .studio-module:is(:hover, :focus-visible) {
-  background-color: color-mix(in srgb, currentColor 10%, var(--card-bg));
-  border-color: color-mix(in srgb, currentColor 60%, var(--border-color));
+  background-color: var(--hover-bg);
+  border-color: var(--secondary-purple);
 }

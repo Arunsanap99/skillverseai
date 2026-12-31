@@ -103,12 +103,30 @@ function publicationFields(job, existing) {
     vacancyVerificationEvidence: job.vacancyVerificationEvidence ?? existing?.vacancyVerificationEvidence ?? null,
     shadowVacancyStatus: job.shadowVacancyStatus ?? existing?.shadowVacancyStatus ?? null,
     applicationDeadline: job.applicationDeadline || job.deadline || job.validThrough || existing?.applicationDeadline || existing?.deadline || null,
+    indiaEligible: job.indiaEligible ?? existing?.indiaEligible ?? null,
+    indiaPriority: job.indiaPriority || existing?.indiaPriority || '',
+    indiaRank: job.indiaRank ?? existing?.indiaRank ?? null,
+    locationReason: job.locationReason || existing?.locationReason || '',
+    isTechJob: job.isTechJob ?? existing?.isTechJob ?? null,
+    techReason: job.techReason || existing?.techReason || '',
+    hrEmail: job.hrEmail ?? existing?.hrEmail ?? '',
+    hrPhone: job.hrPhone ?? existing?.hrPhone ?? '',
+    generalEmail: job.generalEmail ?? existing?.generalEmail ?? '',
+    generalPhone: job.generalPhone ?? existing?.generalPhone ?? '',
+    contactSourceUrl: job.contactSourceUrl ?? existing?.contactSourceUrl ?? '',
+    contactVerifiedAt: job.contactVerifiedAt ?? existing?.contactVerifiedAt ?? '',
+    contactType: job.contactType ?? existing?.contactType ?? '',
+    contactEvidence: job.contactEvidence ?? existing?.contactEvidence ?? '',
+    authoritativeTitle: job.authoritativeTitle ?? existing?.authoritativeTitle ?? '',
+    authoritativeLocation: job.authoritativeLocation ?? existing?.authoritativeLocation ?? '',
+    requisitionId: job.requisitionId ?? existing?.requisitionId ?? '',
   };
 }
 
 function postingChanged(old, next) {
-  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'originalSourceUrl', 'applyUrlKind', 'logoUrl', 'salaryText',
-    'salaryPeriod', 'salaryMin', 'salaryMax', 'currency', 'applicationDeadline', 'employmentType', 'workMode']
+  return ['title', 'location', 'authoritativeLocation', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'originalSourceUrl', 'applyUrlKind', 'logoUrl', 'salaryText',
+    'salaryPeriod', 'salaryMin', 'salaryMax', 'currency', 'applicationDeadline', 'employmentType', 'workMode',
+    'hrEmail', 'hrPhone', 'generalEmail', 'generalPhone', 'contactSourceUrl', 'contactEvidence', 'indiaPriority', 'isTechJob']
     .some(key => old[key] !== next[key]);
 }
 
@@ -175,12 +193,22 @@ function publicPosting(job) {
   };
 }
 
+const isCanonicalLinkedInJob = (j = {}) => {
+  const url = String(j.canonicalLinkedInUrl || j.originalSourceUrl || j.sourceUrl || '').trim();
+  return j.source === 'linkedin' && /^https:\/\/(?:www|in)\.linkedin\.com\/jobs\/view\/\d{6,}\/?$/i.test(url);
+};
+
+const isCanonicalDevsUniteJob = (j = {}) => {
+  const url = String(j.originalSourceUrl || j.sourceUrl || '').trim();
+  return j.source === 'devsunite' && /^https:\/\/(?:www\.)?devsunite\.com\/jobs\/[a-z0-9-]{10,}\/?$/i.test(url);
+};
+
 const isJobVisible = (j) => {
   const company = memoryStore.companies.get(j.companyId) || catalogCompanies.get(j.companyId);
   if (placeholderDomain(company?.domain) || placeholderDomain(j.applyUrl) || placeholderDomain(j.companyDomain)) return false;
   if (j.status && j.status !== 'published') return false;
   if (isHiringExpired(j)) return false;
-  if (!officialPosting(j, company)) return false;
+  if (!officialPosting(j, company) && !isCanonicalLinkedInJob(j) && !isCanonicalDevsUniteJob(j)) return false;
   return validateJobRecord(j).valid;
 };
 
@@ -314,8 +342,16 @@ const cleanUndefined = (obj) => {
 };
 
 const collectionCache = new Map();
+const firestoreMetrics = {
+  cacheHits: 0,
+  coalescedReads: 0,
+  firestoreQueries: 0,
+  docsRead: 0,
+  quotaErrors: 0,
+};
+export const getFirestoreMetrics = () => ({ ...firestoreMetrics, cachedCollections: collectionCache.size });
 const inFlightCollections = new Map();
-const COLLECTION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes — writes update memoryStore & cache in place
+const COLLECTION_CACHE_TTL = 2 * 60 * 1000; // 2 minutes — fast reads + automatic cross-process freshness
 
 const getCollectionTtl = (collectionName) =>
   collectionName === COLLECTIONS.jobs || collectionName === COLLECTIONS.companies
@@ -473,6 +509,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
   const cached = collectionCache.get(collectionName);
   const ttl = getCollectionTtl(collectionName);
   if (cached && Date.now() - cached.ts < ttl && (!needsFull || cached.isFull) && (cached.loadedLimit >= limit || cached.hitEnd)) {
+    firestoreMetrics.cacheHits += 1;
     return cached.items;
   }
 
@@ -485,7 +522,10 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
     }
     return publicCatalogFallback(collectionName);
   }
-  if (inFlightCollections.has(collectionName)) return inFlightCollections.get(collectionName);
+  if (inFlightCollections.has(collectionName)) {
+    firestoreMetrics.coalescedReads += 1;
+    return inFlightCollections.get(collectionName);
+  }
   const db = getDb();
   const readTimeout = mem.length > 0 ? Math.min(8000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
   const reqPromise = (async () => {
@@ -496,6 +536,8 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
         q = q.select(...selectFields);
       }
       const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
+      firestoreMetrics.firestoreQueries += 1;
+      firestoreMetrics.docsRead += snap.size;
       if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
       const items = snap.docs.map((d) => ({
         ...(!needsFull ? memoryStore[collectionName]?.get(d.id) : {}),
@@ -519,6 +561,7 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
       });
       return merged;
     } catch (err) {
+      if (/RESOURCE_EXHAUSTED|Quota exceeded/i.test(err?.message || '')) firestoreMetrics.quotaErrors += 1;
       handleFirestoreFailure(err);
       logger.warn({ err: err.message, collectionName }, 'Firestore read fallback to memory');
       if (mem.length > 0) {
@@ -550,7 +593,11 @@ const getDoc = async (collectionName, id) => {
   const db = getDb();
   try {
     const snap = await runWithRetry(() => db.collection(collectionName).doc(id).get(), Math.min(6000, DEFAULT_FS_TIMEOUT));
-    if (!snap.exists) return collectionName === COLLECTIONS.jobs ? null : mem;
+    if (!snap.exists) {
+      return collectionName === COLLECTIONS.jobs && process.env.DISABLE_LOCAL_SNAPSHOTS === 'true'
+        ? null
+        : mem;
+    }
     const data = { id: snap.id, ...snap.data() };
     memoryStore[collectionName]?.set(id, data);
     return data;
@@ -871,6 +918,7 @@ const JOB_LIST_FIELDS = [
   'eligibleDegrees', 'eligibleBatches', 'employmentType', 'workMode', 'location',
   'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'linkedinSearchUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
   'postedAt', 'firstSeenAt', 'lastSeenAt', 'status', 'programTags', 'qualityFlags',
+  'indiaEligible', 'indiaPriority', 'indiaRank', 'isTechJob', 'hrEmail', 'hrPhone', 'contactSourceUrl', 'contactVerifiedAt', 'contactType',
 ];
 
 export const queryJobs = async (params = {}) => {
@@ -1220,6 +1268,40 @@ export const getAdminDashboardData = async ({ forceRefresh = false } = {}) => {
     userMap.set(s.uid, cur);
   }
 
+  const bySource = {};
+  const byState = {};
+  for (const j of jobs) {
+    const src = String(j.source || 'unknown').toLowerCase();
+    if (!bySource[src]) {
+      bySource[src] = {
+        totalDiscovered: 0,
+        indianTechJobs: 0,
+        verifiedDirectUrls: 0,
+        logosResolved: 0,
+        hrEmails: 0,
+        hrPhones: 0,
+        nonTechRejected: 0,
+        locationMismatches: 0,
+        pendingEnrichment: 0,
+        published: 0,
+      };
+    }
+    const row = bySource[src];
+    row.totalDiscovered += 1;
+    if (j.isTechJob === true && j.indiaEligible === true) row.indianTechJobs += 1;
+    if (j.directApplyUrl) row.verifiedDirectUrls += 1;
+    if (j.logoUrl) row.logosResolved += 1;
+    if (j.hrEmail) row.hrEmails += 1;
+    if (j.hrPhone) row.hrPhones += 1;
+    if (j.isTechJob === false) row.nonTechRejected += 1;
+    if (j.indiaEligible === false) row.locationMismatches += 1;
+    if (!j.directApplyUrl || !j.logoUrl) row.pendingEnrichment += 1;
+    if (isJobVisible(j)) row.published += 1;
+    if (j.indiaEligible && j.isTechJob && j.indiaState) {
+      byState[j.indiaState] = (byState[j.indiaState] || 0) + 1;
+    }
+  }
+
   return {
     stats: {
       totalCompanies: companies.length,
@@ -1232,6 +1314,9 @@ export const getAdminDashboardData = async ({ forceRefresh = false } = {}) => {
       successfulScans,
       duplicateJobs,
       failedScans,
+      bySource,
+      byState,
+      firestoreMetrics: getFirestoreMetrics(),
     },
     scans: scans.sort((a, b) => new Date(b.startedAt || 0) - new Date(a.startedAt || 0)).slice(0, 30),
     errors: errors.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 50),
@@ -1287,6 +1372,7 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
         return items;
       }
     } catch (err) {
+      if (/RESOURCE_EXHAUSTED|Quota exceeded/i.test(err?.message || '')) firestoreMetrics.quotaErrors += 1;
       handleFirestoreFailure(err);
       logger.warn({ err: err.message, expected }, 'Firestore alphabet query fallback to full list');
     }
@@ -1299,7 +1385,36 @@ export const listPublishedJobs = async () => {
   const [jobs] = await Promise.all([listCollection(COLLECTIONS.jobs, 1500), listAllCompaniesRaw()]);
   return jobs.filter(isJobVisible).map(publicPosting);
 };
-export const listAllJobsRaw = () => listCollection(COLLECTIONS.jobs, 1500);
+export const listAllJobsRaw = (limit = 15000) => listCollection(COLLECTIONS.jobs, limit);
+
+/**
+ * Cursor-paginated full-collection job reader (no artificial 1,500 / 5,000-doc cap).
+ */
+export const scanAllJobsPaginated = async ({ pageSize = 500, maxDocs = 100000 } = {}) => {
+  if (!canUseFirestore()) {
+    return Array.from(memoryStore.jobs.values()).slice(0, maxDocs);
+  }
+  const db = getDb();
+  const results = [];
+  let lastDoc = null;
+  while (results.length < maxDocs) {
+    let q = db.collection(COLLECTIONS.jobs).orderBy('__name__').limit(Math.min(pageSize, maxDocs - results.length));
+    if (lastDoc) q = q.startAfter(lastDoc);
+    const snap = await runWithRetry(() => q.get(), Math.max(10000, DEFAULT_FS_TIMEOUT));
+    firestoreMetrics.firestoreQueries += 1;
+    firestoreMetrics.docsRead += snap.size;
+    if (snap.empty) break;
+    for (const d of snap.docs) {
+      const data = { id: d.id, ...d.data() };
+      results.push(data);
+      const idKey = getRecordKey(COLLECTIONS.jobs, data);
+      if (idKey) memoryStore.jobs.set(idKey, data);
+    }
+    if (snap.size < pageSize) break;
+    lastDoc = snap.docs[snap.docs.length - 1];
+  }
+  return results;
+};
 export const saveDiscoveryCheckpoint = async (key, payload) => {
   const id = `discovery_${key.replace(/[^a-z0-9_-]/gi, '_')}`;
   const doc = { id, ...payload, updatedAt: new Date().toISOString() };

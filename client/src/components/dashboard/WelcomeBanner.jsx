@@ -92,7 +92,7 @@ export const WelcomeBanner = ({ userName, today, streak }) => {
       onPointerLeave={() => setHovered(false)}
       onFocus={(event) => setFocused(event.target.matches(':focus-visible'))}
       onBlur={() => setFocused(false)}
-      className="relative isolate grid overflow-hidden rounded-2xl border border-app-border bg-[#f4f6ff] px-3.5 py-3.5 text-slate-900 shadow-sm dark:bg-app-card dark:text-white sm:px-7 md:min-h-[184px] md:py-5 lg:px-8 lg:py-[clamp(18px,3svh,30px)]"
+      className="relative isolate grid overflow-hidden rounded-2xl border border-app-border bg-[#f4f6ff] px-3.5 py-3.5 text-slate-900 shadow-sm dark:bg-app-card dark:text-white dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_12px_32px_-14px_rgba(4,8,20,0.75)] sm:px-7 md:min-h-[192px] md:py-5 lg:px-8 lg:py-[clamp(20px,3svh,32px)]"
     >
       {/* Full-bleed cross-fading hero background covering entire section */}
       {slides.map(({ image, src }, i) => (
@@ -106,12 +106,13 @@ export const WelcomeBanner = ({ userName, today, streak }) => {
             alt=""
             className="h-full w-full object-cover object-[75%_center] md:object-right"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f6ff]/95 via-[#eef2ff]/90 md:via-[#eef2ff]/80 to-[#eef2ff]/30 md:to-[#eef2ff]/10 dark:from-[#0B1120]/95 dark:via-[#0B1120]/85 dark:md:via-[#0B1120]/70 dark:to-[#0B1120]/10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#f4f6ff]/95 via-[#eef2ff]/90 md:via-[#eef2ff]/80 to-[#eef2ff]/30 md:to-[#eef2ff]/10 dark:from-[#0B1222]/95 dark:via-[#0F172A]/88 dark:md:via-[#0F172A]/72 dark:to-[#11182B]/18" />
+          <div className="hidden dark:block absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-secondary/45 to-transparent" />
         </div>
       ))}
 
       <div className="relative z-10 flex min-w-0 items-center justify-start">
-        <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 text-[11.5px] sm:text-[13px] text-slate-600 dark:text-slate-300">
+        <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/75 px-3 py-1 text-[11.5px] sm:text-[12.5px] text-slate-600 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300">
           <span className="max-w-full truncate font-medium text-slate-800 dark:text-white/95">{greeting}, {userName.trim().split(/\s+/)[0]}</span>
           <span aria-hidden="true" className="text-slate-400 dark:text-white/40">·</span>
           <span className="shrink-0">{date}</span>
@@ -142,10 +143,10 @@ export const WelcomeBanner = ({ userName, today, streak }) => {
                     onClick={() => navigate(path)}
                     tabIndex={i === index ? 0 : -1}
                     variant={j ? 'secondary' : 'primary'}
-                    className={`min-h-9 sm:min-h-10 gap-1.5 whitespace-nowrap rounded-xl px-2.5 min-[390px]:px-4 text-xs min-[390px]:text-[13px] sm:text-sm active:scale-[0.98] transition-transform ${
+                    className={`min-h-9 sm:min-h-10 gap-1.5 whitespace-nowrap rounded-xl px-2.5 min-[390px]:px-4 text-xs min-[390px]:text-[13px] sm:text-sm active:scale-[0.98] transition-all ${
                       j
-                        ? 'bg-white/85 text-slate-800 border border-slate-300/80 backdrop-blur-md hover:bg-white dark:bg-white/15 dark:text-white dark:border-white/25 dark:hover:bg-white/25'
-                        : 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-md shadow-indigo-950/20 dark:shadow-indigo-950/50'
+                        ? 'bg-white/85 text-slate-800 border border-slate-300/80 backdrop-blur-md hover:bg-white dark:bg-white/[0.08] dark:text-white dark:border-white/15 dark:hover:bg-white/[0.14]'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md shadow-indigo-950/20 dark:shadow-[0_6px_22px_-6px_rgba(116,139,255,0.55)]'
                     }`}
                   >
                     <Icon className="hidden min-[360px]:block size-3.5 sm:size-4" />{label}

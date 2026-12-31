@@ -1,5 +1,5 @@
 import { useActiveJobs } from '../../hooks/useActiveJobs';
-import { checkedAt, resolveApplyTarget, salaryLabel } from '../../components/recruitment/jobDisplay';
+import { checkedAt, decodeHtmlEntities, resolveApplyTarget, salaryLabel } from '../../components/recruitment/jobDisplay';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -12,6 +12,8 @@ import {
   AlertCircle,
   Calendar,
   Building2,
+  Mail,
+  Phone,
 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Card } from '../../components/ui/Card';
@@ -72,12 +74,12 @@ export default function JobDetailsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={job?.title || 'Job Details'}
-        description={job ? `${job.companyName || company?.name || ''} • ${job.location || job.country || ''}` : ''}
+        title={decodeHtmlEntities(job?.title) || 'Job Details'}
+        description={job ? `${decodeHtmlEntities(job.companyName || company?.name || '')} • ${decodeHtmlEntities(job.location || job.country || '')}` : ''}
         breadcrumbs={[
           { label: 'Recruitment', path: '/app/recruitment' },
           { label: 'Jobs', path: '/app/recruitment/jobs' },
-          { label: job?.title || 'Details' },
+          { label: decodeHtmlEntities(job?.title) || 'Details' },
         ]}
         actions={
           <Link to="/app/recruitment/jobs">
@@ -114,13 +116,13 @@ export default function JobDetailsPage() {
                       size="lg"
                     />
                     <div>
-                      <h2 className="text-xl font-bold text-slate-900 dark:text-[#F4F6FC]">{job.title}</h2>
+                      <h2 className="text-xl font-bold text-slate-900 dark:text-[#F4F6FC]">{decodeHtmlEntities(job.title)}</h2>
                       <Link
                         to={`/app/recruitment/companies/${encodeURIComponent(job.companyId || '')}`}
                         className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 dark:text-[#748BFF] hover:underline mt-1"
                       >
                         <Building2 className="w-4 h-4" />
-                        {job.companyName || company?.name || job.companyId}
+                        {decodeHtmlEntities(job.companyName || company?.name || job.companyId)}
                       </Link>
                     </div>
                   </div>
@@ -151,13 +153,13 @@ export default function JobDetailsPage() {
                 <div className="flex flex-wrap gap-3 pt-2">
                   {(() => {
                     const target = resolveApplyTarget(job);
-                    if (target.url) {
+                    if (target.url && target.isDirect) {
                       return (
                         <a
                           href={target.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={target.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
+                          title="Apply directly on official employer / ATS site"
                         >
                           <Button className="gap-1.5">
                             Apply Now <ExternalLink className="w-4 h-4" />
@@ -165,9 +167,23 @@ export default function JobDetailsPage() {
                         </a>
                       );
                     }
+                    if (target.url) {
+                      return (
+                        <a
+                          href={target.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Direct application unavailable — opens original job listing"
+                        >
+                          <Button variant="outline" className="gap-1.5">
+                            {target.label} <ExternalLink className="w-4 h-4" />
+                          </Button>
+                        </a>
+                      );
+                    }
                     return (
                       <Button variant="outline" disabled className="gap-1.5 opacity-70 cursor-not-allowed">
-                        Unavailable
+                        Direct Application Unavailable
                       </Button>
                     );
                   })()}
@@ -175,7 +191,24 @@ export default function JobDetailsPage() {
                     <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current text-indigo-600' : ''}`} />
                     {isSaved ? 'Saved' : 'Save Job'}
                   </Button>
+                  {job.hrEmail && (
+                    <a href={`mailto:${job.hrEmail}`} title={job.contactSourceUrl ? `Verified from ${job.contactSourceUrl}` : 'Verified recruitment email'}>
+                      <Button variant="outline" className="gap-1.5">
+                        <Mail className="w-4 h-4" /> Email HR
+                      </Button>
+                    </a>
+                  )}
+                  {job.hrPhone && (
+                    <a href={`tel:${job.hrPhone.replace(/[^\d+]/g, '')}`} title={job.contactSourceUrl ? `Verified from ${job.contactSourceUrl}` : 'Verified HR phone'}>
+                      <Button variant="outline" className="gap-1.5">
+                        <Phone className="w-4 h-4" /> Call HR
+                      </Button>
+                    </a>
+                  )}
                 </div>
+                {!job.hrEmail && !job.hrPhone && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">HR Contact: Contact unavailable</p>
+                )}
               </div>
             </Card>
 

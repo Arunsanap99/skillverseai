@@ -111,9 +111,9 @@ export function AllTools({ className, children, current }) {
 }
 
 export function DashboardTools() {
-  const itemClass = 'group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl bg-app-card px-1 py-2 text-center text-xs leading-4 font-medium text-app-text transition-colors hover:bg-app-hover hover:text-purple-primary focus-visible:ring-2 focus-visible:ring-purple-primary sm:text-[13px] xl:flex-row xl:gap-2 xl:py-3';
+  const itemClass = 'group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-transparent bg-transparent px-1 py-2 text-center text-xs leading-4 font-medium text-app-text transition-all hover:border-purple-secondary/35 hover:bg-app-hover hover:text-purple-primary focus-visible:ring-2 focus-visible:ring-purple-primary sm:text-[13px] xl:flex-row xl:gap-2 xl:px-2.5 xl:py-2.5';
   return (
-    <nav aria-label="Dashboard shortcuts" className="choice-buttons my-4 grid grid-cols-4 gap-1 rounded-2xl border border-app-border bg-app-card p-1.5 shadow-sm md:grid-cols-8 md:gap-2 xl:my-5">
+    <nav aria-label="Dashboard shortcuts" className="choice-buttons my-4 grid grid-cols-4 gap-1 rounded-2xl border border-app-border bg-app-card/95 p-1.5 shadow-sm dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04),0_8px_24px_-12px_rgba(4,8,20,0.65)] md:grid-cols-8 md:gap-1.5 xl:my-5">
       {shortcuts.map(([id, title, Icon, color]) => (
         <Link key={id} to={modules[id].path} className={itemClass} title={modules[id].name}>
           <span className={`grid size-8 shrink-0 place-items-center rounded-[10px] motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 ${color}`} aria-hidden="true">

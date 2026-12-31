@@ -1,4 +1,4 @@
-import { checkedAt, employerLink, resolveApplyTarget, salaryLabel as formatSalary } from './jobDisplay';
+import { checkedAt, decodeHtmlEntities, employerLink, resolveApplyTarget, salaryLabel as formatSalary } from './jobDisplay';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -82,7 +82,7 @@ export const JobCard = ({
                   to={`/app/recruitment/companies/${encodeURIComponent(job.companyId || '')}`}
                   className="font-semibold text-slate-800 dark:text-slate-100 hover:underline truncate"
                 >
-                  {job.companyName || job.companyId}
+                  {decodeHtmlEntities(job.companyName || job.companyId)}
                 </Link>
                 {job.companyVerified && (
                   <BadgeCheck className="size-3.5 fill-indigo-500 text-white dark:fill-indigo-400 dark:text-[#0d1424] shrink-0" title="Verified Company" />
@@ -124,15 +124,15 @@ export const JobCard = ({
           </div>
         </div>
 
-        <Link to={detailsUrl} title={job.title}
+        <Link to={detailsUrl} title={decodeHtmlEntities(job.title)}
           className="line-clamp-2 break-words text-[15px] font-semibold leading-5 tracking-tight text-slate-950 dark:text-slate-50 hover:text-purple-primary">
-          {job.title}
+          {decodeHtmlEntities(job.title)}
         </Link>
         <div className={`flex items-center gap-x-3 gap-y-1 text-[13px] leading-5 text-slate-600 dark:text-slate-300 ${batches.length ? "flex-wrap" : ""}`}>
           {(job.location || job.country) && (
             <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
               <MapPin className="size-4 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span title={job.location || job.country} className="truncate">{job.location || job.country}</span>
+              <span title={decodeHtmlEntities(job.location || job.country)} className="truncate">{decodeHtmlEntities(job.location || job.country)}</span>
             </span>
           )}
           {expLabel && (
@@ -192,17 +192,25 @@ export const JobCard = ({
       <div className="border-t border-app-border bg-slate-50/60 px-3.5 py-2 dark:bg-[#10192a]">
         <div className="flex items-center justify-between gap-2">
           <Link to={detailsUrl} className="text-sm font-medium text-indigo-700 dark:text-indigo-300 hover:underline">View details</Link>
-          {directApplyUrl ? (
+          {directApplyUrl && applyTarget.isDirect ? (
             <a
               href={directApplyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              title={applyTarget.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-indigo-600 dark:bg-[#5953db] px-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-500 transition-colors"
+              title="Apply directly on official employer / ATS site"
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
             >Apply Now <ExternalLink className="size-3.5" /></a>
+          ) : directApplyUrl ? (
+            <a
+              href={directApplyUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Direct application unavailable — opens original job listing"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-app-border bg-app-card px-2.5 text-xs font-semibold text-app-text hover:bg-app-hover transition-colors"
+            >Original Job Listing <ExternalLink className="size-3" /></a>
           ) : (
-            <span className="text-[10px] font-medium text-slate-400 px-1.5 py-0.5">
-              Unavailable
+            <span className="text-[11px] font-medium text-app-muted px-1.5 py-0.5">
+              Direct Application Unavailable
             </span>
           )}
         </div>

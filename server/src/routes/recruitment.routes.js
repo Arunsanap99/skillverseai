@@ -1,6 +1,16 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
+import {
+  getScheduleSnapshot,
+  runScheduledSourceNow,
+  updateSourceSchedule,
+} from '../services/recruitment/autoScheduler.service.js';
+import {
+  getPrnStatus,
+  runPanIndiaDiscoveryBatch,
+} from '../services/recruitment/panIndiaDiscovery.service.js';
 import {
   autoFindAdminLogos,
   bulkParseAdminJobs,
@@ -64,6 +74,26 @@ router.get('/saved-searches', authenticate, listSavedSearches);
 router.post('/saved-searches', authenticate, createSavedSearch);
 router.delete('/saved-searches/:searchId', authenticate, deleteSavedSearch);
 
+const adminAuth = [authenticate, authorize(['admin'])];
+
+const allowAdminOrCron = (req, res, next) => {
+  const secret = String(process.env.RECRUITMENT_CRON_SECRET || '').trim();
+  const authHeader = String(req.headers.authorization || '');
+  if (secret && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const a = Buffer.from(token);
+    const b = Buffer.from(secret);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      req.user = { uid: 'github-actions-cron', role: 'admin', isCron: true };
+      return next();
+    }
+  }
+  return authenticate(req, res, (err) => {
+    if (err) return next(err);
+    return authorize(['admin'])(req, res, next);
+  });
+};
+
 // Secure Admin Routes (Firebase Admin / admin role enforced)
 router.get('/admin/overview', authenticate, authorize(['admin']), getAdminOverview);
 router.get('/admin/analytics', authenticate, authorize(['admin']), getAdminAnalytics);
@@ -77,7 +107,7 @@ router.post('/admin/companies', authenticate, authorize(['admin']), createAdminC
 router.patch('/admin/companies/:companyId', authenticate, authorize(['admin']), updateAdminCompany);
 router.get('/admin/users', authenticate, authorize(['admin']), listAdminUsers);
 router.patch('/admin/users/:uid', authenticate, authorize(['admin']), updateAdminUser);
-router.post('/admin/scan', authenticate, authorize(['admin']), triggerAdminScan);
+router.post('/admin/scan', allowAdminOrCron, triggerAdminScan);
 router.get('/admin/scans/:scanId', authenticate, authorize(['admin']), getAdminScanProgress);
 router.post('/admin/scans/:scanId/pause', authenticate, authorize(['admin']), pauseAdminScan);
 router.post('/admin/scans/:scanId/resume', authenticate, authorize(['admin']), resumeAdminScan);
@@ -93,5 +123,57 @@ router.delete('/admin/coupons/:code', authenticate, authorize(['admin']), delete
 router.get('/admin/scraper-settings', authenticate, authorize(['admin']), getAdminScraperSettings);
 router.put('/admin/scraper-settings', authenticate, authorize(['admin']), updateAdminScraperSettings);
 router.patch('/admin/settings', authenticate, authorize(['admin']), updateAdminScannerSettings);
+
+// Centralized IST Auto Discovery Schedule endpoints
+router.get('/admin/schedules', allowAdminOrCron, async (_req, res, next) => {
+  try {
+    const data = await getScheduleSnapshot();
+    res.json({ success: true, ...data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/admin/schedules/:sourceId', authenticate, authorize(['admin']), async (req, res, next) => {
+  try {
+    const updated = await updateSourceSchedule(req.params.sourceId, req.body || {});
+    if (!updated) return res.status(404).json({ success: false, message: 'Schedule source not found' });
+    return res.json({ success: true, schedule: updated });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/admin/schedules/:sourceId/run', allowAdminOrCron, async (req, res, next) => {
+  try {
+    const result = await runScheduledSourceNow(req.params.sourceId, { trigger: req.user?.isCron ? 'cron' : 'manual' });
+    if (!result.ok && result.error === 'unknown_source') {
+      return res.status(404).json({ success: false, message: 'Schedule source not found' });
+    }
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PRN — PAN India Discovery Engine endpoints
+router.get('/admin/prn/status', allowAdminOrCron, async (_req, res, next) => {
+  try {
+    const status = await getPrnStatus();
+    res.json({ success: true, status });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/admin/prn/run', allowAdminOrCron, async (req, res, next) => {
+  try {
+    const { maxDistricts = 4, stateFilter = '', districtFilter = '', mode = 'all' } = req.body || {};
+    const result = await runPanIndiaDiscoveryBatch({ maxDistricts, stateFilter, districtFilter, mode });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

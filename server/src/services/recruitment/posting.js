@@ -3,7 +3,7 @@ import { isSafeExternalUrl, normalizeDomain } from './security.js';
 export const validEmployer = (name = '') => typeof name === 'string' && Boolean(name.trim()) &&
   !/^(?:\d+\s*(?:s|m|h|d|w|mo|yr|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s*ago|today|yesterday|just now|unknown|n\/a|(?:dummy|demo|sample|test)(?: company)?|hiredoor)$/i.test(name.trim());
 
-const blocked = /(^|\.)(hiredoor|linkedin|indeed|naukri|glassdoor|unstop|internshala|remotive|remoteok|foundit|googleforms|jobicy|arbeitnow|himalayas|weworkremotely|jooble|skillverse)\./i;
+const blocked = /(^|\.)(hiredoor|devsunite|linkedin|indeed|naukri|glassdoor|unstop|internshala|remotive|remoteok|foundit|googleforms|jobicy|arbeitnow|himalayas|weworkremotely|jooble|skillverse)\./i;
 const ats = /^(?:(?:job-)?boards(?:\.eu)?\.greenhouse\.io|jobs\.(?:eu\.)?lever\.co|jobs\.ashbyhq\.com|apply\.workable\.com|jobs\.smartrecruiters\.com|ats\.rippling\.com)$/i;
 
 export function placeholderDomain(value) {
@@ -50,7 +50,9 @@ export function officialPosting(job, company = {}) {
     if (domain === 'amazon.com' && host === 'www.amazon.jobs' && /^\/en\/jobs\/\d+\//.test(url.pathname)) return url.href;
     if (ats.test(host)) {
       const fallback = String(company.name || job.companyName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const tenantMatches = tenants.length ? tenants.includes(parts[0]) : parts[0] === fallback;
+      const slugMatchesLegalEntity = fallback.length >= 4 && parts[0].startsWith(fallback) &&
+        /^(?:software|tech|technologies|labs|inc|corp|private|limited|ltd|india|group|global|solutions|services)/.test(parts[0].slice(fallback.length));
+      const tenantMatches = tenants.length ? tenants.includes(parts[0]) : (parts[0] === fallback || slugMatchesLegalEntity);
       if (tenantMatches && parts.length >= 2) return url.href;
     } else if (domain.includes('.') && (host === domain || host.endsWith('.' + domain))) {
       if (hasId || /(?:careers?|openings?|positions?|vacanc(?:y|ies)|jobs?|requisition|roles?|apply|opportunities)/i.test(url.pathname + ' ' + host.split('.')[0])) return url.href;

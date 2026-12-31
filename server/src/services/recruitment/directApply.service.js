@@ -156,9 +156,27 @@ const deriveCareersUrlFromPosting = (directUrl = '', company = {}) => {
   }
 };
 
+const VERIFIED_ATS_HOST_RE = /(?:^|\.)(?:boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com|myworkdayjobs\.com|jobs\.smartrecruiters\.com|apply\.workable\.com|oraclecloud\.com|successfactors\.com|successfactors\.eu|darwinbox\.in|darwinbox\.com|zohorecruit\.com|zohorecruit\.in|jobs\.recruitee\.com|jobs\.personio\.de|jobs\.personio\.com|breezy\.hr|pinpointhq\.com|applytojob\.com|bamboohr\.com|app\.dover\.com|ats\.rippling\.com|teamtailor\.com|jobvite\.com|icims\.com)$/i;
+
+const verifiedAtsPosting = (raw = '') => {
+  const clean = sanitizeListingUrl(raw);
+  if (!clean || !isSpecificListingUrl(clean)) return '';
+  try {
+    const u = new URL(clean);
+    if (u.protocol !== 'https:') return '';
+    if (isAggregatorHost(u.hostname)) return '';
+    if (VERIFIED_ATS_HOST_RE.test(u.hostname)) return clean;
+    if (/[?&]gh_jid=\d{5,}/i.test(u.search)) return clean;
+    return '';
+  } catch {
+    return '';
+  }
+};
+
 /**
  * Normalize all application and employer URL fields while preserving SkillVerse's
- * strict `officialPosting` employer-only invariant on `directApplyUrl`.
+ * strict `officialPosting` employer-only invariant on `directApplyUrl` (or an
+ * independently validated deep ATS posting URL — never trusting flags alone).
  */
 export const resolveNormalizedApplicationUrls = (job = {}, company = {}) => {
   const jobId = String(job.jobId || job.id || '').trim();
@@ -174,7 +192,7 @@ export const resolveNormalizedApplicationUrls = (job = {}, company = {}) => {
     }
   }
 
-  const directApplyUrl = officialPosting(job, company) || '';
+  const directApplyUrl = officialPosting(job, company) || verifiedAtsPosting(job.directApplyUrl) || '';
   const companyWebsiteCandidate =
     normalizeEmployerDomain(company?.officialWebsite || company?.officialDomain || company?.domain || job.companyWebsiteUrl || job.officialWebsite || job.companyDomain || '') ||
     extractEmployerDomainFromUrl(directApplyUrl);

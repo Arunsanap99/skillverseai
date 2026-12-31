@@ -68,7 +68,7 @@ function recordProviderOutcome(id, ok, statusCode = 0, errorMsg = '') {
   } else {
     s.failed += 1;
     s.lastError = String(errorMsg || `HTTP ${statusCode}`).slice(0, 180);
-    if ([403, 413, 429, 503].includes(Number(statusCode))) {
+    if ([402, 403, 413, 429, 432, 503].includes(Number(statusCode))) {
       s.cooldownUntil = Date.now() + COOLDOWN_MS;
     }
   }
@@ -853,27 +853,31 @@ export async function runSearchProviders(query, { mode = 'deep', limit = 4, maxP
   const cached = getCache(searchCache, cacheKey, SEARCH_CACHE_TTL_MS);
   if (cached) return cached;
 
-  const selected = selectProvidersForQuery(query, mode).slice(0, maxProviders);
+  const selected = selectProvidersForQuery(query, mode);
   if (!selected.length) return [];
 
   const results = [];
-  await Promise.allSettled(
-    selected.map(async (provider) => {
-      if (signal?.aborted) return;
-      try {
-        const items = await provider.fn(query, limit, signal);
-        if (Array.isArray(items) && items.length) results.push(...items);
-        onProviderDone?.({ provider: provider.label, count: items.length, status: 'ok' });
-      } catch (err) {
-        if (err?.name !== 'AbortError') {
-          recordProviderOutcome(provider.id, false, 0, err.message);
-          onProviderDone?.({ provider: provider.label, count: 0, status: 'error', error: err.message });
+  for (let i = 0; i < selected.length && !results.length; i += Math.max(1, maxProviders)) {
+    if (signal?.aborted) break;
+    const batch = selected.slice(i, i + Math.max(1, maxProviders));
+    await Promise.allSettled(
+      batch.map(async (provider) => {
+        if (signal?.aborted) return;
+        try {
+          const items = await provider.fn(query, limit, signal);
+          if (Array.isArray(items) && items.length) results.push(...items);
+          onProviderDone?.({ provider: provider.label, count: items.length, status: 'ok' });
+        } catch (err) {
+          if (err?.name !== 'AbortError') {
+            recordProviderOutcome(provider.id, false, 0, err.message);
+            onProviderDone?.({ provider: provider.label, count: 0, status: 'error', error: err.message });
+          }
         }
-      }
-    })
-  );
+      })
+    );
+  }
 
-  setCache(searchCache, cacheKey, results);
+  if (results.length > 0) setCache(searchCache, cacheKey, results);
   return results;
 }
 

@@ -13,6 +13,8 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { AlphabetDirectory } from '../AlphabetDirectory';
+import { AutoScheduleCard } from './AutoScheduleCard';
+import { PanIndiaDiscoveryCard } from './PanIndiaDiscoveryCard';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Input } from '../../ui/Input';
@@ -180,6 +182,7 @@ export function GlobalScannerTab({
                 <option value="platform:workingnomads">Working Nomads</option>
                 <option value="platform:hackernews">Hacker News Hiring</option>
                 <option value="platform:hiredoor">HireDoor (Tech &amp; Non-Tech)</option>
+                <option value="platform:devsunite">DevsUnite (Public Listings)</option>
               </select>
             </div>
 
@@ -278,11 +281,42 @@ export function GlobalScannerTab({
                 type="button"
                 size="sm"
                 onClick={handleStartScan}
-                className="w-full h-9 bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 text-xs"
+                className="w-full h-9 bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 text-xs"
               >
                 <Play className="w-3.5 h-3.5 fill-current" /> Start Scan
               </Button>
             </div>
+          </div>
+
+          <div className="pt-3 border-t border-app-border flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-medium text-app-muted mr-1">Quick Live Scrape:</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onTriggerScan('platform', { platform: 'hiredoor', category: hireDoorCategory, scanMode: hireDoorScanMode })}
+              className="h-8 text-xs gap-1.5 border-app-border hover:bg-app-hover"
+            >
+              <Play className="w-3 h-3 fill-current text-purple-primary" /> HireDoor
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onTriggerScan('platform', { platform: 'devsunite' })}
+              className="h-8 text-xs gap-1.5 border-app-border hover:bg-app-hover"
+            >
+              <Play className="w-3 h-3 fill-current text-purple-primary" /> DevsUnite
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onTriggerScan('platform', { platform: 'linkedin' })}
+              className="h-8 text-xs gap-1.5 border-app-border hover:bg-app-hover"
+            >
+              <Play className="w-3 h-3 fill-current text-purple-primary" /> LinkedIn
+            </Button>
           </div>
         </Card>
       ) : (
@@ -325,6 +359,8 @@ export function GlobalScannerTab({
       )}
 
       {/* Scan Activity Card */}
+      <PanIndiaDiscoveryCard />
+      <AutoScheduleCard />
       <Card className="p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
@@ -388,7 +424,10 @@ export function GlobalScannerTab({
             <div className="h-full bg-indigo-500 transition-all duration-300" style={{ width: `${pct}%` }} />
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>Scanning: {processed} / {total} targets</span>
+            <span>
+              Scanning: {processed} / {total} targets
+              {displayScan?.stopReason ? ` · Stop reason: ${displayScan.stopReason}` : ''}
+            </span>
             <span>{pct}%</span>
           </div>
         </div>

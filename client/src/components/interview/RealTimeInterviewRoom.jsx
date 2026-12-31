@@ -2624,30 +2624,30 @@ export const RealTimeInterviewRoom = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Fullscreen Interview Video Stage"
-            className="fixed inset-0 h-dvh overflow-hidden z-[1200] bg-slate-950 flex flex-col justify-between p-2.5 sm:p-4 gap-2 sm:gap-3 animate-in fade-in duration-150 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+            className="fixed inset-0 h-dvh overflow-hidden z-[1200] bg-[#0B1222] flex flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3.5 gap-2.5 sm:gap-3 animate-in fade-in duration-150 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
           >
             {/* Fullscreen Top Bar */}
-            <div className="flex items-center justify-between gap-2 px-1 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+            <div className="flex items-center justify-between gap-3 px-1 min-h-9 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-semibold text-emerald-300 shrink-0 tabular-nums">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span>Q{currentQuestionIndex + 1}/{questions.length}</span>
                 </span>
-                <span className="text-xs font-semibold text-slate-200 truncate">
+                <span className="text-xs sm:text-sm font-semibold text-[#F4F6FC] truncate">
                   {config.roleTitle || modeLabel}
                 </span>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900 border border-white/15 text-xs font-mono font-bold text-white tabular-nums">
-                  <Clock className="w-3 h-3 text-indigo-400" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#11182B] border border-[#26334A] text-xs font-mono font-semibold text-[#F4F6FC] tabular-nums">
+                  <Clock className="w-3.5 h-3.5 text-[#96A8FF]" />
                   {formatClock(sessionTimeLeft)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsStageFullscreen(false)}
                   aria-label="Exit Fullscreen Stage"
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#151E35] hover:bg-[#1E2B4A] border border-[#26334A] text-[#F4F6FC] text-xs font-semibold cursor-pointer transition-colors"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                   <span>Exit</span>
@@ -2656,7 +2656,7 @@ export const RealTimeInterviewRoom = () => {
             </div>
 
             {/* Full-Viewport Interviewer Stage + PiP */}
-            <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-white/15 bg-black">
+            <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-[#26334A] bg-[#0B1222] shadow-2xl">
               <AIAvatar
                 state={avatarState}
                 personaId={activePersona.id}
@@ -2679,32 +2679,37 @@ export const RealTimeInterviewRoom = () => {
               />
 
               {/* Live Question Subtitles + Voice Dictation Feedback Strip inside Fullscreen (clear above PiP & Name) */}
-              <div className="absolute bottom-24 sm:bottom-20 left-3 right-3 sm:left-5 sm:right-72 z-10 pointer-events-none flex flex-col gap-1.5 items-start">
+              <div className="absolute bottom-[78px] sm:bottom-[86px] left-3 right-3 sm:left-4 sm:right-72 z-10 pointer-events-none flex flex-col gap-2 items-start">
                 {(interimTranscript || (!isMicMuted && isDictationActive && !isAudioPlaying)) && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-400/40 text-[11px] text-indigo-100 font-medium shadow-md max-w-full">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#151E35]/85 backdrop-blur-md border border-[#748BFF]/40 text-[11px] text-[#DCE4FF] font-medium shadow-md max-w-full">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                     <span className="truncate">
                       {interimTranscript ? `You: ${interimTranscript}` : 'Mic listening — speak your answer...'}
                     </span>
                   </div>
                 )}
-                <div className="inline-block max-w-2xl px-3.5 py-2 rounded-xl bg-black/80 border border-white/10 text-xs sm:text-sm text-white/95 font-medium leading-snug shadow-lg">
+                <div className="inline-block max-w-2xl px-4 py-2.5 rounded-xl bg-[#0B1222]/78 backdrop-blur-md border border-white/12 text-xs sm:text-sm text-[#F4F6FC] font-medium leading-snug shadow-lg">
                   {followUpPrompt || currentQuestion?.question}
                 </div>
               </div>
 
               {/* Enlarged Candidate Camera PiP inside Fullscreen */}
-              <div className="absolute bottom-3 right-3 z-10 w-36 sm:w-52 md:w-64 aspect-video rounded-xl overflow-hidden border-2 border-white/30 bg-slate-900 shadow-lg">
+              <div className="absolute bottom-3.5 right-3.5 z-10 w-36 sm:w-52 md:w-64 aspect-video rounded-xl overflow-hidden border border-white/25 bg-[#11182B] shadow-2xl">
                 {!isVideoMuted ? (
-                  <video
-                    ref={fullscreenVideoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover -scale-x-100"
-                  />
+                  <>
+                    <video
+                      ref={fullscreenVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="w-full h-full object-cover -scale-x-100"
+                    />
+                    <span className="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded bg-[#0B1222]/70 backdrop-blur-xs text-[10px] font-medium text-white/90">
+                      You
+                    </span>
+                  </>
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px] font-medium">
+                  <div className="w-full h-full flex items-center justify-center text-[#B4BFD6] text-[10px] font-medium">
                     Camera Off
                   </div>
                 )}
@@ -2723,29 +2728,29 @@ export const RealTimeInterviewRoom = () => {
                       setMediaNonce((n) => n + 1);
                     }
                   }}
-                  className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${isMicMuted ? 'bg-rose-600 border-rose-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${isMicMuted ? 'bg-rose-600 border-rose-500 text-white hover:bg-rose-500' : 'bg-[#11182B] border-[#26334A] text-[#F4F6FC] hover:bg-[#1A2540]'
                     }`}
                 >
-                  {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-indigo-400" />}
+                  {isMicMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-[#96A8FF]" />}
                   <span>{isMicMuted ? 'Muted' : 'Mic'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsVideoMuted((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${isVideoMuted ? 'bg-rose-600 border-rose-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${isVideoMuted ? 'bg-rose-600 border-rose-500 text-white hover:bg-rose-500' : 'bg-[#11182B] border-[#26334A] text-[#F4F6FC] hover:bg-[#1A2540]'
                     }`}
                 >
-                  {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4 text-slate-200" />}
+                  {isVideoMuted ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4 text-[#B4BFD6]" />}
                   <span className="hidden sm:inline">{isVideoMuted ? 'Cam Off' : 'Camera'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsSpeakerMuted((s) => !s)}
                   aria-label={isSpeakerMuted ? 'Unmute Speaker' : 'Mute Speaker'}
-                  className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border cursor-pointer ${isSpeakerMuted ? 'bg-amber-600 border-amber-600 text-white' : 'bg-slate-900 border-white/15 text-white'
+                  className={`inline-flex items-center justify-center w-10 h-10 rounded-xl border cursor-pointer transition-colors ${isSpeakerMuted ? 'bg-amber-600 border-amber-500 text-white hover:bg-amber-500' : 'bg-[#11182B] border-[#26334A] text-[#F4F6FC] hover:bg-[#1A2540]'
                     }`}
                 >
-                  {isSpeakerMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  {isSpeakerMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#B4BFD6]" />}
                 </button>
               </div>
 
@@ -2754,7 +2759,7 @@ export const RealTimeInterviewRoom = () => {
                   <button
                     type="button"
                     onClick={stopInterviewerSpeech}
-                    className="h-10 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer"
+                    className="h-10 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Interrupt
                   </button>
@@ -2762,9 +2767,9 @@ export const RealTimeInterviewRoom = () => {
                 <button
                   type="button"
                   onClick={() => narrateText(followUpPrompt || currentQuestion?.question)}
-                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-slate-900 border border-white/15 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-[#11182B] border border-[#26334A] hover:bg-[#1A2540] text-[#F4F6FC] text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#96A8FF]" />
                   <span>Repeat</span>
                 </button>
                 <button
@@ -2773,7 +2778,7 @@ export const RealTimeInterviewRoom = () => {
                     setIsStageFullscreen(false);
                     setIsConfirmingEnd(true);
                   }}
-                  className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer transition-colors shadow-xs"
                 >
                   <PhoneOff className="w-3.5 h-3.5" />
                   <span>End</span>

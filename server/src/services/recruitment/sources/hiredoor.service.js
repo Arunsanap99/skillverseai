@@ -286,20 +286,24 @@ export const scrapeHireDoorJobs = async ({
           await emailInput.fill(email);
           await passInput.fill(password);
           await Promise.all([
-            page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 10000 }).catch(() => {}),
+            page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }).catch(() => {}),
             page.locator('form button[type="submit"], button:has-text("Sign in")').last().click(),
           ]);
-          await page.waitForTimeout(1500);
-          const meStatus = await page.evaluate(async () => {
-            try {
-              const r = await fetch('/api/auth/me', { credentials: 'include' });
-              if (!r.ok) return { ok: false, status: r.status };
-              const d = await r.json().catch(() => null);
-              return { ok: Boolean(d?.user), status: r.status, isPremium: Boolean(d?.user?.isPremium) };
-            } catch {
-              return { ok: false, status: 0 };
-            }
-          }).catch(() => ({ ok: false, status: 0 }));
+          // Poll /api/auth/me up to 3 times to eliminate React hydration/redirect race conditions
+          let meStatus = { ok: false, status: 0 };
+          for (let attempt = 0; attempt < 3 && !meStatus.ok; attempt += 1) {
+            await page.waitForTimeout(attempt === 0 ? 1200 : 1000);
+            meStatus = await page.evaluate(async () => {
+              try {
+                const r = await fetch('/api/auth/me', { credentials: 'include' });
+                if (!r.ok) return { ok: false, status: r.status };
+                const d = await r.json().catch(() => null);
+                return { ok: Boolean(d?.user), status: r.status, isPremium: Boolean(d?.user?.isPremium) };
+              } catch {
+                return { ok: false, status: 0 };
+              }
+            }).catch(() => ({ ok: false, status: 0 }));
+          }
 
           const oauthNotice = await page.evaluate(() =>
             /uses google\/linkedin sign-in|set a password/i.test(document.body?.innerText || '')
@@ -340,7 +344,7 @@ export const scrapeHireDoorJobs = async ({
           await page.goto('https://hiredoor.in/latest-jobs', { waitUntil: 'domcontentloaded', timeout: 20000 });
         }
         const wantedVertical = category === 'non-tech' || category === 'nontech' ? 'non-tech' : category === 'tech' || category === 'engineering' ? 'tech' : 'all';
-        const maxApiPages = maxJobs > 0 ? Math.max(1, Math.ceil(maxJobs / 50) + 1) : (mode === 'full' ? 8 : 3);
+        const maxApiPages = maxJobs > 0 ? Math.max(1, Math.ceil(maxJobs / 50) + 1) : (mode === 'full' ? 40 : 3);
         const seenApiSlugs = new Set();
         let consecutiveKnown = 0;
 

@@ -1,0 +1,32 @@
+name: Scheduled Recruitment Discovery
+
+on:
+  schedule:
+    # Runs every 30 minutes 24/7 independently of any local machine
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: skillverse-recruitment-discovery
+  cancel-in-progress: false
+
+jobs:
+  trigger-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake API and trigger protected incremental scan
+        env:
+          API_BASE_URL: ${{ secrets.SKILLVERSE_API_BASE_URL }}
+          CRON_SECRET: ${{ secrets.RECRUITMENT_CRON_SECRET }}
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Secrets SKILLVERSE_API_BASE_URL and RECRUITMENT_CRON_SECRET are required."
+            exit 0
+          fi
+          curl -fsS --max-time 60 "$API_BASE_URL/api/v1/health" || true
+          curl -fsS --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"mode":"platform","platform":"linkedin"}' \
+            "$API_BASE_URL/api/v1/recruitment/admin/scan" || true

@@ -167,6 +167,44 @@ export function RecruitmentOverviewTab({
         </Card>
       </div>
 
+      {/* Source-Wise & State-Wise Monitoring */}
+      {(stats.bySource || stats.byState) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {stats.bySource && Object.keys(stats.bySource).length > 0 && (
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-semibold">Source-Wise Coverage</h3>
+              <div className="max-h-56 overflow-y-auto divide-y divide-slate-200/70 dark:divide-[#24324D] text-xs">
+                {Object.entries(stats.bySource)
+                  .sort((a, b) => (b[1]?.totalDiscovered || 0) - (a[1]?.totalDiscovered || 0))
+                  .map(([src, row]) => (
+                    <div key={src} className="py-1.5 flex items-center justify-between gap-2">
+                      <span className="font-medium capitalize">{src}</span>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {row.totalDiscovered || 0} total · {row.verifiedDirectUrls || 0} direct · {row.logosResolved || 0} logos
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            </Card>
+          )}
+          {stats.byState && Object.keys(stats.byState).length > 0 && (
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-semibold">All-India State-Wise Coverage</h3>
+              <div className="max-h-56 overflow-y-auto divide-y divide-slate-200/70 dark:divide-[#24324D] text-xs">
+                {Object.entries(stats.byState)
+                  .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+                  .map(([stateName, count]) => (
+                    <div key={stateName} className="py-1.5 flex items-center justify-between gap-2">
+                      <span className="font-medium">{stateName}</span>
+                      <span className="font-semibold text-indigo-500">{Number(count || 0).toLocaleString()}</span>
+                    </div>
+                  ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Recent Scan + Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card

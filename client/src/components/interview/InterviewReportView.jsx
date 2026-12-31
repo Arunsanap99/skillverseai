@@ -281,9 +281,7 @@ export const InterviewReportView = () => {
       const candidateAnswer = q.candidateAnswer || match?.candidateAnswer || '';
       const codeAnswer = q.codeAnswer || match?.codeAnswer || '';
       const evalStatus = normalizeEvalStatus({ ...q, candidateAnswer, codeAnswer });
-      const score = typeof q.score === 'number'
-        ? q.score
-        : evalStatus === 'correct' ? 85 : evalStatus === 'partial' ? 55 : evalStatus === 'incorrect' ? 20 : 0;
+      const score = typeof q.score === 'number' && Number.isFinite(q.score) ? q.score : null;
 
       return {
         index: idx,
@@ -362,11 +360,12 @@ export const InterviewReportView = () => {
     const partial = questionsAsked.filter((q) => q.evalStatus === 'partial').length;
     const incorrect = questionsAsked.filter((q) => q.evalStatus === 'incorrect').length;
     const skipped = questionsAsked.filter((q) => q.evalStatus === 'skipped').length;
-    const avgScore = typeof activeReport?.overallScore === 'number'
+    const scoredQuestions = questionsAsked.filter((q) => typeof q.score === 'number');
+    const avgScore = typeof activeReport?.overallScore === 'number' && Number.isFinite(activeReport.overallScore)
       ? Math.round(activeReport.overallScore)
-      : total > 0
-      ? Math.round(questionsAsked.reduce((s, q) => s + q.score, 0) / total)
-      : 0;
+      : scoredQuestions.length > 0
+        ? Math.round(scoredQuestions.reduce((s, q) => s + q.score, 0) / scoredQuestions.length)
+        : null;
 
     return { total, correct, partial, incorrect, skipped, overallScore: avgScore };
   }, [questionsAsked, activeReport?.overallScore]);
@@ -378,6 +377,7 @@ export const InterviewReportView = () => {
     }
     const topicGroups = new Map();
     questionsAsked.forEach((q) => {
+      if (typeof q.score !== 'number') return;
       const key = q.topic || 'Core Concepts';
       if (!topicGroups.has(key)) topicGroups.set(key, []);
       topicGroups.get(key).push(q.score);
@@ -464,15 +464,24 @@ export const InterviewReportView = () => {
   const durationSeconds = activeReport?.durationSeconds || (activeReport?.durationMinutes || config.duration || 30) * 60;
   const timeTakenLabel = `${Math.floor(durationSeconds / 60)}m ${durationSeconds % 60}s`;
 
+  const hasVerifiedScore = typeof stats.overallScore === 'number' && Number.isFinite(stats.overallScore);
   const performanceBadge =
-    stats.overallScore >= 80 ? { label: 'Strong Performance', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' } :
-    stats.overallScore >= 55 ? { label: 'Solid Progress', cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25' } :
-    stats.total === 0 ? { label: 'Incomplete', cls: 'bg-slate-500/10 text-slate-600 dark:text-[#B4BFD6] border-slate-500/25' } :
-    { label: 'Needs Practice', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' };
+    !hasVerifiedScore
+      ? {
+          label: activeReport?.evaluationStatus === 'no-answers' ? 'Not Scored (No Answers)' : 'Evaluation Unavailable',
+          cls: 'bg-slate-500/10 text-slate-600 dark:text-[#B4BFD6] border-slate-500/25',
+        }
+      : stats.overallScore >= 80
+        ? { label: 'Strong Performance', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' }
+        : stats.overallScore >= 55
+          ? { label: 'Solid Progress', cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25' }
+          : { label: 'Needs Practice', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' };
 
   const circleRadius = 46;
   const circleCircumference = 2 * Math.PI * circleRadius;
-  const strokeDashoffset = circleCircumference - (Math.min(100, Math.max(0, stats.overallScore)) / 100) * circleCircumference;
+  const strokeDashoffset = hasVerifiedScore
+    ? circleCircumference - (Math.min(100, Math.max(0, stats.overallScore)) / 100) * circleCircumference
+    : circleCircumference;
 
   return (
     <div className="w-full min-h-[calc(100vh-5rem)] bg-slate-100/90 dark:bg-[#0E1422] py-7 sm:py-9 px-4 sm:px-6 lg:px-8 print:bg-white print:p-0">
@@ -535,9 +544,11 @@ export const InterviewReportView = () => {
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
-                    {stats.overallScore}
+                    {hasVerifiedScore ? stats.overallScore : '—'}
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">/ 100</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    {hasVerifiedScore ? '/ 100' : 'No score'}
+                  </span>
                 </div>
               </div>
 

@@ -75,9 +75,9 @@ export const TodayLearningPlan = ({
         </div>
         {!totalCount && <>
           <p className="text-sm leading-relaxed text-app-muted">Start now or use + to add a task.</p>
-          <div className="divide-y divide-app-border">
+          <div className="space-y-2">
             {suggestions.map(({ icon: Icon, color, ...task }) => (
-              <div key={task.title} className="flex items-center gap-2 py-3 lg:py-[clamp(6px,3.5svh-15px,15px)]">
+              <div key={task.title} className="flex items-center gap-2 rounded-xl border border-transparent p-2 -mx-2 transition-colors hover:border-app-border hover:bg-app-input/55">
                 <Link to={destinations[task.category]} className="group flex min-w-0 flex-1 items-center gap-3">
                   <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl lg:max-xl:size-8', color)}><Icon className="size-5" /></span>
                   <span className="min-w-0">
@@ -87,7 +87,7 @@ export const TodayLearningPlan = ({
                   <ArrowUpRight className="ml-auto hidden size-4 shrink-0 text-app-muted group-hover:text-purple-primary xl:block" />
                 </Link>
                 <button type="button" onClick={() => { setFilter('all'); onAddTask(task); }}
-                  title="Add to plan" aria-label={'Add ' + task.title} className="grid size-11 shrink-0 place-items-center rounded-full bg-app-input md:size-9 text-app-muted hover:bg-app-hover hover:text-purple-primary">
+                  title="Add to plan" aria-label={'Add ' + task.title} className="grid size-11 shrink-0 place-items-center rounded-full border border-app-border bg-app-input md:size-9 text-app-muted transition-colors hover:border-purple-secondary/50 hover:bg-app-hover hover:text-purple-primary">
                   <Plus className="size-4" />
                 </button>
               </div>

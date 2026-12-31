@@ -232,7 +232,7 @@ export const StudyDashboardView = ({
                 <li key={day} aria-current={current ? 'date' : undefined} className="flex flex-col items-center gap-1 md:gap-2">
                   <span className={current ? 'text-xs font-semibold text-purple-primary' : 'text-xs text-app-muted'}>{day}</span>
                   <span className={`grid size-7 place-items-center rounded-full text-xs font-medium tabular-nums ${
-                    active ? 'bg-teal-700 text-white' : current ? 'bg-indigo-600 text-white dark:bg-indigo-300 dark:text-slate-950' : 'bg-white/70 text-app-muted dark:bg-white/[0.06]'
+                    active ? 'bg-primary text-primary-foreground' : current ? 'bg-primary/20 text-purple-primary ring-1 ring-primary/40' : 'bg-secondary text-app-muted'
                   }`}>
                     {active ? <><Check aria-hidden="true" className="size-4" /><span className="sr-only">{date.getDate()}, studied</span></> : date.getDate()}
                   </span>
@@ -303,7 +303,7 @@ export const StudyDashboardView = ({
                 <div
                   key={item.id}
                   onClick={() => onSwitchView?.(item.targetView)}
-                  className="p-3 rounded-xl border border-[#ECEEF8] dark:border-[#24324E] bg-[#FAF9FF] dark:bg-[#161E32] flex items-center gap-3 cursor-pointer hover:border-[#6D4AFF]/40"
+                  className="p-3 rounded-xl border border-app-border bg-secondary/60 flex items-center gap-3 cursor-pointer hover:border-purple-secondary"
                 >
                   <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#EDE9FE] to-[#DDD6FE] dark:from-indigo-500/20 dark:to-violet-500/20 flex items-center justify-center text-xs font-extrabold text-purple-primary shrink-0">
                     {item.badge}
@@ -339,12 +339,12 @@ export const StudyDashboardView = ({
           <div className="flex items-center justify-between gap-5 my-auto">
             <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
               <svg className="w-28 h-28 -rotate-90" viewBox="0 0 112 112">
-                <circle cx="56" cy="56" r={radius} stroke="#EDE9FE" strokeWidth="10" fill="none" className="dark:stroke-[#1E293B]" />
+                <circle cx="56" cy="56" r={radius} strokeWidth="10" fill="none" className="stroke-secondary" />
                 <circle
                   cx="56"
                   cy="56"
                   r={radius}
-                  stroke="#7C3AED"
+                  stroke="var(--secondary-purple)"
                   strokeWidth="10"
                   strokeLinecap="round"
                   fill="none"
@@ -417,10 +417,10 @@ export const StudyDashboardView = ({
                   key={v.id}
                   type="button"
                   onClick={() => (v.isJob ? onSwitchView?.('videos') : onOpenVideoLesson?.(v.id))}
-                  className="w-full text-left p-2.5 rounded-xl border border-[#ECEEF8] dark:border-[#24324E] bg-[#FAF9FF] dark:bg-[#161E32] flex items-center justify-between gap-2.5 hover:border-[#6D4AFF]/40 cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-xl border border-app-border bg-secondary/60 flex items-center justify-between gap-2.5 hover:border-purple-secondary cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-14 h-9 rounded-lg bg-[#6D4AFF]/15 text-purple-primary dark:text-[#C4B5FD] flex flex-col items-center justify-center shrink-0 tabular-nums">
+                    <div className="w-14 h-9 rounded-lg bg-primary/15 text-purple-primary flex flex-col items-center justify-center shrink-0 tabular-nums">
                       {v.status === 'Processing' ? <GlobalLoader variant="button" inline /> : <Play className="w-3.5 h-3.5 fill-current" />}
                       <span className="text-[9px] font-bold leading-none mt-0.5">{v.duration}</span>
                     </div>
@@ -434,7 +434,7 @@ export const StudyDashboardView = ({
                       ? 'bg-emerald-500/15 text-emerald-500'
                       : v.status === 'Failed'
                         ? 'bg-rose-500/15 text-rose-400'
-                        : 'bg-[#6D4AFF]/15 text-purple-primary dark:text-[#C4B5FD]'
+                        : 'bg-primary/15 text-purple-primary'
                       }`}
                   >
                     {v.status}

@@ -91,3 +91,5 @@ services:
         sync: false
       - key: JINA_API_KEY
         sync: false
+      - key: RECRUITMENT_CRON_SECRET
+        sync: false

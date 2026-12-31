@@ -6,6 +6,7 @@ import {
   resolveNormalizedApplicationUrls,
   sanitizeListingUrl,
 } from './directApply.service.js';
+import { buildLinkedInJobSearchUrl } from './sources/linkedin.service.js';
 import { isSafeExternalUrl, normalizeDomain } from './security.js';
 
 const NON_APPLY_SOCIAL_HOSTS = new Set([
@@ -77,7 +78,9 @@ export const resolveDirectApplyUrl = async (
   verifiedCompanyJobs = [],
   { checkLiveRedirect = false, vacancyIndex = null } = {}
 ) => {
-  const sourceApplyUrl = sanitizeListingUrl(job.originalSourceUrl || job.sourceApplyUrl || job.sourceUrl || job.applyUrl || '');
+  const rawSourceCandidate = String(job.originalSourceUrl || job.sourceApplyUrl || job.sourceUrl || job.applyUrl || '').trim();
+  const sanitizedSource = sanitizeListingUrl(rawSourceCandidate);
+  const sourceApplyUrl = sanitizedSource || (isSafeExternalUrl(rawSourceCandidate) ? rawSourceCandidate : '');
   const officialDomain = job.officialDomain || job.companyDomain || '';
   const idx = vacancyIndex || buildVerifiedVacancyIndex(verifiedCompanyJobs);
 
@@ -113,10 +116,19 @@ export const resolveDirectApplyUrl = async (
     : 'aggregator_source';
 
   const nowIso = new Date().toISOString();
+  const linkedInSearchUrl = normalized.directApplyUrl
+    ? job.linkedInSearchUrl || ''
+    : buildLinkedInJobSearchUrl({
+        title: job.title,
+        companyName: job.companyName,
+        location: job.location,
+      });
+
   return {
     ...normalized,
     sourceApplyUrl,
     originalApplyUrl: normalized.directApplyUrl || job.originalApplyUrl || '',
+    linkedInSearchUrl,
     applicationType,
     applyUrlVerifiedAt: verifiedLive || matchedDirectUrl ? nowIso : job.applyUrlVerifiedAt || '',
     ...(matchedDirectUrl

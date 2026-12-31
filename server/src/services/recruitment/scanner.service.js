@@ -8,12 +8,24 @@ import { verifyAndEnrichCompany } from './companyVerification.service.js';
 import { CURATED_VERIFIED_EMPLOYERS, seedCuratedEmployers } from './curatedEmployers.js';
 import { fetchJobsFromPlatform, isDiscoverySource } from './sources/globalSources.service.js';
 import { scrapeHireDoorJobs } from './sources/hiredoor.service.js';
+import { scrapeDevsUniteJobs } from './sources/devsunite.service.js';
+import { discoverApnaJobsContinuous } from './sources/apna.service.js';
+import { discoverUnstopJobs } from './sources/unstop.service.js';
+import { discoverIndiaPortalJobs } from './sources/indiaPortals.service.js';
+import {
+  discoverLinkedInJobsContinuous,
+  enqueuePendingLinkedInJobs,
+  getLinkedInProviderStats,
+} from './sources/linkedinSearchProviders.service.js';
+import { enrichUnresolvedJobs } from './directUrlDiscovery.service.js';
 import { resolveDirectApplyUrl } from './directApplyResolver.service.js';
 import {
   chunkedBatchWrite,
   cleanupInterruptedScans,
   COLLECTIONS,
   expireStaleJobsInDb,
+  getDiscoveryCheckpoint,
+  getFirestoreMetrics,
   getRecruitmentSettings,
   listAllCompaniesRaw,
   listAllJobsRaw,
@@ -21,6 +33,7 @@ import {
   markErrorResolved,
   recordScanError,
   recordScanHistory,
+  saveDiscoveryCheckpoint,
   updateCompanyCounts,
   upsertCompany,
   upsertJobsBatch,
@@ -213,6 +226,170 @@ export const startRecruitmentScan = async ({
           scanState.failed += 1;
           appendScanLog(scanState, `[Error] HireDoor scrape failed: ${err.message}`);
           await recordScanError({ scanId, source: 'hiredoor', message: err.message, retryable: true });
+        }
+      } else if (mode === 'platform' && platform?.toLowerCase() === 'devsunite') {
+        scanState.total = 4;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const result = await scrapeDevsUniteJobs({
+            maxJobs: 120,
+            maxCategories: 4,
+            scrollRounds: 4,
+            resumeFromCheckpoint: true,
+            shouldCancel: () => scanState.status === 'cancelled',
+            onLog: (msg) => appendScanLog(scanState, msg),
+          });
+          const discoveredJobs = result?.jobs || [];
+          scanState.total = Math.max(1, result?.stats?.categoriesScanned || 1);
+          scanState.processed = scanState.total;
+          scanState.stopReason = result?.stats?.stopReason || 'completed';
+          scanState.nextCheckpoint = result?.stats?.nextPathIndex ?? 0;
+          if (discoveredJobs.length > 0) {
+            const enriched = await enrichUnresolvedJobs(discoveredJobs, {
+              maxDirectLookups: 12,
+              maxLogoLookups: 25,
+              onLog: (msg) => appendScanLog(scanState, msg),
+            });
+            scanState.directResolved = enriched.stats.directResolved;
+            scanState.logosResolved = enriched.stats.logosResolved;
+            try {
+              const batchRes = await upsertJobsBatch(enriched.jobs);
+              scanState.inserted += batchRes?.inserted || 0;
+              scanState.updated += batchRes?.updated || 0;
+              scanState.duplicates += batchRes?.duplicates || 0;
+              if (batchRes?.rejectedInvalid) {
+                appendScanLog(scanState, `DevsUnite: ${batchRes.rejectedInvalid} listings skipped by strict posting validator.`);
+              }
+            } catch (dbErr) {
+              appendScanLog(scanState, `[Warn] DevsUnite DB persist failed (${dbErr.message}).`);
+            }
+          }
+          scanState.firestoreMetrics = getFirestoreMetrics();
+          appendScanLog(
+            scanState,
+            `DevsUnite scan finished (${scanState.stopReason}): ${discoveredJobs.length} discovered, ${result?.directResolved || 0} direct apply, +${scanState.inserted} inserted, nextPathIndex=${scanState.nextCheckpoint}.`
+          );
+        } catch (err) {
+          scanState.failed += 1;
+          scanState.stopReason = `error: ${err.message}`;
+          appendScanLog(scanState, `[Error] DevsUnite scrape failed: ${err.message}`);
+          await recordScanError({ scanId, source: 'devsunite', message: err.message, retryable: false });
+        }
+      } else if (mode === 'platform' && platform?.toLowerCase() === 'apna') {
+        scanState.total = 4;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const result = await discoverApnaJobsContinuous({ maxJobs: 60, maxQueries: 4, resumeFromCheckpoint: true, onLog: (msg) => appendScanLog(scanState, msg) });
+          const discoveredJobs = result?.jobs || [];
+          scanState.total = Math.max(1, result?.stats?.queriesScanned || 1);
+          scanState.processed = scanState.total;
+          scanState.stopReason = result?.stats?.stopReason || 'completed';
+          if (discoveredJobs.length > 0) {
+            const batchRes = await upsertJobsBatch(discoveredJobs);
+            scanState.inserted += batchRes?.inserted || 0;
+            scanState.updated += batchRes?.updated || 0;
+            scanState.duplicates += batchRes?.duplicates || 0;
+          }
+          appendScanLog(scanState, `Apna discovery finished: ${discoveredJobs.length} unique, +${scanState.inserted} inserted.`);
+        } catch (err) {
+          scanState.failed += 1;
+          scanState.stopReason = `error: ${err.message}`;
+          appendScanLog(scanState, `[Error] Apna discovery failed: ${err.message}`);
+        }
+      } else if (mode === 'platform' && platform?.toLowerCase() === 'unstop') {
+        scanState.total = 4;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const result = await discoverUnstopJobs({ maxPagesPerType: 5, perPage: 40, resumeFromCheckpoint: true, onLog: (msg) => appendScanLog(scanState, msg) });
+          const discoveredJobs = result?.jobs || [];
+          scanState.processed = scanState.total;
+          if (discoveredJobs.length > 0) {
+            const batchRes = await upsertJobsBatch(discoveredJobs);
+            scanState.inserted += batchRes?.inserted || 0;
+            scanState.updated += batchRes?.updated || 0;
+            scanState.duplicates += batchRes?.duplicates || 0;
+          }
+          appendScanLog(scanState, `Unstop direct API finished: ${discoveredJobs.length} tech India jobs, +${scanState.inserted} inserted.`);
+        } catch (err) {
+          scanState.failed += 1;
+          scanState.stopReason = `error: ${err.message}`;
+          appendScanLog(scanState, `[Error] Unstop discovery failed: ${err.message}`);
+        }
+      } else if (mode === 'platform' && platform?.toLowerCase() === 'india-portals') {
+        scanState.total = 1;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const result = await discoverIndiaPortalJobs({});
+          const discoveredJobs = result?.jobs || [];
+          scanState.processed = 1;
+          if (discoveredJobs.length > 0) {
+            const batchRes = await upsertJobsBatch(discoveredJobs);
+            scanState.inserted += batchRes?.inserted || 0;
+            scanState.updated += batchRes?.updated || 0;
+            scanState.duplicates += batchRes?.duplicates || 0;
+          }
+          appendScanLog(scanState, `India portals discovery finished: ${discoveredJobs.length} unique, +${scanState.inserted} inserted.`);
+        } catch (err) {
+          scanState.failed += 1;
+          scanState.stopReason = `error: ${err.message}`;
+          appendScanLog(scanState, `[Error] India portals discovery failed: ${err.message}`);
+        }
+      } else if (mode === 'platform' && platform?.toLowerCase() === 'linkedin') {
+        scanState.total = 6;
+        try {
+          if (await waitIfPaused(scanState)) return;
+          scanState.apiCalls += 1;
+          const result = await discoverLinkedInJobsContinuous({
+            maxJobs: 150,
+            maxQueries: 6,
+            perQueryLimit: 25,
+            resumeFromCheckpoint: true,
+            persistToQueue: true,
+            shouldCancel: () => scanState.status === 'cancelled',
+            onLog: (msg) => appendScanLog(scanState, msg),
+          });
+          const discoveredJobs = result?.jobs || [];
+          scanState.total = Math.max(1, result?.stats?.queriesScanned || 1);
+          scanState.processed = scanState.total;
+          scanState.duplicates = result?.stats?.duplicates || 0;
+          scanState.stopReason = result?.stats?.stopReason || 'completed';
+          scanState.nextCheckpoint = result?.stats?.nextQueryIndex ?? 0;
+          scanState.providerStats = getLinkedInProviderStats();
+          if (discoveredJobs.length > 0) {
+            const enriched = await enrichUnresolvedJobs(discoveredJobs, {
+              maxDirectLookups: 12,
+              maxLogoLookups: 25,
+              onLog: (msg) => appendScanLog(scanState, msg),
+            });
+            scanState.directResolved = enriched.stats.directResolved;
+            scanState.logosResolved = enriched.stats.logosResolved;
+            try {
+              const batchRes = await upsertJobsBatch(enriched.jobs);
+              scanState.inserted += batchRes?.inserted || 0;
+              scanState.updated += batchRes?.updated || 0;
+              scanState.duplicates += batchRes?.duplicates || 0;
+              if (batchRes?.rejectedInvalid) {
+                appendScanLog(scanState, `LinkedIn: ${batchRes.rejectedInvalid} listings skipped by strict posting validator.`);
+              }
+            } catch (dbErr) {
+              const qRes = enqueuePendingLinkedInJobs(enriched.jobs);
+              appendScanLog(scanState, `[Warn] LinkedIn DB persist failed (${dbErr.message}); queued ${qRes.queued} jobs (pending total: ${qRes.total}).`);
+            }
+          }
+          scanState.firestoreMetrics = getFirestoreMetrics();
+          appendScanLog(
+            scanState,
+            `LinkedIn continuous discovery finished (${scanState.stopReason}): ${result?.stats?.discovered || 0} raw, ${result?.stats?.unique || 0} unique, ${result?.stats?.verifiedDirect || 0} direct apply, +${scanState.inserted} inserted, ${result?.stats?.pendingQueueTotal || 0} pending queue, nextQueryIndex=${scanState.nextCheckpoint}.`
+          );
+        } catch (err) {
+          scanState.failed += 1;
+          scanState.stopReason = `error: ${err.message}`;
+          appendScanLog(scanState, `[Error] LinkedIn discovery failed: ${err.message}`);
+          await recordScanError({ scanId, source: 'linkedin', message: err.message, retryable: false });
         }
       } else if (mode === 'platform' && platform && !isDiscoverySource(platform)) {
         scanState.total = 1;
@@ -649,6 +826,8 @@ const parseDailyCron = (cronExpr = '0 15 * * *') => {
 export const initRecruitmentScheduler = async () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
   await cleanupInterruptedScans({ activeScanIds: new Set(activeScans.keys()) }).catch(() => null);
+  const { startCentralizedScheduler } = await import('./autoScheduler.service.js');
+  await startCentralizedScheduler().catch(() => null);
   const settings = await getRecruitmentSettings();
   logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 15 * * *' }, 'Recruitment daily scheduler initialized');
 
@@ -682,6 +861,9 @@ export const initRecruitmentScheduler = async () => {
         await runCompanyDiscovery({ source: 'ycombinator', limit: 25, probeAts: true });
         await refreshStaleCompanies({ limit: 15 });
       }
+
+      // Scheduling for all 24 sources, enrichment, ATS discovery, expiry & all-India sweeps
+      // is owned exclusively by autoScheduler.service.js (started above) to prevent duplicates.
     } catch (err) {
       logger.warn({ err: err.message }, 'Scheduled recruitment worker check failed');
     }

@@ -92,7 +92,7 @@ function Preparation({ stats, milestones }) {
               </span>
             </div>
             <div role="progressbar" aria-label={title} aria-valuemax={target} aria-valuenow={Math.min(count, target)} className="mt-2 h-1.5 overflow-hidden rounded-full bg-app-input">
-              <div className={`h-full rounded-full ${count >= target ? 'bg-emerald-500' : 'bg-purple-primary'}`} style={{ width: Math.min(100, count * 100 / target) + '%' }} />
+              <div className={`h-full rounded-full transition-all duration-300 ${count >= target ? 'bg-emerald-500' : 'bg-gradient-to-r from-primary to-purple-primary'}`} style={{ width: Math.min(100, count * 100 / target) + '%' }} />
             </div>
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-app-muted group-hover:text-purple-primary" />
@@ -148,7 +148,7 @@ function Applications({ jobs }) {
   );
 }
 
-const panel = 'min-w-0 rounded-2xl border border-app-border bg-app-card p-4 shadow-sm xl:p-5';
+const panel = 'min-w-0 rounded-2xl border border-app-border bg-app-card p-4 shadow-sm transition-colors hover:border-purple-secondary/35 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.045),0_10px_28px_-14px_rgba(4,8,20,0.7)] xl:p-5';
 
 function Dashboard({ uid, name }) {
   const { tasks, milestones, events, syncStatus, addTask, toggleTask, deleteTask, toggleReminder } = useDashboardStore();
@@ -240,11 +240,11 @@ function Dashboard({ uid, name }) {
               </Link>
             ))}
           </div>
-          <div className="mt-2 border-t border-app-border pt-2 pr-14 lg:pr-24">
-            <Link to="/app/recruitment/jobs" className="inline-flex min-h-9 items-center gap-2 rounded-lg text-sm font-medium text-purple-primary underline-offset-4 hover:underline focus-visible:outline-offset-2">
+          <div className="mt-3 border-t border-app-border pt-3">
+            <Link to="/app/recruitment/jobs" className="group flex min-h-10 w-full items-center gap-2.5 rounded-xl border border-app-border bg-app-input/70 px-3.5 text-sm font-medium text-purple-primary transition-colors hover:border-purple-secondary/45 hover:bg-app-hover focus-visible:outline-offset-2">
               <Briefcase className="size-4 shrink-0" />
               <span>{jobs.stats && !jobs.unavailable ? `${jobs.stats.activeJobs} open roles` : 'Explore jobs'}</span>
-              <ArrowUpRight className="size-4 shrink-0" />
+              <ArrowUpRight className="ml-auto size-4 shrink-0 opacity-80 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
           {!!events.length && <div className="mt-3 border-t border-app-border pt-5">

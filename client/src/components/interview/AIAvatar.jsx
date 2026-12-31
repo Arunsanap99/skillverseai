@@ -247,14 +247,15 @@ export const AIAvatar = React.memo(({
   const streamMatchesPersona = !webrtcMeta?.personaId || webrtcMeta.personaId === persona?.id;
   const showLiveVideo = Boolean(webrtcStream && streamMatchesPersona && isWebrtcPlaying && !showActiveMuseTalk &&
     (!isSpeaking || avatarMode === 'wav2lip256' || avatarMode === 'musetalk_remote'));
-  // Prefer real audio-clock-synced viseme + LivePortrait idle eye-contact/motion track whenever the atlas is ready;
-  // only fall back to the looped intro preview MP4 if the viseme atlas has not loaded yet.
-  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
-    visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
+  // Match the Interview Preview: prefer the real full-frame MuseTalk talking preview MP4
+  // (natural lips, eyes, cheeks, and head motion) when GPU WebRTC/MuseTalk isn't active.
+  // Only fall back to the 2D viseme mouth-patch canvas if the talking preview video fails/is missing.
+  const canUseTalkingPreview = Boolean(talkingPreviewUrl && !talkingPreviewFailed);
   const showTalkingPreview = Boolean(!showLiveVideo && !showActiveMuseTalk &&
-    !showWordVisemeCanvas &&
-    talkingPreviewUrl && !talkingPreviewFailed && isSpeaking && isAudioPlaying);
+    canUseTalkingPreview && isSpeaking && isAudioPlaying);
   const showActiveTalkingPreview = Boolean(showTalkingPreview && playingTalkingPreview === talkingPreviewUrl);
+  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
+    !canUseTalkingPreview && visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
 
   const motionTrack = !idleFailed && playingIdle === idleVideoUrl && visemeAtlas?.mouth
     ? mouthTracks[avatarKey] : null;
@@ -276,7 +277,7 @@ export const AIAvatar = React.memo(({
     } else {
       const pauseTimer = setTimeout(() => {
         el.pause();
-      }, 220);
+      }, 650);
       return () => clearTimeout(pauseTimer);
     }
     return undefined;
@@ -597,7 +598,7 @@ export const AIAvatar = React.memo(({
               webrtcVideoRef.current.play().catch(() => { });
             }
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-center ${showLiveVideo ? 'opacity-100 z-[4]' : 'opacity-0 pointer-events-none z-0'}`}
+          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] ${showLiveVideo ? 'opacity-100 z-[4]' : 'opacity-0 pointer-events-none z-0'}`}
         />
       )}
       {/* MuseTalk Library Lip-Sync Video Layer (full-frame audio-synced MP4, zero cutout masks) */}
@@ -618,7 +619,7 @@ export const AIAvatar = React.memo(({
             setIsVideoPlaying(false);
             onVideoError && onVideoError(e);
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-center ${showActiveMuseTalk ? 'opacity-100 z-[3]' : 'opacity-0 pointer-events-none z-0'
+          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] ${showActiveMuseTalk ? 'opacity-100 z-[3]' : 'opacity-0 pointer-events-none z-0'
             }`}
         />
       )}
@@ -636,7 +637,7 @@ export const AIAvatar = React.memo(({
           playsInline
           onPlaying={() => setPlayingTalkingPreview(talkingPreviewUrl)}
           onError={() => setTalkingPreviewFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover object-center ${showActiveTalkingPreview ? 'opacity-100 z-[2]' : 'opacity-0 pointer-events-none z-0'}`}
+          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] z-[2] pointer-events-none transition-opacity duration-500 ease-in-out ${showActiveTalkingPreview ? 'opacity-100' : 'opacity-0'}`}
         />
       )}
 
@@ -648,7 +649,7 @@ export const AIAvatar = React.memo(({
         <canvas
           ref={visemeCanvasRef}
           aria-hidden="true"
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-[50%_18%]"
         />
       </div>
 
@@ -665,7 +666,7 @@ export const AIAvatar = React.memo(({
           muted
           playsInline
           onError={() => setIdleFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover object-center ${playingIdle !== activeIdleVideoUrl || (showWordVisemeCanvas && !overlayOnVideo) ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-[1]'
+          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] z-[1] pointer-events-none transition-opacity duration-500 ease-in-out ${playingIdle !== activeIdleVideoUrl || (showWordVisemeCanvas && !overlayOnVideo) ? 'opacity-0' : 'opacity-100'
             }`}
         />
       )}
@@ -675,7 +676,13 @@ export const AIAvatar = React.memo(({
         ref={portraitRef}
         src={avatarImage}
         alt={`${displayName} — ${displayTitle}`}
-        className="absolute inset-0 w-full h-full object-cover object-center z-0"
+        className="absolute inset-0 w-full h-full object-cover object-[50%_18%] z-0"
+      />
+
+      {/* Subtle bottom vignette scrim for clean overlay readability */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0B1222]/80 via-[#0B1222]/25 to-transparent z-[5]"
       />
 
       {/* Autoplay Unblock Banner when browser blocks unmuted video/audio */}
@@ -731,7 +738,7 @@ export const AIAvatar = React.memo(({
       {/* Bottom Identity & Speech Indicator (only shown during verified live audio/video playback) */}
       <div className="relative z-10 p-3 sm:p-4">
         <div className="flex items-center justify-between gap-2">
-          <div className={`space-y-0.5 min-w-0 rounded-xl bg-slate-950/80 px-3 py-1.5 ${onToggleStageFullscreen ? 'max-w-[68%]' : ''}`}>
+          <div className={`space-y-0.5 min-w-0 rounded-xl bg-[#0B1222]/70 backdrop-blur-md border border-white/12 px-3 py-1.5 shadow-lg ${onToggleStageFullscreen ? 'max-w-[68%]' : ''}`}>
             <div className="flex items-center gap-1.5 min-w-0">
               <h2 className="text-sm font-semibold text-white tracking-tight truncate">
                 {displayName}

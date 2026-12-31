@@ -46,8 +46,8 @@ export function WeeklyProgress({ stats, today, partial, onRetry, children }) {
             <span className={key === today ? 'text-xs font-semibold text-purple-primary' : 'text-xs text-app-muted'}>
               {date.toLocaleDateString(undefined, { weekday: 'short' })}
             </span>
-            <span title={`${date.toLocaleDateString()} · ${count} activities`} className={`grid size-7 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums min-[400px]:size-9 lg:max-xl:size-8 ${
-              count ? 'bg-primary text-white' : key === today ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-purple-primary' : 'bg-app-input text-app-muted'
+            <span title={`${date.toLocaleDateString()} · ${count} activities`} className={`grid size-7 place-items-center rounded-[10px] text-[13px] font-medium tabular-nums min-[400px]:size-9 lg:max-xl:size-8 transition-all ${
+              count ? 'bg-primary text-white shadow-[0_4px_14px_-4px_rgba(116,139,255,0.6)]' : key === today ? 'bg-app-hover text-purple-primary ring-1 ring-inset ring-purple-secondary shadow-[0_0_16px_-4px_rgba(116,139,255,0.45)]' : 'bg-app-input text-app-muted'
             }`}>
               {count ? <><Check className="size-4" /><span className="sr-only">{date.getDate()}, {count} activities</span></> : date.getDate()}
             </span>

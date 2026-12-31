@@ -1,111 +1,134 @@
-import { runWithBrowserContext } from '../browserManager.service.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { logger } from '../../../config/logger.js';
+import { evaluateJobEligibility } from '../jobEligibility.service.js';
+import { sanitizeCompanyLogoUrl } from '../branding.service.js';
 
-class UnstopChromiumService {
-  constructor() {
-    this.sourceId = 'unstop';
-    this.baseUrl = 'https://unstop.com';
-    this.searchUrl = 'https://unstop.com/jobs';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CHECKPOINT_PATH = path.resolve(__dirname, '../../../data/unstop_discovery_checkpoint.json');
+
+const readCheckpoint = () => {
+  try {
+    if (!fs.existsSync(CHECKPOINT_PATH)) return { internshipPage: 1, jobPage: 1, totalDiscovered: 0, lastRunAt: '' };
+    return JSON.parse(fs.readFileSync(CHECKPOINT_PATH, 'utf8'));
+  } catch {
+    return { internshipPage: 1, jobPage: 1, totalDiscovered: 0, lastRunAt: '' };
   }
-
-  async searchJobs(keywords = [], location = '', options = {}) {
-    return await runWithBrowserContext({
-      sourceId: this.sourceId,
-      headless: options.headless !== false,
-      persistSession: false,
-      fn: async (context) => {
-        const page = await context.newPage();
-        
-        try {
-          const searchQuery = keywords.join('%20');
-          const url = `${this.searchUrl}?search=${searchQuery}&location=${encodeURIComponent(location)}`;
-          
-          await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-          await page.waitForSelector('.job-card, .opportunity-card', { timeout: 15000 }).catch(() => {});
-          
-          const jobs = await page.evaluate(() => {
-            const results = [];
-            const cards = globalThis.document.querySelectorAll('.job-card, .opportunity-card');
-            
-            cards.forEach(card => {
-              try {
-                const titleEl = card.querySelector('h3, .title, .job-title');
-                const companyEl = card.querySelector('.company-name, .company, .org-name');
-                const locationEl = card.querySelector('.location, .job-location');
-                const linkEl = card.querySelector('a[href*="/jobs/"]') || card.querySelector('a[href*="/opportunity/"]');
-                
-                if (titleEl && companyEl && linkEl) {
-                  const title = titleEl.textContent?.trim();
-                  const company = companyEl.textContent?.trim();
-                  const location = locationEl?.textContent?.trim() || '';
-                  const jobUrl = linkEl.href;
-                  
-                  results.push({ title, company, location, jobUrl, source: 'unstop' });
-                }
-              } catch (e) {}
-            });
-            
-            return results;
-          });
-          
-          const detailedJobs = [];
-          for (const job of jobs.slice(0, options.limit || 20)) {
-            const detail = await this.getJobDetails(page, job.jobUrl, job);
-            if (detail) detailedJobs.push(detail);
-          }
-          
-          return detailedJobs;
-        } finally {
-          await page.close();
-        }
-      }
-    });
-  }
-
-  async getJobDetails(page, jobUrl, baseJob) {
-    try {
-      await page.goto(jobUrl, { waitUntil: 'networkidle', timeout: 20000 });
-      await page.waitForSelector('.apply-btn, a[href*="apply"]', { timeout: 10000 }).catch(() => {});
-      
-      const detail = await page.evaluate(() => {
-        const applyBtn = globalThis.document.querySelector('.apply-btn') || globalThis.document.querySelector('a[href*="apply"]');
-        const externalLink = applyBtn?.href || '';
-        
-        const descEl = globalThis.document.querySelector('.description, .job-description, .details');
-        const description = descEl?.textContent?.trim() || '';
-        
-        return { externalLink, description };
-      });
-      
-      const companyUrl = this.extractCompanyCareerUrl(detail.externalLink);
-      
-      return {
-        ...baseJob,
-        applyUrl: companyUrl || detail.externalLink,
-        description: detail.description,
-        sourceUrl: jobUrl,
-        isDirectCompanyUrl: !!companyUrl
-      };
-    } catch (e) {
-      return { ...baseJob, applyUrl: jobUrl, sourceUrl: jobUrl, isDirectCompanyUrl: false };
-    }
-  }
-
-  extractCompanyCareerUrl(url) {
-    if (!url) return null;
-    try {
-      const u = new URL(url);
-      const blockedDomains = ['unstop.com', 'linkedin.com', 'indeed.com', 'glassdoor.com', 'ziprecruiter.com', 'lever.co', 'greenhouse.io'];
-      if (blockedDomains.some(d => u.hostname.includes(d))) return null;
-      return url;
-    } catch {
-      return null;
-    }
-  }
-}
-
-export const scrapeUnstopJobs = async (options = {}) => {
-  const service = new UnstopChromiumService();
-  return { jobs: await service.searchJobs(options.keywords || ['software'], options.location || '', options) };
 };
 
-export default new UnstopChromiumService();
+const writeCheckpoint = (cp) => {
+  fs.mkdirSync(path.dirname(CHECKPOINT_PATH), { recursive: true });
+  fs.writeFileSync(CHECKPOINT_PATH, JSON.stringify({ ...cp, lastRunAt: new Date().toISOString() }, null, 2), 'utf8');
+};
+
+const fetchUnstopPage = async (opportunity = 'internships', page = 1, perPage = 40) => {
+  const url = `https://unstop.com/api/public/opportunity/search-result?opportunity=${encodeURIComponent(opportunity)}&per_page=${perPage}&page=${page}`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'SkillVerseAI/1.0', Accept: 'application/json' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return { items: [], total: 0, status: res.status };
+  const data = await res.json().catch(() => null);
+  const items = Array.isArray(data?.data?.data) ? data.data.data : [];
+  return { items, total: Number(data?.data?.total || 0), status: res.status };
+};
+
+/**
+ * Direct public JSON API connector for Unstop internships & jobs.
+ * Zero search-provider credits consumed. Strictly filters to India-eligible tech roles.
+ */
+export const discoverUnstopJobs = async ({
+  maxPagesPerType = 4,
+  perPage = 40,
+  resumeFromCheckpoint = true,
+  onLog = null,
+} = {}) => {
+  const log = (msg) => { if (typeof onLog === 'function') onLog(msg); };
+  const cp = resumeFromCheckpoint ? readCheckpoint() : { internshipPage: 1, jobPage: 1, totalDiscovered: 0 };
+
+  const seen = new Set();
+  const jobs = [];
+  let rawFetched = 0;
+  let nextInternPage = cp.internshipPage || 1;
+  let nextJobPage = cp.jobPage || 1;
+
+  for (const type of ['internships', 'jobs']) {
+    let page = type === 'internships' ? nextInternPage : nextJobPage;
+    for (let i = 0; i < maxPagesPerType; i += 1) {
+      const { items, total, status } = await fetchUnstopPage(type, page, perPage).catch(() => ({ items: [], total: 0, status: 0 }));
+      log(`Unstop ${type} page ${page}: HTTP ${status}, ${items.length} items (total available: ${total})`);
+      if (!items.length) {
+        page = 1;
+        break;
+      }
+      rawFetched += items.length;
+      for (const item of items) {
+        const publicUrl = String(item?.public_url || '').replace(/^\/+/, '');
+        if (!publicUrl) continue;
+        const canonical = `https://unstop.com/${publicUrl}`;
+        if (seen.has(canonical)) continue;
+        seen.add(canonical);
+
+        const title = String(item?.title || '').trim();
+        const companyName = String(item?.organisation?.name || '').trim();
+        if (!title || !companyName) continue;
+
+        const locs = Array.isArray(item?.jobDetail?.locations) ? item.jobDetail.locations.filter(Boolean) : [];
+        const location = locs.length > 0 ? locs.join(', ') : 'India';
+        const elig = evaluateJobEligibility({
+          title,
+          location,
+          workMode: locs.some((l) => /remote|work from home/i.test(l)) ? 'remote' : '',
+        });
+        if (!elig.indiaEligible || !elig.isTechJob) continue;
+
+        const logoUrl = sanitizeCompanyLogoUrl(item?.logoUrl2 || item?.thumb || '');
+        jobs.push({
+          companyName,
+          title,
+          location,
+          indiaState: elig.indiaState,
+          logoUrl,
+          employmentType: type === 'internships' ? 'internship' : 'full-time',
+          experienceLevel: type === 'internships' ? 'internship' : 'fresher',
+          originalSourceUrl: canonical,
+          sourceUrl: canonical,
+          applyUrl: canonical,
+          applyUrlKind: 'listing',
+          source: 'unstop',
+          sourceJobId: String(item?.id || ''),
+          discoveryProvider: 'unstop_public_api',
+          indiaEligible: true,
+          indiaPriority: elig.indiaPriority,
+          indiaRank: elig.indiaRank,
+          isTechJob: true,
+          techReason: elig.techReason,
+          locationReason: elig.locationReason,
+        });
+      }
+      page += 1;
+    }
+    if (type === 'internships') nextInternPage = page;
+    else nextJobPage = page;
+  }
+
+  writeCheckpoint({
+    internshipPage: nextInternPage,
+    jobPage: nextJobPage,
+    totalDiscovered: (cp.totalDiscovered || 0) + jobs.length,
+  });
+
+  logger.info({ rawFetched, techIndiaKept: jobs.length, nextInternPage, nextJobPage }, '[UnstopDiscovery] Completed');
+  return {
+    jobs,
+    stats: { rawFetched, uniqueTechIndia: jobs.length, nextInternPage, nextJobPage },
+  };
+};
+
+// Backwards-compatible alias for globalSources.service.js
+export const scrapeUnstopJobs = async ({ limit = 40 } = {}) => {
+  const maxPagesPerType = Math.max(1, Math.ceil(limit / 40));
+  const res = await discoverUnstopJobs({ maxPagesPerType, perPage: 40, resumeFromCheckpoint: false });
+  return res.jobs.slice(0, limit);
+};
