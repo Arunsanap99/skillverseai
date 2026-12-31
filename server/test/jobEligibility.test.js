@@ -91,3 +91,55 @@ test('Regression: HackerRank SDE Intern must NEVER match SDET II', async () => {
   );
   assert.equal(exact.match, true);
 });
+
+test('Regression: Quikr, Security Guard, and generic category pages rejected while Cybersecurity preserved', () => {
+  const quikrGuard = evaluateJobEligibility({
+    title: 'Security Guard Jobs',
+    location: 'Pune, Maharashtra, India',
+    originalSourceUrl: 'https://www.quikr.com/jobs/security-guard+zwqxj1466534506',
+    directApplyUrl: 'https://www.quikr.com/jobs/security-guard+zwqxj1466534506',
+  });
+  assert.equal(quikrGuard.isTechJob, false);
+
+  const quikrCat = evaluateJobEligibility({
+    title: 'Software Industry Jobs',
+    location: 'Pune, Maharashtra, India',
+    originalSourceUrl: 'https://www.quikr.com/jobs/software-industry+zwqxj2726005330',
+  });
+  assert.equal(quikrCat.isTechJob, false);
+
+  const employerGuard = evaluateJobEligibility({
+    title: 'Physical Security Guard',
+    location: 'Bengaluru, Karnataka, India',
+    directApplyUrl: 'https://exampletech.in/careers/security-guard',
+  });
+  assert.equal(employerGuard.isTechJob, false);
+
+  const genericCat = evaluateJobEligibility({
+    title: 'Software Industry Jobs',
+    location: 'Hyderabad, Telangana, India',
+    directApplyUrl: 'https://exampletech.in/careers/software-industry',
+  });
+  assert.equal(genericCat.isTechJob, false);
+
+  const cyber = evaluateJobEligibility({
+    title: 'Cybersecurity Engineer',
+    location: 'Pune, Maharashtra, India',
+    directApplyUrl: 'https://exampletech.in/careers/cybersecurity-engineer',
+  });
+  assert.equal(cyber.eligible, true);
+
+  const infoSec = evaluateJobEligibility({
+    title: 'Information Security Analyst',
+    location: 'Hyderabad, Telangana, India',
+    directApplyUrl: 'https://exampletech.in/careers/information-security-analyst',
+  });
+  assert.equal(infoSec.eligible, true);
+
+  const deliveryEng = evaluateJobEligibility({
+    title: 'Senior Full-Stack Delivery Engineer',
+    location: 'Indore, Madhya Pradesh, India',
+    directApplyUrl: 'https://career.cisin.com/job/senior-fullstack-delivery-engineer',
+  });
+  assert.equal(deliveryEng.eligible, true);
+});

@@ -82,12 +82,12 @@ export const refreshDistrictDirectory = () => {
   return getStatesAndDistricts();
 };
 
-const AGGREGATOR_OR_DIR_RE = /(?:^|\.)(?:linkedin\.com|naukri\.com|indeed\.com|glassdoor\.com|glassdoor\.co\.in|ambitionbox\.com|goodfirms\.co|clutch\.co|justdial\.com|indiamart\.com|sulekha\.com|wikipedia\.org|facebook\.com|instagram\.com|twitter\.com|x\.com|youtube\.com|crunchbase\.com|tracxn\.com|zaubacorp\.com|tofler\.in|signalhire\.com|rocketreach\.co|bebee\.com|internshala\.com|apna\.co|unstop\.com|wellfound\.com|cutshort\.io|devsunite\.com|hiredoor\.in|freshersworld\.com|shine\.com|foundit\.in)$/i;
+const AGGREGATOR_OR_DIR_RE = /(?:^|\.)(?:linkedin\.com|naukri\.com|indeed\.com|glassdoor\.com|glassdoor\.co\.in|ambitionbox\.com|goodfirms\.co|clutch\.co|justdial\.com|indiamart\.com|sulekha\.com|wikipedia\.org|facebook\.com|instagram\.com|twitter\.com|x\.com|youtube\.com|crunchbase\.com|tracxn\.com|zaubacorp\.com|tofler\.in|signalhire\.com|rocketreach\.co|bebee\.com|internshala\.com|apna\.co|unstop\.com|wellfound\.com|cutshort\.io|devsunite\.com|hiredoor\.in|freshersworld\.com|shine\.com|foundit\.in|quikr\.com|olx\.in|workindia\.in|jobhai\.com|click\.in|locanto\.in|placementindia\.com|timesjobs\.com|monsterindia\.com)$/i;
 
 const VACANCY_LINK_RE = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]{1,180}?)<\/a>/gi;
 const JOB_HREF_RE = /(?:greenhouse\.io|lever\.co|ashbyhq\.com|smartrecruiters\.com|myworkdayjobs\.com|workable\.com|zohorecruit\.|darwinbox\.|bamboohr\.com|recruitee\.com|teamtailor\.com|freshteam\.com|icims\.com|breezy\.hr|applytojob\.com|rippling\.com|\/jobs?\/[^"'?#]+|\/careers?\/[^"'?#]+\/[^"'?#]+|\/openings?\/[^"'?#]+|\/position\/[^"'?#]+|\?gh_jid=\d+)/i;
-const TECH_ROLE_TITLE_RE = /\b(software|developer|engineer|intern|internship|frontend|backend|full\s*stack|react|node|java|python|mern|data|ai|ml|devops|cloud|qa|sdet|test|android|ios|flutter|ui\/ux|cyber|security|analyst|embedded|product|graduate|trainee)\b/i;
-const NON_TECH_SLUG_RE = /(?:^|[\s/_-])(business[-_\s]?development|bda|bde|sales|marketing|digital[-_\s]?marketing|seo|social[-_\s]?media|content[-_\s]?writ|copywrit|human[-_\s]?resource|hr[-_\s]?intern|recruiter|talent[-_\s]?acquisition|telecaller|bpo|customer[-_\s]?support|customer[-_\s]?service|accountant|accounting|finance|tally|receptionist|admin[-_\s]?executive|field[-_\s]?sales|insurance|delivery[-_\s]?(?:boy|executive|partner|driver|associate)|driver|nurse|pharmac|medical|teacher|faculty|counsellor|counselor)(?:$|[\s/_-])/i;
+const TECH_ROLE_TITLE_RE = /\b(software|developer|engineer|intern|internship|frontend|backend|full\s*stack|react|node|java|python|mern|data|ai|ml|devops|cloud|qa|sdet|test|android|ios|flutter|ui\/ux|cyber\s*security|info(?:rmation)?\s*security|security\s+(?:engineer|analyst|architect|developer|specialist|researcher|consultant|intern)|appsec|devsecops|soc\s+analyst|analyst|embedded|product|graduate|trainee)\b/i;
+const NON_TECH_SLUG_RE = /(?:^|[\s/_-])(security[-_\s]?guard|physical[-_\s]?security|watchman|gunman|bouncer|housekeeping|business[-_\s]?development|bda|bde|sales|marketing|digital[-_\s]?marketing|seo|social[-_\s]?media|content[-_\s]?writ|copywrit|human[-_\s]?resource|hr[-_\s]?intern|recruiter|talent[-_\s]?acquisition|telecaller|bpo|customer[-_\s]?support|customer[-_\s]?service|accountant|accounting|finance|tally|receptionist|admin[-_\s]?executive|field[-_\s]?sales|insurance|delivery[-_\s]?(?:boy|executive|partner|driver|associate|staff)|driver|nurse|pharmac|medical|teacher|faculty|counsellor|counselor)(?:$|[\s/_-])/i;
 
 export const generatePrnQueries = ({ state, district, mode = 'all' }) => {
   const cleanDist = String(district || '').replace(/\s*\([^)]*\)/g, '').trim();
@@ -397,7 +397,13 @@ export async function crawlCareersPageForJobs({
     if (!ats && domain && !absHost.endsWith(domain)) continue;
 
     const location = [district, state, 'India'].filter(Boolean).join(', ');
-    const elig = evaluateJobEligibility({ title, location, description: `${title} at ${companyName} in ${location}` });
+    const elig = evaluateJobEligibility({
+      title,
+      location,
+      directApplyUrl: abs,
+      originalSourceUrl: abs,
+      description: `${title} at ${companyName} in ${location}`,
+    });
     if (!elig.indiaEligible || !elig.isTechJob) continue;
 
     let directApplyUrl = abs;

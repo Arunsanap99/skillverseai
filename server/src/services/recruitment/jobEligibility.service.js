@@ -36,9 +36,12 @@ const FOREIGN_WORK_AUTH_RE = /\b(u\.?s\.?\s+citizen(?:ship)?|green\s+card|no\s+v
 
 const GLOBAL_REMOTE_INDIA_RE = /\b(worldwide|global\s+remote|remote\s+[-–]\s*global|anywhere\s+in\s+the\s+world|india\s+(?:is\s+)?(?:eligible|welcome|accepted)|work\s+from\s+anywhere)\b/i;
 
-const TECH_ROLE_RE = /\b(software|developer|engineer(?:ing)?|full[\s-]?stack|front[\s-]?end|back[\s-]?end|react(?:\.js|js)?|mern|mean|next\.?js|vue|angular|node\.?js|java\b|spring\s*boot|python|django|flask|fastapi|\.net|dotnet|c#|golang|rust\b|ruby|php|laravel|typescript|javascript|ai\b|ml\b|machine\s+learning|deep\s+learning|gen(?:erative)?\s*ai|llm|nlp|computer\s+vision|data\s+scien(?:ce|tist)|data\s+analy(?:st|tics)|data\s+engineer|bi\s+developer|analytics\s+engineer|cyber\s*security|infosec|soc\s+analyst|penetration\s+test|cloud\s+engineer|aws|azure|gcp|devops|sre|site\s+reliability|kubernetes|docker|terraform|network(?:ing)?\s+engineer|android|ios\b|kotlin|swift|flutter|react\s+native|mobile\s+(?:app\s+)?developer|qa\b|sdet|quality\s+assurance|automation\s+test|software\s+test|database|dba\b|postgres|mysql|mongodb|sql\s+developer|ui\/ux|ux\/ui|ui\s+designer|ux\s+designer|product\s+designer|product\s+engineer|embedded|firmware|iot\b|vlsi|robotics|sde\b|swe\b|programmer|coder|web\s+develop|technical\s+intern|it\s+intern|tech\s+intern|get\s*-\s*it|graduate\s+engineer\s+trainee|application\s+developer|systems?\s+engineer|platform\s+engineer|solutions?\s+architect|tech\s+lead|blockchain|web3|game\s+developer|unity|unreal)\b/i;
+const TECH_ROLE_RE = /\b(software|developer|engineer(?:ing)?|full[\s-]?stack|front[\s-]?end|back[\s-]?end|react(?:\.js|js)?|mern|mean|next\.?js|vue|angular|node\.?js|java\b|spring\s*boot|python|django|flask|fastapi|\.net|dotnet|c#|golang|rust\b|ruby|php|laravel|typescript|javascript|ai\b|ml\b|machine\s+learning|deep\s+learning|gen(?:erative)?\s*ai|llm|nlp|computer\s+vision|data\s+scien(?:ce|tist)|data\s+analy(?:st|tics)|data\s+engineer|bi\s+developer|analytics\s+engineer|cyber\s*security|info(?:rmation)?\s*security|appsec|devsecops|infosec|security\s+(?:engineer|analyst|architect|developer|specialist|researcher|consultant|intern)|soc\s+analyst|penetration\s+test|cloud\s+engineer|aws|azure|gcp|devops|sre|site\s+reliability|kubernetes|docker|terraform|network(?:ing)?\s+engineer|android|ios\b|kotlin|swift|flutter|react\s+native|mobile\s+(?:app\s+)?developer|qa\b|sdet|quality\s+assurance|automation\s+test|software\s+test|database|dba\b|postgres|mysql|mongodb|sql\s+developer|ui\/ux|ux\/ui|ui\s+designer|ux\s+designer|product\s+designer|product\s+engineer|embedded|firmware|iot\b|vlsi|robotics|sde\b|swe\b|programmer|coder|web\s+develop|technical\s+intern|it\s+intern|tech\s+intern|get\s*-\s*it|graduate\s+engineer\s+trainee|application\s+developer|systems?\s+engineer|platform\s+engineer|solutions?\s+architect|tech\s+lead|blockchain|web3|game\s+developer|unity|unreal)\b/i;
 
-const NON_TECH_EXCLUDE_RE = /\b(sales\s+(?:executive|manager|associate|representative|intern)|business\s+development\s+(?:executive|manager|associate|intern)|bde\b|bdm\b|collections?\s+manager|regional\s+collection|area\s+collection|\(recoveries\)|business\s+process\s+consultant|payroll\s+(?:specialist|manager|systems?)|due\s+diligence|tele\s*call(?:er|ing)|cold\s+call|bpo\b|kpo\b|call\s+center|voice\s+process|customer\s+(?:support|care|service)\s+(?:executive|representative|associate)|insurance\s+(?:agent|advisor|sales)|relationship\s+manager|loan\s+officer|human\s+resource|hr\s+(?:intern|executive|manager|generalist|recruiter)|talent\s+acquisition|recruiter|digital\s+marketing|social\s+media\s+marketing|seo\s+executive|content\s+writer|copywriter|graphic\s+designer|video\s+editor|3d\s+animation|animation\s+intern|legal\s+(?:intern|counsel|associate|advisor)|health\s*(?:&|and)?\s*safety|environmental\s+science|nurse|nursing|doctor|pharmacist|medical\s+(?:officer|coding|rep)|delivery\s+(?:boy|executive|partner)|driver|warehouse|logistics\s+executive|data\s+entry|typist|back\s+office|accountant|chartered\s+accountant|tally|audit\s+intern|finance\s+intern|business\s+analyst\s+intern|merchant\s+account\s+management|field\s+executive|store\s+manager|retail\s+sales|receptionist|office\s+admin)\b/i;
+const CLASSIFIEDS_OR_AGGREGATOR_HOST_RE = /(?:^|\.)(?:quikr\.com|olx\.in|workindia\.in|jobhai\.com|click\.in|locanto\.in|sulekha\.com|justdial\.com|indiamart\.com|placementindia\.com)$/i;
+const GENERIC_CATEGORY_TITLE_RE = /^(?:software\s+industry|it\s+industry|software|it|tech(?:nology)?|engineering|computer|fresher|all|latest|current|recent)\s+(?:jobs?|careers?|openings?|vacancies|positions)$/i;
+
+const NON_TECH_EXCLUDE_RE = /\b(security\s+(?:guard|officer|supervisor|man|personnel|staff|bouncer)|physical\s+security|watchman|gunman|armed\s+guard|bouncer|housekeeping|caretaker|peon|office\s+boy|cook|chef|waiter|steward|plumber|electrician|carpenter|painter|mechanic|helper|loader|packing\s+staff|sales\s+(?:executive|manager|associate|representative|intern|jobs?)|business\s+development\s+(?:executive|manager|associate|intern)|bda\b|bdm\b|collections?\s+manager|regional\s+collection|area\s+collection|\(recoveries\)|business\s+process\s+consultant|payroll\s+(?:specialist|manager|systems?)|due\s+diligence|tele\s*call(?:er|ing)|cold\s+call|bpo\b|kpo\b|call\s+center|voice\s+process|customer\s+(?:support|care|service)\s+(?:executive|representative|associate)|insurance\s+(?:agent|advisor|sales)|relationship\s+manager|loan\s+officer|human\s+resource|hr\s+(?:intern|executive|manager|generalist|recruiter)|talent\s+acquisition|recruiter|digital\s+marketing|social\s+media\s+marketing|seo\s+executive|content\s+writer|copywriter|graphic\s+designer|video\s+editor|3d\s+animation|animation\s+intern|legal\s+(?:intern|counsel|associate|advisor)|health\s*(?:&|and)?\s*safety|environmental\s+science|nurse|nursing|doctor|pharmacist|medical\s+(?:officer|coding|rep)|delivery\s+(?:boy|executive|partner|staff|driver|associate)|driver|warehouse|logistics\s+executive|data\s+entry|typist|back\s+office|accountant|chartered\s+accountant|tally|audit\s+intern|finance\s+intern|business\s+analyst\s+intern|merchant\s+account\s+management|field\s+executive|store\s+manager|retail\s+sales|receptionist|office\s+admin)\b/i;
 
 /**
  * Classify location for India-first priority.
@@ -97,11 +100,30 @@ export const classifyTechJob = (job = {}) => {
   const title = String(job.title || '').trim();
   const desc = String(job.description || '').slice(0, 2000);
   const skills = Array.isArray(job.skills) ? job.skills.join(' ') : '';
+  const urlStr = `${job.directApplyUrl || ''} ${job.originalSourceUrl || ''} ${job.applyUrl || ''}`;
   const hay = `${title} ${skills} ${desc}`;
 
-  if (NON_TECH_EXCLUDE_RE.test(title)) {
+  // Reject classifieds/aggregator category pages
+  for (const rawUrl of [job.directApplyUrl, job.originalSourceUrl, job.applyUrl]) {
+    if (!rawUrl || typeof rawUrl !== 'string') continue;
+    try {
+      const host = new URL(rawUrl).hostname.toLowerCase();
+      if (CLASSIFIEDS_OR_AGGREGATOR_HOST_RE.test(host)) {
+        return { isTech: false, reason: 'classifieds_aggregator_excluded' };
+      }
+    } catch {
+      // ignore malformed url
+    }
+  }
+
+  // Reject generic category titles like "Software Industry Jobs"
+  if (GENERIC_CATEGORY_TITLE_RE.test(title)) {
+    return { isTech: false, reason: 'generic_category_page_excluded' };
+  }
+
+  if (NON_TECH_EXCLUDE_RE.test(title) || /\b(security[-_]?guard|watchman|bouncer|housekeeping|business[-_]?development|delivery[-_]?boy)\b/i.test(urlStr)) {
     // Allow explicit tech titles even if a keyword overlaps slightly (e.g. "UI/UX & Graphic Designer")
-    if (!/\b(software|developer|engineer|full[\s-]?stack|front[\s-]?end|back[\s-]?end|ui\/ux|ux\/ui|react|python|java|ai\/ml|data\s+scien|devops|cloud|cyber|qa|sdet|embedded|android|ios|flutter)\b/i.test(title)) {
+    if (!/\b(software|developer|engineer|full[\s-]?stack|front[\s-]?end|back[\s-]?end|ui\/ux|ux\/ui|react|python|java|ai\/ml|data\s+scien|devops|cloud|cyber\s*security|info(?:rmation)?\s*security|security\s+(?:engineer|analyst|architect)|appsec|devsecops|qa|sdet|embedded|android|ios|flutter)\b/i.test(title)) {
       return { isTech: false, reason: 'non_tech_title_excluded' };
     }
   }
