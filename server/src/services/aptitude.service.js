@@ -19,6 +19,7 @@ class AptitudeService {
     this.questionsMap = new Map();
     this.answerKeysMap = new Map();
     this.companiesMap = new Map();
+    this.companyStatsCache = null;
     this.inMemoryAttempts = new Map(); // fallback memory store for attempts
     this.loadDataset();
   }
@@ -94,6 +95,7 @@ class AptitudeService {
         logger.info(
           `[AptitudeService] Indexed ${this.categoriesMap.size} categories, ${this.topicsMap.size} topics, ${this.testsMap.size} tests, and ${this.questionsMap.size} questions.`
         );
+        this.buildCompanyStatsCache();
       } else {
         logger.warn(`[AptitudeService] Dataset file not found at: ${DATASET_PATH}`);
       }
@@ -102,28 +104,49 @@ class AptitudeService {
     }
   }
 
+  buildCompanyStatsCache() {
+    const grouped = new Map();
+    for (const q of this.questionsMap.values()) {
+      const idA = (q.companyId || '').toLowerCase();
+      const idB = (q.company || '').toLowerCase();
+      if (idA) {
+        if (!grouped.has(idA)) grouped.set(idA, []);
+        grouped.get(idA).push(q);
+      }
+      if (idB && idB !== idA) {
+        if (!grouped.has(idB)) grouped.set(idB, []);
+        grouped.get(idB).push(q);
+      }
+    }
+    this.companyStatsCache = Array.from(this.companiesMap.values()).map((comp) => {
+      const compQuestions = grouped.get(comp.id.toLowerCase()) || [];
+      let mcqCount = 0;
+      let codingCount = 0;
+      let verifiedCount = 0;
+      let flaggedCount = 0;
+      for (const q of compQuestions) {
+        if (q.isCoding) codingCount += 1;
+        else mcqCount += 1;
+        if (q.needs_review || q.requires_manual_review) flaggedCount += 1;
+        else verifiedCount += 1;
+      }
+      return {
+        ...comp,
+        totalQuestions: compQuestions.length || comp.totalQuestions,
+        mcqCount: mcqCount || comp.mcqCount,
+        codingCount: codingCount || comp.codingCount,
+        verifiedCount: verifiedCount || comp.verifiedCount,
+        flaggedCount: flaggedCount || comp.flaggedCount,
+      };
+    });
+  }
+
   /**
    * Get all company profiles with actual live calculated question counts
    */
   async getCompanies() {
-    return Array.from(this.companiesMap.values()).map((comp) => {
-      const compQuestions = Array.from(this.questionsMap.values()).filter(
-        (q) => (q.companyId || '').toLowerCase() === comp.id.toLowerCase() || (q.company || '').toLowerCase() === comp.id.toLowerCase()
-      );
-      const mcqs = compQuestions.filter((q) => !q.isCoding);
-      const coding = compQuestions.filter((q) => q.isCoding);
-      const verified = compQuestions.filter((q) => !q.needs_review && !q.requires_manual_review);
-      const flagged = compQuestions.filter((q) => q.needs_review || q.requires_manual_review);
-
-      return {
-        ...comp,
-        totalQuestions: compQuestions.length || comp.totalQuestions,
-        mcqCount: mcqs.length || comp.mcqCount,
-        codingCount: coding.length || comp.codingCount,
-        verifiedCount: verified.length || comp.verifiedCount,
-        flaggedCount: flagged.length || comp.flaggedCount,
-      };
-    });
+    if (!this.companyStatsCache) this.buildCompanyStatsCache();
+    return this.companyStatsCache;
   }
 
   /**

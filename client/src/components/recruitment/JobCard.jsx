@@ -1,4 +1,4 @@
-import { checkedAt, employerLink, salaryLabel as formatSalary } from './jobDisplay';
+import { checkedAt, employerLink, resolveApplyTarget, salaryLabel as formatSalary } from './jobDisplay';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -48,7 +48,8 @@ export const JobCard = ({
   const batches = Array.isArray(job.eligibleBatches) ? job.eligibleBatches : [];
   const postedDt = new Date(job.postedAt || job.firstSeenAt || 0);
   const isNew = !Number.isNaN(postedDt.getTime()) && (Date.now() - postedDt.getTime()) <= 48 * 3600000;
-  const directApplyUrl = employerLink(job.directApplyUrl);
+  const applyTarget = resolveApplyTarget(job);
+  const directApplyUrl = applyTarget.url;
 
   const handleShare = (e) => {
     e.preventDefault();
@@ -196,11 +197,12 @@ export const JobCard = ({
               href={directApplyUrl}
               target="_blank"
               rel="noopener noreferrer"
+              title={applyTarget.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
               className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-indigo-600 dark:bg-[#5953db] px-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-500 transition-colors"
-            >Apply now <ExternalLink className="size-3.5" /></a>
+            >Apply Now <ExternalLink className="size-3.5" /></a>
           ) : (
             <span className="text-[10px] font-medium text-slate-400 px-1.5 py-0.5">
-              No official link
+              Unavailable
             </span>
           )}
         </div>

@@ -26,28 +26,60 @@ const CLEANED_KB_PATH = path.join(DATA_DIR, 'cleaned_interview_knowledge_base.js
 const TRAIN_JSONL_PATH = path.join(DATA_DIR, 'gemini_finetune_train.jsonl');
 const VAL_JSONL_PATH = path.join(DATA_DIR, 'gemini_finetune_val.jsonl');
 
+// In-memory mtime-keyed caches avoid re-reading/parsing multi-MB JSON datasets on every request
+const jsonFileCache = new Map();
+const lineCountCache = new Map();
+
+const invalidateKnowledgeCaches = () => {
+  jsonFileCache.clear();
+  lineCountCache.clear();
+};
+
+const readCachedJson = (filePath) => {
+  if (!fs.existsSync(filePath)) return null;
+  const stat = fs.statSync(filePath);
+  const cached = jsonFileCache.get(filePath);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.data;
+  }
+  const data = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  jsonFileCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+  return data;
+};
+
+const getUnifiedDatasetCached = () => {
+  if (fs.existsSync(UNIFIED_DATASET_PATH)) {
+    // Reuse geminiRAGService's already-loaded 39MB dataset in RAM when available
+    if (geminiRAGService?.knowledgeBase && Array.isArray(geminiRAGService.knowledgeBase.questions)) {
+      return geminiRAGService.knowledgeBase;
+    }
+    return readCachedJson(UNIFIED_DATASET_PATH);
+  }
+  return null;
+};
+
+const countCachedLines = (filePath, fallback) => {
+  if (!fs.existsSync(filePath)) return fallback;
+  const stat = fs.statSync(filePath);
+  const cached = lineCountCache.get(filePath);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.count;
+  }
+  const count = fs.readFileSync(filePath, 'utf-8').trim().split('\n').filter(Boolean).length;
+  lineCountCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, count });
+  return count;
+};
+
 /**
  * Get aggregated statistics for the interview knowledge base
  */
 export const getAuditStats = async (req, res, next) => {
   try {
-    let unifiedData = null;
-    if (fs.existsSync(UNIFIED_DATASET_PATH)) {
-      unifiedData = JSON.parse(fs.readFileSync(UNIFIED_DATASET_PATH, 'utf-8'));
-    }
+    const unifiedData = getUnifiedDatasetCached();
+    const cleanedData = readCachedJson(CLEANED_KB_PATH);
 
-    let cleanedData = null;
-    if (fs.existsSync(CLEANED_KB_PATH)) {
-      cleanedData = JSON.parse(fs.readFileSync(CLEANED_KB_PATH, 'utf-8'));
-    }
-
-    const trainCount = fs.existsSync(TRAIN_JSONL_PATH)
-      ? fs.readFileSync(TRAIN_JSONL_PATH, 'utf-8').trim().split('\n').filter(Boolean).length
-      : 249;
-
-    const valCount = fs.existsSync(VAL_JSONL_PATH)
-      ? fs.readFileSync(VAL_JSONL_PATH, 'utf-8').trim().split('\n').filter(Boolean).length
-      : 63;
+    const trainCount = countCachedLines(TRAIN_JSONL_PATH, 249);
+    const valCount = countCachedLines(VAL_JSONL_PATH, 63);
 
     const auditMetrics = unifiedData?.auditMetrics || {};
     const totalRecords = unifiedData?.totalQuestions || cleanedData?.totalQuestions || 226;
@@ -107,14 +139,8 @@ export const getKnowledgeQuestions = async (req, res, next) => {
       limit = 20,
     } = req.query;
 
-    let dataset = [];
-    if (fs.existsSync(UNIFIED_DATASET_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(UNIFIED_DATASET_PATH, 'utf-8'));
-      dataset = parsed.questions || [];
-    } else if (fs.existsSync(CLEANED_KB_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(CLEANED_KB_PATH, 'utf-8'));
-      dataset = parsed.questions || [];
-    }
+    const unified = getUnifiedDatasetCached();
+    const dataset = unified?.questions || readCachedJson(CLEANED_KB_PATH)?.questions || [];
 
     let filtered = dataset;
 
@@ -237,6 +263,7 @@ export const getSources = async (req, res, next) => {
 export const triggerIngestion = async (req, res, next) => {
   try {
     const result = await interviewIngestionService.runFullIngestionPipeline();
+    invalidateKnowledgeCaches();
     geminiRAGService.loadKnowledgeBase();
 
     return res.status(200).json({
@@ -265,11 +292,7 @@ export const exportDataset = async (req, res, next) => {
       return res.status(200).send(csv);
     }
 
-    let dataset = [];
-    if (fs.existsSync(UNIFIED_DATASET_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(UNIFIED_DATASET_PATH, 'utf-8'));
-      dataset = parsed.questions || [];
-    }
+    const dataset = getUnifiedDatasetCached()?.questions || [];
 
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Content-Disposition', 'attachment; filename="skillverse_interview_dataset.json"');
@@ -341,6 +364,7 @@ export const updateQuestionVerification = async (req, res, next) => {
     kb.questions[index].updatedAt = new Date().toISOString();
 
     fs.writeFileSync(targetFile, JSON.stringify(kb, null, 2));
+    invalidateKnowledgeCaches();
     geminiRAGService.loadKnowledgeBase();
 
     return res.status(200).json({
@@ -377,6 +401,7 @@ export const createKnowledgeQuestion = async (req, res, next) => {
     kb.questions.unshift(normalized);
     kb.totalQuestions = kb.questions.length;
     fs.writeFileSync(targetFile, JSON.stringify(kb, null, 2));
+    invalidateKnowledgeCaches();
     geminiRAGService.loadKnowledgeBase();
 
     return res.status(201).json({
@@ -394,6 +419,7 @@ export const reindexAndRegenerateTrainingData = async (req, res, next) => {
   try {
     const result = generateNormalizedKnowledgeBase();
     await interviewIngestionService.runFullIngestionPipeline();
+    invalidateKnowledgeCaches();
     geminiRAGService.loadKnowledgeBase();
 
     return res.status(200).json({

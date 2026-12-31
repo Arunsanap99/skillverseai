@@ -1,16 +1,19 @@
 import { validEmployer, officialPosting } from './posting.js';
 import { discoveryBoard, fetchEmployerSearch } from './ats/employerSearch.js';
 import { fetchJobsFromAts } from './ats/index.js';
-import { resolveCompanyBranding } from './branding.service.js';
+import { resolveCompanyBranding, sanitizeCompanyLogoUrl } from './branding.service.js';
+import { buildVerifiedVacancyIndex, normalizeCompanyKey } from './directApply.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
 import { verifyAndEnrichCompany } from './companyVerification.service.js';
-import { seedCuratedEmployers } from './curatedEmployers.js';
+import { CURATED_VERIFIED_EMPLOYERS, seedCuratedEmployers } from './curatedEmployers.js';
 import { fetchJobsFromPlatform, isDiscoverySource } from './sources/globalSources.service.js';
 import { scrapeHireDoorJobs } from './sources/hiredoor.service.js';
 import { resolveDirectApplyUrl } from './directApplyResolver.service.js';
 import {
   chunkedBatchWrite,
+  cleanupInterruptedScans,
   COLLECTIONS,
+  expireStaleJobsInDb,
   getRecruitmentSettings,
   listAllCompaniesRaw,
   listAllJobsRaw,
@@ -129,9 +132,11 @@ export const startRecruitmentScan = async ({
   mode = 'all',
   alphabet = '',
   companyId = '',
+  companyIds = [],
   country = '',
   atsProvider = '',
   platform = '',
+  scanMode = 'incremental',
   postedWithin = '',
   experienceLevel = '',
   category = '',
@@ -171,25 +176,39 @@ export const startRecruitmentScan = async ({
     try {
       if (mode === 'platform' && platform?.toLowerCase() === 'hiredoor') {
         scanState.total = 1;
+        scanState.scanMode = scanMode === 'full' ? 'full' : 'incremental';
+        scanState.category = category || 'all';
         try {
           if (await waitIfPaused(scanState)) return;
           scanState.apiCalls += 1;
           const result = await scrapeHireDoorJobs({
             maxJobs: 0,
+            category: category || 'all',
+            scanMode: scanState.scanMode,
             headless: true,
             onLog: (msg) => appendScanLog(scanState, msg),
+            onProgress: (p = {}) => {
+              if (typeof p.total === 'number') scanState.total = p.total;
+              if (typeof p.processed === 'number') scanState.processed = p.processed;
+              if (typeof p.inserted === 'number') scanState.inserted = p.inserted;
+              if (typeof p.updated === 'number') scanState.updated = p.updated;
+              if (typeof p.duplicates === 'number') scanState.duplicates = p.duplicates;
+            },
+            waitIfPaused: () => waitIfPaused(scanState),
             shouldCancel: () => scanState.status === 'cancelled',
           });
-          scanState.inserted += result?.inserted || 0;
-          scanState.updated += result?.updated || 0;
-          scanState.duplicates += result?.duplicates || 0;
+          scanState.inserted = result?.inserted || 0;
+          scanState.updated = result?.updated || 0;
+          scanState.duplicates = result?.duplicates || 0;
           if (result?.skippedUnverified) {
             appendScanLog(scanState, `Skipped ${result.skippedUnverified} listings without a verified official employer URL.`);
           }
           if (result?.rejectedInvalid) {
             appendScanLog(scanState, `Rejected ${result.rejectedInvalid} listings by posting validator (homepage/non-deep URLs).`);
           }
-          scanState.processed = 1;
+          if (!scanState.total || scanState.processed < scanState.total) {
+            scanState.processed = scanState.total || 1;
+          }
         } catch (err) {
           scanState.failed += 1;
           appendScanLog(scanState, `[Error] HireDoor scrape failed: ${err.message}`);
@@ -247,24 +266,104 @@ export const startRecruitmentScan = async ({
           await seedCuratedEmployers(discovered);
         }
         const companies = await listAllCompaniesRaw();
-        const targets = companies
+        // Self-heal stale curated company ATS boards (e.g. HashiCorp acquired by IBM, PhonePe -> SmartRecruiters, Postman -> Workday)
+        const curatedByDomain = new Map(
+          CURATED_VERIFIED_EMPLOYERS.map((e) => [String(e.domain || '').toLowerCase(), e])
+        );
+        const retiredGreenhouseDomains = new Set(['hashicorp.com', 'phonepe.com', 'postman.com']);
+        const companyBoardRepairs = [];
+        for (let i = 0; i < companies.length; i += 1) {
+          const c = companies[i];
+          const dom = String(c.officialDomain || c.domain || '').toLowerCase();
+          if (!retiredGreenhouseDomains.has(dom)) continue;
+          const curated = curatedByDomain.get(dom);
+          if (!curated) continue;
+          const wantProvider = curated.atsProvider || '';
+          const wantId = curated.atsIdentifier || '';
+          const hasStaleBoard =
+            (c.atsProvider || '') !== wantProvider ||
+            (c.atsIdentifier || '') !== wantId ||
+            (Array.isArray(c.careerBoards) && c.careerBoards.some((b) => b?.atsProvider === 'greenhouse'));
+          if (!hasStaleBoard) continue;
+          const nextBoards = wantProvider && wantId
+            ? [{ atsProvider: wantProvider, atsIdentifier: wantId, careerUrl: curated.careersUrl || '', verified: true }]
+            : [];
+          const patch = {
+            atsProvider: wantProvider || 'custom',
+            atsIdentifier: wantId,
+            atsCompanySlug: wantId,
+            careersUrl: curated.careersUrl || c.careersUrl || '',
+            careerUrl: curated.careersUrl || c.careerUrl || '',
+            careerBoards: nextBoards,
+          };
+          companies[i] = { ...c, ...patch };
+          companyBoardRepairs.push({ collection: COLLECTIONS.companies, id: c.companyId || c.id, data: patch });
+        }
+        if (companyBoardRepairs.length > 0) {
+          await chunkedBatchWrite(companyBoardRepairs).catch(() => { });
+          appendScanLog(scanState, `Updated ${companyBoardRepairs.length} outdated ATS board record(s) from verified registry.`);
+        }
+
+        const rawTargets = companies
           .filter((c) => {
             if (discovered && !discovered.has(c.name?.trim().toLowerCase())) return false;
             if (c.status === 'inactive' || !validEmployer(c.name) || /hiredoor/i.test(c.domain || '')) return false;
             if (mode === 'letter' && alphabet && c.alphabet !== alphabet.toUpperCase()) return false;
             if (mode === 'company' && companyId && c.companyId !== companyId && c.atsIdentifier !== companyId) return false;
+            if (mode === 'companies' && Array.isArray(companyIds) && companyIds.length > 0 && !companyIds.includes(c.companyId) && !companyIds.includes(c.atsIdentifier)) return false;
             if (mode === 'country' && country && !String(c.country || '').toLowerCase().includes(country.toLowerCase())) return false;
             if (mode === 'ats' && atsProvider && c.atsProvider !== atsProvider) return false;
             if (mode === 'auto-sync' && !c.autoSync) return false;
             const hasBoards = Array.isArray(c.careerBoards) && c.careerBoards.length > 0;
-            return (discovered && discoveryBoard(c)) || hasBoards || ['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday'].includes(c.atsProvider);
+            return (discovered && discoveryBoard(c)) || hasBoards || ['greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday', 'recruitee', 'personio', 'breezy', 'pinpoint', 'jazzhr', 'bamboohr', 'dover', 'rippling', 'teamtailor'].includes(c.atsProvider);
           })
-          // Prioritize verified and active hiring companies first
-          .sort((a, b) => Number(b.verified || 0) - Number(a.verified || 0) || Number(b.activeJobs || 0) - Number(a.activeJobs || 0));
+          // Prioritize verified, domain-bearing, and active hiring companies first so dedupe keeps the canonical record
+          .sort((a, b) =>
+            Number(b.verified || 0) - Number(a.verified || 0) ||
+            Number(Boolean(b.officialDomain || b.domain)) - Number(Boolean(a.officialDomain || a.domain)) ||
+            Number(b.activeJobs || 0) - Number(a.activeJobs || 0)
+          );
+
+        // Deduplicate identical ATS boards so duplicate company docs (e.g. airbnb/airbnb-com, linear/linear-app) are only scanned once
+        const seenBoardKeys = new Set();
+        const targets = [];
+        let dedupedCompanies = 0;
+        for (const c of rawTargets) {
+          const boards = Array.isArray(c.careerBoards) && c.careerBoards.length > 0
+            ? c.careerBoards
+            : (c.atsProvider && c.atsIdentifier ? [{ atsProvider: c.atsProvider, atsIdentifier: c.atsIdentifier, careerUrl: c.careerUrl }] : []);
+          if (!boards.length) {
+            targets.push(c);
+            continue;
+          }
+          const uniqueBoards = boards.filter((b) => {
+            const p = String(b?.atsProvider || '').toLowerCase().trim();
+            const id = String(b?.atsIdentifier || '').toLowerCase().trim();
+            if (!p || !id) return true;
+            const key = `${p}:${id}`;
+            if (seenBoardKeys.has(key)) return false;
+            seenBoardKeys.add(key);
+            return true;
+          });
+          if (!uniqueBoards.length) {
+            dedupedCompanies += 1;
+            continue;
+          }
+          targets.push(uniqueBoards.length === boards.length ? c : { ...c, careerBoards: uniqueBoards });
+        }
+        if (dedupedCompanies > 0) {
+          appendScanLog(scanState, `Deduplicated ${dedupedCompanies} duplicate company board entries before scanning.`);
+        }
 
         scanState.total = targets.length;
         if (discovered) appendScanLog(scanState, `Matched ${targets.length} registered employers.`);
         const allExistingJobs = await listAllJobsRaw();
+        const vacancyIndex = buildVerifiedVacancyIndex(allExistingJobs);
+        const compByKey = new Map();
+        for (const c of companies) {
+          const k = normalizeCompanyKey(c.name);
+          if (k && !compByKey.has(k)) compByKey.set(k, c);
+        }
 
         // These feeds supply leads only. A cached role with a similar title can
         // be expired or for another city. Publish only the fresh board rows below.
@@ -273,29 +372,39 @@ export const startRecruitmentScan = async ({
           const resolvedLeads = [];
           for (const lead of discoveryLeads) {
             if (!validEmployer(lead.companyName)) continue;
-            const matchedCompany = companies.find(
-              (c) => c.name?.trim().toLowerCase() === lead.companyName.trim().toLowerCase()
-            );
+            const matchedCompany = compByKey.get(normalizeCompanyKey(lead.companyName)) || null;
             const enrichedLead = {
               ...lead,
               companyId: matchedCompany?.companyId || lead.companyId,
               officialDomain: matchedCompany?.officialDomain || matchedCompany?.domain || lead.companyDomain || '',
               officialWebsite: matchedCompany?.officialWebsite || lead.officialWebsite || '',
+              logoUrl: sanitizeCompanyLogoUrl(matchedCompany?.logoUrl || ''),
+              primaryColor: matchedCompany?.primaryColor || lead.primaryColor || '',
             };
-            const resolved = await resolveDirectApplyUrl(enrichedLead, allExistingJobs, { checkLiveRedirect: true });
-            if (resolved.directApplyUrl && resolved.applicationType !== 'aggregator_source') {
+            const resolved = await resolveDirectApplyUrl(enrichedLead, [], {
+              checkLiveRedirect: true,
+              vacancyIndex,
+            });
+            // Keep verified direct URLs and exact listing fallbacks (never aggregator homepages or aggregator logos)
+            if (resolved.directApplyUrl || resolved.originalSourceUrl) {
               resolvedLeads.push({
                 ...enrichedLead,
                 ...resolved,
+                logoUrl: sanitizeCompanyLogoUrl(enrichedLead.logoUrl || ''),
                 source: platform,
               });
             }
           }
           if (resolvedLeads.length > 0) {
-            const ingestRes = await upsertJobsBatch(resolvedLeads, allExistingJobs);
-            scanState.jobsAdded = (scanState.jobsAdded || 0) + (ingestRes?.added || 0);
-            scanState.jobsUpdated = (scanState.jobsUpdated || 0) + (ingestRes?.updated || 0);
-            appendScanLog(scanState, `Resolved ${resolvedLeads.length} official direct-apply links from ${platform} leads (${ingestRes?.added || 0} added).`);
+            const ingestRes = await upsertJobsBatch(resolvedLeads);
+            scanState.inserted += ingestRes?.inserted || 0;
+            scanState.updated += ingestRes?.updated || 0;
+            scanState.duplicates += ingestRes?.duplicates || 0;
+            const directCount = resolvedLeads.filter((l) => l.applyUrlKind === 'direct').length;
+            appendScanLog(
+              scanState,
+              `Processed ${resolvedLeads.length} ${platform} leads (${directCount} direct official, ${resolvedLeads.length - directCount} listing fallback, +${ingestRes?.inserted || 0} new).`
+            );
           }
         }
 
@@ -330,9 +439,14 @@ export const startRecruitmentScan = async ({
                 if (mode === 'fresher-global' && !(fj.experienceLevel === 'fresher' || fj.experienceLevel === 'internship' || fj.experienceLevel === 'junior')) {
                   return false;
                 }
-                if (cutoffMs > 0 && fj.postedAt) {
-                  const postedMs = new Date(fj.postedAt).getTime();
-                  if (!Number.isNaN(postedMs) && postedMs < cutoffMs) return false;
+                if (cutoffMs > 0) {
+                  if (fj.postedAt) {
+                    const postedMs = new Date(fj.postedAt).getTime();
+                    if (!Number.isNaN(postedMs) && postedMs < cutoffMs) return false;
+                    if (Number.isNaN(postedMs) && fj.source === 'workday') return false;
+                  } else if (fj.source === 'workday') {
+                    return false;
+                  }
                 }
                 if (experienceLevel && experienceLevel !== 'all' && fj.experienceLevel !== experienceLevel) {
                   return false;
@@ -345,8 +459,43 @@ export const startRecruitmentScan = async ({
                 return true;
               });
               totalFetchedForCompany += filteredFetched.length;
-              appendScanLog(scanState, `[${company.name}] Fetched ${filteredFetched.length} matching jobs via ${board.atsProvider}`);
-              const batchRes = await upsertJobsBatch(filteredFetched);
+              let brand = null;
+              if (filteredFetched.length > 0) {
+                const sampleApply = filteredFetched.find((fj) => fj.directApplyUrl)?.directApplyUrl || '';
+                brand = await resolveCompanyBranding({
+                  name: company.name,
+                  domain: company.officialDomain || company.domain || '',
+                  officialWebsite: company.officialWebsite || '',
+                  careersUrl: company.careersUrl || company.careerUrl || '',
+                  applyUrl: sampleApply,
+                  existing: company,
+                }).catch(() => null);
+                if (brand && (brand.logoUrl !== company.logoUrl || (brand.domain && !company.officialDomain) || brand.logoStatus !== company.logoStatus)) {
+                  await upsertCompany({
+                    ...company,
+                    domain: company.domain || brand.domain || '',
+                    officialDomain: company.officialDomain || brand.domain || '',
+                    officialWebsite: company.officialWebsite || (brand.domain ? `https://${brand.domain}` : ''),
+                    logoUrl: brand.logoUrl || '',
+                    primaryColor: brand.primaryColor || company.primaryColor || '',
+                    secondaryColor: brand.secondaryColor || company.secondaryColor || '',
+                    brandingSource: brand.brandingSource || company.brandingSource || '',
+                    logoStatus: brand.logoStatus || '',
+                    logoCheckedAt: brand.logoCheckedAt || new Date().toISOString(),
+                  }).catch(() => { });
+                }
+              }
+              const brandedBatch = brand
+                ? filteredFetched.map((fj) => ({
+                  ...fj,
+                  logoUrl: sanitizeCompanyLogoUrl(brand.logoUrl || fj.logoUrl || ''),
+                  primaryColor: brand.primaryColor || fj.primaryColor || '',
+                  brandingSource: brand.brandingSource || fj.brandingSource || '',
+                  companyDomain: fj.companyDomain || brand.domain || '',
+                }))
+                : filteredFetched;
+              appendScanLog(scanState, `[${company.name}] Fetched ${brandedBatch.length} matching jobs via ${board.atsProvider}`);
+              const batchRes = await upsertJobsBatch(brandedBatch);
               if (batchRes.rejectedInvalid || !fetchedJobs.length) complete = false;
               for (const jId of batchRes.jobIds) seenIds.add(jId);
               scanState.inserted += batchRes.inserted;
@@ -412,19 +561,60 @@ export const startRecruitmentScan = async ({
 
 export const retryFailedScanErrors = async () => {
   const unresolved = await listUnresolvedErrors();
-  let retried = 0;
-  for (const err of unresolved.slice(0, 20)) {
+  if (!unresolved.length) {
+    return { retried: 0, scans: [], primaryScan: null, message: 'No unresolved failed scans to retry.' };
+  }
+
+  const companyIds = [];
+  const seenCompanies = new Set();
+  const companyErrors = [];
+  const platformErrors = [];
+
+  for (const err of unresolved.slice(0, 50)) {
     if (err.companyId) {
-      await startRecruitmentScan({ mode: 'company', companyId: err.companyId });
-      await markErrorResolved(err.id);
-      retried += 1;
-    } else if (err.source) {
-      await startRecruitmentScan({ mode: 'platform', platform: err.source });
-      await markErrorResolved(err.id);
-      retried += 1;
+      if (!seenCompanies.has(err.companyId) && companyIds.length < 20) {
+        seenCompanies.add(err.companyId);
+        companyIds.push(err.companyId);
+      }
+      companyErrors.push(err);
+    } else if (err.source && !String(err.source).includes(':')) {
+      platformErrors.push(err);
     }
   }
-  return { retried };
+
+  const scans = [];
+  let retried = 0;
+
+  if (companyIds.length > 0) {
+    const scan = await startRecruitmentScan({ mode: 'companies', companyIds });
+    scans.push(scan);
+    for (const err of companyErrors) {
+      if (seenCompanies.has(err.companyId)) {
+        await markErrorResolved(err.id);
+        retried += 1;
+      }
+    }
+  }
+
+  const seenPlatforms = new Set();
+  for (const err of platformErrors) {
+    const platform = String(err.source || '').trim().toLowerCase();
+    if (!platform || seenPlatforms.has(platform)) continue;
+    seenPlatforms.add(platform);
+    const scan = await startRecruitmentScan({ mode: 'platform', platform });
+    scans.push(scan);
+    await markErrorResolved(err.id);
+    retried += 1;
+  }
+
+  return {
+    retried,
+    scans,
+    primaryScan: scans[0] || null,
+    message: retried > 0
+      ? `Queued retry for ${retried} failed target${retried === 1 ? '' : 's'}.`
+      : 'No retryable failed scans found.',
+  };
 };
 
 const getIstDateParts = () => {
@@ -446,10 +636,10 @@ const getIstDateParts = () => {
   };
 };
 
-const parseDailyCron = (cronExpr = '0 3 * * *') => {
-  const parts = String(cronExpr || '0 3 * * *').trim().split(/\s+/);
+const parseDailyCron = (cronExpr = '0 15 * * *') => {
+  const parts = String(cronExpr || '0 15 * * *').trim().split(/\s+/);
   const minute = Number.isFinite(Number(parts[0])) ? Number(parts[0]) : 0;
-  const hour = Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 3;
+  const hour = Number.isFinite(Number(parts[1])) ? Number(parts[1]) : 15;
   return {
     hour: Math.max(0, Math.min(23, hour)),
     minute: Math.max(0, Math.min(59, minute)),
@@ -458,10 +648,11 @@ const parseDailyCron = (cronExpr = '0 3 * * *') => {
 
 export const initRecruitmentScheduler = async () => {
   if (schedulerTimer) clearInterval(schedulerTimer);
+  await cleanupInterruptedScans({ activeScanIds: new Set(activeScans.keys()) }).catch(() => null);
   const settings = await getRecruitmentSettings();
-  logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 3 * * *' }, 'Recruitment daily scheduler initialized');
+  logger.info({ autoScan: Boolean(settings.autoScan), cron: settings.cron || '0 15 * * *' }, 'Recruitment daily scheduler initialized');
 
-  schedulerTimer = setInterval(async () => {
+  const runSchedulerTick = async () => {
     try {
       const cfg = await getRecruitmentSettings();
       if (!cfg.autoScan) return;
@@ -471,8 +662,8 @@ export const initRecruitmentScheduler = async () => {
       const targetTotalMins = target.hour * 60 + target.minute;
       const diffMins = nowTotalMins - targetTotalMins;
 
-      // Trigger once per IST day within a 15-minute window of the configured cron time
-      if (diffMins >= 0 && diffMins < 15 && lastScheduledIstDate !== ist.date) {
+      // Trigger once per IST day within a 30-minute window so Render cold starts never miss the tick
+      if (diffMins >= 0 && diffMins < 30 && lastScheduledIstDate !== ist.date) {
         lastScheduledIstDate = ist.date;
         logger.info({ ist, cron: cfg.cron }, 'Starting scheduled daily recruitment scan (ATS companies)');
         await startRecruitmentScan({
@@ -480,10 +671,11 @@ export const initRecruitmentScheduler = async () => {
           postedWithin: cfg.defaultPostedWithin || '2d',
           experienceLevel: cfg.defaultExperienceLevel || 'fresher',
         });
+        await expireStaleJobsInDb().catch(() => null);
       }
       // Separate discovery & 7-day company verification worker 1 hour after the daily job scan
       const discoveryHour = (target.hour + 1) % 24;
-      if (ist.hour === discoveryHour && ist.minute < 15 && lastDiscoveryIstDate !== ist.date) {
+      if (ist.hour === discoveryHour && ist.minute < 30 && lastDiscoveryIstDate !== ist.date) {
         lastDiscoveryIstDate = ist.date;
         logger.info({ ist }, 'Starting scheduled company discovery & 7-day verification worker');
         await seedCuratedEmployers().catch(() => null);
@@ -493,7 +685,12 @@ export const initRecruitmentScheduler = async () => {
     } catch (err) {
       logger.warn({ err: err.message }, 'Scheduled recruitment worker check failed');
     }
-  }, 15 * 60 * 1000);
+  };
+
+  // Run shortly after startup and every 5 min so wake-up pings catch the window before Render sleeps
+  const bootTimer = setTimeout(runSchedulerTick, 60 * 1000);
+  if (bootTimer.unref) bootTimer.unref();
+  schedulerTimer = setInterval(runSchedulerTick, 5 * 60 * 1000);
   if (schedulerTimer.unref) schedulerTimer.unref();
 };
 

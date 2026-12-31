@@ -239,7 +239,7 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                       />
                     </div>
 
-                    {/* GitHub Link */}
+                    {/* GitHub Link + Label */}
                     <div>
                       <label className={labelClasses}>
                         GitHub Repository
@@ -251,9 +251,16 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                         placeholder="https://github.com/username/project"
                         className={inputClasses}
                       />
+                      <input
+                        type="text"
+                        value={proj.githubLabel || ''}
+                        onChange={(e) => updateProject(proj.id, { githubLabel: e.target.value })}
+                        placeholder="Display label (e.g. GitHub)"
+                        className={cn(inputClasses, 'mt-1.5')}
+                      />
                     </div>
 
-                    {/* Live Demo Link */}
+                    {/* Live Demo Link + Label */}
                     <div>
                       <label className={labelClasses}>
                         Live Demo URL
@@ -264,6 +271,13 @@ export const ProjectsSection = ({ onMoveUp, onMoveDown }) => {
                         onChange={(e) => updateProject(proj.id, { liveDemo: e.target.value })}
                         placeholder="https://projectdemo.app"
                         className={inputClasses}
+                      />
+                      <input
+                        type="text"
+                        value={proj.liveDemoLabel || ''}
+                        onChange={(e) => updateProject(proj.id, { liveDemoLabel: e.target.value })}
+                        placeholder="Display label (e.g. Live Demo)"
+                        className={cn(inputClasses, 'mt-1.5')}
                       />
                     </div>
 

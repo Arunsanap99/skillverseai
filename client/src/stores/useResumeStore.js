@@ -9,6 +9,9 @@
 import { create } from 'zustand';
 import {
   createBlankResume,
+  createDefaultResume,
+  sanitizeResumeData,
+  isDummyValue,
   saveResumeToFirestore,
   saveResumeLocally,
   loadResumeLocally,
@@ -16,6 +19,7 @@ import {
   getCurrentUserId,
   normalizeResumeDesign,
   deleteResumeLocallyAndCloud,
+  isResumeMeaningful,
   hasResumeUserContent,
   getTemplateDefaultDesign,
 } from '../services/resumeService.js';
@@ -47,7 +51,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -61,7 +65,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -73,7 +77,7 @@ export const useResumeStore = create((set, get) => ({
         if (typeof window !== 'undefined') {
           localStorage.setItem('skillverse_custom_templates', JSON.stringify(updated));
         }
-      } catch (e) {}
+      } catch (e) { }
       return { customTemplates: updated };
     });
   },
@@ -118,10 +122,7 @@ export const useResumeStore = create((set, get) => ({
       future: [],
       saveStatus: 'unsaved',
     }));
-    // History is recorded before the synchronous field update.
-    queueMicrotask(() => {
-      if (get().resume.id === currentResume.id) get().triggerAutosave();
-    });
+    get().triggerAutosave();
   },
 
   // Undo action
@@ -159,7 +160,6 @@ export const useResumeStore = create((set, get) => ({
   // Trigger debounced autosave
   triggerAutosave: () => {
     if (autosaveTimer) clearTimeout(autosaveTimer);
-    const owner = getCurrentUserId();
     const initialResume = get().resume;
     if (!initialResume?.isSavedByUser && !initialResume?.isImported && !hasResumeUserContent(initialResume)) {
       set({ saveStatus: 'saved' });
@@ -168,7 +168,6 @@ export const useResumeStore = create((set, get) => ({
     set({ saveStatus: 'unsaved' });
 
     autosaveTimer = setTimeout(async () => {
-      if (getCurrentUserId() !== owner || get().resume.id !== initialResume.id) return;
       const currentResume = get().resume;
       if (!currentResume?.isSavedByUser && !currentResume?.isImported && !hasResumeUserContent(currentResume)) {
         set({ saveStatus: 'saved' });
@@ -177,7 +176,6 @@ export const useResumeStore = create((set, get) => ({
       set({ saveStatus: 'saving' });
       const userId = getCurrentUserId();
       await saveResumeToFirestore(userId, currentResume);
-      if (get().resume !== currentResume || getCurrentUserId() !== userId) return;
       set({
         saveStatus: 'saved',
         lastSavedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -194,7 +192,6 @@ export const useResumeStore = create((set, get) => ({
     const currentResume = { ...get().resume, isSavedByUser: true };
     set({ resume: currentResume });
     await saveResumeToFirestore(userId, currentResume);
-    if (get().resume !== currentResume || getCurrentUserId() !== userId) return;
     set({
       saveStatus: 'saved',
       lastSavedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -205,27 +202,30 @@ export const useResumeStore = create((set, get) => ({
   // Initialize or load resume on startup
   initResume: (userId, resumeId) => {
     userId = userId || getCurrentUserId();
-    clearTimeout(autosaveTimer);
     set({ past: [], future: [] });
-    const cached = resumeId ? loadResumeLocally(userId, resumeId) : null;
+    const catalog = loadResumesCatalogLocally(userId);
+    const cached = resumeId
+      ? loadResumeLocally(userId, resumeId)
+      : (loadResumeLocally(userId) || (catalog[0]?.id ? loadResumeLocally(userId, catalog[0].id) : null));
     if (cached && (cached.isSavedByUser || cached.isImported || hasResumeUserContent(cached))) {
+      const cleanCached = cached.isRoleStarter ? cached : sanitizeResumeData(cached);
       set({
         resume: {
-          ...cached,
+          ...cleanCached,
           isRoleStarter: Boolean(cached.isRoleStarter),
-          languages: cached.languages || [],
-          sectionOrder: cached.sectionOrder || [],
-          sectionVisibility: cached.sectionVisibility || {},
-          design: normalizeResumeDesign(cached.design),
+          languages: cleanCached.languages || [],
+          sectionOrder: cleanCached.sectionOrder || [],
+          sectionVisibility: cleanCached.sectionVisibility || {},
+          design: normalizeResumeDesign(cleanCached.design),
         },
-        catalog: loadResumesCatalogLocally(userId),
+        catalog,
         saveStatus: 'saved',
       });
     } else {
       const newResume = createBlankResume('My Resume');
       set({
         resume: newResume,
-        catalog: loadResumesCatalogLocally(userId),
+        catalog,
         saveStatus: 'saved',
       });
     }
@@ -345,19 +345,88 @@ export const useResumeStore = create((set, get) => ({
     set({ catalog: updatedCatalog });
   },
 
+  // Clean up duplicate empty drafts (purges all unimported and unbuilt drafts)
+  cleanupEmptyDrafts: async () => {
+    const userId = getCurrentUserId();
+    const currentViewMode = get().viewMode;
+    const stateCatalog = get().catalog || [];
+    const catalog = stateCatalog.length > 0 ? stateCatalog : loadResumesCatalogLocally(userId);
+    if (catalog.length === 0) return;
+    const activeResume = get().resume;
+    const activeId = activeResume?.id;
+
+    // Filter meaningful vs unbuilt drafts
+    const meaningfulItems = [];
+    const idsToDelete = [];
+    const seenTitles = new Set();
+
+    for (const item of catalog) {
+      const data = loadResumeLocally(userId, item.id) || (item.id === activeId ? activeResume : null);
+      const isMeaningful = isResumeMeaningful(data);
+
+      if (isMeaningful) {
+        const titleKey = (data?.title || item.title || '').trim().toLowerCase();
+        if (!seenTitles.has(titleKey)) {
+          seenTitles.add(titleKey);
+          meaningfulItems.push({ id: item.id, data });
+        } else {
+          idsToDelete.push(item.id);
+        }
+      } else {
+        idsToDelete.push(item.id);
+      }
+    }
+
+    // 1. Immediately prune local storage catalog & items
+    const cleanCatalog = meaningfulItems.map((m) => ({
+      id: m.id,
+      title: m.data?.title || 'Resume',
+      lastUpdated: m.data?.lastUpdated || new Date().toISOString(),
+      template: m.data?.design?.template || 'modern',
+      isImported: Boolean(m.data?.isImported),
+      isSavedByUser: Boolean(m.data?.isSavedByUser),
+    }));
+
+    try {
+      localStorage.setItem(`skillverse_resume_${userId}_catalog`, JSON.stringify(cleanCatalog));
+      idsToDelete.forEach((id) => {
+        localStorage.removeItem(`skillverse_resume_${userId}_${id}`);
+      });
+    } catch (e) {
+      console.warn('LocalStorage cleanup warning:', e);
+    }
+
+    // 2. Parallel non-blocking deletion from Cloud Firestore
+    if (idsToDelete.length > 0) {
+      Promise.allSettled(idsToDelete.map((id) => deleteResumeLocallyAndCloud(userId, id))).catch(() => { });
+    }
+
+    // 3. Set best active resume
+    const bestResume = meaningfulItems.find((m) => m.data?.isImported)?.data || meaningfulItems[0]?.data;
+    if (bestResume) {
+      set({
+        resume: {
+          ...bestResume,
+          design: normalizeResumeDesign(bestResume.design),
+        },
+        catalog: cleanCatalog,
+        viewMode: currentViewMode,
+      });
+      localStorage.setItem(`skillverse_resume_${userId}_active_id`, bestResume.id);
+    } else {
+      set({ catalog: cleanCatalog, viewMode: currentViewMode });
+    }
+  },
+
   // Clear all drafts except imported or user-built resumes
   clearAllDrafts: async () => {
     const userId = getCurrentUserId();
     const currentViewMode = get().viewMode;
     const catalog = get().catalog || [];
-    const idsToDelete = catalog.filter((item) => {
-      if (item.isImported || item.isSavedByUser) return false;
-      const draft = item.id === get().resume?.id ? get().resume : loadResumeLocally(userId, item.id);
-      return draft && !draft.isImported && !draft.isSavedByUser && !hasResumeUserContent(draft);
-    }).map(item => item.id);
+    const idsToDelete = catalog.filter((c) => !c.isImported && !c.isSavedByUser).map((c) => c.id);
 
     try {
-      const cleanCatalog = catalog.filter(item => !idsToDelete.includes(item.id));
+      const cleanCatalog = catalog.filter((c) => c.isImported || c.isSavedByUser);
       localStorage.setItem(`skillverse_resume_${userId}_catalog`, JSON.stringify(cleanCatalog));
       idsToDelete.forEach((id) => {
         localStorage.removeItem(`skillverse_resume_${userId}_${id}`);
@@ -389,9 +458,13 @@ export const useResumeStore = create((set, get) => ({
 
     if (hasContent || currentResume.isRoleStarter) {
       get()._recordHistory();
+      // Preserve intentional Role Starter data without stripping starter companies; otherwise sanitize user draft
+      const cleanResume = currentResume.isRoleStarter
+        ? currentResume
+        : sanitizeResumeData(currentResume);
       set({
         resume: {
-          ...currentResume,
+          ...cleanResume,
           templateSelected: true,
           isRoleStarter: Boolean(currentResume.isRoleStarter),
           design: {
@@ -471,7 +544,7 @@ export const useResumeStore = create((set, get) => ({
         ...state.resume,
         personal: {
           ...state.resume.personal,
-          ...(typeof field === 'object' ? field : { [field]: value }),
+          [field]: value,
         },
       },
     }));
@@ -493,12 +566,12 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `edu_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      institution: entry.institution || '',
-      degree: entry.degree || '',
-      fieldOfStudy: entry.fieldOfStudy || '',
+      institution: entry.institution || 'University Name',
+      degree: entry.degree || 'Bachelor of Technology',
+      fieldOfStudy: entry.fieldOfStudy || 'Computer Science',
       location: entry.location || '',
-      startDate: entry.startDate || '',
-      endDate: entry.endDate || '',
+      startDate: entry.startDate || '2022',
+      endDate: entry.endDate || '2026',
       score: entry.score || '',
       description: entry.description || '',
     };
@@ -531,7 +604,7 @@ export const useResumeStore = create((set, get) => ({
   },
 
   // 4. Skills (Categories + Skill items)
-  addSkillCategory: (categoryName = '') => {
+  addSkillCategory: (categoryName = 'New Skill Category') => {
     get()._recordHistory();
     const newCat = {
       id: `sk_cat_${Date.now()}`,
@@ -610,15 +683,18 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `exp_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      position: entry.position || '',
-      company: entry.company || '',
+      position: entry.position || 'Software Engineer',
+      company: entry.company || 'Company Name',
       location: entry.location || '',
-      employmentType: entry.employmentType || '',
-      startDate: entry.startDate || '',
-      endDate: entry.endDate || '',
-      currentlyWorking: entry.currentlyWorking ?? false,
-      responsibilities: entry.responsibilities || [],
-      technologies: entry.technologies || [],
+      employmentType: entry.employmentType || 'Full-time',
+      startDate: entry.startDate || 'Jan 2025',
+      endDate: entry.endDate || 'Present',
+      currentlyWorking: entry.currentlyWorking ?? true,
+      responsibilities: entry.responsibilities || [
+        'Developed scalable microservices utilizing Node.js and Redis.',
+        'Collaborated with cross-functional teams to deliver production-ready features.',
+      ],
+      technologies: entry.technologies || ['JavaScript', 'React', 'Node.js'],
     };
     set((state) => ({
       resume: {
@@ -701,12 +777,12 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `proj_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      title: entry.title || '',
-      description: entry.description || '',
-      technologies: entry.technologies || [],
+      title: entry.title || 'Project Title',
+      description: entry.description || 'Engineered high-performance solution with modern architecture.',
+      technologies: entry.technologies || ['React', 'Node.js', 'PostgreSQL'],
       github: entry.github || '',
       liveDemo: entry.liveDemo || entry.demo || '',
-      duration: entry.duration || '',
+      duration: entry.duration || '2025',
     };
     set((state) => ({
       resume: {
@@ -741,9 +817,9 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `ach_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      title: entry.title || '',
+      title: entry.title || 'Achievement Title',
       issuer: entry.issuer || entry.organization || '',
-      date: entry.date || '',
+      date: entry.date || '2025',
       description: entry.description || '',
     };
     set((state) => ({
@@ -779,9 +855,9 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `cert_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      name: entry.name || '',
-      issuer: entry.issuer || '',
-      issueDate: entry.issueDate || '',
+      name: entry.name || 'Certification Name',
+      issuer: entry.issuer || 'Issuing Authority',
+      issueDate: entry.issueDate || '2025',
       expirationDate: entry.expirationDate || '',
       credentialId: entry.credentialId || '',
       credentialUrl: entry.credentialUrl || '',
@@ -819,9 +895,9 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `crs_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      title: entry.title || '',
-      institution: entry.institution || '',
-      date: entry.date || '',
+      title: entry.title || 'Course Title',
+      institution: entry.institution || 'Platform / College',
+      date: entry.date || '2025',
       skillsLearned: entry.skillsLearned || '',
       certificateUrl: entry.certificateUrl || '',
     };
@@ -858,9 +934,9 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `extra_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      role: entry.role || '',
-      organization: entry.organization || '',
-      date: entry.date || '',
+      role: entry.role || 'Role / Position',
+      organization: entry.organization || 'Club / Organization',
+      date: entry.date || '2025',
       description: entry.description || '',
     };
     set((state) => ({
@@ -896,9 +972,9 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `pub_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      title: entry.title || '',
-      publisher: entry.publisher || '',
-      date: entry.date || '',
+      title: entry.title || 'Publication Title',
+      publisher: entry.publisher || 'Conference / Journal',
+      date: entry.date || '2025',
       link: entry.link || '',
       summary: entry.summary || '',
     };
@@ -935,8 +1011,8 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newEntry = {
       id: `lang_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      name: entry.name || '',
-      proficiency: entry.proficiency || '',
+      name: entry.name || 'New Language',
+      proficiency: entry.proficiency || 'Intermediate',
     };
     set((state) => {
       const currentOrder = state.resume.sectionOrder || [];
@@ -985,10 +1061,10 @@ export const useResumeStore = create((set, get) => ({
       items: [
         {
           id: `item_${Date.now()}`,
-          title: '',
-          subtitle: '',
-          date: '',
-          description: '',
+          title: 'Section Entry Title',
+          subtitle: 'Organization / Subtitle',
+          date: '2025',
+          description: 'Description of key contributions or outcomes.',
         },
       ],
     };
@@ -1034,7 +1110,7 @@ export const useResumeStore = create((set, get) => ({
     get()._recordHistory();
     const newItem = {
       id: `item_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-      title: '',
+      title: 'New Entry',
       subtitle: '',
       date: '',
       description: '',
@@ -1226,13 +1302,13 @@ export const useResumeStore = create((set, get) => ({
       if (selectedKeys.education && profile.education?.history) {
         const importedEdu = profile.education.history.map((h, idx) => ({
           id: `imp_edu_${Date.now()}_${idx}`,
-          institution: h.institution || profile.education.college || '',
-          degree: h.degree || profile.education.degree || '',
+          institution: h.institution || profile.education.college || 'University',
+          degree: h.degree || profile.education.degree || 'Degree',
           fieldOfStudy: profile.education.specialization || '',
-          location: h.location || '',
+          location: 'India',
           startDate: h.duration?.split('-')[0]?.trim() || '2022',
           endDate: h.duration?.split('-')[1]?.trim() || '2026',
-          score: h.score || (profile.education.cgpa ? `${profile.education.cgpa} CGPA` : ''),
+          score: h.score || `${profile.education.cgpa} CGPA`,
           description: h.details || '',
         }));
         updated.education = mode === 'replace' ? importedEdu : [...importedEdu, ...updated.education];
@@ -1259,12 +1335,12 @@ export const useResumeStore = create((set, get) => ({
       if (selectedKeys.experience && profile.experiences?.length > 0) {
         const importedExp = profile.experiences.map((exp, idx) => ({
           id: `imp_exp_${Date.now()}_${idx}`,
-          position: exp.role || '',
-          company: exp.company || '',
+          position: exp.role || 'Role',
+          company: exp.company || 'Company',
           location: exp.location || '',
-          employmentType: exp.type || '',
+          employmentType: exp.type || 'Full-time',
           startDate: exp.duration?.split('-')[0]?.trim() || '2025',
-          endDate: exp.duration?.split('-')[1]?.split('(')[0]?.trim() || '',
+          endDate: exp.duration?.split('-')[1]?.split('(')[0]?.trim() || 'Present',
           currentlyWorking: exp.duration?.toLowerCase().includes('present') || false,
           responsibilities: exp.responsibilities || [],
           technologies: exp.technologies || [],
@@ -1276,7 +1352,7 @@ export const useResumeStore = create((set, get) => ({
       if (selectedKeys.projects && profile.projects?.length > 0) {
         const importedProj = profile.projects.map((p, idx) => ({
           id: `imp_proj_${Date.now()}_${idx}`,
-          title: p.title || '',
+          title: p.title || 'Project',
           description: p.description || '',
           technologies: p.technologies || [],
           github: p.github || '',
@@ -1290,7 +1366,7 @@ export const useResumeStore = create((set, get) => ({
       if (selectedKeys.certifications && profile.certifications?.length > 0) {
         const importedCerts = profile.certifications.map((c, idx) => ({
           id: `imp_cert_${Date.now()}_${idx}`,
-          name: c.name || '',
+          name: c.name || 'Certification',
           issuer: c.issuer || '',
           issueDate: c.issueDate || '2025',
           expirationDate: '',
@@ -1304,7 +1380,7 @@ export const useResumeStore = create((set, get) => ({
       if (selectedKeys.achievements && profile.achievements?.length > 0) {
         const importedAch = profile.achievements.map((a, idx) => ({
           id: `imp_ach_${Date.now()}_${idx}`,
-          title: a.title || '',
+          title: a.title || 'Achievement',
           issuer: a.organization || '',
           date: a.date || '2025',
           description: a.description || '',
@@ -1324,14 +1400,105 @@ export const useResumeStore = create((set, get) => ({
   // Import Parsed Resume from Upload or Role Starter
   importParsedResume: (parsedData, targetTitle = 'Uploaded Resume') => {
     const isStarter = Boolean(parsedData.isRoleStarter || parsedData.id?.startsWith('ex_'));
-    const defaultData = createBlankResume();
+    const defaultData = createDefaultResume();
+    const profileState = useStudentProfileStore.getState();
+    const personalDefaults = profileState?.personalInfo || {};
+
+    const effectiveFullName = !isDummyValue(personalDefaults.fullName) ? (personalDefaults.fullName || '') : '';
+    const effectiveEmail = !isDummyValue(personalDefaults.email) ? (personalDefaults.email || '') : '';
+    const effectivePhone = !isDummyValue(personalDefaults.phone) ? (personalDefaults.phone || '') : '';
+    const effectiveLocation = !isDummyValue(personalDefaults.location) ? (personalDefaults.location || '') : '';
+
     const starterDesign = parsedData.templateId
       ? {
-          ...getTemplateDefaultDesign(parsedData.templateId),
-          ...(parsedData.accentColor ? { accentColor: parsedData.accentColor } : {}),
-          ...(parsedData.fontFamily ? { fontFamily: parsedData.fontFamily } : {}),
-        }
+        ...getTemplateDefaultDesign(parsedData.templateId),
+        ...(parsedData.accentColor ? { accentColor: parsedData.accentColor } : {}),
+        ...(parsedData.fontFamily ? { fontFamily: parsedData.fontFamily } : {}),
+      }
       : defaultData.design;
+
+    const pData = parsedData.personal || {};
+    const pick = (a, b) => {
+      const val = a || b || '';
+      return !isDummyValue(val) ? val : '';
+    };
+
+    const experience = Array.isArray(parsedData.experience)
+      ? parsedData.experience.map((exp, idx) => ({
+        id: `upl_exp_${Date.now()}_${idx}`,
+        position: exp.position || '',
+        company: exp.company || '',
+        location: exp.location || '',
+        employmentType: exp.employmentType || '',
+        startDate: exp.startDate || '',
+        endDate: exp.endDate || (exp.currentlyWorking ? 'Present' : ''),
+        currentlyWorking: Boolean(exp.currentlyWorking),
+        responsibilities: Array.isArray(exp.responsibilities) ? exp.responsibilities : [],
+        technologies: Array.isArray(exp.technologies) ? exp.technologies : [],
+      }))
+      : [];
+
+    const education = Array.isArray(parsedData.education)
+      ? parsedData.education.map((edu, idx) => ({
+        id: `upl_edu_${Date.now()}_${idx}`,
+        institution: edu.institution || '',
+        degree: edu.degree || '',
+        fieldOfStudy: edu.fieldOfStudy || '',
+        location: edu.location || '',
+        startDate: edu.startDate || '',
+        endDate: edu.endDate || '',
+        score: edu.score || '',
+        description: edu.description || '',
+      }))
+      : [];
+
+    const skills = Array.isArray(parsedData.skills)
+      ? parsedData.skills.map((sk, idx) => ({
+        id: `upl_sk_${Date.now()}_${idx}`,
+        category: sk.category || 'Technical Skills',
+        skills: Array.isArray(sk.skills) ? sk.skills : [],
+      })).filter((sk) => sk.skills.length > 0)
+      : [];
+
+    const projects = Array.isArray(parsedData.projects)
+      ? parsedData.projects.map((p, idx) => ({
+        id: `upl_proj_${Date.now()}_${idx}`,
+        title: p.title || '',
+        description: p.description || '',
+        technologies: Array.isArray(p.technologies) ? p.technologies : [],
+        github: p.github || '',
+        liveDemo: p.liveDemo || '',
+        duration: p.duration || '',
+      }))
+      : [];
+
+    const certifications = Array.isArray(parsedData.certifications)
+      ? parsedData.certifications.map((c, idx) => ({
+        id: `upl_cert_${Date.now()}_${idx}`,
+        name: c.name || '',
+        issuer: c.issuer || '',
+        issueDate: c.issueDate || '',
+        expirationDate: c.expirationDate || '',
+        credentialId: c.credentialId || '',
+        credentialUrl: c.credentialUrl || '',
+      }))
+      : [];
+
+    const achievements = Array.isArray(parsedData.achievements)
+      ? parsedData.achievements.map((a, idx) => ({
+        id: `upl_ach_${Date.now()}_${idx}`,
+        title: a.title || '',
+        issuer: a.issuer || '',
+        date: a.date || '',
+        description: a.description || '',
+      }))
+      : [];
+
+    const courses = Array.isArray(parsedData.courses) ? parsedData.courses : [];
+    const languages = Array.isArray(parsedData.languages) ? parsedData.languages : [];
+    const extracurricular = Array.isArray(parsedData.extracurricular) ? parsedData.extracurricular : [];
+    const publications = Array.isArray(parsedData.publications) ? parsedData.publications : [];
+    const summaryText = typeof parsedData.summary === 'string' && !isDummyValue(parsedData.summary) ? parsedData.summary : '';
 
     const newResume = {
       ...defaultData,
@@ -1342,78 +1509,42 @@ export const useResumeStore = create((set, get) => ({
       isSavedByUser: true,
       lastUpdated: new Date().toISOString(),
       design: normalizeResumeDesign(starterDesign),
-      personal: {
-        ...defaultData.personal,
-        ...parsedData.personal,
-        ...Object.fromEntries(['fullName', 'email', 'phone', 'location', 'website', 'portfolio', 'linkedin', 'github'].map(key => [key, parsedData[key] || parsedData.personal?.[key] || ''])),
-        headline: parsedData.headline || parsedData.roleHeadline || parsedData.personal?.headline || '',
+      sectionVisibility: {
+        personal: true,
+        summary: Boolean(summaryText),
+        experience: experience.length > 0,
+        education: education.length > 0,
+        skills: skills.length > 0,
+        projects: projects.length > 0,
+        certifications: certifications.length > 0,
+        achievements: achievements.length > 0,
+        languages: languages.length > 0,
+        courses: courses.length > 0,
+        extracurricular: extracurricular.length > 0,
+        publications: publications.length > 0,
       },
-      summary: parsedData.summary || defaultData.summary || '',
-      experience: parsedData.experience && parsedData.experience.length > 0
-        ? parsedData.experience.map((exp, idx) => ({
-          id: `upl_exp_${Date.now()}_${idx}`,
-          position: exp.position || '',
-          company: exp.company || '',
-          location: exp.location || '',
-          employmentType: exp.employmentType || '',
-          startDate: exp.startDate || '',
-          endDate: exp.endDate || '',
-          currentlyWorking: exp.currentlyWorking || false,
-          responsibilities: exp.responsibilities || [],
-          technologies: exp.technologies || [],
-        }))
-        : defaultData.experience,
-      education: parsedData.education && parsedData.education.length > 0
-        ? parsedData.education.map((edu, idx) => ({
-          id: `upl_edu_${Date.now()}_${idx}`,
-          institution: edu.institution || '',
-          degree: edu.degree || '',
-          fieldOfStudy: edu.fieldOfStudy || '',
-          location: edu.location || '',
-          startDate: edu.startDate || '',
-          endDate: edu.endDate || '',
-          score: edu.score || '',
-          description: edu.description || '',
-        }))
-        : defaultData.education,
-      skills: parsedData.skills && parsedData.skills.length > 0
-        ? parsedData.skills.map((sk, idx) => ({
-          id: `upl_sk_${Date.now()}_${idx}`,
-          category: sk.category || 'Core Skills',
-          skills: sk.skills || [],
-        }))
-        : defaultData.skills,
-      projects: parsedData.projects && parsedData.projects.length > 0
-        ? parsedData.projects.map((p, idx) => ({
-          id: `upl_proj_${Date.now()}_${idx}`,
-          title: p.title || '',
-          description: p.description || '',
-          technologies: p.technologies || [],
-          github: p.github || '',
-          liveDemo: p.liveDemo || '',
-          duration: p.duration || '',
-        }))
-        : defaultData.projects,
-      certifications: parsedData.certifications && parsedData.certifications.length > 0
-        ? parsedData.certifications.map((c, idx) => ({
-          id: `upl_cert_${Date.now()}_${idx}`,
-          name: c.name || '',
-          issuer: c.issuer || '',
-          issueDate: c.issueDate || '',
-          expirationDate: '',
-          credentialId: c.credentialId || '',
-          credentialUrl: c.credentialUrl || '',
-        }))
-        : defaultData.certifications,
-      achievements: parsedData.achievements && parsedData.achievements.length > 0
-        ? parsedData.achievements.map((a, idx) => ({
-          id: `upl_ach_${Date.now()}_${idx}`,
-          title: a.title || '',
-          issuer: a.issuer || '',
-          date: a.date || '',
-          description: a.description || '',
-        }))
-        : defaultData.achievements,
+      personal: {
+        fullName: pick(parsedData.fullName, pData.fullName) || effectiveFullName || '',
+        headline: pick(parsedData.headline || parsedData.roleHeadline, pData.headline) || '',
+        email: pick(parsedData.email, pData.email) || effectiveEmail || '',
+        phone: pick(parsedData.phone, pData.phone) || effectivePhone || '',
+        location: pick(parsedData.location, pData.location) || effectiveLocation || '',
+        website: pick(parsedData.website, pData.website) || '',
+        portfolio: pick(parsedData.portfolio, pData.portfolio) || '',
+        linkedin: pick(parsedData.linkedin, pData.linkedin) || '',
+        github: pick(parsedData.github, pData.github) || '',
+      },
+      summary: summaryText,
+      experience,
+      education,
+      skills,
+      projects,
+      certifications,
+      achievements,
+      courses,
+      languages,
+      extracurricular,
+      publications,
     };
 
     set((state) => ({

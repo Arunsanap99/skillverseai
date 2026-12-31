@@ -1,5 +1,9 @@
 import { isHiringExpired, jobExpiryMs } from './deadline.js';
 import { placeholderDomain, officialPosting, salaryFields, validEmployer } from './posting.js';
+import { sanitizeCompanyLogoUrl, extractEmployerDomainFromUrl, normalizeEmployerDomain } from './branding.service.js';
+import { resolveNormalizedApplicationUrls } from './directApply.service.js';
+import { buildLinkedInJobSearchUrl } from './sources/linkedin.service.js';
+import { fetchLiveAtsFallback } from './liveFallback.service.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -58,47 +62,83 @@ let firestoreCooldownUntil = 0;
 function preparePosting(input) {
   const job = enrichExtractedJob(input);
   const company = memoryStore.companies.get(job.companyId);
-  const strictLink = officialPosting(job, company);
-  const candidate = job.directApplyUrl || job.originalApplyUrl || '';
-  const link = strictLink || (
-    job.source === 'hiredoor' && isSafeExternalUrl(candidate) &&
-    !/hiredoor\.|linkedin\.|whatsapp\.|wa\.me|t\.me/i.test(candidate)
-      ? candidate
-      : ''
-  );
+  const urls = resolveNormalizedApplicationUrls(job, company);
+  const cleanLogo = sanitizeCompanyLogoUrl(company?.logoUrl || job.logoUrl || '');
+  const companyDomain =
+    normalizeEmployerDomain(company?.officialDomain || company?.domain || job.companyDomain || '') ||
+    extractEmployerDomainFromUrl(urls.directApplyUrl);
   return {
     ...job,
     ...salaryFields(job, job.description),
-    applyUrl: link,
-    directApplyUrl: link,
-    originalApplyUrl: link,
-    applicationType: strictLink ? (job.applicationType || 'direct_employer') : (link ? 'company_website' : job.applicationType),
+    companyDomain,
+    logoUrl: cleanLogo,
+    primaryColor: job.primaryColor || company?.primaryColor || '',
+    applyUrl: urls.applyUrl,
+    directApplyUrl: urls.directApplyUrl,
+    originalApplyUrl: urls.directApplyUrl,
+    originalSourceUrl: urls.originalSourceUrl,
+    companyWebsiteUrl: urls.companyWebsiteUrl,
+    companyCareersUrl: urls.companyCareersUrl,
+    jobDetailsUrl: urls.jobDetailsUrl,
+    applyUrlKind: urls.applyUrlKind,
+    officialWebsite: urls.companyWebsiteUrl || job.officialWebsite || '',
+    careersUrl: urls.companyCareersUrl || job.careersUrl || '',
+    applicationType: urls.applyUrlKind === 'direct' ? (job.applicationType || 'direct_employer') : urls.applyUrlKind === 'listing' ? 'listing_fallback' : 'unavailable',
   };
 }
 
 function publicationFields(job, existing) {
   return {
     ...salaryFields(job),
-    companyDomain: job.companyDomain || '',
-    atsIdentifier: job.atsIdentifier || '',
-    directApplyUrl: job.applyUrl,
-    originalApplyUrl: job.applyUrl,
+    companyDomain: job.companyDomain || existing?.companyDomain || '',
+    atsIdentifier: job.atsIdentifier || existing?.atsIdentifier || '',
+    directApplyUrl: job.directApplyUrl || '',
+    originalApplyUrl: job.directApplyUrl || '',
+    originalSourceUrl: job.originalSourceUrl || existing?.originalSourceUrl || '',
+    companyWebsiteUrl: job.companyWebsiteUrl || existing?.companyWebsiteUrl || '',
+    companyCareersUrl: job.companyCareersUrl || existing?.companyCareersUrl || '',
+    jobDetailsUrl: job.jobDetailsUrl || existing?.jobDetailsUrl || '',
+    applyUrlKind: job.applyUrlKind || existing?.applyUrlKind || 'unavailable',
+    vacancyVerifiedAt: job.vacancyVerifiedAt ?? existing?.vacancyVerifiedAt ?? null,
+    vacancyVerificationEvidence: job.vacancyVerificationEvidence ?? existing?.vacancyVerificationEvidence ?? null,
+    shadowVacancyStatus: job.shadowVacancyStatus ?? existing?.shadowVacancyStatus ?? null,
     applicationDeadline: job.applicationDeadline || job.deadline || job.validThrough || existing?.applicationDeadline || existing?.deadline || null,
   };
 }
 
 function postingChanged(old, next) {
-  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'salaryText',
+  return ['title', 'location', 'description', 'applyUrl', 'directApplyUrl', 'originalApplyUrl', 'originalSourceUrl', 'applyUrlKind', 'logoUrl', 'salaryText',
     'salaryPeriod', 'salaryMin', 'salaryMax', 'currency', 'applicationDeadline', 'employmentType', 'workMode']
     .some(key => old[key] !== next[key]);
 }
 
+let verifiedOwnerIndex = null;
+let verifiedOwnerIndexDirty = true;
+
+const invalidateVerifiedOwnerIndex = () => {
+  verifiedOwnerIndexDirty = true;
+};
+
+const getVerifiedOwner = (domain, nameLower) => {
+  if (!domain || !nameLower) return undefined;
+  if (verifiedOwnerIndexDirty || !verifiedOwnerIndex) {
+    verifiedOwnerIndex = new Map();
+    for (const c of memoryStore.companies.values()) {
+      if (c?.verified && c.officialWebsite && c.name) {
+        const d = normalizeDomain(c.officialWebsite);
+        const key = `${d}|${c.name.toLowerCase()}`;
+        if (!verifiedOwnerIndex.has(key)) verifiedOwnerIndex.set(key, c);
+      }
+    }
+    verifiedOwnerIndexDirty = false;
+  }
+  return verifiedOwnerIndex.get(`${domain}|${nameLower}`);
+};
+
 function employerSites(company = {}) {
   const domain = normalizeDomain(company.officialDomain || company.domain || '');
   if (!domain || placeholderDomain(domain)) return {};
-  const owner = Array.from(memoryStore.companies.values()).find(c =>
-    c.verified && c.officialWebsite && normalizeDomain(c.officialWebsite) === domain &&
-    c.name?.toLowerCase() === company.name?.toLowerCase());
+  const owner = getVerifiedOwner(domain, company.name?.toLowerCase());
   const officialWebsite = [company.officialWebsite, owner?.officialWebsite].find(url =>
     url?.startsWith('https://') && normalizeDomain(url) === domain);
   return { officialWebsite: officialWebsite || '', careersUrl: company.careersUrl || company.careerUrl || owner?.careersUrl || '' };
@@ -108,8 +148,31 @@ function publicPosting(job) {
   job = { ...job, expiresAtMs: jobExpiryMs(job) };
   if (job.status === 'published' && isHiringExpired(job)) job.status = 'expired';
   const company = memoryStore.companies.get(job.companyId) || catalogCompanies.get(job.companyId);
-  const url = officialPosting(job, company);
-  return { ...job, ...employerSites(company), companyDomain: job.companyDomain || company?.domain || '', atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '', ...salaryFields(job, job.description), applyUrl: url, originalApplyUrl: url, directApplyUrl: url };
+  const urls = resolveNormalizedApplicationUrls(job, company);
+  const sites = employerSites(company);
+  const cleanLogo = sanitizeCompanyLogoUrl(company?.logoUrl || job.logoUrl || '');
+  return {
+    ...job,
+    ...sites,
+    logoUrl: cleanLogo,
+    primaryColor: job.primaryColor || company?.primaryColor || '',
+    companyDomain: job.companyDomain || company?.officialDomain || company?.domain || extractEmployerDomainFromUrl(urls.directApplyUrl) || '',
+    atsIdentifier: job.atsIdentifier || company?.atsIdentifier || '',
+    ...salaryFields(job, job.description),
+    originalSourceUrl: urls.originalSourceUrl,
+    companyWebsiteUrl: urls.companyWebsiteUrl || sites.officialWebsite || '',
+    companyCareersUrl: urls.companyCareersUrl || sites.careersUrl || '',
+    jobDetailsUrl: urls.jobDetailsUrl,
+    applyUrlKind: urls.applyUrlKind,
+    applyUrl: urls.applyUrl,
+    originalApplyUrl: urls.directApplyUrl,
+    directApplyUrl: urls.directApplyUrl,
+    linkedinSearchUrl: job.linkedinSearchUrl || buildLinkedInJobSearchUrl({
+      title: job.title,
+      companyName: job.companyName || company?.name || '',
+      location: job.location,
+    }),
+  };
 }
 
 const isJobVisible = (j) => {
@@ -153,16 +216,22 @@ const runWithRetry = async (fn, ms) => {
 };
 
 let snapshotTimer = null;
+let snapshotWriteInFlight = false;
+let snapshotWriteQueued = false;
 const isTestRun = () =>
   process.env.NODE_ENV === 'test' ||
   Boolean(process.env.NODE_TEST_CONTEXT) ||
   process.argv.some((a) => a.includes('.test.'));
 
-const scheduleSaveSnapshot = () => {
-  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
-  if (snapshotTimer) clearTimeout(snapshotTimer);
-  snapshotTimer = setTimeout(() => {
-    try {
+const flushSnapshotAsync = async () => {
+  if (snapshotWriteInFlight) {
+    snapshotWriteQueued = true;
+    return;
+  }
+  snapshotWriteInFlight = true;
+  try {
+    do {
+      snapshotWriteQueued = false;
       const payload = {
         savedAt: new Date().toISOString(),
         companies: Array.from(memoryStore.companies.values()),
@@ -177,12 +246,26 @@ const scheduleSaveSnapshot = () => {
           return safe;
         }),
       };
-      fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
-      fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(payload));
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Failed to save recruitment snapshot');
-    }
-  }, 250);
+      const dir = path.dirname(SNAPSHOT_PATH);
+      const tmpPath = `${SNAPSHOT_PATH}.${process.pid}.tmp`;
+      await fs.promises.mkdir(dir, { recursive: true });
+      await fs.promises.writeFile(tmpPath, JSON.stringify(payload));
+      await fs.promises.rename(tmpPath, SNAPSHOT_PATH);
+    } while (snapshotWriteQueued);
+  } catch (err) {
+    logger.warn({ err: err.message }, 'Failed to save recruitment snapshot');
+  } finally {
+    snapshotWriteInFlight = false;
+  }
+};
+
+const scheduleSaveSnapshot = () => {
+  if (isTestRun() || process.env.DISABLE_LOCAL_SNAPSHOTS === 'true') return;
+  if (snapshotTimer) clearTimeout(snapshotTimer);
+  snapshotTimer = setTimeout(() => {
+    snapshotTimer = null;
+    flushSnapshotAsync();
+  }, 500);
   snapshotTimer.unref?.();
 };
 
@@ -232,17 +315,30 @@ const cleanUndefined = (obj) => {
 
 const collectionCache = new Map();
 const inFlightCollections = new Map();
-const COLLECTION_CACHE_TTL = 10 * 60 * 1000; // 10 minutes — writes invalidate immediately
+const COLLECTION_CACHE_TTL = 60 * 60 * 1000; // 60 minutes — writes update memoryStore & cache in place
 
-const invalidateCollectionCache = (collectionName) => {
-  for (const key of collectionCache.keys()) {
-    if (key.startsWith(`${collectionName}:`)) collectionCache.delete(key);
-  }
+const getCollectionTtl = (collectionName) =>
+  collectionName === COLLECTIONS.jobs || collectionName === COLLECTIONS.companies
+    ? COLLECTION_CACHE_TTL
+    : 10 * 60 * 1000;
+
+const refreshCollectionCache = (collectionName) => {
+  const cached = collectionCache.get(collectionName);
+  if (!cached) return;
+  const colMap = memoryStore[collectionName];
+  if (!colMap) return;
+  cached.items = Array.from(colMap.values());
+};
+
+export const invalidateAllCollectionCaches = () => {
+  collectionCache.clear();
 };
 
 function applyToMemory(operations) {
+  const touched = new Set();
   for (const op of operations) {
-    invalidateCollectionCache(op.collection);
+    touched.add(op.collection);
+    if (op.collection === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
     const colMap = memoryStore[op.collection];
     if (colMap) {
       if (op.type === 'delete') colMap.delete(op.id);
@@ -250,10 +346,14 @@ function applyToMemory(operations) {
       else colMap.set(op.id, { ...(colMap.get(op.id) || {}), ...cleanUndefined(op.data) });
     }
   }
+  for (const col of touched) refreshCollectionCache(col);
   scheduleSaveSnapshot();
 }
 
 let writeCooldownUntil = 0;
+const BATCH_CHUNK_SIZE = 200;
+const BATCH_FS_TIMEOUT = process.env.NODE_ENV === 'test' ? 1500 : 25000;
+const DUPLICATE_TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000; // Refresh lastSeenAt at most once per 24h (well inside 7d expiry)
 
 export const chunkedBatchWrite = async (operations = []) => {
   if (!operations.length) return;
@@ -267,22 +367,25 @@ export const chunkedBatchWrite = async (operations = []) => {
     return;
   }
 
-  for (let i = 0; i < operations.length; i += 450) {
-    const chunk = operations.slice(i, i + 450);
-    const batch = db.batch();
-    for (const op of chunk) {
-      const ref = db.collection(op.collection).doc(op.id);
-      if (op.type === 'delete') batch.delete(ref);
-      else batch.set(ref, cleanUndefined(op.data), { merge: op.merge !== false });
-    }
+  for (let i = 0; i < operations.length; i += BATCH_CHUNK_SIZE) {
+    const chunk = operations.slice(i, i + BATCH_CHUNK_SIZE);
+    const commitChunk = () => {
+      const batch = db.batch();
+      for (const op of chunk) {
+        const ref = db.collection(op.collection).doc(op.id);
+        if (op.type === 'delete') batch.delete(ref);
+        else batch.set(ref, cleanUndefined(op.data), { merge: op.merge !== false });
+      }
+      return batch.commit();
+    };
     try {
-      await withTimeout(batch.commit(), DEFAULT_FS_TIMEOUT);
+      await runWithRetry(commitChunk, BATCH_FS_TIMEOUT);
     } catch (err) {
       if (err.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(err.message)) {
         writeCooldownUntil = Date.now() + 15 * 60 * 1000;
       }
       if (durableJobs) throw err;
-      logger.warn({ err: err.message }, 'Firestore batch write failed; in-memory & snapshot state preserved');
+      logger.warn({ err: err.message, chunkSize: chunk.length }, 'Firestore batch write failed; in-memory & snapshot state preserved');
     }
     applyToMemory(chunk);
   }
@@ -296,41 +399,106 @@ function publicCatalogFallback(collectionName) {
       ![COLLECTIONS.jobs, COLLECTIONS.companies].includes(collectionName)) return [];
   if (!publicCatalog) {
     publicCatalog = { jobs: [], companies: [] };
-    try {
-      const { jobs, companies } = JSON.parse(fs.readFileSync(new URL('../../data/public-recruitment.json', import.meta.url), 'utf8'));
-      publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
-      for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
-      publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
-    } catch (err) {
-      logger.warn({ err: err.message }, 'Public recruitment catalog unavailable');
+    const catalogPath = new URL('../../data/public-recruitment.json', import.meta.url);
+    if (fs.existsSync(catalogPath)) {
+      try {
+        const { jobs, companies } = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+        publicCatalog.companies = companies.filter(c => !c.status || c.status === 'active');
+        for (const c of publicCatalog.companies) catalogCompanies.set(c.companyId || c.id, c);
+        publicCatalog.jobs = jobs.filter(j => j.status === 'published' && !isHiringExpired(j));
+      } catch (err) {
+        logger.warn({ err: err.message }, 'Public recruitment catalog unavailable');
+      }
     }
   }
   return publicCatalog[collectionName];
 }
 
+let liveFallbackInFlight = null;
+let liveFallbackNextAttemptAt = 0;
+const LIVE_FALLBACK_TTL_MS = 15 * 60 * 1000;
+
+async function ensureLiveFallbackIfEmpty() {
+  if (isTestRun() || memoryStore.jobs.size > 0 || Date.now() < liveFallbackNextAttemptAt) {
+    return Array.from(memoryStore.jobs.values());
+  }
+  if (!liveFallbackInFlight) {
+    liveFallbackInFlight = (async () => {
+      try {
+        const { companies, jobs } = await fetchLiveAtsFallback();
+        for (const c of companies) {
+          const cid = getRecordKey(COLLECTIONS.companies, c);
+          if (cid && !memoryStore.companies.has(cid)) {
+            memoryStore.companies.set(cid, c);
+          }
+        }
+        invalidateVerifiedOwnerIndex();
+        for (const j of jobs) {
+          const jid = getRecordKey(COLLECTIONS.jobs, j);
+          if (jid) memoryStore.jobs.set(jid, j);
+        }
+        const liveJobs = Array.from(memoryStore.jobs.values());
+        if (liveJobs.length > 0) {
+          collectionCache.set(COLLECTIONS.jobs, {
+            ts: Date.now() - (COLLECTION_CACHE_TTL - LIVE_FALLBACK_TTL_MS),
+            items: liveJobs,
+            isFull: true,
+            loadedLimit: Math.max(1500, liveJobs.length),
+            hitEnd: true,
+          });
+          collectionCache.set(COLLECTIONS.companies, {
+            ts: Date.now() - (COLLECTION_CACHE_TTL - LIVE_FALLBACK_TTL_MS),
+            items: Array.from(memoryStore.companies.values()),
+            isFull: true,
+            loadedLimit: Math.max(1500, memoryStore.companies.size),
+            hitEnd: true,
+          });
+        }
+        liveFallbackNextAttemptAt = Date.now() + (liveJobs.length > 0 ? LIVE_FALLBACK_TTL_MS : 2 * 60 * 1000);
+        return liveJobs;
+      } catch (err) {
+        logger.warn({ err: err.message }, 'Live ATS fallback failed');
+        liveFallbackNextAttemptAt = Date.now() + 2 * 60 * 1000;
+        return [];
+      } finally {
+        liveFallbackInFlight = null;
+      }
+    })();
+  }
+  return liveFallbackInFlight;
+}
+
 export const listCollection = async (collectionName, limit = 500, selectFields = null) => {
-  const cacheKey = `${collectionName}:${limit}:${Array.isArray(selectFields) ? selectFields.join(',') : 'full'}`;
-  const cached = collectionCache.get(cacheKey);
-  if (cached && Date.now() - cached.ts < COLLECTION_CACHE_TTL) {
+  const needsFull = !Array.isArray(selectFields) || selectFields.length === 0;
+  const cached = collectionCache.get(collectionName);
+  const ttl = getCollectionTtl(collectionName);
+  if (cached && Date.now() - cached.ts < ttl && (!needsFull || cached.isFull) && (cached.loadedLimit >= limit || cached.hitEnd)) {
     return cached.items;
   }
 
   const mem = Array.from(memoryStore[collectionName]?.values() || []);
-  if (!canUseFirestore()) return mem.length ? mem : publicCatalogFallback(collectionName);
-  if (inFlightCollections.has(cacheKey)) return inFlightCollections.get(cacheKey);
+  if (!canUseFirestore()) {
+    if (mem.length) return mem;
+    if (collectionName === COLLECTIONS.jobs) {
+      const fb = await ensureLiveFallbackIfEmpty();
+      if (fb.length) return fb;
+    }
+    return publicCatalogFallback(collectionName);
+  }
+  if (inFlightCollections.has(collectionName)) return inFlightCollections.get(collectionName);
   const db = getDb();
-  const readTimeout = mem.length > 0 ? Math.min(4000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
+  const readTimeout = mem.length > 0 ? Math.min(8000, DEFAULT_FS_TIMEOUT) : DEFAULT_FS_TIMEOUT;
   const reqPromise = (async () => {
     try {
       let q = db.collection(collectionName);
       if (collectionName === COLLECTIONS.jobs) q = q.orderBy('lastSeenAt', 'desc');
-      if (Array.isArray(selectFields) && selectFields.length > 0) {
+      if (!needsFull) {
         q = q.select(...selectFields);
       }
       const snap = await runWithRetry(() => q.limit(limit).get(), readTimeout);
       if (snap.empty) return mem.length ? mem : publicCatalogFallback(collectionName);
       const items = snap.docs.map((d) => ({
-        ...(selectFields ? memoryStore[collectionName]?.get(d.id) : {}),
+        ...(!needsFull ? memoryStore[collectionName]?.get(d.id) : {}),
         id: d.id, ...d.data(),
       }));
       for (const item of items) {
@@ -339,22 +507,40 @@ export const listCollection = async (collectionName, limit = 500, selectFields =
           memoryStore[collectionName].set(idKey, item);
         }
       }
+      if (collectionName === COLLECTIONS.companies) invalidateVerifiedOwnerIndex();
       scheduleSaveSnapshot();
       const merged = Array.from(memoryStore[collectionName]?.values() || items);
-      collectionCache.set(cacheKey, { ts: Date.now(), items: merged });
+      collectionCache.set(collectionName, {
+        ts: Date.now(),
+        items: merged,
+        isFull: needsFull || Boolean(cached?.isFull),
+        loadedLimit: Math.max(limit, cached?.loadedLimit || 0),
+        hitEnd: snap.size < limit,
+      });
       return merged;
     } catch (err) {
       handleFirestoreFailure(err);
       logger.warn({ err: err.message, collectionName }, 'Firestore read fallback to memory');
       if (mem.length > 0) {
-        collectionCache.set(cacheKey, { ts: Date.now(), items: mem });
+        collectionCache.set(collectionName, {
+          ts: Date.now(),
+          items: mem,
+          isFull: true,
+          loadedLimit: Math.max(limit, mem.length),
+          hitEnd: true,
+        });
+        return mem;
       }
-      return mem.length ? mem : publicCatalogFallback(collectionName);
+      if (collectionName === COLLECTIONS.jobs) {
+        const fb = await ensureLiveFallbackIfEmpty();
+        if (fb.length) return fb;
+      }
+      return publicCatalogFallback(collectionName);
     } finally {
-      inFlightCollections.delete(cacheKey);
+      inFlightCollections.delete(collectionName);
     }
   })();
-  inFlightCollections.set(cacheKey, reqPromise);
+  inFlightCollections.set(collectionName, reqPromise);
   return reqPromise;
 };
 
@@ -636,8 +822,14 @@ export const upsertJobsBatch = async (rawJobs = []) => {
 
       if (!changed) {
         duplicates += 1;
-        ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
-        pending.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
+        const lastSeenMs = existing.lastSeenAt ? Date.parse(existing.lastSeenAt) : 0;
+        const needsTouch = !Number.isFinite(lastSeenMs) || (nowMs - lastSeenMs) >= DUPLICATE_TOUCH_INTERVAL_MS;
+        if (needsTouch) {
+          ops.push({ collection: COLLECTIONS.jobs, id: nextDoc.jobId, data: { lastSeenAt: now, lastVerifiedAt: now } });
+          pending.set(nextDoc.jobId, { ...existing, lastSeenAt: now, lastVerifiedAt: now });
+        } else {
+          pending.set(nextDoc.jobId, existing);
+        }
       } else {
         updated += 1;
         const versionId = `${nextDoc.jobId}_${nowMs}_${updated}`;
@@ -677,12 +869,12 @@ const JOB_LIST_FIELDS = [
   'jobId', 'companyId', 'companyName', 'logoUrl', 'primaryColor', 'companyVerified',
   'title', 'category', 'skills', 'experienceLevel', 'experienceMin', 'experienceMax',
   'eligibleDegrees', 'eligibleBatches', 'employmentType', 'workMode', 'location',
-  'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
+  'description', 'applicationDeadline', 'companyDomain', 'atsIdentifier', 'salaryText', 'salaryPeriod', 'country', 'salaryMin', 'salaryMax', 'currency', 'applyUrl', 'sourceUrl', 'originalApplyUrl', 'directApplyUrl', 'linkedinSearchUrl', 'careersUrl', 'officialWebsite', 'companyEmails', 'companyPhones', 'source',
   'postedAt', 'firstSeenAt', 'lastSeenAt', 'status', 'programTags', 'qualityFlags',
 ];
 
 export const queryJobs = async (params = {}) => {
-  const all = await listCollection(COLLECTIONS.jobs, 1500);
+  const [all] = await Promise.all([listCollection(COLLECTIONS.jobs, 1500), listAllCompaniesRaw()]);
   const {
     q = '',
     company = '',
@@ -801,6 +993,8 @@ export const queryCompanies = async (params = {}) => {
         companyId: cid,
         name: c.name || c.companyName || fallbackName,
         domain: c.domain || c.officialDomain || '',
+        logoUrl: sanitizeCompanyLogoUrl(c.logoUrl || ''),
+        linkedinJobsUrl: c.linkedinJobsUrl || buildLinkedInJobSearchUrl({ companyName: c.name || c.companyName || fallbackName }),
         ...employerSites(c),
         alphabet: c.alphabet || computeAlphabet(c.name || fallbackName),
       };
@@ -983,7 +1177,7 @@ export const getRecruitmentSettings = async () => {
     existing || {
       id: 'scanner_config',
       autoScan: process.env.RECRUITMENT_AUTO_SCAN !== 'false',
-      cron: process.env.RECRUITMENT_SCAN_CRON || '0 3 * * *',
+      cron: process.env.RECRUITMENT_SCAN_CRON || '0 15 * * *',
       timezone: process.env.RECRUITMENT_TIMEZONE || 'Asia/Kolkata',
       maxConcurrency: Number(process.env.SCAN_MAX_CONCURRENCY || 5),
       maxRetries: Number(process.env.SCAN_MAX_RETRIES || 3),
@@ -999,7 +1193,8 @@ export const updateRecruitmentSettings = async (patch) => {
   return next;
 };
 
-export const getAdminDashboardData = async () => {
+export const getAdminDashboardData = async ({ forceRefresh = false } = {}) => {
+  if (forceRefresh) invalidateAllCollectionCaches();
   const [jobs, companies, scans, errors, settings, saved] = await Promise.all([
     listCollection(COLLECTIONS.jobs, 1500, JOB_LIST_FIELDS),
     listCollection(COLLECTIONS.companies, 1500),
@@ -1051,6 +1246,16 @@ export const updateCompanyCounts = async (companyId) => {
   const activeJobs = companyJobs.filter(isJobVisible).length;
   const todayStr = new Date().toISOString().slice(0, 10);
   const newJobsToday = companyJobs.filter((j) => String(j.firstSeenAt || '').startsWith(todayStr)).length;
+  const existing = memoryStore.companies.get(companyId);
+  const lastScannedMs = existing?.lastScannedAt ? Date.parse(existing.lastScannedAt) : 0;
+  const countsUnchanged =
+    existing &&
+    existing.totalJobs === companyJobs.length &&
+    existing.activeJobs === activeJobs &&
+    existing.newJobsToday === newJobsToday &&
+    Number.isFinite(lastScannedMs) &&
+    Date.now() - lastScannedMs < 12 * 60 * 60 * 1000;
+  if (countsUnchanged) return;
   await chunkedBatchWrite([
     {
       collection: COLLECTIONS.companies,
@@ -1065,8 +1270,9 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
   const expected = alphabet === '0-9' ? '#' : String(alphabet || 'All').toUpperCase();
   if (expected === 'ALL') return listAllCompaniesRaw();
 
-  const db = getDb();
-  if (db) {
+  const cached = collectionCache.get(COLLECTIONS.companies);
+  if (!cached && canUseFirestore()) {
+    const db = getDb();
     try {
       const snap = await withTimeout(
         db.collection(COLLECTIONS.companies).where('alphabet', '==', expected).limit(limit).get(),
@@ -1081,6 +1287,7 @@ export const listCompaniesByAlphabet = async (alphabet = 'All', limit = 500) => 
         return items;
       }
     } catch (err) {
+      handleFirestoreFailure(err);
       logger.warn({ err: err.message, expected }, 'Firestore alphabet query fallback to full list');
     }
   }
@@ -1107,6 +1314,54 @@ export const getDiscoveryCheckpoint = async (key) => {
 export const listUnresolvedErrors = async () => {
   const errs = await listCollection(COLLECTIONS.scanErrors, 200);
   return errs.filter((e) => !e.resolved);
+};
+
+export const expireStaleJobsInDb = async ({ maxStaleDays, maxUpdates = 400 } = {}) => {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const { isHiringExpired: checkExpired } = await import('./deadline.js');
+  const jobs = await listAllJobsRaw();
+  const ops = [];
+  for (const j of jobs) {
+    if (ops.length >= maxUpdates) break;
+    if (j.status !== 'published') continue;
+    const isExpired = maxStaleDays
+      ? (() => {
+          const seen = j.lastSeenAt || j.lastVerifiedAt || j.firstSeenAt || j.postedAt;
+          const ms = seen ? Date.parse(seen) : NaN;
+          return Number.isFinite(ms) && now - ms > maxStaleDays * 86400000;
+        })() || checkExpired(j, now)
+      : checkExpired(j, now);
+    if (!isExpired) continue;
+    ops.push({
+      collection: COLLECTIONS.jobs,
+      id: j.jobId || j.id,
+      data: { status: 'expired', expiredReason: 'stale_or_deadline_passed', expiredAt: nowIso },
+    });
+  }
+  if (ops.length > 0) await chunkedBatchWrite(ops);
+  return { checked: jobs.length, expired: ops.length };
+};
+
+export const cleanupInterruptedScans = async ({ activeScanIds = new Set(), maxAgeMs = 2 * 3600000 } = {}) => {
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const scans = await listCollection(COLLECTIONS.scanHistory, 100);
+  const ops = [];
+  for (const s of scans) {
+    const id = s.scanId || s.id;
+    if (!id || s.status !== 'running' || activeScanIds.has(id)) continue;
+    const startedMs = s.startedAt ? Date.parse(s.startedAt) : 0;
+    if (!startedMs || now - startedMs >= maxAgeMs) {
+      ops.push({
+        collection: COLLECTIONS.scanHistory,
+        id,
+        data: { status: 'interrupted', finishedAt: s.finishedAt || nowIso, interruptedReason: 'server_restart_or_sleep' },
+      });
+    }
+  }
+  if (ops.length > 0) await chunkedBatchWrite(ops);
+  return { cleaned: ops.length };
 };
 export const markErrorResolved = async (id) => {
   await chunkedBatchWrite([{ collection: COLLECTIONS.scanErrors, id, data: { resolved: true, resolvedAt: new Date().toISOString() } }]);
@@ -1171,8 +1426,8 @@ export const deleteSavedSearchForUser = async (uid, id) => {
 
 export const getAdminAnalyticsData = async () => {
   const [jobs, companies, scans] = await Promise.all([
-    listCollection(COLLECTIONS.jobs, 2000),
-    listCollection(COLLECTIONS.companies, 2000),
+    listCollection(COLLECTIONS.jobs, 1500),
+    listCollection(COLLECTIONS.companies, 1500),
     listCollection(COLLECTIONS.scanHistory, 200),
   ]);
 
@@ -1275,110 +1530,95 @@ const isSyntheticTestUser = (u) => {
   return /@skillverse\.edu$/i.test(email) || /^(dev_|rtdb_test_|checker_|test_|demo_)/i.test(email) || /^(dev_|rtdb_test_|checker_)/i.test(name);
 };
 
-export const listUsersForAdmin = async () => {
-  // Fetch saved_jobs, paginated Firebase Auth users, and Firestore users docs in parallel
-  const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
-    Array.from(memoryStore.saved_jobs.values())
-  );
+const fetchAllFirebaseAuthUsers = async (maxUsers = 1000) => {
+  const collected = [];
+  let pageToken;
+  while (collected.length < maxUsers) {
+    const batchSize = Math.min(1000, maxUsers - collected.length);
+    const res = await withTimeout(admin.auth().listUsers(batchSize, pageToken), DEFAULT_FS_TIMEOUT);
+    if (Array.isArray(res?.users)) collected.push(...res.users);
+    if (!res?.pageToken) break;
+    pageToken = res.pageToken;
+  }
+  return collected;
+};
 
-  const authPromise = (async () => {
-    if (!isFirebaseInitialized) return null;
-    try {
-      const allUsers = [];
-      let pageToken = undefined;
-      for (let page = 0; page < 5; page += 1) {
-        const res = await withTimeout(admin.auth().listUsers(1000, pageToken), DEFAULT_FS_TIMEOUT);
-        if (Array.isArray(res?.users)) allUsers.push(...res.users);
-        if (!res?.pageToken) break;
-        pageToken = res.pageToken;
-      }
-      return { users: allUsers };
-    } catch (err) {
-      logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
-      return null;
+const USERS_CACHE_TTL_MS = 15 * 1000;
+let adminUsersCache = { ts: 0, items: null };
+let adminUsersInFlight = null;
+
+const invalidateAdminUsersCache = () => {
+  adminUsersCache = { ts: 0, items: null };
+};
+
+export const listUsersForAdmin = async ({ forceRefresh = false } = {}) => {
+  if (!forceRefresh && adminUsersCache.items && Date.now() - adminUsersCache.ts < USERS_CACHE_TTL_MS) {
+    return adminUsersCache.items;
+  }
+  if (!forceRefresh && adminUsersInFlight) return adminUsersInFlight;
+
+  const work = (async () => {
+    // Read saved_jobs in parallel with a tight cap so slow/quota-limited Firestore never blocks Auth users
+    const savedPromise = withTimeout(listCollection(COLLECTIONS.savedJobs, 500), 2000).catch(() =>
+      Array.from(memoryStore.saved_jobs.values())
+    );
+    const authPromise = isFirebaseInitialized
+      ? fetchAllFirebaseAuthUsers(1000)
+          .then((users) => ({ users }))
+          .catch((err) => {
+            logger.warn({ err: err?.message || err }, 'Firebase Auth listUsers failed in listUsersForAdmin');
+            return null;
+          })
+      : Promise.resolve(null);
+
+    const [saved, listRes] = await Promise.all([savedPromise, authPromise]);
+    const counts = new Map();
+    for (const s of saved || []) {
+      counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
     }
+
+    let result;
+    if (listRes?.users) {
+      result = listRes.users
+        .filter((u) => !isSyntheticTestUser(u))
+        .map((u) => ({
+          uid: u.uid,
+          email: u.email || '',
+          displayName: u.displayName || '',
+          role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
+          status: u.disabled ? 'disabled' : 'active',
+          savedCount: counts.get(u.uid) || 0,
+          lastSignInTime: u.metadata?.lastSignInTime || null,
+          lastRefreshTime: u.metadata?.lastRefreshTime || null,
+          creationTime: u.metadata?.creationTime || null,
+          photoURL: u.photoURL || '',
+        }))
+        .sort((a, b) => new Date(b.lastSignInTime || 0) - new Date(a.lastSignInTime || 0));
+      adminUsersCache = { ts: Date.now(), items: result };
+    } else {
+      result = Array.from(counts.entries()).map(([uid, savedCount]) => ({
+        uid,
+        email: uid,
+        displayName: uid,
+        role: 'student',
+        status: 'active',
+        savedCount,
+        lastSignInTime: null,
+      }));
+    }
+    return result;
   })();
 
-  const firestoreUsersPromise = isFirebaseInitialized
-    ? withTimeout(
-        admin
-          .firestore()
-          .collection('users')
-          .select('email', 'displayName', 'name', 'photoURL', 'isActive', 'createdAt', 'updatedAt')
-          .limit(500)
-          .get(),
-        3500
-      )
-        .then((snap) => snap.docs.map((d) => ({ uid: d.id, ...(d.data() || {}) })))
-        .catch(() => [])
-    : Promise.resolve([]);
-
-  const [saved, listRes, fsUsers] = await Promise.all([savedPromise, authPromise, firestoreUsersPromise]);
-  const counts = new Map();
-  for (const s of saved || []) {
-    counts.set(s.uid, (counts.get(s.uid) || 0) + 1);
+  adminUsersInFlight = work;
+  try {
+    return await work;
+  } finally {
+    if (adminUsersInFlight === work) adminUsersInFlight = null;
   }
-
-  const merged = new Map();
-  // Seed from Firestore users first (never grant admin role from Firestore doc alone)
-  for (const f of fsUsers || []) {
-    if (!f?.uid || isSyntheticTestUser(f)) continue;
-    merged.set(f.uid, {
-      uid: f.uid,
-      email: f.email || '',
-      displayName: f.displayName || f.name || '',
-      role: 'student',
-      status: f.isActive === false ? 'disabled' : 'active',
-      savedCount: counts.get(f.uid) || 0,
-      lastSignInTime: null,
-      lastRefreshTime: null,
-      creationTime: f.createdAt || null,
-      photoURL: f.photoURL || '',
-      source: 'firestore',
-    });
-  }
-
-  // Overlay authoritative Firebase Auth records & custom claims
-  if (listRes?.users) {
-    for (const u of listRes.users) {
-      if (!u || isSyntheticTestUser(u)) continue;
-      const existing = merged.get(u.uid);
-      merged.set(u.uid, {
-        uid: u.uid,
-        email: u.email || existing?.email || '',
-        displayName: u.displayName || existing?.displayName || '',
-        role: u.customClaims?.admin ? 'admin' : u.customClaims?.role || 'student',
-        status: u.disabled ? 'disabled' : 'active',
-        savedCount: counts.get(u.uid) || 0,
-        lastSignInTime: u.metadata?.lastSignInTime || null,
-        lastRefreshTime: u.metadata?.lastRefreshTime || null,
-        creationTime: u.metadata?.creationTime || existing?.creationTime || null,
-        photoURL: u.photoURL || existing?.photoURL || '',
-        source: 'auth',
-      });
-    }
-  }
-
-  if (merged.size > 0) {
-    return Array.from(merged.values()).sort(
-      (a, b) =>
-        new Date(b.lastSignInTime || b.creationTime || 0).getTime() -
-        new Date(a.lastSignInTime || a.creationTime || 0).getTime()
-    );
-  }
-
-  return Array.from(counts.entries()).map(([uid, savedCount]) => ({
-    uid,
-    email: uid,
-    displayName: uid,
-    role: 'student',
-    status: 'active',
-    savedCount,
-    lastSignInTime: null,
-  }));
 };
 
 export const updateUserAccountAdmin = async (uid, { disabled, role } = {}) => {
+  invalidateAdminUsersCache();
   if (!isFirebaseInitialized) {
     return { uid, status: disabled ? 'disabled' : 'active', role: role || 'student', admin: role === 'admin' };
   }
@@ -1472,8 +1712,8 @@ const maskEmail = (email) => {
 export const getRawScraperCredentials = async () => {
   const saved = await getDoc(COLLECTIONS.settings, 'scraper_config');
   return {
-    scraperEmail: saved?.scraperEmail || process.env.SCRAPER_EMAIL || '',
-    scraperPassword: saved?.scraperPassword || process.env.SCRAPER_PASSWORD || '',
+    scraperEmail: saved?.scraperEmail || process.env.SCRAPER_EMAIL || process.env.HIREDOOR_EMAIL || '',
+    scraperPassword: saved?.scraperPassword || process.env.SCRAPER_PASSWORD || process.env.HIREDOOR_PASSWORD || '',
     groqApiKey: saved?.groqApiKey || process.env.GROQ_API_KEY || '',
   };
 };

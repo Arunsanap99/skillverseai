@@ -55,7 +55,14 @@ api.interceptors.response.use(
 
     const status = error.response?.status;
     const originalRequest = error.config;
-    const rawData = error.response?.data;
+    let rawData = error.response?.data;
+    if (rawData instanceof ArrayBuffer) {
+      try {
+        rawData = JSON.parse(new TextDecoder().decode(rawData));
+      } catch {
+        rawData = null;
+      }
+    }
     const errorData = (rawData && typeof rawData === 'object' ? rawData.error || rawData : null) || null;
 
     // On 401, attempt a single silent Firebase ID token refresh before forcing logout
@@ -91,13 +98,15 @@ api.interceptors.response.use(
     const fallbackByStatus =
       error.code === 'ECONNABORTED'
         ? 'Request timed out waiting for SkillVerse server. It may be waking up — please try again.'
-        : status === 503
-          ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
-          : status === 502
-            ? 'The selected AI provider could not complete this request. Try switching providers or using Auto Router.'
-            : status >= 500
-              ? 'The server ran into a temporary issue. Please try again in a moment.'
-              : 'Unable to reach SkillVerse server. Check your connection and try again.';
+        : status === 404
+          ? 'The requested resource was not found on the server.'
+          : status === 503
+            ? 'Voice and AI service is temporarily unavailable. Check that the backend server is running and try again.'
+            : status === 502
+              ? 'The selected AI provider could not complete this request. Try switching providers or using Auto Router.'
+              : status >= 500
+                ? 'The server ran into a temporary issue. Please try again in a moment.'
+                : 'Unable to reach SkillVerse server. Check your connection and try again.';
 
     const message = errorData?.message || fallbackByStatus;
 
@@ -151,7 +160,14 @@ const stableParamsKey = (params) => {
 };
 
 api.get = (url, config = {}) => {
-  if (config?.signal || config?.skipDedupe) {
+  const shouldBypass =
+    config?.skipDedupe ||
+    config?.responseType === 'blob' ||
+    config?.responseType === 'arraybuffer' ||
+    config?.params?.fresh === '1' ||
+    Boolean(config?.signal);
+
+  if (shouldBypass) {
     return rawGet(url, config);
   }
   const key = `${getAuthScopeKey()}|${url}?${stableParamsKey(config?.params)}`;

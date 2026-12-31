@@ -161,9 +161,12 @@ export const recruitmentService = {
   },
 
   // --- Admin Endpoints ---
-  async getAdminOverview() {
+  async getAdminOverview({ fresh = false } = {}) {
     try {
-      const res = await api.get('/recruitment/admin/overview', { timeout: 15000 });
+      const res = await api.get('/recruitment/admin/overview', {
+        params: fresh ? { fresh: '1' } : undefined,
+        timeout: 45000,
+      });
       return { ...(res?.data || {}), offline: false, errorMessage: null };
     } catch (err) {
       return {
@@ -217,7 +220,7 @@ export const recruitmentService = {
   },
 
   async getAdminUsers() {
-    const res = await api.get('/recruitment/admin/users', { timeout: 20000 });
+    const res = await api.get('/recruitment/admin/users', { timeout: 45000 });
     return Array.isArray(res?.data?.users) ? res.data.users : [];
   },
 
@@ -321,7 +324,7 @@ export const recruitmentService = {
 
   async getAdminAnalytics() {
     try {
-      const res = await api.get('/recruitment/admin/analytics', { timeout: 8000 });
+      const res = await api.get('/recruitment/admin/analytics', { timeout: 45000 });
       return res?.data || null;
     } catch {
       return null;

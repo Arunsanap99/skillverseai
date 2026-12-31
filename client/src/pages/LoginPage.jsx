@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, BookOpen, Code2, Mic } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, BookOpen, Code2, Mic, User, ShieldCheck } from 'lucide-react';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/ui/Button';
@@ -17,26 +17,39 @@ export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const {
-    authInitialized, isAuthenticated,
+    authInitialized,
+    isAuthenticated,
     isLoading,
+    user,
     loginWithCredentials,
     loginWithGoogle,
+    logout,
   } = useAuthStore();
 
+  const initialMode = location.state?.from?.pathname?.startsWith('/admin') ? 'admin' : 'user';
+  const [loginMode, setLoginMode] = useState(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const handlingSignInRef = useRef(false);
 
-  // If already authenticated, redirect to destination or dashboard
+  const isAdminAccount = (account) => Boolean(account?.admin === true || account?.role === 'admin');
+
+  // If already authenticated outside an active submit flow, redirect cleanly
   useEffect(() => {
-    if (authInitialized && isAuthenticated && !isLoading) {
-      const destination = location.state?.from?.pathname || '/app/dashboard';
+    if (authInitialized && isAuthenticated && !isLoading && !isSubmitting && !handlingSignInRef.current) {
+      const fromPath = location.state?.from?.pathname;
+      const destination = fromPath
+        ? fromPath.startsWith('/admin') && !isAdminAccount(user)
+          ? '/app/dashboard'
+          : fromPath
+        : '/app/dashboard';
       navigate(destination, { replace: true });
     }
-  }, [authInitialized, isAuthenticated, isLoading, navigate, location]);
+  }, [authInitialized, isAuthenticated, isLoading, isSubmitting, user, navigate, location]);
 
   const mapAuthError = (err) => {
     if (!err) return 'Failed to sign in. Please verify your credentials.';
@@ -52,6 +65,31 @@ export const LoginPage = () => {
     return err;
   };
 
+  const finishSignIn = async (signedInUser, viaGoogle = false) => {
+    const fromPath = location.state?.from?.pathname;
+
+    if (loginMode === 'admin') {
+      if (!isAdminAccount(signedInUser)) {
+        await logout();
+        handlingSignInRef.current = false;
+        setIsSubmitting(false);
+        setErrorMessage(
+          'This account does not have administrator access. Switch to User to continue, or sign in with an admin account.'
+        );
+        return;
+      }
+
+      toast.success(viaGoogle ? 'Signed in as Admin with Google' : 'Signed in as Admin');
+      const destination = fromPath?.startsWith('/admin') ? fromPath : '/admin';
+      navigate(destination, { replace: true });
+      return;
+    }
+
+    toast.success(viaGoogle ? 'Signed in with Google' : 'Signed in successfully');
+    const destination = fromPath && !fromPath.startsWith('/admin') ? fromPath : '/app/dashboard';
+    navigate(destination, { replace: true });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -65,35 +103,35 @@ export const LoginPage = () => {
       return;
     }
 
+    handlingSignInRef.current = true;
     setIsSubmitting(true);
     const result = await loginWithCredentials(email.trim(), password);
-    setIsSubmitting(false);
 
     if (result.success) {
-      toast.success('Signed in successfully');
-      const destination = location.state?.from?.pathname || '/app/dashboard';
-      navigate(destination, { replace: true });
+      await finishSignIn(result.user, false);
     } else {
+      handlingSignInRef.current = false;
+      setIsSubmitting(false);
       setErrorMessage(mapAuthError(result.error));
     }
   };
 
   const handleGoogleSignIn = async () => {
     setErrorMessage('');
+    handlingSignInRef.current = true;
     setIsSubmitting(true);
-    const result = await loginWithGoogle('student');
-    setIsSubmitting(false);
+    const result = await loginWithGoogle();
 
     if (result.success) {
-      toast.success('Signed in with Google');
-      const destination = location.state?.from?.pathname || '/app/dashboard';
-      navigate(destination, { replace: true });
+      await finishSignIn(result.user, true);
     } else {
+      handlingSignInRef.current = false;
+      setIsSubmitting(false);
       setErrorMessage(mapAuthError(result.error));
     }
   };
 
-  if (!authInitialized || isAuthenticated) {
+  if (!authInitialized || (isAuthenticated && !isSubmitting && !handlingSignInRef.current)) {
     return (
       <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-app-bg">
         <img
@@ -102,7 +140,9 @@ export const LoginPage = () => {
           className="w-16 h-16 select-none"
         />
         <span className="text-sm font-medium text-app-muted tracking-tight">
-          {isAuthenticated ? 'Redirecting to your dashboard…' : 'Checking your session…'}
+          {isAuthenticated
+            ? `Redirecting to ${location.state?.from?.pathname?.startsWith('/admin') && isAdminAccount(user) ? 'Admin Panel' : 'your dashboard'}…`
+            : 'Checking your session…'}
         </span>
       </div>
     );
@@ -143,8 +183,44 @@ export const LoginPage = () => {
               Welcome back
             </h1>
             <p className="text-sm text-app-muted">
-              Sign in to your SkillVerse workspace.
+              {loginMode === 'admin'
+                ? 'Sign in with an authorized administrator account.'
+                : 'Sign in to your SkillVerse workspace.'}
             </p>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Sign in portal"
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-app-input border border-app-border"
+          >
+            {[
+              { id: 'user', label: 'User', icon: User },
+              { id: 'admin', label: 'Admin', icon: ShieldCheck },
+            ].map(({ id, label, icon: Icon }) => {
+              const selected = loginMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setLoginMode(id);
+                    setErrorMessage('');
+                  }}
+                  className={`flex items-center justify-center gap-2 h-9 rounded-lg text-sm font-semibold transition-all cursor-pointer disabled:opacity-60 ${
+                    selected
+                      ? 'bg-white dark:bg-app-card text-indigo-600 dark:text-indigo-400 shadow-sm ring-1 ring-app-border'
+                      : 'text-app-muted hover:text-app-text'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {errorMessage && (
@@ -232,7 +308,7 @@ export const LoginPage = () => {
               isLoading={isSubmitting}
               className="w-full justify-center h-11 rounded-lg text-sm font-semibold"
             >
-              Sign In
+              {loginMode === 'admin' ? 'Sign In as Admin' : 'Sign In as User'}
               <ArrowRight className="w-4 h-4 ml-1.5" />
             </Button>
           </form>
@@ -275,12 +351,18 @@ export const LoginPage = () => {
             <span>Continue with Google</span>
           </button>
 
-          <p className="text-center text-sm text-app-muted pt-2">
-            Don&apos;t have an account yet?{' '}
-            <Link to="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              Create Account
-            </Link>
-          </p>
+          {loginMode === 'admin' ? (
+            <p className="text-center text-xs text-app-muted pt-2">
+              Administrator access is restricted to authorized accounts.
+            </p>
+          ) : (
+            <p className="text-center text-sm text-app-muted pt-2">
+              Don&apos;t have an account yet?{' '}
+              <Link to="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Create Account
+              </Link>
+            </p>
+          )}
         </div>
       </main>
     </div>

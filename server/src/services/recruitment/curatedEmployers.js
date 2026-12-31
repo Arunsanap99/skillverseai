@@ -1,4 +1,5 @@
 import { listAllCompaniesRaw, upsertCompany } from './recruitmentDb.service.js';
+import { getConfirmedAtsBoards } from './directApply.service.js';
 import { makeCompanyId } from './security.js';
 
 /**
@@ -59,7 +60,7 @@ export const CURATED_VERIFIED_EMPLOYERS = [
   { name: 'OpenAI', domain: 'openai.com', officialWebsite: 'https://openai.com', careersUrl: 'https://jobs.ashbyhq.com/openai', country: 'Global', industry: 'AI Research', atsProvider: 'ashby', atsIdentifier: 'openai' },
   { name: 'Anthropic', domain: 'anthropic.com', officialWebsite: 'https://www.anthropic.com', careersUrl: 'https://boards.greenhouse.io/anthropic', country: 'Global', industry: 'AI Research', atsProvider: 'greenhouse', atsIdentifier: 'anthropic' },
   { name: 'Grafana Labs', domain: 'grafana.com', officialWebsite: 'https://grafana.com', careersUrl: 'https://boards.greenhouse.io/grafanalabs', country: 'Remote', industry: 'Observability', atsProvider: 'greenhouse', atsIdentifier: 'grafanalabs' },
-  { name: 'HashiCorp', domain: 'hashicorp.com', officialWebsite: 'https://www.hashicorp.com', careersUrl: 'https://boards.greenhouse.io/hashicorp', country: 'Global', industry: 'Cloud Infrastructure', atsProvider: 'greenhouse', atsIdentifier: 'hashicorp' },
+  { name: 'HashiCorp', domain: 'hashicorp.com', officialWebsite: 'https://www.hashicorp.com', careersUrl: 'https://www.ibm.com/employment', country: 'Global', industry: 'Cloud Infrastructure' },
   { name: 'Elastic', domain: 'elastic.co', officialWebsite: 'https://www.elastic.co', careersUrl: 'https://boards.greenhouse.io/elastic', country: 'Global / India', industry: 'Search & Data', atsProvider: 'greenhouse', atsIdentifier: 'elastic' },
   { name: 'Confluent', domain: 'confluent.io', officialWebsite: 'https://www.confluent.io', careersUrl: 'https://jobs.ashbyhq.com/confluent', country: 'Global / India', industry: 'Data Streaming', atsProvider: 'ashby', atsIdentifier: 'confluent' },
   { name: 'Twilio', domain: 'twilio.com', officialWebsite: 'https://www.twilio.com', careersUrl: 'https://boards.greenhouse.io/twilio', country: 'Global / India', industry: 'Cloud Comms', atsProvider: 'greenhouse', atsIdentifier: 'twilio' },
@@ -68,7 +69,7 @@ export const CURATED_VERIFIED_EMPLOYERS = [
   { name: 'Zoho', domain: 'zoho.com', officialWebsite: 'https://www.zoho.com', careersUrl: 'https://www.zoho.com/careers/', country: 'India', industry: 'SaaS' },
   { name: 'Freshworks', domain: 'freshworks.com', officialWebsite: 'https://www.freshworks.com', careersUrl: 'https://jobs.smartrecruiters.com/Freshworks', country: 'India', industry: 'SaaS', atsProvider: 'smartrecruiters', atsIdentifier: 'Freshworks' },
   { name: 'Razorpay', domain: 'razorpay.com', officialWebsite: 'https://razorpay.com', careersUrl: 'https://boards.greenhouse.io/razorpaysoftwareprivatelimited', country: 'India', industry: 'Fintech', atsProvider: 'greenhouse', atsIdentifier: 'razorpaysoftwareprivatelimited' },
-  { name: 'PhonePe', domain: 'phonepe.com', officialWebsite: 'https://www.phonepe.com', careersUrl: 'https://boards.greenhouse.io/phonepe', country: 'India', industry: 'Fintech', atsProvider: 'greenhouse', atsIdentifier: 'phonepe' },
+  { name: 'PhonePe', domain: 'phonepe.com', officialWebsite: 'https://www.phonepe.com', careersUrl: 'https://jobs.smartrecruiters.com/PHONEPELIMITED', country: 'India', industry: 'Fintech', atsProvider: 'smartrecruiters', atsIdentifier: 'PHONEPELIMITED' },
   { name: 'Paytm', domain: 'paytm.com', officialWebsite: 'https://paytm.com', careersUrl: 'https://paytm.com/careers/', country: 'India', industry: 'Fintech' },
   { name: 'Flipkart', domain: 'flipkart.com', officialWebsite: 'https://www.flipkart.com', careersUrl: 'https://www.flipkartcareers.com/', country: 'India', industry: 'E-Commerce' },
   { name: 'Meesho', domain: 'meesho.com', officialWebsite: 'https://www.meesho.io', careersUrl: 'https://www.meesho.io/jobs', country: 'India', industry: 'E-Commerce' },
@@ -79,7 +80,7 @@ export const CURATED_VERIFIED_EMPLOYERS = [
   { name: 'Groww', domain: 'groww.in', officialWebsite: 'https://groww.in', careersUrl: 'https://groww.in/careers', country: 'India', industry: 'Fintech' },
   { name: 'Zerodha', domain: 'zerodha.com', officialWebsite: 'https://zerodha.com', careersUrl: 'https://zerodha.com/careers/', country: 'India', industry: 'Fintech' },
   { name: 'BrowserStack', domain: 'browserstack.com', officialWebsite: 'https://www.browserstack.com', careersUrl: 'https://www.browserstack.com/careers', country: 'India', industry: 'Developer Tools' },
-  { name: 'Postman', domain: 'postman.com', officialWebsite: 'https://www.postman.com', careersUrl: 'https://boards.greenhouse.io/postman', country: 'India / Global', industry: 'Developer Tools', atsProvider: 'greenhouse', atsIdentifier: 'postman' },
+  { name: 'Postman', domain: 'postman.com', officialWebsite: 'https://www.postman.com', careersUrl: 'https://postman.wd108.myworkdayjobs.com/Careers', country: 'India / Global', industry: 'Developer Tools', atsProvider: 'workday', atsIdentifier: 'postman|wd108|Careers' },
   { name: 'Chargebee', domain: 'chargebee.com', officialWebsite: 'https://www.chargebee.com', careersUrl: 'https://www.chargebee.com/careers/', country: 'India / Global', industry: 'SaaS' },
   { name: 'Zeta', domain: 'zeta.tech', officialWebsite: 'https://www.zeta.tech', careersUrl: 'https://careers.zeta.tech/', country: 'India', industry: 'Fintech' },
   { name: 'Dream11', domain: 'dreamsports.group', officialWebsite: 'https://www.dreamsports.group', careersUrl: 'https://www.dreamsports.group/careers/', country: 'India', industry: 'Sports Tech' },
@@ -159,4 +160,101 @@ export const seedCuratedEmployers = async (names = null) => {
     inserted += 1;
   }
   return { totalCurated: CURATED_VERIFIED_EMPLOYERS.length, inserted };
+};
+
+/**
+ * Idempotently integrate the verified MatchVerse-referenced ATS board registry (909 boards)
+ * into SkillVerse's Firestore companies collection without overwriting verified domains or duplicating boards.
+ */
+export const seedConfirmedAtsBoards = async ({ providers = null, limit = 0, existingCompanies = null } = {}) => {
+  const boards = getConfirmedAtsBoards();
+  const allowedProviders = Array.isArray(providers) && providers.length
+    ? new Set(providers.map((p) => String(p).toLowerCase()))
+    : null;
+  const existing = existingCompanies || (await listAllCompaniesRaw());
+  const byBoardKey = new Set();
+  const byId = new Map();
+  for (const c of existing) {
+    if (c.companyId) byId.set(c.companyId, c);
+    if (c.atsProvider && c.atsIdentifier) {
+      byBoardKey.add(`${String(c.atsProvider).toLowerCase()}:${String(c.atsIdentifier).toLowerCase()}`);
+    }
+    for (const b of c.careerBoards || []) {
+      if (b?.atsProvider && b?.atsIdentifier) {
+        byBoardKey.add(`${String(b.atsProvider).toLowerCase()}:${String(b.atsIdentifier).toLowerCase()}`);
+      }
+    }
+  }
+
+  let inserted = 0;
+  let skipped = 0;
+  const nowIso = new Date().toISOString();
+  for (const board of boards) {
+    if (limit > 0 && inserted >= limit) break;
+    const provider = String(board.atsProvider || '').toLowerCase();
+    const identifier = String(board.atsIdentifier || '').trim();
+    if (!provider || !identifier) {
+      skipped += 1;
+      continue;
+    }
+    if (allowedProviders && !allowedProviders.has(provider)) continue;
+    const boardKey = `${provider}:${identifier.toLowerCase()}`;
+    if (byBoardKey.has(boardKey)) {
+      skipped += 1;
+      continue;
+    }
+
+    const companyId = makeCompanyId(`${board.name || identifier}-${provider}`);
+    if (byId.has(companyId)) {
+      skipped += 1;
+      continue;
+    }
+
+    const careersUrl =
+      provider === 'greenhouse' ? `https://boards.greenhouse.io/${identifier}`
+        : provider === 'lever' ? `https://jobs.lever.co/${identifier}`
+          : provider === 'ashby' ? `https://jobs.ashbyhq.com/${identifier}`
+            : provider === 'workable' ? `https://apply.workable.com/${identifier}`
+              : provider === 'smartrecruiters' ? `https://jobs.smartrecruiters.com/${identifier}`
+                : provider === 'recruitee' ? `https://${identifier}.recruitee.com`
+                  : provider === 'rippling' ? `https://ats.rippling.com/${identifier}`
+                    : provider === 'teamtailor' ? `https://${identifier}.teamtailor.com`
+                      : provider === 'breezy' ? `https://${identifier}.breezy.hr`
+                        : provider === 'pinpoint' ? `https://${identifier}.pinpointhq.com`
+                          : provider === 'jazzhr' ? `https://${identifier}.applytojob.com`
+                            : provider === 'bamboohr' ? `https://${identifier}.bamboohr.com/careers`
+                              : provider === 'personio' ? `https://${identifier}.jobs.personio.de`
+                                : provider === 'workday' && identifier.includes('|')
+                                  ? (() => {
+                                      const [t, cl, s] = identifier.split('|');
+                                      return t && cl && s ? `https://${t}.${cl}.myworkdayjobs.com/${encodeURIComponent(s)}` : '';
+                                    })()
+                                  : '';
+
+    const doc = {
+      companyId,
+      name: board.name || identifier,
+      domain: '',
+      officialDomain: '',
+      officialWebsite: '',
+      careersUrl,
+      country: 'Global',
+      industry: 'Technology',
+      atsProvider: provider,
+      atsIdentifier: identifier,
+      atsCompanySlug: identifier,
+      careerBoards: [{ atsProvider: provider, atsIdentifier: identifier, careerUrl: careersUrl, verified: true }],
+      verificationStatus: 'verified',
+      verificationConfidence: 0.9,
+      sourceReferences: [board.source || 'confirmed_ats_boards', board.evidence].filter(Boolean),
+      discoveredAt: nowIso,
+      lastVerifiedAt: nowIso,
+      enabled: true,
+    };
+    await upsertCompany(doc);
+    byBoardKey.add(boardKey);
+    byId.set(companyId, doc);
+    inserted += 1;
+  }
+  return { totalBoards: boards.length, inserted, skipped };
 };

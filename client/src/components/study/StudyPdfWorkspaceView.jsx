@@ -154,7 +154,7 @@ export const StudyPdfWorkspaceView = ({
       });
       const doc = res?.document;
       const job = res?.job;
-      if (doc?.id && file.type === 'application/pdf') {
+      if (doc?.id && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) {
         await savePdfBlob(doc.id, file).catch(() => {});
       }
       if (doc?.id) {

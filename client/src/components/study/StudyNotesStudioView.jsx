@@ -435,7 +435,7 @@ export const StudyNotesStudioView = ({
         workspaceId: workspaces[0]?.id || '',
         language: noteLang.toLowerCase(),
       });
-      setAskMessages([...next, { role: 'assistant', content: res?.answer || res?.response || 'No response.' }]);
+      setAskMessages([...next, { role: 'assistant', content: res?.reply || res?.answer || res?.response || 'No response.' }]);
     } catch (err) {
       setAskMessages([...next, { role: 'assistant', content: err?.message || 'Ask AI failed.' }]);
     } finally {

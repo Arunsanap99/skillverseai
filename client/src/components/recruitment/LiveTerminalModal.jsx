@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Copy, Terminal, X } from 'lucide-react';
+import { Copy, Terminal, X, Pause, Play, Square } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { toast } from 'sonner';
 
-export const LiveTerminalModal = ({ isOpen, scan, onClose }) => {
+export const LiveTerminalModal = ({ isOpen, scan, onClose, onPause, onResume, onCancel }) => {
   const [autoScroll, setAutoScroll] = useState(true);
   const logEndRef = useRef(null);
   const logs = Array.isArray(scan?.logs) ? scan.logs : [];
@@ -22,6 +22,9 @@ export const LiveTerminalModal = ({ isOpen, scan, onClose }) => {
   };
 
   const statusUpper = String(scan?.status || 'idle').toUpperCase();
+  const total = Number(scan?.total || 0);
+  const processed = Number(scan?.processed || 0);
+  const pct = total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : statusUpper === 'COMPLETED' ? 100 : 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-3 sm:p-6">
@@ -52,6 +55,21 @@ export const LiveTerminalModal = ({ isOpen, scan, onClose }) => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {statusUpper === 'RUNNING' && onPause && (
+              <Button size="sm" variant="outline" onClick={() => onPause(scan.scanId)} className="h-7 px-2.5 text-xs border-slate-700 bg-slate-900 text-amber-300 hover:bg-slate-800 gap-1">
+                <Pause className="w-3 h-3" /> Pause
+              </Button>
+            )}
+            {statusUpper === 'PAUSED' && onResume && (
+              <Button size="sm" variant="outline" onClick={() => onResume(scan.scanId)} className="h-7 px-2.5 text-xs border-slate-700 bg-slate-900 text-emerald-300 hover:bg-slate-800 gap-1">
+                <Play className="w-3 h-3" /> Resume
+              </Button>
+            )}
+            {(statusUpper === 'RUNNING' || statusUpper === 'PAUSED') && onCancel && (
+              <Button size="sm" variant="outline" onClick={() => onCancel(scan.scanId)} className="h-7 px-2.5 text-xs border-slate-700 bg-slate-900 text-rose-300 hover:bg-slate-800 gap-1">
+                <Square className="w-3 h-3" /> Stop
+              </Button>
+            )}
             <Button size="sm" variant="outline" onClick={handleCopy} className="h-7 px-2.5 text-xs border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 gap-1">
               <Copy className="w-3 h-3" /> Copy
             </Button>
@@ -60,6 +78,15 @@ export const LiveTerminalModal = ({ isOpen, scan, onClose }) => {
             </Button>
           </div>
         </div>
+
+        {(statusUpper === 'RUNNING' || statusUpper === 'PAUSED' || total > 0) && (
+          <div className="px-4 py-1.5 bg-[#0D1323] border-b border-slate-800/70 flex items-center gap-3">
+            <div className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">{pct}%</span>
+          </div>
+        )}
 
         {/* 5 Live Stat Boxes */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 p-4 border-b border-slate-800/80 bg-[#0D1323]">

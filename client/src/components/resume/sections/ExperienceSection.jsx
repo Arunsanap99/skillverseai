@@ -7,6 +7,8 @@ import {
   X,
   Wand2,
   ChevronDown,
+  Bold,
+  Italic,
 } from 'lucide-react';
 import { SectionContainer } from './SectionContainer';
 import { Button } from '../../ui/Button';
@@ -19,6 +21,11 @@ import {
   getEditorItemCardClasses,
   getEditorLabelClasses,
 } from '../../../utils/resumeEditorStyles';
+import {
+  BULLET_STYLE_OPTIONS,
+  getBulletSymbol,
+  wrapTextareaSelection,
+} from '../../../utils/resumeRichText';
 import { cn } from '../../../utils/cn';
 
 export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
@@ -365,11 +372,24 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                       isRetro ? 'border-t-2 border-slate-900/40 dark:border-white/30' : 'border-t border-slate-200/60 dark:border-[#303C50]'
                     )}
                   >
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-[#A8B5CA]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-700 dark:text-[#A8B5CA]">
                       <span className={isRetro ? 'font-mono text-[11px] uppercase tracking-wider' : ''}>
                         Key Responsibilities & Measurable Outcomes
                       </span>
                       <div className="flex items-center gap-2">
+                        <select
+                          aria-label="Bullet style"
+                          title="Choose bullet style"
+                          value={exp.bulletStyle || 'disc'}
+                          onChange={(e) => updateExperience(exp.id, { bulletStyle: e.target.value })}
+                          className="h-7 px-2 rounded-md border border-slate-200 dark:border-[#26334A] bg-white dark:bg-[#0B1222] text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none focus:border-indigo-500"
+                        >
+                          {BULLET_STYLE_OPTIONS.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
                         <span
                           className={cn(
                             'font-mono',
@@ -392,37 +412,75 @@ export const ExperienceSection = ({ onMoveUp, onMoveDown }) => {
                     </div>
 
                     <div className="space-y-2">
-                      {(exp.responsibilities || []).map((bullet, bIdx) => (
-                        <div key={bIdx} className="flex items-start gap-2 group/bullet">
-                          <span
-                            className={cn(
-                              'mt-3 flex-shrink-0',
-                              isRetro
-                                ? 'w-2 h-2 rounded-none bg-slate-900 dark:bg-white'
-                                : 'w-1.5 h-1.5 rounded-full bg-indigo-500'
-                            )}
-                          />
-                          <textarea
-                            rows={2}
-                            value={bullet}
-                            onChange={(e) => updateExperienceBullet(exp.id, bIdx, e.target.value)}
-                            className={cn('flex-1 leading-relaxed', textareaClasses)}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => deleteExperienceBullet(exp.id, bIdx)}
-                            className={cn(
-                              'p-1.5 rounded-lg transition-colors cursor-pointer mt-1',
-                              isRetro
-                                ? 'border border-slate-900 bg-white dark:bg-slate-800 text-rose-600 shadow-[1px_1px_0px_0px_#0f172a] hover:bg-rose-50'
-                                : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10'
-                            )}
-                            title="Remove bullet"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                      {(exp.responsibilities || []).map((bullet, bIdx) => {
+                        const bulletSymbol = getBulletSymbol(exp.bulletStyle || 'disc');
+                        const bulletId = `exp-bullet-${exp.id}-${bIdx}`;
+                        return (
+                          <div key={bIdx} className="space-y-1 group/bullet">
+                            <div className="flex items-start gap-2">
+                              {bulletSymbol ? (
+                                <span className="mt-2.5 w-3 text-center text-sm font-bold text-indigo-500 flex-shrink-0 leading-none select-none">
+                                  {bulletSymbol}
+                                </span>
+                              ) : (
+                                <span className="mt-2.5 w-3 flex-shrink-0" />
+                              )}
+                              <textarea
+                                id={bulletId}
+                                rows={2}
+                                value={bullet}
+                                onChange={(e) => updateExperienceBullet(exp.id, bIdx, e.target.value)}
+                                className={cn('flex-1 leading-relaxed', textareaClasses)}
+                              />
+                              <div className="flex flex-col gap-1 mt-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    wrapTextareaSelection(
+                                      document.getElementById(bulletId),
+                                      bullet,
+                                      '**',
+                                      (next) => updateExperienceBullet(exp.id, bIdx, next)
+                                    )
+                                  }
+                                  title="Bold selected text (**word**)"
+                                  className="w-6 h-6 rounded-md border border-slate-200 dark:border-[#26334A] flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 cursor-pointer"
+                                >
+                                  <Bold className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    wrapTextareaSelection(
+                                      document.getElementById(bulletId),
+                                      bullet,
+                                      '*',
+                                      (next) => updateExperienceBullet(exp.id, bIdx, next)
+                                    )
+                                  }
+                                  title="Italic selected text (*word*)"
+                                  className="w-6 h-6 rounded-md border border-slate-200 dark:border-[#26334A] flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 cursor-pointer"
+                                >
+                                  <Italic className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteExperienceBullet(exp.id, bIdx)}
+                                  className={cn(
+                                    'w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer',
+                                    isRetro
+                                      ? 'border border-slate-900 bg-white dark:bg-slate-800 text-rose-600 shadow-[1px_1px_0px_0px_#0f172a] hover:bg-rose-50'
+                                      : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10'
+                                  )}
+                                  title="Remove bullet"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {/* Add Bullet Input */}

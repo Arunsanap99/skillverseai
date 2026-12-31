@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -84,7 +84,15 @@ export default function RecruitmentAdminPage() {
     initialTab && TAB_META[initialTab] ? initialTab : 'dashboard'
   );
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryingFailed, setRetryingFailed] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [syncError, setSyncError] = useState('');
+  const [refreshTick, setRefreshTick] = useState(0);
   const [globalSearch, setGlobalSearch] = useState('');
+  const inFlightRef = useRef(false);
+  const lastAttemptRef = useRef(0);
+  const retryTimerRef = useRef(null);
   const [jobsInitialSubTab, setJobsInitialSubTab] = useState('list');
 
   const [data, setData] = useState({
@@ -141,56 +149,158 @@ export default function RecruitmentAdminPage() {
     }
   };
 
-  const loadAdmin = useCallback(async () => {
-    setLoading(true);
+  const loadAdmin = useCallback(async ({ silent = false, fresh = false, isRetry = false } = {}) => {
+    if (inFlightRef.current) return;
+    if (silent && !fresh && Date.now() - lastAttemptRef.current < 5000) return;
+
+    inFlightRef.current = true;
+    lastAttemptRef.current = Date.now();
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
     try {
-      const [ovRes, jobsR, compR, anR, usrR, pricingR] = await Promise.allSettled([
-        recruitmentService.getAdminOverview(),
+      const [ovRes, jobsRes, compRes, anRes, usrRes, pricingRes] = await Promise.allSettled([
+        recruitmentService.getAdminOverview({ fresh }),
         recruitmentService.getJobs({ limit: 1500, includeAllStatuses: true }),
         recruitmentService.getCompanies({ limit: 120 }),
         recruitmentService.getAdminAnalytics(),
         recruitmentService.getAdminUsers(),
         recruitmentService.getAdminPricing(),
       ]);
-      const ov = ovRes.status === 'fulfilled' ? ovRes.value : null;
-      const jobsRes = jobsR.status === 'fulfilled' ? jobsR.value : null;
-      const compRes = compR.status === 'fulfilled' ? compR.value : null;
-      const anRes = anR.status === 'fulfilled' ? anR.value : null;
-      const usrRes = usrR.status === 'fulfilled' ? usrR.value : null;
-      const pricingRes = pricingR.status === 'fulfilled' ? pricingR.value : null;
-      const failures = [
-        ['overview', ovRes],
-        ['jobs', jobsR],
-        ['companies', compR],
-        ['analytics', anR],
-        ['users', usrR],
-        ['pricing', pricingR],
-      ].filter(([, r]) => r.status === 'rejected');
-      if (failures.length > 0) {
-        const failedNames = failures.map(([n]) => n).join(', ');
-        toast.error(`Some admin data failed to load (${failedNames}).`);
+
+      const errors = [];
+      let anySuccess = false;
+
+      if (ovRes.status === 'fulfilled' && ovRes.value) {
+        if (ovRes.value.offline) {
+          errors.push('recruitment overview');
+          setData((prev) =>
+            prev?.stats?.totalJobs || prev?.stats?.totalCompanies ? prev : ovRes.value
+          );
+        } else {
+          anySuccess = true;
+          setData(ovRes.value);
+          const runningScan = (ovRes.value.scans || []).find((s) =>
+            ['running', 'paused'].includes(s?.status)
+          );
+          if (runningScan) {
+            setActiveScan((prev) =>
+              prev && prev.scanId === runningScan.scanId
+                ? { ...prev, ...runningScan }
+                : prev && ['running', 'paused'].includes(prev.status)
+                  ? prev
+                  : runningScan
+            );
+          }
+        }
+      } else {
+        errors.push('recruitment overview');
       }
-      if (ov) setData(ov);
-      if (jobsRes) setJobsList(jobsRes?.items || []);
-      if (compRes) setCompaniesList(compRes?.items || []);
-      if (anRes) setAnalytics(anRes || { trendingSkills: [], topCompanies: [] });
-      if (usrRes) setUsersList(usrRes || []);
-      if (pricingRes) {
+
+      if (jobsRes.status === 'fulfilled') {
+        anySuccess = true;
+        setJobsList(jobsRes.value?.items || []);
+      } else {
+        errors.push('jobs');
+      }
+
+      if (compRes.status === 'fulfilled') {
+        if (!compRes.value?.offline) {
+          anySuccess = true;
+          setCompaniesList(compRes.value?.items || []);
+        } else {
+          errors.push('companies');
+        }
+      } else {
+        errors.push('companies');
+      }
+
+      if (anRes.status === 'fulfilled' && anRes.value) {
+        anySuccess = true;
+        setAnalytics(anRes.value);
+      } else {
+        errors.push('analytics');
+      }
+
+      if (usrRes.status === 'fulfilled') {
+        anySuccess = true;
+        setUsersList(usrRes.value || []);
+      } else {
+        errors.push('users');
+        const isTransientNet = usrRes.reason?.isNetworkError || usrRes.reason?.code === 'ECONNABORTED';
+        if (!silent && (!isTransientNet || isRetry)) {
+          toast.error(usrRes.reason?.message || 'Failed to load user accounts');
+        }
+      }
+
+      if (pricingRes.status === 'fulfilled' && pricingRes.value) {
+        anySuccess = true;
         setPricingForm({
-          originalPrice: pricingRes.originalPrice ?? 299,
-          sellingPrice: pricingRes.sellingPrice ?? 59,
+          originalPrice: pricingRes.value.originalPrice ?? 299,
+          sellingPrice: pricingRes.value.sellingPrice ?? 59,
         });
-        setCouponsList(pricingRes.coupons || []);
+        setCouponsList(pricingRes.value.coupons || []);
       }
-    } catch (err) {
-      toast.error(err?.message || 'Failed to load admin data');
-    } finally {
+
+      if (anySuccess) {
+        setLastUpdated(
+          ovRes.status === 'fulfilled' && ovRes.value?.fetchedAt
+            ? ovRes.value.fetchedAt
+            : new Date().toISOString()
+        );
+        setRefreshTick((t) => t + 1);
+      }
+
+      if (!anySuccess && !silent && !isRetry) {
+        setSyncError('Server is waking up. Retrying automatically…');
+        retryTimerRef.current = setTimeout(() => {
+          loadAdmin({ silent: false, fresh: false, isRetry: true });
+        }, 3000);
+        return;
+      }
+
+      setSyncError(
+        errors.length > 0
+          ? `Unable to sync live ${errors.join(', ')}. Showing latest available data.`
+          : ''
+      );
       setLoading(false);
+    } finally {
+      inFlightRef.current = false;
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     loadAdmin();
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, [loadAdmin]);
+
+  // Real-time background polling (paused when tab is hidden, deduped on focus)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (!document.hidden) loadAdmin({ silent: true });
+    }, 30000);
+    const onVisible = () => {
+      if (!document.hidden) loadAdmin({ silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [loadAdmin]);
 
   useEffect(() => {
@@ -246,6 +356,28 @@ export default function RecruitmentAdminPage() {
     }
   };
 
+  const handleRetryFailed = async () => {
+    if (retryingFailed) return;
+    setRetryingFailed(true);
+    try {
+      const res = await recruitmentService.retryFailedScans();
+      if (res?.retried > 0) {
+        toast.success(res.message || `Retried ${res.retried} failed scan(s).`);
+        if (res.primaryScan) {
+          setActiveScan(res.primaryScan);
+          setShowTerminalModal(true);
+        }
+      } else {
+        toast.info(res?.message || 'No unresolved failed scans to retry.');
+      }
+      await loadAdmin({ silent: true });
+    } catch (err) {
+      toast.error(err?.message || 'Failed to retry failed scans.');
+    } finally {
+      setRetryingFailed(false);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
     const q = (userSearch || globalSearch).trim().toLowerCase();
     return usersList.filter((u) => {
@@ -287,9 +419,19 @@ export default function RecruitmentAdminPage() {
       case 'scanner':
         return (
           <>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              Scanner Service: Online
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
+                syncError
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  syncError ? 'bg-rose-500' : 'bg-emerald-500 animate-pulse'
+                }`}
+              />
+              {syncError ? 'Scanner Service: Offline' : 'Scanner Service: Online'}
             </span>
             <Button
               variant="outline"
@@ -328,7 +470,7 @@ export default function RecruitmentAdminPage() {
           <>
             <Button
               size="sm"
-              onClick={() => handleTriggerScan('platform', { platform: 'hiredoor' })}
+              onClick={() => handleTriggerScan('platform', { platform: 'hiredoor', category: 'all', scanMode: 'incremental' })}
               className="h-8 gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white"
             >
               <Play className="w-3.5 h-3.5 fill-current" /> Scrape HireDoor
@@ -392,8 +534,10 @@ export default function RecruitmentAdminPage() {
         headerActions={renderHeaderActions()}
         searchValue={globalSearch}
         onSearchChange={setGlobalSearch}
-        loading={loading}
-        onRefresh={loadAdmin}
+        loading={loading || refreshing}
+        onRefresh={() => loadAdmin({ fresh: true })}
+        lastUpdated={lastUpdated}
+        syncError={syncError}
       >
         {activeTab === 'dashboard' && (
           <>
@@ -412,7 +556,7 @@ export default function RecruitmentAdminPage() {
                 handleTabChange('jobs');
               }}
             />
-            <JobMatchingAdminCard />
+            <JobMatchingAdminCard refreshTick={refreshTick} />
           </>
         )}
 
@@ -420,12 +564,15 @@ export default function RecruitmentAdminPage() {
           <GlobalScannerTab
             activeScan={activeScan}
             scans={data.scans || []}
+            isOnline={!syncError}
+            unresolvedErrorsCount={(data.errors || []).filter((e) => !e.resolved).length}
+            retryingFailed={retryingFailed}
             onTriggerScan={handleTriggerScan}
             onDiscover={handleDiscover}
-            onPauseScan={(id) => recruitmentService.pauseScan(id).then(setActiveScan)}
-            onResumeScan={(id) => recruitmentService.resumeScan(id).then(setActiveScan)}
-            onCancelScan={(id) => recruitmentService.cancelScan(id).then(setActiveScan)}
-            onRetryFailed={() => recruitmentService.retryFailedScans().then(loadAdmin)}
+            onPauseScan={(id) => recruitmentService.pauseScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to pause scan'))}
+            onResumeScan={(id) => recruitmentService.resumeScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to resume scan'))}
+            onCancelScan={(id) => recruitmentService.cancelScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to cancel scan'))}
+            onRetryFailed={handleRetryFailed}
             onOpenFullTerminal={() => setShowTerminalModal(true)}
             onViewAllHistory={() => handleTabChange('automation')}
           />
@@ -550,12 +697,7 @@ export default function RecruitmentAdminPage() {
               await handleTriggerScan('auto-sync', filters);
               setShowTerminalModal(true);
             }}
-            onRetryFailed={() =>
-              recruitmentService.retryFailedScans().then(() => {
-                toast.success('Retrying failed scans');
-                loadAdmin();
-              })
-            }
+            onRetryFailed={handleRetryFailed}
             onOpenTerminal={() => setShowTerminalModal(true)}
           />
         )}
@@ -846,6 +988,9 @@ export default function RecruitmentAdminPage() {
         isOpen={showTerminalModal}
         scan={activeScan}
         onClose={() => setShowTerminalModal(false)}
+        onPause={(id) => recruitmentService.pauseScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to pause scan'))}
+        onResume={(id) => recruitmentService.resumeScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to resume scan'))}
+        onCancel={(id) => recruitmentService.cancelScan(id).then(setActiveScan).catch((err) => toast.error(err?.message || 'Failed to stop scan'))}
       />
 
       <ScraperSettingsModal

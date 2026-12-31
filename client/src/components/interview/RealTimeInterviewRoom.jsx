@@ -57,14 +57,20 @@ const pickBrowserVoiceForPersona = (persona, langCode = 'en-IN') => {
   const isFemale = String(persona?.gender || '').toLowerCase() === 'female';
   const femaleHints = /(female|woman|neerja|swara|heera|kalpana|zira|aria|jenny|samantha|victoria|karen|veena|lekha|priya|aditi|raveena)/i;
   const maleHints = /(\bmale\b|\bman\b|prabhat|ravi|hemant|madhur|david|mark|daniel|alex|guy|ryan|rishabh|arjun)/i;
+  const neuralHints = /(natural|neural|online|google)/i;
 
   const langPool = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(langPrefix));
   const pool = langPool.length > 0 ? langPool : voices.filter((v) => String(v.lang || '').toLowerCase().startsWith('en'));
   const targetPool = pool.length > 0 ? pool : voices;
+  const genderInTarget = targetPool.filter((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name)));
+  const genderInAll = voices.filter((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name)));
 
   return (
-    targetPool.find((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name))) ||
-    voices.find((v) => (isFemale ? femaleHints.test(v.name) : maleHints.test(v.name))) ||
+    genderInTarget.find((v) => neuralHints.test(v.name)) ||
+    genderInTarget[0] ||
+    genderInAll.find((v) => neuralHints.test(v.name)) ||
+    genderInAll[0] ||
+    targetPool.find((v) => neuralHints.test(v.name)) ||
     targetPool[0]
   );
 };
@@ -956,7 +962,14 @@ export const RealTimeInterviewRoom = () => {
             setAvatarMode('voice-only');
             setIsAudioPlaying(false);
             const blobUrl = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
-            prepareLipTimeline(blobUrl, clean);
+            await Promise.race([
+              prepareLipTimeline(blobUrl, clean),
+              new Promise((r) => setTimeout(r, 250)),
+            ]);
+            if (narrationNonceRef.current !== nonce) {
+              revokeBlobUrlSafe(blobUrl);
+              return;
+            }
             const audio = new Audio(blobUrl);
             audio.muted = isSpeakerMuted;
             audioElRef.current = audio;
@@ -997,15 +1010,7 @@ export const RealTimeInterviewRoom = () => {
               } else if (narrationNonceRef.current === nonce) {
                 audio.onerror?.();
               }
-              audio.play().catch((playErr) => {
-                if (playErr?.name === 'NotAllowedError') {
-                  pendingAudioRef.current = audio;
-                  setNeedsAudioResume(true);
-                } else if (narrationNonceRef.current === nonce) {
-                  audio.onerror?.();
-                }
-              });
-            }, 350);
+            });
             return;
           } catch (err) {
             lastErr = err;
@@ -1040,7 +1045,17 @@ export const RealTimeInterviewRoom = () => {
       }
 
       if (resolvedAudioUrl) {
-        prepareLipTimeline(resolvedAudioUrl, text);
+        console.info('[VoiceMatchProof]', {
+          personaId: activePersona.id,
+          name: activePersona.name,
+          geminiVoice: activePersona.geminiVoice,
+          voice: activePersona.ttsVoice || activePersona.voice,
+          source: 'server-gemini-tts',
+        });
+        await Promise.race([
+          prepareLipTimeline(resolvedAudioUrl, text),
+          new Promise((r) => setTimeout(r, 250)),
+        ]);
         if (narrationNonceRef.current !== nonce) {
           revokeBlobUrlSafe(resolvedAudioUrl);
           return;
@@ -1100,13 +1115,13 @@ export const RealTimeInterviewRoom = () => {
       try {
         const cleanText = text.trim();
         const utter = new SpeechSynthesisUtterance(cleanText);
-        const textTimeline = buildTextTimedTimeline(cleanText, 0.98);
+        const textTimeline = buildTextTimedTimeline(cleanText, 0.96);
         const langLower = String(config.language || 'English').trim().toLowerCase();
         utter.lang = langLower === 'hindi' ? 'hi-IN' : langLower === 'marathi' ? 'mr-IN' : 'en-IN';
         const matchedVoice = pickBrowserVoiceForPersona(activePersona, utter.lang);
         if (matchedVoice) utter.voice = matchedVoice;
-        utter.pitch = String(activePersona?.gender || '').toLowerCase() === 'female' ? 1.05 : 0.94;
-        utter.rate = 0.98;
+        utter.pitch = String(activePersona?.gender || '').toLowerCase() === 'female' ? 1.04 : 0.94;
+        utter.rate = 0.96;
         utter.volume = 1.0;
         let started = false;
         let realOnStartFired = false;

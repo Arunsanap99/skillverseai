@@ -8,6 +8,15 @@
 
 const clean = (value, fallback = '') => String(value ?? fallback).trim();
 
+const PRODUCTION_API_BASE_URL = 'https://skillverse-api-jplm.onrender.com/api/v1';
+const resolveApiBaseUrl = () => {
+  const configured = clean(import.meta.env.VITE_API_BASE_URL, '');
+  if (import.meta.env.PROD && (!configured || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configured))) {
+    return PRODUCTION_API_BASE_URL;
+  }
+  return configured || '/api/v1';
+};
+
 export const env = Object.freeze({
   /**
    * Environment Runtime Mode
@@ -20,7 +29,7 @@ export const env = Object.freeze({
    * Primary REST API Gateway
    */
   api: Object.freeze({
-    baseURL: clean(import.meta.env.VITE_API_BASE_URL, '/api/v1'),
+    baseURL: resolveApiBaseUrl(),
     timeout: 30000,
   }),
 

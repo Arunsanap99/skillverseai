@@ -1,149 +1,162 @@
 <!doctype html>
 <html lang="en" class="light" writingsuggestions="false">
-  <head>
-    <meta charset="UTF-8" />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('skillverse_theme');
-          var root = document.documentElement;
-          root.classList.remove('dark', 'midnight', 'light');
-          if (saved === 'midnight') {
-            root.classList.add('dark', 'midnight');
-          } else if (saved === 'dark') {
-            root.classList.add('dark');
-          } else if (saved === 'auto' || saved === 'system') {
-            var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            root.classList.add(prefersDark ? 'dark' : 'light');
-          } else {
-            root.classList.add('light');
-          }
-        } catch (e) {
-          document.documentElement.classList.add('light');
+
+<head>
+  <meta charset="UTF-8" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('skillverse_theme');
+        var root = document.documentElement;
+        root.classList.remove('dark', 'midnight', 'light');
+        if (saved === 'midnight') {
+          root.classList.add('dark', 'midnight');
+        } else if (saved === 'dark') {
+          root.classList.add('dark');
+        } else if (saved === 'auto' || saved === 'system') {
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          root.classList.add(prefersDark ? 'dark' : 'light');
+        } else {
+          root.classList.add('light');
         }
-      })();
-    </script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#FFFFFF" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SkillVerse AI — Learn • Build • Grow • Get Placed</title>
-    <meta name="description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
-    <meta name="keywords" content="SkillVerse AI, student placement preparation, AI mock interviews, DSA coding platform, aptitude preparation, AI study assistant, ATS resume builder, career advisor" />
-    <meta name="author" content="SkillVerse AI" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <link rel="canonical" href="https://skillverse.web.app/" />
-    <meta property="og:title" content="SkillVerse AI — Learn • Build • Grow • Get Placed" />
-    <meta property="og:description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://skillverse.web.app/" />
-    <meta property="og:site_name" content="SkillVerse AI" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:image" content="https://skillverse.web.app/icon-512x512.png" />
-    <meta property="og:image:width" content="512" />
-    <meta property="og:image:height" content="512" />
-    <meta property="og:image:alt" content="SkillVerse AI logo" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="SkillVerse AI — Learn • Build • Grow • Get Placed" />
-    <meta name="twitter:description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
-    <meta name="twitter:image" content="https://skillverse.web.app/icon-512x512.png" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "@id": "https://skillverse.web.app/#organization",
-            "name": "SkillVerse AI",
-            "url": "https://skillverse.web.app/",
-            "logo": {
-              "@type": "ImageObject",
-              "url": "https://skillverse.web.app/icon-512x512.png",
-              "width": 512,
-              "height": 512
-            }
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://skillverse.web.app/#website",
-            "url": "https://skillverse.web.app/",
-            "name": "SkillVerse AI",
-            "description": "AI-powered student learning and placement preparation ecosystem",
-            "publisher": { "@id": "https://skillverse.web.app/#organization" }
-          },
-          {
-            "@type": "SoftwareApplication",
-            "name": "SkillVerse AI",
-            "url": "https://skillverse.web.app/",
-            "applicationCategory": "EducationalApplication",
-            "operatingSystem": "Web",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            },
-            "description": "Unified workspace for AI Study Assistant, DSA Coding Platform, Aptitude Preparation, AI Mock Interviews, Communication Coach, Resume Builder, and Career Advisor."
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What do I get with a SkillVerse AI account?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "One login unlocks the unified dashboard along with Study Studio, DSA Coding Platform, Aptitude Preparation, AI Mock Interviews, Communication Coach, Resume Builder, and Career Advisor."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Are there separate portals or guest/demo logins?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. SkillVerse AI uses a single common login and registration flow with email/password or Google Sign-In. Creating resumes, saving progress, and running AI tools always require authentication."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Why is email verification required?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "We send a verification link when you register to confirm that the email address belongs to you."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Are the previews on this page interactive tools?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. Every dashboard and module preview on this landing page is a static visual mockup. Sign in to access live features and your personal records."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How is my workspace isolated?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Private APIs enforce Firebase ID token verification and resource ownership checks, backed by owner-scoped Firestore security rules."
-                }
-              }
-            ]
-          }
-        ]
+      } catch (e) {
+        document.documentElement.classList.add('light');
       }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://skillverse-api-jplm.onrender.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet"></noscript>
-  </head>
-  <body class="bg-app-bg text-app-text min-h-screen antialiased selection:bg-purple-primary/30 selection:text-purple-secondary">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/site.webmanifest?v=2" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillVerse AI — Learn • Build • Grow • Get Placed</title>
+  <meta name="description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
+  <meta name="keywords" content="SkillVerse AI, student placement preparation, AI mock interviews, DSA coding platform, aptitude preparation, AI study assistant, ATS resume builder, career advisor" />
+  <meta name="author" content="SkillVerse AI" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://skillverse.web.app/" />
+  <meta property="og:title" content="SkillVerse AI — Learn • Build • Grow • Get Placed" />
+  <meta property="og:description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://skillverse.web.app/" />
+  <meta property="og:site_name" content="SkillVerse AI" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:image" content="https://skillverse.web.app/icon-512x512.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta property="og:image:alt" content="SkillVerse AI logo" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="SkillVerse AI — Learn • Build • Grow • Get Placed" />
+  <meta name="twitter:description" content="AI-powered student learning and placement preparation platform with Study Studio, DSA coding practice, aptitude tests, AI mock interviews, resume builder, and career advisor." />
+  <meta name="twitter:image" content="https://skillverse.web.app/icon-512x512.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://skillverse.web.app/#organization",
+          "name": "SkillVerse AI",
+          "url": "https://skillverse.web.app/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://skillverse.web.app/icon-512x512.png",
+            "width": 512,
+            "height": 512
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://skillverse.web.app/#website",
+          "url": "https://skillverse.web.app/",
+          "name": "SkillVerse AI",
+          "description": "AI-powered student learning and placement preparation ecosystem",
+          "publisher": { "@id": "https://skillverse.web.app/#organization" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "SkillVerse AI",
+          "url": "https://skillverse.web.app/",
+          "applicationCategory": "EducationalApplication",
+          "operatingSystem": "Web",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "description": "Unified workspace for AI Study Assistant, DSA Coding Platform, Aptitude Preparation, AI Mock Interviews, Communication Coach, Resume Builder, and Career Advisor."
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What do I get with a SkillVerse AI account?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "One login unlocks the unified dashboard along with Study Studio, DSA Coding Platform, Aptitude Preparation, AI Mock Interviews, Communication Coach, Resume Builder, and Career Advisor."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are there separate portals or guest/demo logins?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. SkillVerse AI uses a single common login and registration flow with email/password or Google Sign-In. Creating resumes, saving progress, and running AI tools always require authentication."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Why is email verification required?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We send a verification link when you register to confirm that the email address belongs to you."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Are the previews on this page interactive tools?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Every dashboard and module preview on this landing page is a static visual mockup. Sign in to access live features and your personal records."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How is my workspace isolated?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Private APIs enforce Firebase ID token verification and resource ownership checks, backed by owner-scoped Firestore security rules."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://skillverse-api-jplm.onrender.com" crossorigin>
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+  <link rel="dns-prefetch" href="https://www.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Manrope:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Manrope:wght@300;400;500;600;700;800&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet">
+  </noscript>
+</head>
+
+<body
+  class="bg-app-bg text-app-text min-h-screen antialiased selection:bg-purple-primary/30 selection:text-purple-secondary">
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
 </html>

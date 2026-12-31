@@ -33,10 +33,25 @@ class GeminiRAGService {
         this.knowledgeBase = JSON.parse(raw);
         this.questions = this.knowledgeBase.questions || [];
         
-        // Build fast inverted indexes
+        // Build fast inverted indexes (use temporary Sets to avoid O(N^2) Array.includes scans)
         this.domainIndex.clear();
         this.roleIndex.clear();
         this.technologyIndex.clear();
+        const techSeenSets = new Map();
+        const addToTechIndex = (key, question) => {
+          let list = this.technologyIndex.get(key);
+          let seen = techSeenSets.get(key);
+          if (!list) {
+            list = [];
+            seen = new Set();
+            this.technologyIndex.set(key, list);
+            techSeenSets.set(key, seen);
+          }
+          if (!seen.has(question)) {
+            seen.add(question);
+            list.push(question);
+          }
+        };
 
         this.questions.forEach((q) => {
           // Domain / Category indexing
@@ -69,11 +84,7 @@ class GeminiRAGService {
           // Direct Technology & Programming Language indexing
           const directTechFields = [q.technology, q.programmingLanguage].filter(Boolean);
           directTechFields.forEach((field) => {
-            const directTech = String(field).toLowerCase().trim();
-            if (!this.technologyIndex.has(directTech)) this.technologyIndex.set(directTech, []);
-            if (!this.technologyIndex.get(directTech).includes(q)) {
-              this.technologyIndex.get(directTech).push(q);
-            }
+            addToTechIndex(String(field).toLowerCase().trim(), q);
           });
 
           // Inferred technology tokens
@@ -92,10 +103,7 @@ class GeminiRAGService {
           ];
           detectedTechs.forEach(token => {
             if (combined.includes(token)) {
-              if (!this.technologyIndex.has(token)) this.technologyIndex.set(token, []);
-              if (!this.technologyIndex.get(token).includes(q)) {
-                this.technologyIndex.get(token).push(q);
-              }
+              addToTechIndex(token, q);
             }
           });
         });

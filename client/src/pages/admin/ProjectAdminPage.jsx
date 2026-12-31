@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Briefcase,
@@ -75,8 +75,14 @@ export default function ProjectAdminPage() {
     initialTab && TAB_META[initialTab] ? initialTab : 'overview'
   );
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [syncError, setSyncError] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [globalSearch, setGlobalSearch] = useState('');
+  const inFlightRef = useRef(false);
+  const lastAttemptRef = useRef(0);
+  const retryTimerRef = useRef(null);
 
   const [overview, setOverview] = useState({
     system: { integrations: {}, museTalk: {} },
@@ -106,29 +112,123 @@ export default function ProjectAdminPage() {
     }
   };
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
-    const [ov, ks, ksrc, apt, usr] = await Promise.allSettled([
-      adminProjectService.getOverview(),
-      adminProjectService.getKnowledgeStats(),
-      adminProjectService.getKnowledgeSources(),
-      adminProjectService.getAptitudeCategories(),
-      recruitmentService.getAdminUsers(),
-    ]);
-    if (ov.status === 'fulfilled') setOverview(ov.value);
-    if (ks.status === 'fulfilled') setKnowledgeStats(ks.value);
-    if (ksrc.status === 'fulfilled') setKnowledgeSources(ksrc.value);
-    if (apt.status === 'fulfilled') setAptitudeCategories(apt.value);
-    if (usr.status === 'fulfilled') {
-      setUsers(usr.value);
-    } else {
-      toast.error(usr.reason?.message || 'Failed to load user accounts. Please click Refresh.');
+  const loadAll = useCallback(async ({ silent = false, fresh = false, isRetry = false } = {}) => {
+    if (inFlightRef.current) return;
+    if (silent && !fresh && Date.now() - lastAttemptRef.current < 5000) return;
+
+    inFlightRef.current = true;
+    lastAttemptRef.current = Date.now();
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
-    setLoading(false);
+
+    if (silent) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const [ov, ks, ksrc, apt, usr] = await Promise.allSettled([
+        adminProjectService.getOverview({ fresh }),
+        adminProjectService.getKnowledgeStats(),
+        adminProjectService.getKnowledgeSources(),
+        adminProjectService.getAptitudeCategories(),
+        recruitmentService.getAdminUsers(),
+      ]);
+
+      const errors = [];
+      let anySuccess = false;
+
+      if (ov.status === 'fulfilled') {
+        anySuccess = true;
+        setOverview(ov.value);
+        if (ov.value?.sourceStatus?.recruitmentOk === false) errors.push('recruitment stats');
+        if (ov.value?.sourceStatus?.usersOk === false) errors.push('user count');
+      } else {
+        errors.push('project overview');
+      }
+      if (ks.status === 'fulfilled') {
+        anySuccess = true;
+        setKnowledgeStats(ks.value);
+      } else {
+        errors.push('knowledge stats');
+      }
+      if (ksrc.status === 'fulfilled') {
+        anySuccess = true;
+        setKnowledgeSources(ksrc.value);
+      } else {
+        errors.push('knowledge sources');
+      }
+      if (apt.status === 'fulfilled') {
+        anySuccess = true;
+        setAptitudeCategories(apt.value);
+      } else {
+        errors.push('aptitude categories');
+      }
+      if (usr.status === 'fulfilled') {
+        anySuccess = true;
+        setUsers(usr.value);
+      } else {
+        errors.push('user accounts');
+        const isTransientNet = usr.reason?.isNetworkError || usr.reason?.code === 'ECONNABORTED';
+        if (!silent && (!isTransientNet || isRetry)) {
+          toast.error(usr.reason?.message || 'Failed to load user accounts. Please click Refresh.');
+        }
+      }
+
+      if (anySuccess) {
+        setLastUpdated(
+          ov.status === 'fulfilled' && ov.value?.fetchedAt
+            ? ov.value.fetchedAt
+            : new Date().toISOString()
+        );
+      }
+
+      // If every endpoint failed on initial cold start, auto-retry once after 3s
+      if (!anySuccess && !silent && !isRetry) {
+        setSyncError('Server is waking up. Retrying automatically…');
+        retryTimerRef.current = setTimeout(() => {
+          loadAll({ silent: false, fresh: false, isRetry: true });
+        }, 3000);
+        return;
+      }
+
+      setSyncError(
+        errors.length > 0
+          ? `Unable to sync live ${errors.join(', ')}. Displaying latest available data.`
+          : ''
+      );
+      setLoading(false);
+    } finally {
+      inFlightRef.current = false;
+      setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => {
     loadAll();
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, [loadAll]);
+
+  // Real-time background polling (paused while tab is hidden, deduped on focus)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (!document.hidden) loadAll({ silent: true });
+    }, 30000);
+    const onVisible = () => {
+      if (!document.hidden) loadAll({ silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, [loadAll]);
 
   const runKnowledgeAction = async (key, fn, okMsg, errMsg) => {
@@ -136,7 +236,7 @@ export default function ProjectAdminPage() {
     try {
       await fn();
       toast.success(okMsg);
-      await loadAll();
+      await loadAll({ silent: true, fresh: true });
     } catch {
       toast.error(errMsg);
     } finally {
@@ -191,8 +291,10 @@ export default function ProjectAdminPage() {
       breadcrumbs={meta.breadcrumbs}
       searchValue={globalSearch}
       onSearchChange={setGlobalSearch}
-      loading={loading}
-      onRefresh={loadAll}
+      loading={loading || refreshing}
+      onRefresh={() => loadAll({ fresh: true })}
+      lastUpdated={lastUpdated}
+      syncError={syncError}
       headerActions={
         <Link to="/admin/recruitment">
           <Button size="sm" className="h-8 gap-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white">
@@ -400,7 +502,11 @@ export default function ProjectAdminPage() {
             </div>
             {filteredSources.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
-                No matching knowledge sources found.
+                {loading
+                  ? 'Loading knowledge sources…'
+                  : syncError && knowledgeSources.length === 0
+                    ? 'Could not reach the server to load knowledge sources yet. No data was deleted.'
+                    : 'No matching knowledge sources found.'}
               </p>
             ) : (
               <div className="divide-y divide-slate-200/70 dark:divide-[#24324D] border-t border-slate-200/70 dark:border-[#24324D]">
@@ -440,7 +546,9 @@ export default function ProjectAdminPage() {
             <div className="py-10 text-center space-y-2">
               <BookOpen className="w-6 h-6 text-slate-400 mx-auto" />
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                No categories loaded or backend offline.
+                {loading
+                  ? 'Loading aptitude categories…'
+                  : 'No categories loaded or backend is still waking up.'}
               </p>
             </div>
           ) : (
@@ -509,7 +617,11 @@ export default function ProjectAdminPage() {
             <div className="py-12 text-center space-y-2 px-4">
               <UserCheck className="w-6 h-6 text-slate-400 mx-auto" />
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                No matching accounts found.
+                {loading
+                  ? 'Loading user accounts…'
+                  : users.length === 0 && syncError
+                    ? 'Could not reach the server to load accounts yet. No accounts were deleted — click Retry now.'
+                    : 'No matching accounts found.'}
               </p>
             </div>
           ) : (
@@ -547,8 +659,9 @@ export default function ProjectAdminPage() {
                               .updateAdminUser(u.uid, { role: isAdmin ? 'student' : 'admin' })
                               .then(() => {
                                 toast.success(isAdmin ? 'Admin revoked' : 'User promoted to Admin');
-                                loadAll();
+                                loadAll({ silent: true, fresh: true });
                               })
+                              .catch((err) => toast.error(err?.message || 'Failed to update user role'))
                           }
                         >
                           {isAdmin ? 'Revoke Admin' : 'Make Admin'}
@@ -560,7 +673,8 @@ export default function ProjectAdminPage() {
                           onClick={() =>
                             recruitmentService
                               .updateAdminUser(u.uid, { disabled: u.status !== 'disabled' })
-                              .then(loadAll)
+                              .then(() => loadAll({ silent: true, fresh: true }))
+                              .catch((err) => toast.error(err?.message || 'Failed to update user status'))
                           }
                         >
                           {u.status === 'disabled' ? 'Enable' : 'Disable'}
@@ -622,8 +736,9 @@ export default function ProjectAdminPage() {
                                   .updateAdminUser(u.uid, { role: isAdmin ? 'student' : 'admin' })
                                   .then(() => {
                                     toast.success(isAdmin ? 'Admin revoked' : 'User promoted to Admin');
-                                    loadAll();
+                                    loadAll({ silent: true, fresh: true });
                                   })
+                                  .catch((err) => toast.error(err?.message || 'Failed to update user role'))
                               }
                             >
                               {isAdmin ? 'Revoke Admin' : 'Make Admin'}
@@ -635,7 +750,8 @@ export default function ProjectAdminPage() {
                               onClick={() =>
                                 recruitmentService
                                   .updateAdminUser(u.uid, { disabled: u.status !== 'disabled' })
-                                  .then(loadAll)
+                                  .then(() => loadAll({ silent: true, fresh: true }))
+                                  .catch((err) => toast.error(err?.message || 'Failed to update user status'))
                               }
                             >
                               {u.status === 'disabled' ? 'Enable' : 'Disable'}

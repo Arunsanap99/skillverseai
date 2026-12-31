@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placeholderDomain, officialPosting, validEmployer, salaryFields } from '../src/services/recruitment/posting.js';
+import { placeholderDomain, officialPosting, validEmployer, salaryFields, isBrokenWorkdayUrl } from '../src/services/recruitment/posting.js';
+import { buildWorkdayJobUrl } from '../src/services/recruitment/ats/workday.adapter.js';
+import { isHiringExpired, isJobStale } from '../src/services/recruitment/deadline.js';
 
 test('exclude metadata and aggregator links even when listed as employer domains', () => {
   for (const name of ['5h ago', '2 days ago', 'Dummy Company']) assert.equal(validEmployer(name), false);
@@ -37,4 +39,40 @@ test('Amazon job URLs require the registered employer and a position ID', () => 
   assert.equal(officialPosting({ applyUrl }, { domain: 'amazon.com' }), applyUrl);
   assert.equal(officialPosting({ applyUrl }, { domain: 'other.org' }), '');
   assert.equal(officialPosting({ applyUrl: 'https://www.amazon.jobs/en/search' }, { domain: 'amazon.com' }), '');
+});
+
+test('Workday job URLs include the site slug, repair legacy links, and reject invalid-url pages', () => {
+  const base = 'https://salesforce.wd12.myworkdayjobs.com';
+  const expected = `${base}/External_Career_Site/job/California---San-Francisco/Engineer_JR123`;
+  assert.equal(buildWorkdayJobUrl(base, 'External_Career_Site', '/job/California---San-Francisco/Engineer_JR123'), expected);
+  assert.equal(buildWorkdayJobUrl(base, 'External_Career_Site', '/External_Career_Site/job/California---San-Francisco/Engineer_JR123'), expected);
+  assert.equal(
+    buildWorkdayJobUrl(base, 'External_Career_Site', '/en-US/job/California---San-Francisco/Engineer_JR123'),
+    `${base}/en-US/External_Career_Site/job/California---San-Francisco/Engineer_JR123`
+  );
+  assert.equal(buildWorkdayJobUrl(base, 'External_Career_Site', ''), '');
+
+  const legacy = `${base}/job/California---San-Francisco/Engineer_JR123`;
+  assert.equal(isBrokenWorkdayUrl(legacy), true);
+  assert.equal(isBrokenWorkdayUrl('https://community.workday.com/invalid-url'), true);
+  assert.equal(isBrokenWorkdayUrl(expected), false);
+
+  assert.equal(officialPosting({ applyUrl: legacy, atsIdentifier: 'salesforce|wd12|External_Career_Site' }), expected);
+  assert.equal(
+    officialPosting({ applyUrl: `${base}/en-US/job/California---San-Francisco/Engineer_JR123`, atsIdentifier: 'salesforce|wd12|External_Career_Site' }),
+    `${base}/en-US/External_Career_Site/job/California---San-Francisco/Engineer_JR123`
+  );
+  assert.equal(officialPosting({ applyUrl: legacy }), '');
+  assert.equal(officialPosting({ applyUrl: 'https://community.workday.com/invalid-url', atsIdentifier: 'salesforce|wd12|External_Career_Site' }), '');
+});
+
+test('Old unseen jobs automatically expire after 1 week while fresh jobs remain active', () => {
+  const now = Date.now();
+  const oldIso = new Date(now - 8 * 86400000).toISOString();
+  const freshIso = new Date(now - 2 * 86400000).toISOString();
+  assert.equal(isJobStale({ lastSeenAt: oldIso }, now), true);
+  assert.equal(isHiringExpired({ status: 'published', lastSeenAt: oldIso }, now), true);
+  assert.equal(isJobStale({ lastSeenAt: freshIso }, now), false);
+  assert.equal(isHiringExpired({ status: 'published', lastSeenAt: freshIso }, now), false);
+  assert.equal(isJobStale({ status: 'published' }, now), false);
 });

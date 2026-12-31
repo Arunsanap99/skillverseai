@@ -5,6 +5,8 @@
  * Content Completeness, Formatting, and ATS Compatibility.
  */
 
+import { hasResumeUserContent } from '../services/resumeService';
+
 const ACTION_VERBS = [
   'architected',
   'engineered',
@@ -42,6 +44,7 @@ export const evaluateResume = (resume = {}) => {
   const achievements = resume.achievements || [];
   const certifications = resume.certifications || [];
   const summary = (resume.summary || '').trim();
+  const hasContent = hasResumeUserContent(resume);
 
   const checks = [];
 
@@ -108,7 +111,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: 'Recruiters often conduct initial phone pre-screens.',
       recommendation: 'Include a 10-digit phone number with international country code if applicable.',
-      weight: 2,
+      weight: 0,
     });
   }
 
@@ -227,7 +230,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'issue',
       description: 'Recruiters scan the skill section first to filter candidates.',
       recommendation: 'Add at least 8 relevant technical skills divided into clear categories.',
-      weight: 1,
+      weight: 0,
     });
   }
 
@@ -260,7 +263,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: 'Internships, research fellowships, or open-source contributions significantly boost interview calls.',
       recommendation: 'If you are a fresher, add academic research, club leadership, or freelance work.',
-      weight: 2,
+      weight: 0,
     });
   }
 
@@ -306,7 +309,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'pass',
       description: `Font "${design.fontFamily || 'Inter'}" ensures clean OCR and human readability.`,
       recommendation: null,
-      weight: 5,
+      weight: hasContent ? 5 : 0,
     });
   }
 
@@ -319,7 +322,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'pass',
       description: `Current margin of ${margins}mm provides adequate breathing room and printable bounds.`,
       recommendation: null,
-      weight: 5,
+      weight: hasContent ? 5 : 0,
     });
   } else {
     checks.push({
@@ -328,7 +331,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: 'Imbalanced margins risk printer clipping or wasted page real estate.',
       recommendation: 'Set page margins between 14mm and 20mm in the Page settings.',
-      weight: 2,
+      weight: hasContent ? 2 : 0,
     });
   }
 
@@ -341,7 +344,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'pass',
       description: `Line height (${lineHeight}) adheres to international document typographic standards.`,
       recommendation: null,
-      weight: 5,
+      weight: hasContent ? 5 : 0,
     });
   } else {
     checks.push({
@@ -350,7 +353,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: 'Extremely tight or loose line heights degrade multi-line readability.',
       recommendation: 'Adjust line spacing between 1.35 and 1.55 in Type settings.',
-      weight: 2,
+      weight: hasContent ? 2 : 0,
     });
   }
 
@@ -373,7 +376,7 @@ export const evaluateResume = (resume = {}) => {
     status: 'pass',
     description: `Total content volume spans approximately ${estimatedPages} page${estimatedPages > 1 ? 's' : ''}.`,
     recommendation: estimatedPages > 1 ? 'Ensure content fills the second page completely to avoid orphaned lines.' : null,
-    weight: 5,
+    weight: hasContent ? 5 : 0,
   });
 
   // =========================================================================
@@ -402,7 +405,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'issue',
       description: 'Automated screening bots reject resumes missing fundamental sections.',
       recommendation: `Add the missing sections (${missingCoreSections.join(', ')}) in the Write tab.`,
-      weight: 1,
+      weight: 0,
     });
   }
 
@@ -439,7 +442,7 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: `Found only ${foundActionVerbs.size} recognized action verbs. Resumes with strong action verbs achieve 40% higher interview callbacks.`,
       recommendation: 'Start bullet points with verbs like "Architected", "Engineered", "Implemented", or "Optimized".',
-      weight: 2,
+      weight: foundActionVerbs.size > 0 ? 2 : 0,
     });
   }
 
@@ -463,13 +466,13 @@ export const evaluateResume = (resume = {}) => {
       status: 'warn',
       description: 'Recruiters and hiring managers look for measurable results to validate your contributions.',
       recommendation: 'Add metrics where truthful (e.g. "reduced latency by 20%", "supporting 500+ users").',
-      weight: 2,
+      weight: bulletsWithMetrics.length > 0 ? 2 : 0,
     });
   }
 
   // Calculate overall score
   const totalWeightEarned = checks.reduce((sum, c) => sum + (c.weight || 0), 0);
-  const finalScore = Math.min(100, Math.max(20, Math.round(totalWeightEarned)));
+  const finalScore = !hasContent ? 0 : Math.min(100, Math.max(0, Math.round(totalWeightEarned)));
 
   const passedCount = checks.filter((c) => c.status === 'pass').length;
   const warningCount = checks.filter((c) => c.status === 'warn').length;

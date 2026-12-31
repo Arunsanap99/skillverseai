@@ -1,4 +1,6 @@
 import { inspectUntrustedPosting, isSafeExternalUrl } from '../security.js';
+import { sanitizeCompanyLogoUrl } from '../branding.service.js';
+import { isAggregatorHost, resolveNormalizedApplicationUrls } from '../directApply.service.js';
 
 const providerHealth = new Map();
 const lastRequestAt = new Map();
@@ -18,15 +20,30 @@ export const recordProviderHealth = (provider, ok, latencyMs = 0, error = null) 
 
 export const getProviderHealthStats = () => Array.from(providerHealth.values());
 
+const parseRetryAfterMs = (headerVal) => {
+  if (!headerVal) return 0;
+  const secs = Number(headerVal);
+  if (Number.isFinite(secs) && secs > 0) return Math.min(10000, Math.max(1500, Math.round(secs * 1000)));
+  const dateMs = Date.parse(headerVal);
+  if (Number.isFinite(dateMs)) {
+    const delta = dateMs - Date.now();
+    if (delta > 0) return Math.min(10000, Math.max(1500, delta));
+  }
+  return 0;
+};
+
 export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', timeoutMs = 10000, maxRetries = 1, minIntervalMs = 40 } = {}) => {
   if (!isSafeExternalUrl(url)) {
     throw new Error(`Blocked unsafe external URL: ${url}`);
   }
 
+  // Reserve the next request slot BEFORE awaiting so concurrent workers actually space requests
+  const nowTs = Date.now();
   const prevAt = lastRequestAt.get(provider) || 0;
-  const waitMs = Math.max(0, minIntervalMs - (Date.now() - prevAt));
+  const scheduledAt = Math.max(nowTs, prevAt + minIntervalMs);
+  lastRequestAt.set(provider, scheduledAt);
+  const waitMs = scheduledAt - nowTs;
   if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
-  lastRequestAt.set(provider, Date.now());
 
   let lastErr;
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
@@ -47,6 +64,13 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
       if (!res.ok) {
         const err = new Error(`HTTP ${res.status} from ${provider}`);
         err.status = res.status;
+        if (res.status === 429) {
+          err.retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after')) || 2500 * (attempt + 1);
+          const ct = String(res.headers.get('content-type') || '');
+          if (ct.includes('text/html')) {
+            err.rateLimitBlock = true;
+          }
+        }
         throw err;
       }
       const json = await res.json();
@@ -60,7 +84,8 @@ export const fetchJsonWithRetry = async (url, options = {}, { provider = 'ats', 
         throw err;
       }
       if (attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
+        const delayMs = err.retryAfterMs || 300 * (attempt + 1);
+        await new Promise((r) => setTimeout(r, delayMs));
       }
     }
   }
@@ -168,14 +193,27 @@ export const normalizeAtsJob = ({
       String(u)
     );
   const rawSourceUrl = String(sourceApplyUrl || applyUrl || '').trim();
-  const resolvedSourceUrl = isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '';
   const rawDirectUrl = String(directApplyUrl || '').trim();
-  const resolvedDirectUrl =
-    (isSafeExternalUrl(rawDirectUrl) && !isAggregatorHost(rawDirectUrl) ? rawDirectUrl : '') ||
-    (resolvedSourceUrl && !isAggregatorHost(resolvedSourceUrl) ? resolvedSourceUrl : '') ||
-    '';
-  const finalApplyUrl = resolvedDirectUrl || resolvedSourceUrl;
+  const resolvedUrls = resolveNormalizedApplicationUrls(
+    {
+      source,
+      atsIdentifier: company.atsIdentifier || '',
+      originalSourceUrl: rawSourceUrl,
+      sourceApplyUrl: rawSourceUrl,
+      directApplyUrl: rawDirectUrl || (rawSourceUrl && !isAggregatorHost(rawSourceUrl) ? rawSourceUrl : ''),
+      applyUrl: rawDirectUrl || rawSourceUrl,
+    },
+    company
+  );
+  const resolvedSourceUrl = resolvedUrls.originalSourceUrl || (isSafeExternalUrl(rawSourceUrl) ? rawSourceUrl : '');
+  const resolvedDirectUrl = resolvedUrls.directApplyUrl;
+  const finalApplyUrl = resolvedUrls.applyUrl || resolvedDirectUrl || resolvedSourceUrl;
   const resolvedAppType = applicationType || (resolvedDirectUrl ? 'direct_employer' : 'aggregator_source');
+  const isOfficialAts = new Set([
+    'greenhouse', 'lever', 'ashby', 'workable', 'smartrecruiters', 'workday',
+    'recruitee', 'personio', 'breezy', 'pinpoint', 'jazzhr', 'bamboohr', 'dover', 'rippling', 'teamtailor',
+  ]).has(String(source || '').toLowerCase());
+  const cleanLogoUrl = sanitizeCompanyLogoUrl(company.logoUrl || '');
 
   const degreeMatches = cleanDesc.match(/\b(?:B\.?Tech|B\.?E\.?|M\.?Tech|MCA|BCA|B\.?Sc|M\.?Sc|MBA|Bachelor(?:'s)?|Master(?:'s)?)\b/gi) || [];
   const batchMatches = cleanDesc.match(/\b202[4-8]\b/g) || [];
@@ -185,10 +223,13 @@ export const normalizeAtsJob = ({
     companyId: company.companyId,
     companyName: company.name,
     companyDomain: company.officialDomain || company.domain || '',
-    officialWebsite: company.officialWebsite || '',
-    careersUrl: company.careersUrl || '',
-    logoUrl: company.logoUrl || '',
+    officialWebsite: resolvedUrls.companyWebsiteUrl || company.officialWebsite || '',
+    careersUrl: resolvedUrls.companyCareersUrl || company.careersUrl || '',
+    companyWebsiteUrl: resolvedUrls.companyWebsiteUrl || company.officialWebsite || '',
+    companyCareersUrl: resolvedUrls.companyCareersUrl || company.careersUrl || '',
+    logoUrl: cleanLogoUrl,
     primaryColor: company.primaryColor || '',
+    brandingSource: company.brandingSource || (cleanLogoUrl ? 'company_metadata' : 'deterministic-fallback'),
     companyVerified: Boolean(company.verified || company.verificationStatus === 'verified'),
     title: String(title || '').trim(),
     description: cleanDesc,
@@ -221,8 +262,14 @@ export const normalizeAtsJob = ({
     applicationUrl: finalApplyUrl,
     directApplyUrl: resolvedDirectUrl,
     originalApplyUrl: resolvedDirectUrl,
+    originalSourceUrl: resolvedUrls.originalSourceUrl || resolvedSourceUrl,
     sourceApplyUrl: resolvedSourceUrl,
+    applyUrlKind: resolvedUrls.applyUrlKind,
     applicationType: resolvedAppType,
+    vacancyVerifiedAt: isOfficialAts && resolvedDirectUrl ? now : null,
+    vacancyVerificationEvidence: isOfficialAts && resolvedDirectUrl
+      ? { method: 'ats_api_feed', status: 'active', reason: `fetched_from_${source}_board`, checkedAt: now }
+      : { method: 'ingestion', status: 'unverified', reason: resolvedDirectUrl ? 'non_ats_direct_url' : 'listing_fallback_only', checkedAt: now },
     availabilityStatus: 'active',
     postingIntegrity: { verdict: integrity.verdict, flagCount: integrity.flags.length },
     source,

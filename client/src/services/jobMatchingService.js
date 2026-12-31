@@ -32,7 +32,7 @@ export const jobMatchingApi = {
     return res?.data?.preferences;
   },
   async getRecommendations(params = {}) {
-    const res = await api.get(`${BASE}/recommendations`, { params: { ...params, _t: Date.now() } });
+    const res = await api.get(`${BASE}/recommendations`, { params });
     return res?.data;
   },
   async recordFeedback(payload) {

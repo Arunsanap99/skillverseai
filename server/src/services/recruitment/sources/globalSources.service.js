@@ -405,11 +405,21 @@ export const fetchJobsFromPlatform = async (platformId, options = {}) => {
     return items
       .filter((it) => it && !it.deleted && !it.dead && it.text)
       .map((it) => {
-        const plain = String(it.text).replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+        const plain = String(it.text)
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+          .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+          .replace(/&quot;/g, '"')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&amp;/g, '&')
+          .replace(/\s+/g, ' ')
+          .trim();
         const segs = plain.split('|').map((s) => s.trim()).filter(Boolean);
-        const companyName = (segs[0] || 'YC / HN Startup').slice(0, 60);
-        const title = (segs[1] || 'Software Engineer').slice(0, 120);
-        const location = (segs[2] || 'Remote').slice(0, 80);
+        const nonUrlSegs = segs.filter((s) => !/^https?:\/\//i.test(s) && !/^www\./i.test(s));
+        const companyName = (nonUrlSegs[0] || segs[0] || 'YC / HN Startup').slice(0, 60);
+        const title = (nonUrlSegs[1] || 'Software Engineer').slice(0, 120);
+        const location = (nonUrlSegs[2] || 'Remote').slice(0, 80);
         const urlMatch = String(it.text).match(/https?:\/\/[^\s"'<>]+/);
         return normalizeAtsJob({
           company: { companyId: makeCompanyId(companyName), name: companyName, country: 'Global' },

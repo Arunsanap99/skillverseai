@@ -1,5 +1,5 @@
 import { useActiveJobs } from '../../hooks/useActiveJobs';
-import { salaryLabel as formatSalary, checkedAt } from '../../components/recruitment/jobDisplay';
+import { salaryLabel as formatSalary, checkedAt, resolveApplyTarget } from '../../components/recruitment/jobDisplay';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -418,7 +418,7 @@ export default function RecruitmentOverviewPage() {
                   className="p-3.5 sm:p-4 rounded-xl border border-slate-200/90 dark:border-[#24324E] bg-slate-50/70 dark:bg-[#131C33] hover:border-indigo-500/50 transition-colors duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
                 >
                   <div className="flex items-start gap-3.5 min-w-0 lg:w-[40%]">
-                    <CompanyAvatar name={job.companyName || job.companyId} logoUrl={job.logoUrl} size="md" />
+                    <CompanyAvatar name={job.companyName || job.companyId} logoUrl={job.logoUrl} primaryColor={job.primaryColor} size="md" />
                     <div className="min-w-0 space-y-1">
                       <Link
                         to={`/app/recruitment/jobs/${encodeURIComponent(jobId)}`}
@@ -512,13 +512,31 @@ export default function RecruitmentOverviewPage() {
                     >
                       <Bookmark className="w-4 h-4" />
                     </button>
-                    <Link
-                      to={`/app/recruitment/jobs/${encodeURIComponent(jobId)}`}
-                      className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white transition-all"
-                    >
-                      <span>View &amp; Apply</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </Link>
+                    {(() => {
+                      const target = resolveApplyTarget(job);
+                      if (target.url) {
+                        return (
+                          <a
+                            href={target.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={target.isDirect ? 'Apply on official employer site' : 'Open original job listing'}
+                            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white transition-all whitespace-nowrap"
+                          >
+                            <span>Apply Now</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        );
+                      }
+                      return (
+                        <Link
+                          to={`/app/recruitment/jobs/${encodeURIComponent(jobId)}`}
+                          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-semibold border border-slate-200 dark:border-[#24324E] text-app-muted whitespace-nowrap"
+                        >
+                          <span>Unavailable</span>
+                        </Link>
+                      );
+                    })()}
                   </div>
                 </div>
               );

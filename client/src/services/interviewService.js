@@ -212,29 +212,50 @@ export const interviewService = {
       }
     };
 
-    if (!this._ttsCooldownUntil || Date.now() >= this._ttsCooldownUntil) {
-      try {
-        const baseURL = env.api.baseURL;
-        const response = await fetchWithTimeout(`${baseURL}/interviews/tts`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voice, geminiVoice }),
-        });
-
-        if (response.ok) {
-          this._ttsCooldownUntil = 0;
-          const blob = await response.blob();
-          return URL.createObjectURL(blob);
+    try {
+      const baseURL = env.api.baseURL;
+      const makeHeaders = async (forceRefresh = false) => {
+        const headers = { 'Content-Type': 'application/json' };
+        if (typeof auth?.authStateReady === 'function' && !auth.currentUser) {
+          await Promise.race([auth.authStateReady().catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
         }
-        this._ttsCooldownUntil = Date.now() + 10000;
-      } catch (error) {
-        this._ttsCooldownUntil = Date.now() + 10000;
-        console.warn('Backend TTS endpoint unavailable, using instant fallback:', error?.message || error);
+        if (auth?.currentUser) {
+          try {
+            const token = await auth.currentUser.getIdToken(forceRefresh);
+            if (token) headers.Authorization = `Bearer ${token}`;
+          } catch (_) {}
+        }
+        return headers;
+      };
+
+      const body = JSON.stringify({ text, voice, geminiVoice });
+      let response = await fetchWithTimeout(`${baseURL}/interviews/tts`, {
+        method: 'POST',
+        headers: await makeHeaders(false),
+        body,
+      });
+
+      // Retry once with a refreshed Firebase ID token if expired (401)
+      if (response.status === 401 && auth?.currentUser) {
+        response = await fetchWithTimeout(`${baseURL}/interviews/tts`, {
+          method: 'POST',
+          headers: await makeHeaders(true),
+          body,
+        });
       }
+
+      if (response.ok) {
+        this._ttsCooldownUntil = 0;
+        const blob = await response.blob();
+        if (blob && blob.size > 0) return URL.createObjectURL(blob);
+      }
+      this._ttsCooldownUntil = Date.now() + 4000;
+    } catch (error) {
+      this._ttsCooldownUntil = Date.now() + 4000;
+      console.warn('Backend TTS endpoint unavailable, using instant fallback:', error?.message || error);
     }
 
     // All TTS synthesis is proxied server-side via /api/v1/interviews/tts to keep provider keys private.
-
     return null;
   },
 

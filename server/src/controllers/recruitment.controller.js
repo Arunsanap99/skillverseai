@@ -59,6 +59,9 @@ import {
   testPlatformSource,
 } from '../services/recruitment/sources/globalSources.service.js';
 import { officialPosting, validEmployer } from '../services/recruitment/posting.js';
+import { sanitizeCompanyLogoUrl } from '../services/recruitment/branding.service.js';
+import { resolveNormalizedApplicationUrls } from '../services/recruitment/directApply.service.js';
+import { isAdminUser } from '../middleware/authorize.js';
 
 import { researchCompany } from '../services/recruitment/companyResearch.service.js';
 
@@ -69,22 +72,30 @@ export const getRecruitmentOverview = async (req, res) => {
 
 const enrichJobWithCompanyLinks = (job, c = {}) => {
   c = c || {};
-  const strictApplyUrl = officialPosting(job, c);
-  const fallbackHireDoorUrl = job.source === 'hiredoor' && job.directApplyUrl &&
-    !/hiredoor\.|linkedin\.|whatsapp\.|wa\.me|t\.me/i.test(job.directApplyUrl)
-    ? job.directApplyUrl
-    : '';
-  const directApplyUrl = strictApplyUrl || fallbackHireDoorUrl;
+  const urls = resolveNormalizedApplicationUrls(job, c);
+  const strictApplyUrl = urls.directApplyUrl || officialPosting(job, c);
+  const directApplyUrl = strictApplyUrl || '';
   const companyEmails = job.companyEmails?.length ? job.companyEmails : [...(c.recruitmentEmails || []), ...(c.publicEmails || [])].map((e) => e.email || e);
   const companyPhones = job.companyPhones?.length ? job.companyPhones : (c.publicPhoneNumbers || []).map((p) => p.display || p.phone || p);
+  const cleanLogo = sanitizeCompanyLogoUrl(c.logoUrl || job.logoUrl || '');
   return {
     ...job,
+    logoUrl: cleanLogo,
+    primaryColor: job.primaryColor || c.primaryColor || '',
+    originalSourceUrl: urls.originalSourceUrl,
     originalApplyUrl: directApplyUrl,
     directApplyUrl,
-    applyUrl: directApplyUrl,
-    applicationType: strictApplyUrl ? 'direct_employer' : directApplyUrl ? 'company_website' : 'unavailable',
-    careersUrl: job.careersUrl || c.careersUrl || '',
-    officialWebsite: job.officialWebsite || c.officialWebsite || '',
+    applyUrl: directApplyUrl || urls.originalSourceUrl || '',
+    applyUrlKind: urls.applyUrlKind,
+    companyWebsiteUrl: urls.companyWebsiteUrl,
+    companyCareersUrl: urls.companyCareersUrl,
+    jobDetailsUrl: urls.jobDetailsUrl,
+    applicationType: strictApplyUrl ? 'direct_employer' : urls.originalSourceUrl ? 'listing_fallback' : 'unavailable',
+    careersUrl: urls.companyCareersUrl || job.careersUrl || c.careersUrl || '',
+    officialWebsite: urls.companyWebsiteUrl || job.officialWebsite || c.officialWebsite || '',
+    vacancyVerifiedAt: job.vacancyVerifiedAt || null,
+    vacancyVerificationEvidence: job.vacancyVerificationEvidence || null,
+    shadowVacancyStatus: job.shadowVacancyStatus || null,
     companyEmails,
     companyPhones,
     applyUrlVerifiedAt: job.applyUrlVerifiedAt || '',
@@ -95,7 +106,7 @@ export const listRecruitmentJobs = async (req, res) => {
   const [data, companies] = await Promise.all([
     queryJobs({
       ...req.query,
-      includeAllStatuses: req.query.includeAllStatuses === 'true' && req.user?.role === 'admin',
+      includeAllStatuses: req.query.includeAllStatuses === 'true' && isAdminUser(req.user),
     }),
     listAllCompaniesRaw().catch(() => []),
   ]);
@@ -162,12 +173,14 @@ export const unsaveRecruitmentJob = async (req, res) => {
 
 // --- Admin Endpoints ---
 export const getAdminOverview = async (req, res) => {
-  const data = await getAdminDashboardData();
+  const forceRefresh = req.query?.fresh === '1';
+  const data = await getAdminDashboardData({ forceRefresh });
   return res.status(200).json({
     success: true,
     data: {
       ...data,
       sources: getSourcesCatalog(),
+      fetchedAt: new Date().toISOString(),
     },
   });
 };

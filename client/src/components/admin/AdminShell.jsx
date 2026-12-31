@@ -17,7 +17,6 @@ import {
   Search,
   Sun,
   Moon,
-  RefreshCw,
   Menu,
   X,
   ArrowLeft,
@@ -37,6 +36,8 @@ export function AdminShell({
   onSearchChange,
   loading = false,
   onRefresh,
+  lastUpdated = null,
+  syncError = '',
   children,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -223,11 +224,29 @@ export function AdminShell({
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
-            {onRefresh && (
-              <Button variant="outline" size="sm" onClick={onRefresh} className="h-8 gap-1.5 text-xs">
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">Refresh</span>
-              </Button>
+            {lastUpdated && (
+              <span
+                title={`Last synced at ${new Date(lastUpdated).toLocaleTimeString()}`}
+                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg border text-[11px] font-medium tabular-nums ${
+                  syncError
+                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                    : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    syncError ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                  }`}
+                />
+                <span>
+                  {syncError ? 'Degraded' : 'Live'} ·{' '}
+                  {new Date(lastUpdated).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
+                </span>
+              </span>
             )}
             <div className="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-[#24324D]">
               <div className="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
@@ -299,6 +318,24 @@ export function AdminShell({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {syncError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200"
+            >
+              <span>{syncError}</span>
+              {onRefresh && (
+                <button
+                  type="button"
+                  onClick={onRefresh}
+                  className="font-semibold underline hover:no-underline cursor-pointer"
+                >
+                  Retry now
+                </button>
+              )}
             </div>
           )}
 

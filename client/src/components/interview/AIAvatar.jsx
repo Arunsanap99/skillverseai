@@ -247,14 +247,14 @@ export const AIAvatar = React.memo(({
   const streamMatchesPersona = !webrtcMeta?.personaId || webrtcMeta.personaId === persona?.id;
   const showLiveVideo = Boolean(webrtcStream && streamMatchesPersona && isWebrtcPlaying && !showActiveMuseTalk &&
     (!isSpeaking || avatarMode === 'wav2lip256' || avatarMode === 'musetalk_remote'));
+  // Prefer real audio-clock-synced viseme + LivePortrait idle eye-contact/motion track whenever the atlas is ready;
+  // only fall back to the looped intro preview MP4 if the viseme atlas has not loaded yet.
+  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
+    visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
   const showTalkingPreview = Boolean(!showLiveVideo && !showActiveMuseTalk &&
+    !showWordVisemeCanvas &&
     talkingPreviewUrl && !talkingPreviewFailed && isSpeaking && isAudioPlaying);
   const showActiveTalkingPreview = Boolean(showTalkingPreview && playingTalkingPreview === talkingPreviewUrl);
-  // Fall back to the 60fps viseme + blink + head-motion canvas whenever live WebRTC
-  // or the full-frame talking/idle MP4 is unavailable or still failing to play.
-  const showWordVisemeCanvas = Boolean(!showLiveVideo && !showActiveMuseTalk &&
-    !showActiveTalkingPreview &&
-    visemeAtlas?.img && ((isSpeaking && isAudioPlaying) || idleFailed));
 
   const motionTrack = !idleFailed && playingIdle === idleVideoUrl && visemeAtlas?.mouth
     ? mouthTracks[avatarKey] : null;
@@ -334,7 +334,8 @@ export const AIAvatar = React.memo(({
       }, 125 + Math.random() * 35);
     };
     const scheduleBlink = () => {
-      const delayMs = 2200 + Math.random() * 1800;
+      // Natural human blink interval (~2.8–5.0s) for steady, attentive eye contact
+      const delayMs = 2800 + Math.random() * 2200;
       blinkTimeout = setTimeout(() => triggerBlink(true), delayMs);
     };
     scheduleBlink();
@@ -388,54 +389,38 @@ export const AIAvatar = React.memo(({
     }
     const idle = idleVideoRef.current;
     let lastX = 0, lastY = 0, lastPose = null;
-    let prevPose = 'REST';
-    let poseBlend = 1;
-    let lastBlend = -1;
     // Anchor the mouth to the presented frame of the 25 fps motion track.
     let presentedFrame, frameHandle;
     if (motionTrack && idle?.requestVideoFrameCallback) {
       const followFrame = (_, { mediaTime }) => {
         presentedFrame = Math.round(mediaTime * 25) % motionTrack.length;
-        paintMouth(lastDrawnTileRef.current || 'REST', poseBlend);
+        paintMouth(lastDrawnTileRef.current || 'REST');
         frameHandle = idle.requestVideoFrameCallback(followFrame);
       };
       frameHandle = idle.requestVideoFrameCallback(followFrame);
     }
-    function paintMouth(key, blend = 1) {
-      const alpha = Math.max(0, Math.min(1, blend));
+    // Draw a single solid feathered lip pose per syllable — zero semi-transparent ghosting between frames.
+    function paintMouth(key) {
       if (motionTrack && idle) {
         const frame = presentedFrame ?? Math.floor(idle.currentTime * 25) % motionTrack.length;
         const [x, y] = motionTrack[frame];
-        if (lastPose === key && lastX === x && lastY === y && Math.abs(lastBlend - alpha) < 0.02) return;
+        if (lastPose === key && lastX === x && lastY === y) return;
         const { strip, poses, w, h } = mouth;
         if (lastPose !== null) ctx.clearRect(438 + lastX, 166 + lastY, w + 4, h + 4);
-        if (alpha < 1 && prevPose && prevPose !== 'REST' && poses[prevPose] !== undefined) {
-          ctx.globalAlpha = 1 - alpha;
-          ctx.drawImage(strip, 0, poses[prevPose], w, h, 440 + x, 168 + y, w, h);
-        }
-        if (key !== 'REST' && poses[key] !== undefined && alpha > 0) {
-          ctx.globalAlpha = alpha;
+        if (key !== 'REST' && poses[key] !== undefined) {
           ctx.drawImage(strip, 0, poses[key], w, h, 440 + x, 168 + y, w, h);
         }
-        ctx.globalAlpha = 1;
         lastX = x;
         lastY = y;
         lastPose = key;
-        lastBlend = alpha;
         return;
       }
-      if (!mouth) return paintRegion(key, 440, 168, 144, 108, alpha);
+      if (!mouth) return paintRegion(key, 440, 168, 144, 108, 1);
       const { strip, poses, w, h } = mouth;
       paintRegion('REST', 440, 168, w, h);
-      if (alpha < 1 && prevPose && prevPose !== 'REST' && poses[prevPose] !== undefined) {
-        ctx.globalAlpha = 1 - alpha;
-        ctx.drawImage(strip, 0, poses[prevPose], w, h, 440, 168, w, h);
-      }
-      if (key !== 'REST' && poses[key] !== undefined && alpha > 0) {
-        ctx.globalAlpha = alpha;
+      if (key !== 'REST' && poses[key] !== undefined) {
         ctx.drawImage(strip, 0, poses[key], w, h, 440, 168, w, h);
       }
-      ctx.globalAlpha = 1;
     }
     const drawPortrait = () => {
       if (portrait?.naturalWidth === width) ctx.drawImage(portrait, 0, 0);
@@ -450,24 +435,22 @@ export const AIAvatar = React.memo(({
     }
     let blink = 0;
     let previousFrame = performance.now();
-    const smoothHead = { x: 0, y: 0, rot: 0, scale: 1.018 };
-    let latestSampleLevel = 0;
-    let latestHeadCue = latestPropsRef.current.visemeHeadCue;
+    // Keep head & framing strictly centered (no synthetic sway, tilt, bob, or zoom animation)
+    if (headStage) headStage.style.transform = '';
 
     if (import.meta.env?.DEV) {
-      console.info('[AIAvatarPipeline] started 60fps head + smooth viseme loop', { avatarKey, showActiveMuseTalk });
+      console.info('[AIAvatarPipeline] started audio-locked viseme loop', { avatarKey, showActiveMuseTalk });
     }
 
     const renderFrame = (now) => {
       const sync = isSpeaking && isAudioPlaying ? lipSyncRef?.current : null;
       const dt = Math.min(80, Math.max(0, now - previousFrame));
       previousFrame = now;
-      if (now - lastLipTickMs >= 15) {
+      if (now - lastLipTickMs >= 14) {
         lastLipTickMs = now;
         const fallback = latestPropsRef.current;
         let sampleVis = fallback.activeViseme || 'REST';
         let sampleLevel = fallback.clampedLevel;
-        let headCue = fallback.visemeHeadCue;
 
         if (sync) {
           if (sync.audioEl && !sync.audioEl.paused && !sync.audioEl.ended) {
@@ -480,62 +463,43 @@ export const AIAvatar = React.memo(({
               const s = sampleVisemeAtTime(tl, sampleSec);
               sampleVis = s.viseme;
               sampleLevel = s.openness;
-              headCue = s.headCue;
             }
           } else if (sync.ttsStartedAtMs > 0 && sync.textTimeline) {
             const rawElapsed = (now - sync.ttsStartedAtMs) / 1000;
             const rateScale = sync.rateScale || 1;
             const rawClock = Math.max(0, rawElapsed * rateScale + (sync.boundaryOffsetSec || 0));
             const s = rawClock > sync.textTimeline.duration
-              ? { viseme: 'REST', openness: 0, headCue: null }
+              ? { viseme: 'REST', openness: 0 }
               : sampleVisemeAtTime(sync.textTimeline, rawClock);
             sampleVis = s.viseme;
             sampleLevel = s.openness;
-            headCue = s.headCue;
           }
         }
 
-        latestSampleLevel = sampleLevel;
-        latestHeadCue = headCue;
-
-        // Responsive speech timing: close quickly on pauses and follow every syllable cleanly.
+        // Track real decoded audio waveform tightly: close fast on silence, switch cleanly on syllables.
         const targetKey = meta.visemes[sampleVis] ? sampleVis : 'REST';
         if (targetKey === 'REST') quietSince ??= now;
         else quietSince = null;
-        const stable = quietSince === null || now - quietSince >= 35;
+        const stable = quietSince === null || now - quietSince >= 15;
         const closing = targetKey === 'MBP' || targetKey === 'REST';
-        const opening = lastDrawnTileRef.current === 'MBP';
-        const stressedVowel = sampleLevel > 0.52 && ['AA', 'EH', 'EE', 'OH', 'OO'].includes(targetKey)
-          && ['FV', 'TH', 'DD', 'CH', 'KK', 'EH'].includes(lastDrawnTileRef.current);
-        const softening = sampleLevel < 0.48 && ['AA', 'OH', 'OO'].includes(lastDrawnTileRef.current);
         const timeline = sync?.timeline || sync?.textTimeline;
         const cue = timeline?.cues?.[timeline.activeCueIdx];
         const changedSound = cue && cue !== drawnCue && cue.viseme === targetKey;
-        const holdMs = closing ? 35 : opening || stressedVowel || softening || changedSound ? 45 : 70;
+        const holdMs = closing ? 20 : changedSound ? 30 : 40;
         const ready = !lastDrawnTileRef.current || lastDrawnTileRef.current === 'REST'
           || now - lastTileSwitchMs >= holdMs;
         if (stable && ready && targetKey !== lastDrawnTileRef.current) {
-          prevPose = lastDrawnTileRef.current || 'REST';
           lastDrawnTileRef.current = targetKey;
-          drawnCue = cue;
+          drawnCue = cue || null;
           lastTileSwitchMs = now;
-          poseBlend = 0;
+          paintMouth(targetKey);
         }
       }
 
-      // Smooth cross-fade (~50ms) between consecutive viseme poses so lips glide naturally.
-      const wasBlending = poseBlend < 1;
-      if (wasBlending) {
-        poseBlend = Math.min(1, poseBlend + dt / 50);
-      }
-
       if (motionTrack) {
-        paintMouth(lastDrawnTileRef.current || 'REST', poseBlend);
+        paintMouth(lastDrawnTileRef.current || 'REST');
         rafId = requestAnimationFrame(renderFrame);
         return;
-      }
-      if (wasBlending && lastDrawnTileRef.current) {
-        paintMouth(lastDrawnTileRef.current, poseBlend);
       }
       const nextBlink = blinkStateRef.current ? Math.min(1, blink + dt / 65) : Math.max(0, blink - dt / 95);
       if (blink !== nextBlink && meta.visemes.BLINK_REST) {
@@ -544,17 +508,6 @@ export const AIAvatar = React.memo(({
         if (blink) paintRegion('BLINK_REST', 368, 92, 288, 76, blink);
       }
 
-      if (headStage) {
-        const tSec = now * 0.001;
-        const easing = 1 - Math.exp(-dt / 145);
-        const targetX = (latestHeadCue?.x || 0) * 0.55 + Math.sin(tSec * 0.72) * 2;
-        const targetY = (latestHeadCue?.y || 0) * 0.55 + Math.sin(tSec * 1.35) * 1.6 + latestSampleLevel * 2;
-        const targetRot = (latestHeadCue?.rot || 0) * 0.55 + Math.sin(tSec * 0.65) * 0.55;
-        smoothHead.x += (targetX - smoothHead.x) * easing;
-        smoothHead.y += (targetY - smoothHead.y) * easing;
-        smoothHead.rot += (targetRot - smoothHead.rot) * easing;
-        headStage.style.transform = `translate3d(${smoothHead.x.toFixed(2)}px, ${smoothHead.y.toFixed(2)}px, 0) rotate(${smoothHead.rot.toFixed(2)}deg) scale(${smoothHead.scale.toFixed(4)})`;
-      }
       rafId = requestAnimationFrame(renderFrame);
     };
 
@@ -644,7 +597,7 @@ export const AIAvatar = React.memo(({
               webrtcVideoRef.current.play().catch(() => { });
             }
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-200 ${showLiveVideo ? 'opacity-100 z-[4]' : 'opacity-0 pointer-events-none z-0'}`}
+          className={`absolute inset-0 w-full h-full object-cover object-center ${showLiveVideo ? 'opacity-100 z-[4]' : 'opacity-0 pointer-events-none z-0'}`}
         />
       )}
       {/* MuseTalk Library Lip-Sync Video Layer (full-frame audio-synced MP4, zero cutout masks) */}
@@ -665,7 +618,7 @@ export const AIAvatar = React.memo(({
             setIsVideoPlaying(false);
             onVideoError && onVideoError(e);
           }}
-          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-200 ${showActiveMuseTalk ? 'opacity-100 z-[3]' : 'opacity-0 pointer-events-none z-0'
+          className={`absolute inset-0 w-full h-full object-cover object-center ${showActiveMuseTalk ? 'opacity-100 z-[3]' : 'opacity-0 pointer-events-none z-0'
             }`}
         />
       )}
@@ -683,20 +636,19 @@ export const AIAvatar = React.memo(({
           playsInline
           onPlaying={() => setPlayingTalkingPreview(talkingPreviewUrl)}
           onError={() => setTalkingPreviewFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-200 ${showActiveTalkingPreview ? 'opacity-100 z-[2]' : 'opacity-0 pointer-events-none z-0'}`}
+          className={`absolute inset-0 w-full h-full object-cover object-center ${showActiveTalkingPreview ? 'opacity-100 z-[2]' : 'opacity-0 pointer-events-none z-0'}`}
         />
       )}
 
       {/* Real-Time Word & Phoneme Synchronized MuseTalk Portrait Layer (fallback only if preview MP4 fails) */}
       <div
         ref={headStageRef}
-        style={{ transformOrigin: '50% 42%' }}
-        className={`absolute inset-0 w-full h-full will-change-transform transition-opacity duration-100 ${showWordVisemeCanvas ? 'opacity-100 z-[2]' : 'opacity-0 pointer-events-none z-0'}`}
+        className={`absolute inset-0 w-full h-full ${showWordVisemeCanvas ? 'opacity-100 z-[2]' : 'opacity-0 pointer-events-none z-0'}`}
       >
         <canvas
           ref={visemeCanvasRef}
           aria-hidden="true"
-          className="w-full h-full object-cover object-[50%_18%]"
+          className="w-full h-full object-cover object-center"
         />
       </div>
 
@@ -713,7 +665,7 @@ export const AIAvatar = React.memo(({
           muted
           playsInline
           onError={() => setIdleFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-opacity duration-100 ${playingIdle !== activeIdleVideoUrl || (showWordVisemeCanvas && !overlayOnVideo) ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-[1]'
+          className={`absolute inset-0 w-full h-full object-cover object-center ${playingIdle !== activeIdleVideoUrl || (showWordVisemeCanvas && !overlayOnVideo) ? 'opacity-0 pointer-events-none z-0' : 'opacity-100 z-[1]'
             }`}
         />
       )}
@@ -723,7 +675,7 @@ export const AIAvatar = React.memo(({
         ref={portraitRef}
         src={avatarImage}
         alt={`${displayName} — ${displayTitle}`}
-        className="absolute inset-0 w-full h-full object-cover object-[50%_18%] z-0"
+        className="absolute inset-0 w-full h-full object-cover object-center z-0"
       />
 
       {/* Autoplay Unblock Banner when browser blocks unmuted video/audio */}
@@ -755,9 +707,9 @@ export const AIAvatar = React.memo(({
                     : 'bg-slate-950/90 text-slate-200 border-white/15'
               }`}
           >
-            {hasActiveMedia && <Volume2 className="w-3 h-3 text-emerald-300 animate-pulse" aria-hidden="true" />}
-            {isListening && <Mic className="w-3 h-3 text-indigo-300 animate-pulse" aria-hidden="true" />}
-            {(isThinking || (isSpeaking && !hasActiveMedia)) && <Sparkles className="w-3 h-3 text-amber-300 animate-pulse" aria-hidden="true" />}
+            {hasActiveMedia && <Volume2 className="w-3 h-3 text-emerald-300" aria-hidden="true" />}
+            {isListening && <Mic className="w-3 h-3 text-indigo-300" aria-hidden="true" />}
+            {(isThinking || (isSpeaking && !hasActiveMedia)) && <Sparkles className="w-3 h-3 text-amber-300" aria-hidden="true" />}
             {isReconnecting && <WifiOff className="w-3 h-3 text-rose-300" aria-hidden="true" />}
             <span>{statusLabel}</span>
           </div>
