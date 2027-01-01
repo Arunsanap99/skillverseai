@@ -48,49 +48,50 @@ export const TIMEZONE = 'Asia/Kolkata';
  * Staggered offsets prevent simultaneous CPU/RAM/API spikes.
  */
 export const DEFAULT_SCHEDULE_REGISTRY = [
-  // Every 30 minutes (priority sources)
-  { id: 'hiredoor', label: 'HireDoor', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 0, mode: 'platform', platform: 'hiredoor' },
-  { id: 'linkedin', label: 'LinkedIn', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 3, mode: 'platform', platform: 'linkedin' },
-  { id: 'devsunite', label: 'DevsUnite', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 6, mode: 'platform', platform: 'devsunite' },
-  { id: 'unstop', label: 'Unstop', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 9, mode: 'platform', platform: 'unstop' },
-  { id: 'internshala', label: 'Internshala', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 12, mode: 'india-portal', portal: 'internshala' },
-  { id: 'apna', label: 'Apna', group: 'priority', enabled: true, intervalMinutes: 30, staggerOffsetMin: 15, mode: 'platform', platform: 'apna' },
+  // Every 2 hours (priority sources, staggered so all run fairly inside free-tier quota)
+  { id: 'hiredoor', label: 'HireDoor', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 0, mode: 'platform', platform: 'hiredoor' },
+  { id: 'linkedin', label: 'LinkedIn', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 10, mode: 'platform', platform: 'linkedin' },
+  { id: 'devsunite', label: 'DevsUnite', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 20, mode: 'platform', platform: 'devsunite' },
+  { id: 'unstop', label: 'Unstop', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 30, mode: 'platform', platform: 'unstop' },
+  { id: 'internshala', label: 'Internshala', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 40, mode: 'india-portal', portal: 'internshala' },
+  { id: 'apna', label: 'Apna', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 50, mode: 'platform', platform: 'apna' },
 
-  // Every 1 hour
-  { id: 'naukri', label: 'Naukri', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 18, mode: 'india-portal', portal: 'naukri' },
-  { id: 'wellfound', label: 'Wellfound', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 21, mode: 'india-portal', portal: 'wellfound' },
-  { id: 'cutshort', label: 'Cutshort', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 24, mode: 'india-portal', portal: 'cutshort' },
-  { id: 'direct_url_recovery', label: 'Unresolved Direct URL Recovery', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 27, mode: 'enrichment' },
+  // Every 3 hours (high-signal portals + direct apply URL recovery)
+  { id: 'naukri', label: 'Naukri', group: 'hourly', enabled: true, intervalMinutes: 180, staggerOffsetMin: 18, mode: 'india-portal', portal: 'naukri' },
+  { id: 'wellfound', label: 'Wellfound', group: 'hourly', enabled: true, intervalMinutes: 180, staggerOffsetMin: 36, mode: 'india-portal', portal: 'wellfound' },
+  { id: 'cutshort', label: 'Cutshort', group: 'hourly', enabled: true, intervalMinutes: 180, staggerOffsetMin: 54, mode: 'india-portal', portal: 'cutshort' },
+  { id: 'direct_url_recovery', label: 'Unresolved Direct URL Recovery', group: 'hourly', enabled: true, intervalMinutes: 180, staggerOffsetMin: 72, mode: 'enrichment' },
 
-  // Every 2 hours
-  { id: 'indeed', label: 'Indeed', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 30, mode: 'india-portal', portal: 'indeed' },
-  { id: 'foundit', label: 'Foundit', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 33, mode: 'india-portal', portal: 'foundit' },
-  { id: 'shine', label: 'Shine', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 36, mode: 'india-portal', portal: 'shine' },
-  { id: 'aicte', label: 'AICTE', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 39, mode: 'india-portal', portal: 'aicte' },
-  { id: 'freshersworld', label: 'Freshersworld', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 42, mode: 'india-portal', portal: 'freshersworld' },
-  { id: 'instahyre', label: 'Instahyre', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 45, mode: 'india-portal', portal: 'instahyre' },
-  { id: 'hirist', label: 'Hirist', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 48, mode: 'india-portal', portal: 'hirist' },
-  { id: 'glassdoor', label: 'Glassdoor', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 51, mode: 'india-portal', portal: 'glassdoor' },
-  { id: 'weekday', label: 'Weekday', group: 'bi_hourly', enabled: true, intervalMinutes: 120, staggerOffsetMin: 54, mode: 'india-portal', portal: 'weekday' },
+  // Every 6 hours (secondary portals, staggered)
+  { id: 'indeed', label: 'Indeed', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 15, mode: 'india-portal', portal: 'indeed' },
+  { id: 'foundit', label: 'Foundit', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 45, mode: 'india-portal', portal: 'foundit' },
+  { id: 'shine', label: 'Shine', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 75, mode: 'india-portal', portal: 'shine' },
+  { id: 'aicte', label: 'AICTE', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 105, mode: 'india-portal', portal: 'aicte' },
+  { id: 'freshersworld', label: 'Freshersworld', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 135, mode: 'india-portal', portal: 'freshersworld' },
+  { id: 'instahyre', label: 'Instahyre', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 165, mode: 'india-portal', portal: 'instahyre' },
+  { id: 'hirist', label: 'Hirist', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 195, mode: 'india-portal', portal: 'hirist' },
+  { id: 'glassdoor', label: 'Glassdoor', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 225, mode: 'india-portal', portal: 'glassdoor' },
+  { id: 'weekday', label: 'Weekday', group: 'bi_hourly', enabled: true, intervalMinutes: 360, staggerOffsetMin: 255, mode: 'india-portal', portal: 'weekday' },
 
-  // PRN — PAN India Discovery Engine dedicated schedules
-  { id: 'prn_pan_india', label: 'PRN — New Vacancy Discovery (1h)', group: 'hourly', enabled: true, intervalMinutes: 60, staggerOffsetMin: 8, mode: 'prn_discovery' },
-  { id: 'prn_startup_discovery', label: 'PRN — Startup & Employer Discovery (3h)', group: 'maintenance', enabled: true, intervalMinutes: 180, staggerOffsetMin: 14, mode: 'prn_startups' },
-  { id: 'prn_careers_refresh', label: 'PRN — Career Pages Refresh (6h)', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 26, mode: 'prn_careers_refresh' },
+  // PRN — PAN India Discovery Engine dedicated automatic IST schedules
+  { id: 'prn_pan_india', label: 'PRN — New Vacancy Discovery (2h)', group: 'priority', enabled: true, intervalMinutes: 120, staggerOffsetMin: 15, mode: 'prn_discovery' },
+  { id: 'prn_startup_discovery', label: 'PRN — Startup & Employer Discovery (6h)', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 25, mode: 'prn_startups' },
+  { id: 'prn_careers_refresh', label: 'PRN — Career Pages Refresh (6h)', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 55, mode: 'prn_careers_refresh' },
   { id: 'prn_directory_refresh', label: 'PRN — Geographical Directory Refresh (Weekly)', group: 'maintenance', enabled: true, intervalMinutes: 10080, staggerOffsetMin: 40, mode: 'prn_directory_refresh' },
-  // Every 3 hours & 6 hours
-  { id: 'logo_and_hr_enrichment', label: 'Logo & HR Contact Enrichment', group: 'maintenance', enabled: true, intervalMinutes: 180, staggerOffsetMin: 10, mode: 'branding_enrichment' },
-  { id: 'ats_boards_and_discovery', label: 'All ATS Boards & New Employers', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 20, mode: 'ats_discovery' },
 
-  // Daily IST jobs
-  { id: 'expired_cleanup', label: 'Expired Job Cleanup & Revalidation', group: 'daily', enabled: true, dailyTimeIst: '02:00', mode: 'expired_cleanup' },
+  // Every 6 hours (branding, HR enrichment & ATS board refresh)
+  { id: 'logo_and_hr_enrichment', label: 'Logo & HR Contact Enrichment', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 35, mode: 'branding_enrichment' },
+  { id: 'ats_boards_and_discovery', label: 'All ATS Boards & New Employers', group: 'maintenance', enabled: true, intervalMinutes: 360, staggerOffsetMin: 65, mode: 'ats_discovery' },
+
+  // Daily IST jobs (fixed Asia/Kolkata clock times)
+  { id: 'expired_cleanup', label: 'Expired Job Cleanup (30d post-expiry delete)', group: 'daily', enabled: true, dailyTimeIst: '02:00', mode: 'expired_cleanup' },
   { id: 'historical_reconciliation', label: 'Full Historical Reconciliation', group: 'daily', enabled: true, dailyTimeIst: '03:00', mode: 'reconciliation' },
-  { id: 'all_india_36_regions', label: 'All-India 28 States + 8 UTs Sweep', group: 'daily', enabled: true, dailyTimeIst: '06:00', mode: 'all_india' },
+  { id: 'all_india_36_regions', label: 'All-India 28 States + 8 UTs Sweep (PRN)', group: 'daily', enabled: true, dailyTimeIst: '06:00', mode: 'all_india' },
 ];
 
 const CHECKPOINT_KEY = 'centralized_scheduler_state';
 const QUOTA_COOLDOWN_MS = 60 * 60 * 1000; // Auto-pause scheduled runs for 1h on Firestore RESOURCE_EXHAUSTED
-const DAILY_SCHEDULE_BUDGET = Number(process.env.DAILY_SCHEDULE_BUDGET || 96);
+const DAILY_SCHEDULE_BUDGET = Number(process.env.DAILY_SCHEDULE_BUDGET || 180);
 const inFlight = new Set();
 const stateMap = new Map();
 let historyLog = [];
@@ -300,22 +301,27 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
   return { ok: entry.status === 'completed', entry };
 };
 
+export const runNextDueScheduledSource = async ({ trigger = 'schedule' } = {}) => {
+  await ensureStateLoaded();
+  const now = Date.now();
+  const due = Array.from(stateMap.values())
+    .filter((entry) => entry.enabled && !inFlight.has(entry.id) && entry.nextRun && Date.parse(entry.nextRun) <= now)
+    .sort((a, b) => Date.parse(a.nextRun) - Date.parse(b.nextRun));
+  if (due.length === 0) {
+    return { ok: true, triggered: false, reason: 'no_source_due', dueCount: 0 };
+  }
+  const target = due[0];
+  const res = await runScheduledSourceNow(target.id, { trigger });
+  return { ...res, triggered: true, sourceId: target.id, remainingDue: Math.max(0, due.length - 1) };
+};
+
 export const startCentralizedScheduler = async () => {
   await ensureStateLoaded();
   if (schedulerInterval) clearInterval(schedulerInterval);
-  logger.info({ sources: stateMap.size, timezone: TIMEZONE }, 'Centralized IST Auto Discovery Scheduler active');
+  logger.info({ sources: stateMap.size, timezone: TIMEZONE, dailyBudget: DAILY_SCHEDULE_BUDGET }, 'Centralized IST Auto Discovery Scheduler active');
 
   schedulerInterval = setInterval(async () => {
-    const now = Date.now();
-    for (const entry of stateMap.values()) {
-      if (!entry.enabled || inFlight.has(entry.id)) continue;
-      const dueMs = entry.nextRun ? Date.parse(entry.nextRun) : 0;
-      if (Number.isFinite(dueMs) && now >= dueMs) {
-        // Trigger at most one due source per 60s tick to prevent simultaneous overload
-        void runScheduledSourceNow(entry.id, { trigger: 'schedule' });
-        break;
-      }
-    }
+    void runNextDueScheduledSource({ trigger: 'schedule' });
   }, 60 * 1000);
   if (schedulerInterval.unref) schedulerInterval.unref();
 };

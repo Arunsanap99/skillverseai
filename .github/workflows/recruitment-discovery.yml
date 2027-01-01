@@ -25,8 +25,12 @@ jobs:
             exit 0
           fi
           curl -fsS --max-time 60 "$API_BASE_URL/api/v1/health" || true
-          curl -fsS --max-time 60 -X POST \
+          curl -fsS --max-time 90 -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
-            -d '{"mode":"platform","platform":"linkedin"}' \
-            "$API_BASE_URL/api/v1/recruitment/admin/scan" || true
+            "$API_BASE_URL/api/v1/recruitment/admin/schedules/run-due" || true
+          curl -fsS --max-time 90 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"maxDistricts":2,"mode":"all"}' \
+            "$API_BASE_URL/api/v1/recruitment/admin/prn/run" || true

@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
 import {
   getScheduleSnapshot,
+  runNextDueScheduledSource,
   runScheduledSourceNow,
   updateSourceSchedule,
 } from '../services/recruitment/autoScheduler.service.js';
@@ -141,6 +142,15 @@ router.patch('/admin/schedules/:sourceId', authenticate, authorize(['admin']), a
     const updated = await updateSourceSchedule(req.params.sourceId, req.body || {});
     if (!updated) return res.status(404).json({ success: false, message: 'Schedule source not found' });
     return res.json({ success: true, schedule: updated });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/admin/schedules/run-due', allowAdminOrCron, async (_req, res, next) => {
+  try {
+    const result = await runNextDueScheduledSource({ trigger: 'schedule' });
+    return res.json({ success: true, ...result });
   } catch (err) {
     return next(err);
   }
