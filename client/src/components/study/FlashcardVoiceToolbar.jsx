@@ -27,6 +27,7 @@ const loadPrefs = () => {
 export const FlashcardVoiceToolbar = ({
   cardId,
   deckId,
+  deckLanguage = '',
   questionText = '',
   answerText = '',
   flipped = false,
@@ -38,11 +39,29 @@ export const FlashcardVoiceToolbar = ({
   const [autoReadQ, setAutoReadQ] = useState(true);
   const [autoReadA, setAutoReadA] = useState(true);
   const prevToggleRef = useRef(toggleTick);
+  const prevDeckLangRef = useRef('');
+
+  // Auto-sync voice language strictly to the active deck's selected language
+  useEffect(() => {
+    const rawLang = String(deckLanguage || '').trim();
+    if (!rawLang || rawLang === prevDeckLangRef.current) return;
+    prevDeckLangRef.current = rawLang;
+    const mapped = /marathi/i.test(rawLang)
+      ? 'mr'
+      : /^(hindi|hinglish)$/i.test(rawLang)
+        ? 'hi'
+        : 'en';
+    tts.setLang(mapped);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deckLanguage, deckId]);
 
   // Hydrate persisted preferences once on mount
   useEffect(() => {
     const prefs = loadPrefs();
-    tts.setLang(prefs.lang);
+    // Respect active deck language when present; otherwise use saved preference
+    if (!String(deckLanguage || '').trim()) {
+      tts.setLang(prefs.lang);
+    }
     tts.setRate(prefs.rate);
     setAutoReadQ(prefs.autoReadQ);
     setAutoReadA(prefs.autoReadA);

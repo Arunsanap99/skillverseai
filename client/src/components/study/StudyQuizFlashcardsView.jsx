@@ -333,7 +333,16 @@ export const StudyQuizFlashcardsView = ({
       }
       await onRefresh?.();
     } catch (err) {
-      toast.error(err?.message || 'Failed to save review');
+      if (err?.status === 404 || err?.response?.status === 404 || /not found/i.test(String(err?.message || ''))) {
+        toast.info('This flashcard deck expired after a server restart. Refreshing decks...');
+        setFlipped(false);
+        setShowHint(false);
+        setCardIdx(0);
+        setActiveDeckId('');
+        await onRefresh?.();
+      } else {
+        toast.error(err?.message || 'Failed to save review');
+      }
     } finally {
       setSubmittingReview(false);
     }
@@ -1379,6 +1388,7 @@ export const StudyQuizFlashcardsView = ({
                         <FlashcardVoiceToolbar
                           cardId={currentCard.id}
                           deckId={activeDeck?.id}
+                          deckLanguage={activeDeck?.language || fcLang || 'English'}
                           questionText={currentCard.front || ''}
                           answerText={`${currentCard.back || ''}${currentCard.explanation ? `. ${currentCard.explanation}` : ''}`}
                           flipped={flipped}

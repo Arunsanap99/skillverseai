@@ -476,6 +476,7 @@ export const StudyFlashcardsView = ({
                 <FlashcardVoiceToolbar
                   cardId={currentCard.id}
                   deckId={activeDeck?.id}
+                  deckLanguage={activeDeck?.language || 'English'}
                   questionText={currentCard.front || ''}
                   answerText={`${currentCard.back || ''}${currentCard.explanation ? `. ${currentCard.explanation}` : ''}`}
                   flipped={flipped}

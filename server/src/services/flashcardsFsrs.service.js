@@ -239,7 +239,15 @@ export async function generateSmartFlashcards(uid, opts = {}) {
     `- "ordering" (drag-and-drop sequence, items: [...]) / "matching" (pairs: [{"left":"...","right":"..."}]).`,
     `- "mcq" (options: [...], correctIndex: 0-3) / "true_false" (isTrue: true|false) / "cloze" ({{c1::answer}}) / "diagram" (mermaid).`,
     `Rules:`,
-    `- Keep visible educational text, code, and formulas in English even in Hinglish mode.`,
+    `CRITICAL LANGUAGE FOCUS: User selected "${language}".`,
+    /marathi/i.test(String(language))
+      ? `- Write EVERY front, back, hint, and explanation strictly in clear, natural Marathi (Devanagari script). Keep only code snippets, formulas, and technical identifiers in English.`
+      : /hindi/i.test(String(language))
+        ? `- Write EVERY front, back, hint, and explanation strictly in clear, natural Hindi (Devanagari script). Keep only code snippets, formulas, and technical identifiers in English.`
+        : /hinglish/i.test(String(language))
+          ? `- Write EVERY front, back, hint, and explanation strictly in natural Hinglish (conversational Hindi in Roman script mixed with standard English technical terms). Keep code snippets and formulas unchanged.`
+          : `- Write EVERY front, back, hint, and explanation strictly in clear, natural English.`,
+    `- Write voice-friendly sentences so AI text-to-speech reads every question and answer naturally and clearly.`,
     `- Include badgeLabel (e.g. "JAVA / PREDICT THE OUTPUT", "DSA / BINARY SEARCH", "MATH / STEP SOLVER", "DBMS / NORMALIZATION").`,
     `- Include concise front/question (<= 30 words), crisp back/correctAnswer, 1 short hint, and 1-sentence explanation.`,
     `Return ONLY a valid JSON array of card objects.`,
