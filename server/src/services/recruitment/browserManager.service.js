@@ -120,7 +120,22 @@ export const setBrowserTaskControl = (taskId, action) => {
   return state;
 };
 
+export const isPlaywrightBrowserAvailable = () => {
+  if (process.env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD === '1') return false;
+  try {
+    const execPath = chromium.executablePath();
+    return Boolean(execPath && fs.existsSync(execPath));
+  } catch {
+    return false;
+  }
+};
+
 const getSharedBrowser = async ({ headless = true } = {}) => {
+  if (!isPlaywrightBrowserAvailable()) {
+    const err = new Error('Playwright Chromium executable is not installed on this runtime.');
+    err.code = 'BROWSER_UNAVAILABLE';
+    throw err;
+  }
   if (!headless) {
     return chromium.launch({ headless: false });
   }
@@ -208,6 +223,11 @@ export const runWithBrowserContext = async ({
         return result;
       } catch (err) {
         lastErr = err;
+        if (err?.code === 'BROWSER_UNAVAILABLE' || /Executable doesn't exist/i.test(String(err?.message || ''))) {
+          const cleanErr = new Error('Playwright Chromium executable is not installed on this runtime.');
+          cleanErr.code = 'BROWSER_UNAVAILABLE';
+          throw cleanErr;
+        }
         logger.warn({ sourceId, attempt: attempt + 1, err: err.message }, '[BrowserManager] Task attempt failed');
         if (!headless && browser) {
           await browser.close().catch(() => {});

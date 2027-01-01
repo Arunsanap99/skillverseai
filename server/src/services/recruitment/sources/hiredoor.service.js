@@ -1,4 +1,4 @@
-import { runWithBrowserContext } from '../browserManager.service.js';
+import { isPlaywrightBrowserAvailable, runWithBrowserContext } from '../browserManager.service.js';
 import { verifyAndEnrichCompany } from '../companyVerification.service.js';
 import { extractEmployerDomainFromUrl, normalizeEmployerDomain, sanitizeCompanyLogoUrl } from '../branding.service.js';
 import { buildVerifiedVacancyIndex, isSpecificListingUrl, matchLeadToVerifiedVacancy, sanitizeListingUrl } from '../directApply.service.js';
@@ -177,6 +177,185 @@ function extractSlugFromHref(href = '') {
   return String(href || '').replace(/^\/jobs\//, '').split(/[?#]/)[0].trim();
 }
 
+const stripHtmlText = (raw = '') =>
+  String(raw || '')
+    .replace(/<\/(?:p|li|h\d|div|br)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+const extractJsonLdBlocks = (html = '') => {
+  const blocks = [];
+  for (const m of String(html || '').matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      blocks.push(JSON.parse(m[1]));
+    } catch {
+      // ignore malformed JSON-LD block
+    }
+  }
+  return blocks;
+};
+
+/**
+ * Lightweight zero-Chromium HireDoor scraper using public SSR Schema.org JSON-LD.
+ * Runs reliably on Render Free (512MB RAM) where Playwright Chromium is skipped.
+ */
+export const scrapeHireDoorViaHttp = async ({
+  maxJobs = 0,
+  category = 'all',
+  scanMode = 'incremental',
+  onLog = null,
+  onProgress = null,
+  shouldCancel = null,
+} = {}) => {
+  const log = (msg) => {
+    logger.info({ source: 'hiredoor', mode: 'http_jsonld', category }, msg);
+    if (typeof onLog === 'function') onLog(msg);
+  };
+  const reportProgress = (patch) => {
+    if (typeof onProgress === 'function') onProgress(patch);
+  };
+
+  const maxPages = scanMode === 'full' ? 5 : 2;
+  const maxItems = maxJobs > 0 ? Math.min(maxJobs, 80) : (scanMode === 'full' ? 60 : 25);
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (compatible; SkillVerseJobBot/1.0; +https://skillverse.web.app)',
+    Accept: 'text/html,application/xhtml+xml',
+  };
+
+  log(`HireDoor HTTP JSON-LD mode active (scanMode=${scanMode}, maxPages=${maxPages})`);
+  const listingUrls = new Set();
+  for (let pageNum = 1; pageNum <= maxPages; pageNum += 1) {
+    if (shouldCancel?.()) break;
+    const url = pageNum === 1 ? 'https://hiredoor.in/jobs' : `https://hiredoor.in/jobs?page=${pageNum}`;
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) break;
+      const html = await res.text();
+      const blocks = extractJsonLdBlocks(html);
+      let addedOnPage = 0;
+      for (const b of blocks) {
+        const items = b?.mainEntity?.itemListElement;
+        if (!Array.isArray(items)) continue;
+        for (const it of items) {
+          const itemUrl = String(it?.url || '').trim();
+          if (itemUrl && /^https:\/\/hiredoor\.in\/jobs\/[a-z0-9-]+$/i.test(itemUrl) && !listingUrls.has(itemUrl)) {
+            listingUrls.add(itemUrl);
+            addedOnPage += 1;
+          }
+        }
+      }
+      if (addedOnPage === 0 || listingUrls.size >= maxItems) break;
+    } catch (err) {
+      log(`HireDoor listing page ${pageNum} failed: ${err.message}`);
+      break;
+    }
+  }
+
+  const urls = Array.from(listingUrls).slice(0, maxItems);
+  reportProgress({ phase: 'scraping', total: urls.length, processed: 0, inserted: 0, updated: 0, duplicates: 0 });
+  if (urls.length === 0) {
+    log('HireDoor HTTP JSON-LD found 0 listing URLs.');
+    return { fetched: 0, reusedCachedApply: 0, skippedUnverified: 0, inserted: 0, updated: 0, duplicates: 0, mode: 'http_jsonld', jobs: [] };
+  }
+
+  const existingAtsJobs = (await listAllJobsRaw(250).catch(() => [])).filter(
+    (j) => j.directApplyUrl && !/hiredoor\.in/i.test(String(j.directApplyUrl || ''))
+  );
+  const vacancyIndex = buildVerifiedVacancyIndex(existingAtsJobs);
+
+  const extracted = [];
+  const concurrency = 4;
+  for (let i = 0; i < urls.length; i += concurrency) {
+    if (shouldCancel?.()) break;
+    const slice = urls.slice(i, i + concurrency);
+    const results = await Promise.all(
+      slice.map(async (jobUrl) => {
+        try {
+          if (!isSafeExternalUrl(jobUrl)) return null;
+          const res = await fetch(jobUrl, { headers, signal: AbortSignal.timeout(12000) });
+          if (!res.ok) return null;
+          const html = await res.text();
+          const posting = extractJsonLdBlocks(html).find((b) => String(b?.['@type'] || '').toLowerCase() === 'jobposting');
+          if (!posting?.title) return null;
+
+          const companyName = String(posting.hiringOrganization?.name || '').trim() || 'Unknown';
+          const companyId = makeCompanyId(companyName);
+          const slug = jobUrl.replace(/^https:\/\/hiredoor\.in\/jobs\//i, '').split(/[?#]/)[0];
+          const rawLoc = posting.jobLocation?.address;
+          const locText = posting.jobLocationType === 'TELECOMMUTE'
+            ? 'Remote, India'
+            : [rawLoc?.addressLocality, rawLoc?.addressRegion, rawLoc?.addressCountry || 'India'].filter(Boolean).join(', ') || 'India';
+          const empTypeRaw = Array.isArray(posting.employmentType) ? posting.employmentType.join(' ') : String(posting.employmentType || '');
+          const employmentType = /intern/i.test(empTypeRaw) || /intern/i.test(posting.title) ? 'internship' : /contract/i.test(empTypeRaw) ? 'contract' : 'full-time';
+          const workMode = posting.jobLocationType === 'TELECOMMUTE' || /remote/i.test(locText) ? 'remote' : /hybrid/i.test(posting.title) ? 'hybrid' : 'onsite';
+          const experienceLevel = employmentType === 'internship' ? 'internship' : /fresher|graduate|0[–-]1/i.test(posting.title + ' ' + String(posting.description || '')) ? 'fresher' : 'experienced';
+
+          const baseJob = normalizeAtsJob({
+            company: { companyId, name: companyName, logoUrl: '' },
+            source: 'hiredoor',
+            sourceJobId: slug,
+            title: String(posting.title).trim(),
+            description: stripHtmlText(posting.description || ''),
+            category: 'engineering',
+            location: locText,
+            country: 'India',
+            workMode,
+            employmentType,
+            experienceLevel,
+            applyUrl: jobUrl,
+            postedAt: posting.datePosted || new Date().toISOString(),
+            applicationDeadline: posting.validThrough || undefined,
+          });
+
+          const atsResolved = resolveOfficialApplyUrlFromAtsJobs(baseJob, existingAtsJobs, vacancyIndex);
+          return {
+            ...baseJob,
+            sourceUrl: jobUrl,
+            originalSourceUrl: jobUrl,
+            originalApplyUrl: atsResolved || jobUrl,
+            directApplyUrl: atsResolved || '',
+            applyUrlKind: atsResolved ? 'direct_ats' : 'listing',
+            applicationType: atsResolved ? 'ats_board' : 'listing',
+            discoveryProvider: 'hiredoor_http_jsonld',
+          };
+        } catch {
+          return null;
+        }
+      })
+    );
+    for (const item of results) {
+      if (item) extracted.push(item);
+    }
+    reportProgress({ phase: 'scraping', total: urls.length, processed: Math.min(i + concurrency, urls.length) });
+  }
+
+  let batchRes = { inserted: 0, updated: 0, duplicates: 0 };
+  if (extracted.length > 0) {
+    batchRes = await upsertJobsBatch(extracted).catch((err) => {
+      log(`HireDoor HTTP JSON-LD DB save skipped (${err.message})`);
+      return { inserted: 0, updated: 0, duplicates: 0, saveError: err.message };
+    });
+  }
+  reportProgress({
+    phase: 'done',
+    total: urls.length,
+    processed: urls.length,
+    inserted: batchRes.inserted,
+    updated: batchRes.updated,
+    duplicates: batchRes.duplicates,
+  });
+  log(`HireDoor HTTP JSON-LD complete: fetched ${extracted.length}/${urls.length}, inserted ${batchRes.inserted}, updated ${batchRes.updated}, duplicates ${batchRes.duplicates}`);
+  return { fetched: extracted.length, reusedCachedApply: 0, skippedUnverified: urls.length - extracted.length, ...batchRes, mode: 'http_jsonld', jobs: extracted };
+};
+
 export const scrapeHireDoorJobs = async ({
   maxJobs = 0,
   category = 'all',
@@ -189,6 +368,12 @@ export const scrapeHireDoorJobs = async ({
   maxRetries = 2,
   headless = true,
 } = {}) => {
+  if (!isPlaywrightBrowserAvailable()) {
+    if (typeof onLog === 'function') {
+      onLog('Chromium unavailable on this runtime — switching to fast HireDoor HTTP JSON-LD scraper');
+    }
+    return scrapeHireDoorViaHttp({ maxJobs, category, scanMode, onLog, onProgress, shouldCancel });
+  }
   const creds = await getRawScraperCredentials();
   const email = creds?.scraperEmail || process.env.HIREDOOR_EMAIL || '';
   const password = creds?.scraperPassword || process.env.HIREDOOR_PASSWORD || '';
