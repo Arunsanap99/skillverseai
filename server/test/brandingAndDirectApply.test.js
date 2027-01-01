@@ -115,7 +115,7 @@ test('Direct application resolution separates fields, repairs Workday, falls bac
   assert.equal(homepageRejected.applyUrlKind, 'unavailable');
   assert.equal(homepageRejected.applyUrl, '');
 
-  const hiredoorBlocked = resolveNormalizedApplicationUrls(
+  const hiredoorListing = resolveNormalizedApplicationUrls(
     {
       jobId: 'hd_1',
       companyName: 'Acme',
@@ -123,7 +123,9 @@ test('Direct application resolution separates fields, repairs Workday, falls bac
     },
     {}
   );
-  assert.equal(hiredoorBlocked.applyUrlKind, 'unavailable');
+  assert.equal(hiredoorListing.applyUrlKind, 'listing');
+  assert.equal(hiredoorListing.directApplyUrl, '');
+  assert.equal(hiredoorListing.applyUrl, 'https://hiredoor.in/jobs/abc-123');
 });
 
 test('Lead-to-vacancy matching enforces exact normalized employer key and rejects ambiguous substring matches', () => {
@@ -173,11 +175,11 @@ test('Shadow vacancy verifier avoids treating bare hostname/old sync as active',
   assert.equal(stale.shadowVacancyStatus, 'unverified');
 
   const expiredOld = classifyVacancyShadow({
-    jobId: 'sf_old_10d',
+    jobId: 'sf_old_31d',
     source: 'workday',
     atsIdentifier: 'salesforce|wd12|External_Career_Site',
     directApplyUrl: 'https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/SF/Eng_1',
-    lastSeenAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+    lastSeenAt: new Date(Date.now() - 31 * 86400000).toISOString(),
     status: 'published',
   });
   assert.equal(expiredOld.shadowVacancyStatus, 'expired');

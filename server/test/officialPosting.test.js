@@ -66,10 +66,10 @@ test('Workday job URLs include the site slug, repair legacy links, and reject in
   assert.equal(officialPosting({ applyUrl: 'https://community.workday.com/invalid-url', atsIdentifier: 'salesforce|wd12|External_Career_Site' }), '');
 });
 
-test('Old unseen jobs automatically expire after 1 week while fresh jobs remain active', () => {
+test('Old unseen jobs automatically expire after 30 days while fresh jobs remain active', () => {
   const now = Date.now();
-  const oldIso = new Date(now - 8 * 86400000).toISOString();
-  const freshIso = new Date(now - 2 * 86400000).toISOString();
+  const oldIso = new Date(now - 31 * 86400000).toISOString();
+  const freshIso = new Date(now - 10 * 86400000).toISOString();
   assert.equal(isJobStale({ lastSeenAt: oldIso }, now), true);
   assert.equal(isHiringExpired({ status: 'published', lastSeenAt: oldIso }, now), true);
   assert.equal(isJobStale({ lastSeenAt: freshIso }, now), false);

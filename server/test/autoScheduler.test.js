@@ -21,13 +21,13 @@ test('Centralized scheduler uses Asia/Kolkata and registers all 24 required sour
   }
 });
 
-test('Priority sources default to 30 min, daily jobs use exact IST times', () => {
+test('Priority sources default to 120 min (quota-balanced), daily jobs use exact IST times', () => {
   const hd = DEFAULT_SCHEDULE_REGISTRY.find((e) => e.id === 'hiredoor');
   const sweep = DEFAULT_SCHEDULE_REGISTRY.find((e) => e.id === 'all_india_36_regions');
   const cleanup = DEFAULT_SCHEDULE_REGISTRY.find((e) => e.id === 'expired_cleanup');
   const recon = DEFAULT_SCHEDULE_REGISTRY.find((e) => e.id === 'historical_reconciliation');
 
-  assert.equal(hd.intervalMinutes, 30);
+  assert.equal(hd.intervalMinutes, 120);
   assert.equal(sweep.dailyTimeIst, '06:00');
   assert.equal(cleanup.dailyTimeIst, '02:00');
   assert.equal(recon.dailyTimeIst, '03:00');
