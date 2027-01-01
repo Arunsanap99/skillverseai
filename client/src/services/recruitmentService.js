@@ -24,7 +24,28 @@ const writeLocalSaved = (items) => {
   }
 };
 
+const JOBS_CACHE_TTL_MS = 60 * 1000;
+const MAX_JOBS_CACHE_ENTRIES = 40;
+const jobsQueryCache = new Map();
+
+const normalizeJobParams = (params = {}) =>
+  Object.fromEntries(
+    Object.entries(params)
+      .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
+      .sort(([a], [b]) => a.localeCompare(b))
+  );
+
+const makeJobsCacheKey = (cleanParams) => JSON.stringify(cleanParams);
+
 export const recruitmentService = {
+  peekCachedJobs(params = {}) {
+    if (params.includeAllStatuses) return null;
+    const key = makeJobsCacheKey(normalizeJobParams(params));
+    const hit = jobsQueryCache.get(key);
+    if (!hit || Date.now() - hit.ts > JOBS_CACHE_TTL_MS) return null;
+    return hit.data;
+  },
+
   async getOverview() {
     try {
       const res = await api.get('/recruitment/overview', { timeout: 15000 });
@@ -46,12 +67,10 @@ export const recruitmentService = {
 
   async getJobs(params = {}, signal) {
     try {
-      const cleanParams = Object.fromEntries(
-        Object.entries(params).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '' && v !== 'all')
-      );
+      const cleanParams = normalizeJobParams(params);
       const res = await api.get(params.includeAllStatuses ? '/recruitment/admin/jobs' : '/recruitment/jobs', { signal, params: cleanParams, timeout: 15000 });
       const data = res?.data || {};
-      return {
+      const payload = {
         items: Array.isArray(data.items) ? data.items : [],
         total: Number(data.total || 0),
         page: Number(data.page || 1),
@@ -59,6 +78,15 @@ export const recruitmentService = {
         totalPages: Number(data.totalPages || 1),
         offline: false,
       };
+      if (!params.includeAllStatuses) {
+        const key = makeJobsCacheKey(cleanParams);
+        if (jobsQueryCache.size >= MAX_JOBS_CACHE_ENTRIES) {
+          const oldest = jobsQueryCache.keys().next().value;
+          if (oldest) jobsQueryCache.delete(oldest);
+        }
+        jobsQueryCache.set(key, { ts: Date.now(), data: payload });
+      }
+      return payload;
     } catch (error) {
       if (params.includeAllStatuses) throw error;
       return { items: [], total: 0, page: 1, limit: 18, totalPages: 1, offline: true };

@@ -33,13 +33,22 @@ export default function ExploreJobsPage({
     limit: 20,
   }));
 
-  const [results, setState] = useState({
-    items: [],
-    total: 0,
-    page: 1,
-    totalPages: 1,
-    loading: true,
-    offline: false,
+  const [results, setState] = useState(() => {
+    const cached = recruitmentService.peekCachedJobs({
+      q: searchParams.get('q') || '',
+      company: searchParams.get('company') || '',
+      skill: searchParams.get('skill') || '',
+      location: searchParams.get('location') || '',
+      experienceLevel: presetExperience,
+      workMode: presetWorkMode,
+      employmentType: presetEmploymentType,
+      sort: 'pay_listed',
+      page: 1,
+      limit: 20,
+    });
+    return cached
+      ? { ...cached, loading: false }
+      : { items: [], total: 0, page: 1, totalPages: 1, loading: true, offline: false };
   });
   const items = useActiveJobs(results.items);
   const state = { ...results, items, total: Math.max(0, results.total - results.items.length + items.length) };
@@ -58,6 +67,11 @@ export default function ExploreJobsPage({
   const request = useRef(null);
   const loadJobs = useCallback(async (background = false) => {
     if (background && request.current) return;
+    const cached = !background ? recruitmentService.peekCachedJobs(filters) : null;
+    if (cached) {
+      setState({ ...cached, loading: false });
+      background = true;
+    }
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -80,17 +94,28 @@ export default function ExploreJobsPage({
   }, [filters]);
 
   useEffect(() => {
-    const t = setTimeout(loadJobs, 180);
+    // Skip stale intermediate render while preset filters sync on tab switch
+    if (
+      filters.experienceLevel !== presetExperience ||
+      filters.workMode !== presetWorkMode ||
+      filters.employmentType !== presetEmploymentType
+    ) {
+      return undefined;
+    }
+    const isTypingQuery = Boolean(filters.q || filters.company || filters.skill || filters.location);
+    const delayMs = isTypingQuery ? 180 : 0;
+    const t = delayMs > 0 ? setTimeout(loadJobs, delayMs) : null;
+    if (delayMs === 0) void loadJobs();
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible') loadJobs(true);
     }, 60000);
     return () => {
       request.current?.abort();
       request.current = null;
-      clearTimeout(t);
+      if (t) clearTimeout(t);
       clearInterval(interval);
     };
-  }, [loadJobs]);
+  }, [loadJobs, filters.experienceLevel, filters.workMode, filters.employmentType, filters.q, filters.company, filters.skill, filters.location, presetExperience, presetWorkMode, presetEmploymentType]);
 
   const handleReset = () => {
     setFilters({
@@ -192,7 +217,27 @@ export default function ExploreJobsPage({
         </div>
       </div>
 
-      {!state.loading && state.items.length === 0 ? (
+      {state.loading && state.items.length === 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 min-[1152px]:grid-cols-3 gap-4" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-44 rounded-2xl border border-slate-200/80 dark:border-[#24324E] bg-white dark:bg-[#11182B] p-4 animate-pulse space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-slate-200/80 dark:bg-slate-700/50" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3.5 w-3/4 rounded bg-slate-200/80 dark:bg-slate-700/50" />
+                  <div className="h-2.5 w-1/2 rounded bg-slate-200/70 dark:bg-slate-700/40" />
+                </div>
+              </div>
+              <div className="h-3 w-full rounded bg-slate-200/60 dark:bg-slate-700/35" />
+              <div className="h-3 w-2/3 rounded bg-slate-200/60 dark:bg-slate-700/35" />
+              <div className="pt-2 flex gap-2">
+                <div className="h-7 w-20 rounded-lg bg-slate-200/70 dark:bg-slate-700/40" />
+                <div className="h-7 w-24 rounded-lg bg-slate-200/70 dark:bg-slate-700/40" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : !state.loading && state.items.length === 0 ? (
         <Card className="p-8 text-center space-y-3">
           <Briefcase className="w-9 h-9 text-indigo-500 mx-auto" />
           <h3 className="text-base font-semibold text-slate-900 dark:text-[#F4F6FC]">
