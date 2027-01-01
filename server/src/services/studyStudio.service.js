@@ -215,19 +215,38 @@ async function deleteDocById(col, id) {
 
 function runPythonWorker(args, onStage) {
   return new Promise((resolve, reject) => {
+    if (!fs.existsSync(PYTHON_EXE)) {
+      return reject(new Error('PYTHON_WORKER_UNAVAILABLE'));
+    }
     const cleanPath = (process.env.PATH || '')
-      .split(';')
+      .split(path.delimiter)
       .filter((p) => p && p !== '.' && fs.existsSync(p))
-      .join(';');
+      .join(path.delimiter);
 
-    const child = spawn(PYTHON_EXE, [WORKER_PY, ...args], {
-      cwd: REPO_ROOT,
-      env: { ...process.env, PATH: cleanPath, PYTHONIOENCODING: 'utf-8' },
-      windowsHide: true,
-    });
+    let child;
+    try {
+      child = spawn(PYTHON_EXE, [WORKER_PY, ...args], {
+        cwd: REPO_ROOT,
+        env: { ...process.env, PATH: cleanPath, PYTHONIOENCODING: 'utf-8' },
+        windowsHide: true,
+      });
+    } catch (spawnErr) {
+      return reject(spawnErr);
+    }
 
     let stdout = '';
     let stderr = '';
+    let settled = false;
+    const finish = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(val);
+    };
+
+    child.on('error', (err) => {
+      finish(reject, err);
+    });
     child.stdout.on('data', (chunk) => {
       stdout += chunk.toString();
     });
@@ -245,23 +264,61 @@ function runPythonWorker(args, onStage) {
       try {
         child.kill();
       } catch (_) {}
-      reject(new Error('Document processing timed out after 180s'));
+      finish(reject, new Error('Document processing timed out after 180s'));
     }, 180000);
 
     child.on('close', (code) => {
-      clearTimeout(timer);
       if (code === 0) {
         try {
           const lastLine = stdout.trim().split(/\r?\n/).pop() || '{}';
-          resolve(JSON.parse(lastLine));
+          finish(resolve, JSON.parse(lastLine));
         } catch (err) {
-          resolve({ ok: true, raw: stdout.trim() });
+          finish(resolve, { ok: true, raw: stdout.trim() });
         }
       } else {
-        reject(new Error(stderr.trim() || stdout.trim() || `Worker exited with code ${code}`));
+        finish(reject, new Error(stderr.trim() || stdout.trim() || `Worker exited with code ${code}`));
       }
     });
   });
+}
+
+async function processDocumentNodeFallback({ filePath, title }) {
+  const ext = path.extname(filePath || '').toLowerCase();
+  if (ext === '.txt' || ext === '.md') {
+    const rawText = fs.readFileSync(filePath, 'utf-8').slice(0, 120000);
+    return {
+      pageCount: 1,
+      chunkCount: Math.max(1, Math.ceil(rawText.length / 1200)),
+      pages: [{ page: 1, heading: title || 'Document', text: rawText.slice(0, 1800) }],
+    };
+  }
+  if (ext === '.pdf') {
+    try {
+      const bytes = fs.readFileSync(filePath);
+      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const count = Math.max(1, pdfDoc.getPageCount());
+      return {
+        pageCount: count,
+        chunkCount: 0,
+        pages: [{
+          page: 1,
+          heading: title || 'PDF Document',
+          text: `${title || 'PDF Document'} (${count} page${count > 1 ? 's' : ''}) uploaded and ready for viewing.`,
+        }],
+      };
+    } catch {
+      return {
+        pageCount: 1,
+        chunkCount: 0,
+        pages: [{ page: 1, heading: title || 'PDF Document', text: `${title || 'PDF Document'} uploaded.` }],
+      };
+    }
+  }
+  return {
+    pageCount: 1,
+    chunkCount: 0,
+    pages: [{ page: 1, heading: title || 'Document', text: `${title || 'Document'} uploaded.` }],
+  };
 }
 
 async function updateJob(jobId, patch) {
@@ -290,49 +347,61 @@ async function processIngestionJob({ jobId, uid, docId, filePath, previewPdfPath
     await updateJob(jobId, { stage: 'validating', status: 'processing', progress: 15 });
     const resultJsonPath = path.join(path.dirname(filePath), 'ingest_result.json');
 
-    const res = await runPythonWorker(
-      [
-        'ingest',
-        '--input',
-        filePath,
-        '--output-json',
-        resultJsonPath,
-        '--chroma-dir',
-        CHROMA_DIR,
-        '--user-id',
-        uid,
-        '--workspace-id',
-        workspaceId || '',
-        '--document-id',
-        docId,
-        '--title',
-        title || path.basename(filePath),
-        '--preview-pdf',
-        previewPdfPath || '',
-      ],
-      async (stage) => {
-        const pctMap = {
-          extracting_text: 30,
-          running_ocr: 45,
-          chunking: 60,
-          generating_embeddings: 75,
-          indexing: 90,
-        };
-        await updateJob(jobId, { stage, status: 'processing', progress: pctMap[stage] || 50 });
-        await saveDoc('studyDocuments', docId, { userId: uid, status: stage, processingStage: stage });
-      }
-    );
-
+    let res;
     let fullPages = [];
     let embeddingModel = 'all-MiniLM-L6-v2';
     let embeddingDim = 384;
     let hasPreviewPdf = Boolean(previewPdfPath && fs.existsSync(previewPdfPath));
-    if (fs.existsSync(resultJsonPath)) {
-      const parsed = JSON.parse(fs.readFileSync(resultJsonPath, 'utf-8'));
-      fullPages = Array.isArray(parsed.pages) ? parsed.pages : [];
-      embeddingModel = parsed.embeddingModel || embeddingModel;
-      embeddingDim = parsed.embeddingDim || embeddingDim;
-      hasPreviewPdf = Boolean(parsed.previewPdf && fs.existsSync(parsed.previewPdf));
+
+    if (fs.existsSync(PYTHON_EXE)) {
+      res = await runPythonWorker(
+        [
+          'ingest',
+          '--input',
+          filePath,
+          '--output-json',
+          resultJsonPath,
+          '--chroma-dir',
+          CHROMA_DIR,
+          '--user-id',
+          uid,
+          '--workspace-id',
+          workspaceId || '',
+          '--document-id',
+          docId,
+          '--title',
+          title || path.basename(filePath),
+          '--preview-pdf',
+          previewPdfPath || '',
+        ],
+        async (stage) => {
+          const pctMap = {
+            extracting_text: 30,
+            running_ocr: 45,
+            chunking: 60,
+            generating_embeddings: 75,
+            indexing: 90,
+          };
+          await updateJob(jobId, { stage, status: 'processing', progress: pctMap[stage] || 50 });
+          await saveDoc('studyDocuments', docId, { userId: uid, status: stage, processingStage: stage });
+        }
+      );
+
+      if (fs.existsSync(resultJsonPath)) {
+        const parsed = JSON.parse(fs.readFileSync(resultJsonPath, 'utf-8'));
+        fullPages = Array.isArray(parsed.pages) ? parsed.pages : [];
+        embeddingModel = parsed.embeddingModel || embeddingModel;
+        embeddingDim = parsed.embeddingDim || embeddingDim;
+        hasPreviewPdf = Boolean(parsed.previewPdf && fs.existsSync(parsed.previewPdf));
+      }
+    } else {
+      // Cloud Linux / Render fallback: never crash spawning a missing Windows python.exe
+      logger.info({ docId }, 'Python worker unavailable on this host — using Node.js PDF fallback ingestion');
+      const fallback = await processDocumentNodeFallback({ filePath, title });
+      res = { pageCount: fallback.pageCount, chunkCount: fallback.chunkCount, usedOcr: false };
+      fullPages = fallback.pages;
+      embeddingModel = 'none';
+      embeddingDim = 0;
     }
 
     await saveDoc('studyDocuments', docId, {
@@ -464,6 +533,7 @@ export async function getJobStatus(uid, jobId) {
 }
 
 export async function queryStudyChunks({ uid, queryText, documentId = '', workspaceId = '', topK = 5 }) {
+  if (!fs.existsSync(PYTHON_EXE)) return [];
   try {
     const res = await runPythonWorker([
       'query',
