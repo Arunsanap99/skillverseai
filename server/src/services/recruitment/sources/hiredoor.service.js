@@ -322,9 +322,10 @@ export const scrapeHireDoorViaHttp = async ({
             originalSourceUrl: jobUrl,
             originalApplyUrl: atsResolved || jobUrl,
             directApplyUrl: atsResolved || '',
-            applyUrlKind: atsResolved ? 'direct_ats' : 'listing',
-            applicationType: atsResolved ? 'ats_board' : 'listing',
+            applyUrlKind: atsResolved ? 'direct' : 'listing',
+            applicationType: atsResolved ? 'ats_board' : 'listing_fallback',
             discoveryProvider: 'hiredoor_http_jsonld',
+            hasJsonLdJobPosting: true,
           };
         } catch {
           return null;

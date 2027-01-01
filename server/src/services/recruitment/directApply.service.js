@@ -28,6 +28,7 @@ const AGGREGATOR_LISTING_HOSTS = new Set([
   'arbeitnow.de', 'www.arbeitnow.de', 'arbeitnow.nl', 'www.arbeitnow.nl',
   'arbeitnow.fr', 'www.arbeitnow.fr', 'arbeitnow.ch', 'www.arbeitnow.ch',
   'devsunite.com', 'www.devsunite.com',
+  'hiredoor.in', 'www.hiredoor.in', 'hiredoor.io', 'www.hiredoor.io',
   'jobicy.com', 'www.jobicy.com',
   'jobbank.gc.ca', 'www.jobbank.gc.ca',
   'remoteok.com', 'www.remoteok.com',
@@ -53,7 +54,7 @@ const AGGREGATOR_LISTING_HOSTS = new Set([
   'news.ycombinator.com',
 ]);
 
-const HARD_BLOCKED_HOSTS = /(?:^|\.)(?:localhost|local|internal|example\.(?:com|org|net|invalid)|hiredoor\.(?:in|io))$/i;
+const HARD_BLOCKED_HOSTS = /(?:^|\.)(?:localhost|local|internal|example\.(?:com|org|net|invalid))$/i;
 const BARE_CAREER_PATH_RE = /^\/(?:en(?:-[a-z]{2})?\/?)?(?:careers?|jobs?|openings?|opportunities|positions|join-us|work-with-us|search)?\/?$/i;
 const TRACKING_PARAMS = new Set([
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref', 'fbclid', 'gclid',
