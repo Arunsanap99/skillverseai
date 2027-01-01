@@ -19,6 +19,8 @@ const WORKER_PY = path.resolve(__dirname, '../../python/study_worker.py');
 const STORAGE_ROOT = path.resolve(__dirname, '../../storage/study-studio');
 const CHROMA_DIR = path.join(STORAGE_ROOT, 'chroma');
 const LOCAL_STORE_PATH = path.join(STORAGE_ROOT, 'local_store.json');
+const PENDING_WRITES_PATH = path.join(STORAGE_ROOT, 'pending_firestore_writes.json');
+const PENDING_OVERFLOW_PATH = path.join(STORAGE_ROOT, 'pending_firestore_overflow.jsonl');
 
 fs.mkdirSync(STORAGE_ROOT, { recursive: true });
 fs.mkdirSync(CHROMA_DIR, { recursive: true });
@@ -88,6 +90,47 @@ const userListCache = new Map(); // `${col}:${uid}` -> { ts, items }
 const inFlightUserLists = new Map(); // `${col}:${uid}` -> Promise<items>
 const pendingFirestoreWrites = new Map(); // `${col}:${id}` -> { col, id, payload, queuedAt }
 let flushingPending = false;
+let overflowCount = 0;
+
+function persistPendingWrites() {
+  try {
+    const tmp = `${PENDING_WRITES_PATH}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(pendingFirestoreWrites.entries())), 'utf-8');
+    fs.renameSync(tmp, PENDING_WRITES_PATH);
+  } catch (err) {
+    logger.warn({ err: err.message }, 'Failed to persist pending Firestore writes queue');
+  }
+}
+
+function hydratePendingWrites() {
+  try {
+    if (!fs.existsSync(PENDING_WRITES_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(PENDING_WRITES_PATH, 'utf-8'));
+    for (const [key, item] of Object.entries(raw || {})) {
+      if (item?.col && item?.id && item?.payload) {
+        pendingFirestoreWrites.set(key, item);
+      }
+    }
+  } catch (err) {
+    logger.warn({ err: err.message }, 'Failed to hydrate pending Firestore writes queue');
+  }
+}
+
+hydratePendingWrites();
+
+function quarantineOverflowWrite(entry) {
+  overflowCount += 1;
+  try {
+    fs.appendFileSync(
+      PENDING_OVERFLOW_PATH,
+      JSON.stringify({ ...entry, quarantinedAt: new Date().toISOString() }) + '\n',
+      'utf-8'
+    );
+  } catch (err) {
+    logger.error({ err: err.message, col: entry?.col, id: entry?.id }, 'Failed to quarantine overflow pending write');
+  }
+  logger.warn({ col: entry?.col, id: entry?.id, overflowCount }, 'Pending Firestore write overflow quarantined (no silent drop)');
+}
 
 function invalidateUserListCache(col, uid) {
   if (!uid) return;
@@ -122,35 +165,74 @@ function handleFirestoreErr(err) {
 
 function queuePendingWrite(col, id, payload) {
   const key = `${col}:${id}`;
-  if (pendingFirestoreWrites.size >= MAX_PENDING_WRITES && !pendingFirestoreWrites.has(key)) {
-    const oldest = pendingFirestoreWrites.keys().next().value;
-    if (oldest) pendingFirestoreWrites.delete(oldest);
+  const existing = pendingFirestoreWrites.get(key);
+  const incomingTs = Date.parse(payload?.updatedAt || '') || 0;
+  const existingTs = Date.parse(existing?.payload?.updatedAt || '') || 0;
+  // Never overwrite a newer queued write with a stale snapshot.
+  if (existing && existingTs > incomingTs) {
+    return { queued: false, reason: 'stale_skipped' };
+  }
+  if (pendingFirestoreWrites.size >= MAX_PENDING_WRITES && !existing) {
+    const oldestKey = pendingFirestoreWrites.keys().next().value;
+    if (oldestKey) {
+      const oldest = pendingFirestoreWrites.get(oldestKey);
+      pendingFirestoreWrites.delete(oldestKey);
+      if (oldest) quarantineOverflowWrite(oldest);
+    }
   }
   pendingFirestoreWrites.set(key, { col, id, payload, queuedAt: Date.now() });
+  persistPendingWrites();
+  return { queued: true, size: pendingFirestoreWrites.size };
+}
+
+export function getPendingWriteStats() {
+  return {
+    pendingCount: pendingFirestoreWrites.size,
+    overflowCount,
+    maxQueueSize: MAX_PENDING_WRITES,
+    cooldownActive: Date.now() < firestoreCooldownUntil,
+    cooldownUntil: firestoreCooldownUntil ? new Date(firestoreCooldownUntil).toISOString() : null,
+  };
 }
 
 async function flushPendingFirestoreWrites(maxBatch = 20) {
-  if (flushingPending || pendingFirestoreWrites.size === 0 || !isFirestoreAvailable()) return;
+  if (flushingPending || pendingFirestoreWrites.size === 0 || !isFirestoreAvailable()) return { flushed: 0, skipped: true };
   flushingPending = true;
+  let flushed = 0;
   try {
     const entries = Array.from(pendingFirestoreWrites.entries()).slice(0, maxBatch);
     for (const [key, item] of entries) {
       if (!isFirestoreAvailable()) break;
+      const queuedTs = Date.parse(item.payload?.updatedAt || '') || 0;
+      const latestMem = getMemCol(item.col).get(item.id);
+      const latestTs = Date.parse(latestMem?.updatedAt || '') || 0;
+      const toWrite = latestMem && latestTs >= queuedTs ? latestMem : item.payload;
+      const writtenTs = Date.parse(toWrite?.updatedAt || '') || 0;
       try {
         await Promise.race([
-          adminDb.collection(item.col).doc(item.id).set(item.payload, { merge: true }),
+          adminDb.collection(item.col).doc(item.id).set(toWrite, { merge: true }),
           new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), 2500)),
         ]);
-        pendingFirestoreWrites.delete(key);
+        // Only remove from queue if no newer write arrived while this flush was in flight.
+        const current = pendingFirestoreWrites.get(key);
+        const currentTs = Date.parse(current?.payload?.updatedAt || '') || 0;
+        if (!current || currentTs <= writtenTs) {
+          pendingFirestoreWrites.delete(key);
+        }
+        flushed += 1;
       } catch (err) {
         handleFirestoreErr(err);
         break;
       }
     }
+    if (flushed > 0) persistPendingWrites();
+    return { flushed, remaining: pendingFirestoreWrites.size };
   } finally {
     flushingPending = false;
   }
 }
+
+export { queuePendingWrite, flushPendingFirestoreWrites, hydratePendingWrites };
 
 async function saveDoc(col, id, data) {
   const existing = getMemCol(col).get(id) || {};
@@ -164,7 +246,9 @@ async function saveDoc(col, id, data) {
         adminDb.collection(col).doc(id).set(payload, { merge: true }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), 2500)),
       ]);
-      pendingFirestoreWrites.delete(`${col}:${id}`);
+      if (pendingFirestoreWrites.delete(`${col}:${id}`)) {
+        persistPendingWrites();
+      }
       if (pendingFirestoreWrites.size > 0) {
         void flushPendingFirestoreWrites(10);
       }

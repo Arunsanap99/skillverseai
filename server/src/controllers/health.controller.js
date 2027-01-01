@@ -23,6 +23,7 @@ export const getHealth = async (req, res) => {
       uptime: process.uptime(),
       service: 'SkillVerse AI API Gateway',
       version: '1.0.0',
+      commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || null,
       services: {
         gemini: Boolean(env.GEMINI_API_KEY || env.AI_API_KEY),
         museTalk: Boolean(museTalkHealth?.available),
