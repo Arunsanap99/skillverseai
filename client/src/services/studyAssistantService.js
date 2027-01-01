@@ -110,7 +110,6 @@ export const studyStudioApi = {
     if (meta.workspaceId) fd.append('workspaceId', meta.workspaceId);
     if (meta.workspaceName) fd.append('workspaceName', meta.workspaceName);
     const res = await api.post('/study/documents/upload', fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress,
       signal,
       timeout: 60000,

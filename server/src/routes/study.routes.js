@@ -119,8 +119,17 @@ router.use((req, res, next) => {
   return next();
 });
 
+const uploadTmpDir = path.join(os.tmpdir(), 'skillverse-study-uploads');
+try { fs.mkdirSync(uploadTmpDir, { recursive: true }); } catch {}
+
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, uploadTmpDir),
+    filename: (_req, file, cb) => {
+      const safeExt = path.extname(file.originalname || '').replace(/[^a-zA-Z0-9.]/g, '').slice(0, 10);
+      cb(null, `up_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${safeExt}`);
+    },
+  }),
   limits: { fileSize: 25 * 1024 * 1024 },
 });
 

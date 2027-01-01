@@ -400,7 +400,12 @@ export async function enqueueDocumentIngestion({
   const dir = getUserDocDir(uid, docId);
   const safeName = path.basename(file.originalname || `document${ext}`).replace(/[^a-zA-Z0-9._-]/g, '_');
   const destPath = path.join(dir, safeName);
-  fs.writeFileSync(destPath, file.buffer);
+  if (file.path && fs.existsSync(file.path)) {
+    fs.copyFileSync(file.path, destPath);
+    try { fs.unlinkSync(file.path); } catch {}
+  } else {
+    fs.writeFileSync(destPath, file.buffer);
+  }
 
   const previewPdfPath = ['.docx', '.pptx'].includes(ext) ? path.join(dir, 'preview.pdf') : '';
 
@@ -410,7 +415,7 @@ export async function enqueueDocumentIngestion({
     fileName: safeName,
     fileType: ext.slice(1).toUpperCase(),
     mimeType: file.mimetype || 'application/octet-stream',
-    fileSize: file.size || file.buffer.length,
+    fileSize: file.size || (file.buffer ? file.buffer.length : 0),
     subjectId,
     subject,
     workspaceId,
