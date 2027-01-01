@@ -59,7 +59,10 @@ export const StudyWhiteboardTeacherView = ({
 
   useEffect(() => {
     if (!hasActiveJobs) return;
-    const t = setInterval(() => { onRefresh?.(); }, 3000);
+    const t = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      onRefresh?.();
+    }, 12000);
     return () => clearInterval(t);
   }, [hasActiveJobs, onRefresh]);
 

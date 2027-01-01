@@ -81,10 +81,13 @@ export function getUserDocDir(uid, docId) {
 }
 
 let firestoreCooldownUntil = 0;
-const USER_LIST_CACHE_TTL = 2 * 60 * 1000; // 2 minutes bounded TTL
+const USER_LIST_CACHE_TTL = env.NODE_ENV === 'production' ? 10 * 60 * 1000 : 2 * 60 * 1000;
 const MAX_LIST_CACHE_ENTRIES = 500;
+const MAX_PENDING_WRITES = 300;
 const userListCache = new Map(); // `${col}:${uid}` -> { ts, items }
 const inFlightUserLists = new Map(); // `${col}:${uid}` -> Promise<items>
+const pendingFirestoreWrites = new Map(); // `${col}:${id}` -> { col, id, payload, queuedAt }
+let flushingPending = false;
 
 function invalidateUserListCache(col, uid) {
   if (!uid) return;
@@ -117,6 +120,38 @@ function handleFirestoreErr(err) {
   }
 }
 
+function queuePendingWrite(col, id, payload) {
+  const key = `${col}:${id}`;
+  if (pendingFirestoreWrites.size >= MAX_PENDING_WRITES && !pendingFirestoreWrites.has(key)) {
+    const oldest = pendingFirestoreWrites.keys().next().value;
+    if (oldest) pendingFirestoreWrites.delete(oldest);
+  }
+  pendingFirestoreWrites.set(key, { col, id, payload, queuedAt: Date.now() });
+}
+
+async function flushPendingFirestoreWrites(maxBatch = 20) {
+  if (flushingPending || pendingFirestoreWrites.size === 0 || !isFirestoreAvailable()) return;
+  flushingPending = true;
+  try {
+    const entries = Array.from(pendingFirestoreWrites.entries()).slice(0, maxBatch);
+    for (const [key, item] of entries) {
+      if (!isFirestoreAvailable()) break;
+      try {
+        await Promise.race([
+          adminDb.collection(item.col).doc(item.id).set(item.payload, { merge: true }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), 2500)),
+        ]);
+        pendingFirestoreWrites.delete(key);
+      } catch (err) {
+        handleFirestoreErr(err);
+        break;
+      }
+    }
+  } finally {
+    flushingPending = false;
+  }
+}
+
 async function saveDoc(col, id, data) {
   const existing = getMemCol(col).get(id) || {};
   const payload = { ...existing, ...data, id, updatedAt: new Date().toISOString() };
@@ -129,10 +164,17 @@ async function saveDoc(col, id, data) {
         adminDb.collection(col).doc(id).set(payload, { merge: true }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore timeout')), 2500)),
       ]);
+      pendingFirestoreWrites.delete(`${col}:${id}`);
+      if (pendingFirestoreWrites.size > 0) {
+        void flushPendingFirestoreWrites(10);
+      }
     } catch (err) {
       handleFirestoreErr(err);
-      logger.warn({ col, id, err: err.message }, 'Study Firestore write fallback to memory');
+      queuePendingWrite(col, id, payload);
+      logger.warn({ col, id, pending: pendingFirestoreWrites.size, err: err.message }, 'Study Firestore write queued for recovery');
     }
+  } else {
+    queuePendingWrite(col, id, payload);
   }
   return payload;
 }

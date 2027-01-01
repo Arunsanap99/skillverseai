@@ -2,6 +2,8 @@ import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { geminiRAGService } from './geminiRAG.service.js';
 
+let groqAuthCooldownUntil = 0;
+
 /**
  * Generates an in-depth, multi-level architectural flowchart TD with subgraphs,
  * milestone gates, deliverables, and transition pathways for Mermaid.js
@@ -1142,7 +1144,7 @@ OUTPUT JSON SCHEMA:
 }`;
 
   // 1. Try Groq API with candidate model chain
-  if (groqKey && groqKey.startsWith('gsk_')) {
+  if (groqKey && groqKey.startsWith('gsk_') && Date.now() >= groqAuthCooldownUntil) {
     const candidateModels = [
       groqModel,
       'openai/gpt-oss-120b',
@@ -1200,6 +1202,7 @@ OUTPUT JSON SCHEMA:
           const errText = await response.text();
           logger.warn({ model: currentModel, status: response.status, errText }, 'Groq model attempt returned error status, trying next candidate');
           if (response.status === 401 || response.status === 403) {
+            groqAuthCooldownUntil = Date.now() + 30 * 60 * 1000;
             break; // Invalid API key won't succeed on another model — skip straight to Gemini/domain fallback
           }
         }

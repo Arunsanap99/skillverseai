@@ -291,7 +291,9 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
     });
     historyLog = historyLog.slice(0, 50);
     inFlight.delete(sourceId);
-    await persistState();
+    if (Date.now() >= quotaCooldownUntil) {
+      await persistState();
+    }
   }
   return { ok: entry.status === 'completed', entry };
 };
