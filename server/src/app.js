@@ -21,19 +21,23 @@ app.use(
   })
 );
 
+export function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  const configuredOrigins = String(env.CLIENT_ORIGIN || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const allowedOrigins = [...configuredOrigins, 'http://localhost:5173', 'http://127.0.0.1:5173'];
+  const isLocalhostDev =
+    env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  return isLocalhostDev || allowedOrigins.includes(origin);
+}
+
 // Cross-Origin Resource Sharing
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      const configuredOrigins = String(env.CLIENT_ORIGIN || '')
-        .split(',')
-        .map((o) => o.trim())
-        .filter(Boolean);
-      const allowedOrigins = [...configuredOrigins, 'http://localhost:5173', 'http://127.0.0.1:5173'];
-      const isLocalhostDev =
-        env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-      if (isLocalhostDev || allowedOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
       const corsErr = new Error(`Origin ${origin} not allowed by CORS`);

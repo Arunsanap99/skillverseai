@@ -2281,11 +2281,13 @@ router.post('/research/chat', async (req, res) => {
   try {
     if (req.query.stream === '1') {
       const controller = new AbortController();
-      res.on('close', () => controller.abort());
+      req.on('close', () => {
+        if (!res.writableEnded) controller.abort();
+      });
       res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
       res.flushHeaders();
       const send = event => {
-        if (res.destroyed) return;
+        if (res.writableEnded || res.destroyed) return;
         res.write('data: ' + JSON.stringify(event) + '\n\n');
         res.flush?.();
       };
@@ -2297,9 +2299,12 @@ router.post('/research/chat', async (req, res) => {
         });
         send({ type: 'completed', session });
       } catch (err) {
-        send({ type: 'error', message: err.statusCode ? err.message : 'Chat interrupted. Please retry.' });
+        if (!controller.signal.aborted) {
+          send({ type: 'error', message: err.statusCode ? err.message : 'Chat interrupted. Please retry.' });
+        }
       }
-      return res.end();
+      if (!res.writableEnded) return res.end();
+      return;
     }
     const session = await answerStudyChat(getUid(req), req.body || {});
     return res.json({ data: { session } });

@@ -501,7 +501,11 @@ export const StudyPdfWorkspaceView = ({
               type="file"
               accept=".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg"
               className="hidden"
-              onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) handleFileUpload(file);
+              }}
             />
             <button
               type="button"

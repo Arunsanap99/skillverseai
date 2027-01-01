@@ -52,7 +52,69 @@ import { StudyMarkdownRenderer } from './StudyMarkdownRenderer';
 import { DeepResearchLogo } from './DeepResearchLogo';
 import { DeepResearchVoiceModal } from './DeepResearchVoiceModal';
 import { studyStudioApi } from '../../services/studyAssistantService';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { toast } from 'sonner';
+
+const RESEARCH_BACKUP_PREFIX = 'skillverse_research_backup_';
+const MAX_BACKUP_SESSIONS = 15;
+
+function getBackupKey(uid) {
+  return `${RESEARCH_BACKUP_PREFIX}${String(uid || 'guest').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+}
+
+function readResearchBackup(uid) {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(getBackupKey(uid));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((s) => s?.id && (!s.userId || s.userId === uid)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeResearchBackup(uid, list) {
+  if (typeof window === 'undefined') return;
+  try {
+    const keep = (Array.isArray(list) ? list : [])
+      .filter((s) => s?.id && (!s.userId || s.userId === uid))
+      .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0))
+      .slice(0, MAX_BACKUP_SESSIONS);
+    window.localStorage.setItem(getBackupKey(uid), JSON.stringify(keep));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function mergeResearchSessions(localList = [], incomingList = []) {
+  const map = new Map();
+  const safeLocal = Array.isArray(localList) ? localList : [];
+  const safeIncoming = Array.isArray(incomingList) ? incomingList : [];
+  // Never wipe non-empty local state when API returns empty array
+  if (safeIncoming.length === 0 && safeLocal.length > 0) return safeLocal;
+  for (const s of safeIncoming) {
+    if (s?.id) map.set(s.id, s);
+  }
+  for (const local of safeLocal) {
+    if (!local?.id) continue;
+    const remote = map.get(local.id);
+    if (!remote) {
+      // Preserve local/unsynced sessions so stale server refreshes never wipe active chats
+      map.set(local.id, local);
+      continue;
+    }
+    const localTurns = Array.isArray(local.conversation) ? local.conversation.length : 0;
+    const remoteTurns = Array.isArray(remote.conversation) ? remote.conversation.length : 0;
+    const localTs = new Date(local.updatedAt || local.createdAt || 0).getTime();
+    const remoteTs = new Date(remote.updatedAt || remote.createdAt || 0).getTime();
+    if (localTurns > remoteTurns || (localTurns === remoteTurns && localTs > remoteTs)) {
+      map.set(local.id, local);
+    }
+  }
+  return [...map.values()].sort(
+    (a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()
+  );
+}
 
 const MODE_OPTIONS = [
   { id: 'auto', label: 'Auto', desc: 'Chat or research based on your question', icon: Sparkles },
@@ -199,9 +261,10 @@ export const StudyDeepResearchView = ({
   onOpenVideoFromNote,
 }) => {
   const navigate = useNavigate();
+  const currentUid = useAuthStore((s) => s.user?.uid || 'guest');
   const readyDocs = useMemo(() => documents.filter((d) => d.status === 'ready'), [documents]);
 
-  const [sessions, setSessions] = useState(initialSessions);
+  const [sessions, setSessions] = useState(() => mergeResearchSessions(readResearchBackup(currentUid), initialSessions));
   const [activeId, setActiveId] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('report'); // 'report' | 'activity' | 'sources'
@@ -237,9 +300,11 @@ export const StudyDeepResearchView = ({
   const [input, setInput] = useState('');
   const [mode, setMode] = useState('auto');
   const [streamText, setStreamText] = useState('');
+  const streamTextRef = useRef('');
   const followStream = useRef(true);
   const [chatSites, setChatSites] = useState([]);
   const [pendingChat, setPendingChat] = useState('');
+  const pendingPromptRef = useRef('');
   const chatRequest = useRef(0);
   const [sourceScopes, setSourceScopes] = useState(['all']);
   const [options, setOptions] = useState({
@@ -318,9 +383,28 @@ export const StudyDeepResearchView = ({
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
 
+  const prevUidRef = useRef(currentUid);
   useEffect(() => {
-    setSessions(initialSessions);
-  }, [initialSessions]);
+    if (prevUidRef.current !== currentUid) {
+      // Strictly isolate session state when switching authenticated accounts
+      prevUidRef.current = currentUid;
+      chatRequest.current++;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      streamTextRef.current = '';
+      pendingPromptRef.current = '';
+      setPendingChat('');
+      setStreamText('');
+      setActiveId('');
+      setSessions(mergeResearchSessions(readResearchBackup(currentUid), initialSessions));
+      return;
+    }
+    setSessions((prev) => mergeResearchSessions(prev, initialSessions));
+  }, [initialSessions, currentUid]);
+
+  useEffect(() => {
+    writeResearchBackup(currentUid, sessions);
+  }, [sessions, currentUid]);
 
   useEffect(() => {
     studyStudioApi.getResearchProviders().then(setProviderInfo).catch(() => {});
@@ -409,7 +493,10 @@ export const StudyDeepResearchView = ({
 
   const handleNewResearch = () => {
     chatRequest.current++;
+    streamTextRef.current = '';
+    pendingPromptRef.current = '';
     setPendingChat('');
+    setStreamText('');
     setMode('auto');
     clearImages();
     if (abortRef.current) {
@@ -671,23 +758,43 @@ export const StudyDeepResearchView = ({
       (!activeSession?.report || kind === 'prompt' || kind === 'quiz');
     if (direct) {
       const request = ++chatRequest.current;
+      const reqId = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const remoteSessionId = activeSession?.id && !String(activeSession.id).startsWith('res_local_')
+        ? activeSession.id
+        : undefined;
       if (!category) setInput('');
       const controller = new AbortController();
       abortRef.current = controller;
       followStream.current = true;
+      streamTextRef.current = '';
+      pendingPromptRef.current = text;
       setStreamText('');
       setChatSites([]);
       setPendingChat(text);
       setSelectedTool('auto');
       setActiveTab('report');
       try {
-        const session = await studyStudioApi.answerStudyChat({ question: text, sessionId: activeSession?.id, kind: category || quickWeb ? 'web' : kind, selectedModel }, (delta, reset) => {
-          if (request === chatRequest.current) setStreamText(prev => reset ? delta : prev + delta);
+        const session = await studyStudioApi.answerStudyChat({
+          question: text,
+          sessionId: remoteSessionId,
+          kind: category || quickWeb ? 'web' : kind,
+          selectedModel,
+          requestId: reqId,
+        }, (delta, reset) => {
+          if (request !== chatRequest.current) return;
+          streamTextRef.current = reset ? delta : streamTextRef.current + delta;
+          setStreamText(streamTextRef.current);
         }, controller.signal, act => {
           if (request !== chatRequest.current) return;
           setChatSites(prev => [...prev.filter(a => a.id !== act.id), act].slice(-6));
         });
         if (!session?.id) throw new Error('No answer received. Please try again.');
+        if (activeSession?.id && String(activeSession.id).startsWith('res_local_') && activeSession.id !== session.id) {
+          // Promote local draft (stopped first turn) cleanly into the server-assigned session
+          setSessions((prev) => prev.filter((s) => s.id !== activeSession.id));
+        }
         upsertSession(session);
         if (request === chatRequest.current) {
           setActiveId(session.id);
@@ -696,13 +803,43 @@ export const StudyDeepResearchView = ({
           if (followStream.current) requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ block: 'nearest' }));
         }
       } catch (err) {
-        if (request === chatRequest.current) {
+        if (request === chatRequest.current && !controller.signal.aborted) {
           setInput(draft => draft || text);
-          if (!controller.signal.aborted) toast.error(err.message || 'Could not answer. Please retry.');
+          const nowIso = new Date().toISOString();
+          const targetId = activeSession?.id || `res_local_${Date.now()}`;
+          const prevConv = Array.isArray(activeSession?.conversation) ? activeSession.conversation : [];
+          const errMsg = err?.message || 'Could not answer. Please retry.';
+          const partial = streamTextRef.current.trim();
+          upsertSession({
+            ...(activeSession || {
+              id: targetId,
+              userId: currentUid,
+              title: text.slice(0, 64),
+              question: text,
+              mode: 'chat',
+              status: 'completed',
+              createdAt: nowIso,
+              report: '',
+              sources: [],
+            }),
+            id: targetId,
+            userId: currentUid,
+            updatedAt: nowIso,
+            _unsynced: true,
+            conversation: [
+              ...prevConv,
+              { id: `${reqId}_u`, role: 'user', content: text, createdAt: nowIso, requestId: reqId },
+              { id: `${reqId}_a`, role: 'assistant', type: 'chat', content: partial, status: 'failed', errorMessage: errMsg, createdAt: nowIso, requestId: reqId },
+            ],
+          });
+          setActiveId(targetId);
+          toast.error(errMsg);
         }
       } finally {
         if (abortRef.current === controller) abortRef.current = null;
         if (request === chatRequest.current) {
+          streamTextRef.current = '';
+          pendingPromptRef.current = '';
           setPendingChat('');
           setStreamText('');
         }
@@ -770,7 +907,47 @@ export const StudyDeepResearchView = ({
 
   const handleStop = async () => {
     if (pendingChat) {
-      abortRef.current?.abort();
+      const prompt = (pendingPromptRef.current || pendingChat).trim();
+      const partial = (streamTextRef.current || streamText || '').trim();
+      chatRequest.current++;
+      if (abortRef.current) {
+        abortRef.current.abort();
+        abortRef.current = null;
+      }
+      if (prompt) {
+        const nowIso = new Date().toISOString();
+        const targetId = activeSession?.id || `res_local_${Date.now()}`;
+        const prevConv = Array.isArray(activeSession?.conversation) ? activeSession.conversation : [];
+        const turnKey = `stop_${Date.now()}`;
+        upsertSession({
+          ...(activeSession || {
+            id: targetId,
+            userId: currentUid,
+            title: prompt.slice(0, 64),
+            question: prompt,
+            mode: 'chat',
+            status: 'completed',
+            createdAt: nowIso,
+            report: '',
+            sources: [],
+          }),
+          id: targetId,
+          userId: currentUid,
+          updatedAt: nowIso,
+          _unsynced: true,
+          conversation: [
+            ...prevConv,
+            { id: `${turnKey}_u`, role: 'user', content: prompt, createdAt: nowIso },
+            { id: `${turnKey}_a`, role: 'assistant', type: 'chat', content: partial, status: 'stopped', createdAt: nowIso },
+          ],
+        });
+        setActiveId(targetId);
+      }
+      streamTextRef.current = '';
+      pendingPromptRef.current = '';
+      setPendingChat('');
+      setStreamText('');
+      toast.info('Generation stopped — you can continue chatting below.');
       return;
     }
     if (abortRef.current) {
@@ -2141,11 +2318,27 @@ export const StudyDeepResearchView = ({
                           )
                         ) : (
                           <div onClick={handleReportClick} className="study-chat-answer">
-                            <ChatReply message={msg} answerProps={answerProps} />
+                            {msg.content ? (
+                              <ChatReply message={msg} answerProps={answerProps} />
+                            ) : msg.status === 'failed' ? (
+                              <p className="text-sm text-rose-500">{msg.errorMessage || 'Response failed. Please retry.'}</p>
+                            ) : msg.status === 'stopped' ? (
+                              <p className="text-sm italic text-app-muted">Response stopped before any text was generated.</p>
+                            ) : null}
+                            {(msg.status === 'stopped' || msg.status === 'failed') && (
+                              <div className="mt-1.5 flex items-center gap-2 text-[11px] not-prose">
+                                <span className={`px-2 py-0.5 rounded-full border font-medium ${msg.status === 'failed' ? 'border-rose-500/30 bg-rose-500/10 text-rose-500' : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300'}`}>
+                                  {msg.status === 'failed' ? 'Failed' : 'Stopped'}
+                                </span>
+                                {msg.status === 'failed' && msg.content && msg.errorMessage && (
+                                  <span className="text-rose-500/80">{msg.errorMessage}</span>
+                                )}
+                              </div>
+                            )}
                             {msg.model && <span className="study-model-used">{msg.model.split(':').slice(1).join(':') || msg.model}</span>}
                             {msg.type !== 'prompt' && (
                               <div className="study-reply-actions mt-2 flex items-center gap-2 not-prose">
-                                <StudyCopyButton text={msg.content.replace('---ANSWERS---', 'Answers')} />
+                                {msg.content && <StudyCopyButton text={msg.content.replace('---ANSWERS---', 'Answers')} />}
                                 <button
                                   type="button"
                                   disabled={Boolean(pendingChat) || followUpLoading || running}
@@ -2160,7 +2353,7 @@ export const StudyDeepResearchView = ({
                                   }}
                                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-app-muted hover:text-app-text hover:bg-app-hover disabled:opacity-40 cursor-pointer"
                                 >
-                                  <RefreshCw className="w-3 h-3" /> Regenerate
+                                  <RefreshCw className="w-3 h-3" /> {msg.status === 'failed' ? 'Retry' : 'Regenerate'}
                                 </button>
                               </div>
                             )}

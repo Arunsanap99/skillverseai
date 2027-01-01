@@ -3,6 +3,8 @@ import path from 'path';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 import { PDFDocument } from 'pdf-lib';
+import { PDFParse } from 'pdf-parse';
+import mammoth from 'mammoth';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { db as adminDb } from '../config/firebase.js';
@@ -293,26 +295,86 @@ async function processDocumentNodeFallback({ filePath, title }) {
       pages: [{ page: 1, heading: title || 'Document', text: rawText.slice(0, 1800) }],
     };
   }
+  if (ext === '.docx') {
+    try {
+      const result = await mammoth.extractRawText({ path: filePath });
+      const rawText = String(result?.value || '').trim().slice(0, 120000);
+      if (rawText) {
+        const pageChunks = [];
+        for (let i = 0; i < rawText.length && pageChunks.length < 120; i += 1800) {
+          pageChunks.push({
+            page: pageChunks.length + 1,
+            heading: pageChunks.length === 0 ? (title || 'Word Document') : `Section ${pageChunks.length + 1}`,
+            text: rawText.slice(i, i + 1800),
+          });
+        }
+        return {
+          pageCount: pageChunks.length,
+          chunkCount: pageChunks.length,
+          pages: pageChunks,
+        };
+      }
+    } catch (err) {
+      logger.warn({ err: err.message, filePath }, 'DOCX mammoth fallback failed');
+    }
+  }
   if (ext === '.pdf') {
+    let parser;
     try {
       const bytes = fs.readFileSync(filePath);
-      const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const count = Math.max(1, pdfDoc.getPageCount());
+      parser = new PDFParse({ data: bytes });
+      const parsed = await parser.getText();
+      const rawPages = Array.isArray(parsed?.pages) ? parsed.pages : [];
+      const count = Math.max(1, Number(parsed?.total) || rawPages.length || 1);
+      const extractedPages = rawPages.slice(0, 120).map((p, idx) => ({
+        page: Number(p?.num) || idx + 1,
+        heading: idx === 0 ? (title || 'PDF Document') : `Page ${Number(p?.num) || idx + 1}`,
+        text: String(p?.text || '').trim().slice(0, 1800),
+      }));
+      const hasAnyText = extractedPages.some((p) => p.text.length > 0);
+      if (hasAnyText) {
+        return {
+          pageCount: count,
+          chunkCount: extractedPages.filter((p) => p.text.length > 0).length,
+          pages: extractedPages,
+        };
+      }
+      // Scanned / image-only PDF: report clearly instead of pretending text exists
       return {
         pageCount: count,
         chunkCount: 0,
         pages: [{
           page: 1,
           heading: title || 'PDF Document',
-          text: `${title || 'PDF Document'} (${count} page${count > 1 ? 's' : ''}) uploaded and ready for viewing.`,
+          text: `Scanned or image-based PDF (${count} page${count > 1 ? 's' : ''}). No selectable text layer found; visual page view is used for reading and AI explanations.`,
         }],
       };
-    } catch {
-      return {
-        pageCount: 1,
-        chunkCount: 0,
-        pages: [{ page: 1, heading: title || 'PDF Document', text: `${title || 'PDF Document'} uploaded.` }],
-      };
+    } catch (err) {
+      logger.warn({ err: err.message, filePath }, 'PDFParse text extraction failed; falling back to pdf-lib page count');
+      try {
+        const bytes = fs.readFileSync(filePath);
+        const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        const count = Math.max(1, pdfDoc.getPageCount());
+        return {
+          pageCount: count,
+          chunkCount: 0,
+          pages: [{
+            page: 1,
+            heading: title || 'PDF Document',
+            text: `${title || 'PDF Document'} (${count} page${count > 1 ? 's' : ''}). Text could not be extracted automatically.`,
+          }],
+        };
+      } catch {
+        return {
+          pageCount: 1,
+          chunkCount: 0,
+          pages: [{ page: 1, heading: title || 'PDF Document', text: `${title || 'PDF Document'} uploaded.` }],
+        };
+      }
+    } finally {
+      if (parser) {
+        await parser.destroy().catch(() => {});
+      }
     }
   }
   return {
@@ -405,8 +467,10 @@ async function processIngestionJob({ jobId, uid, docId, filePath, previewPdfPath
       embeddingDim = 0;
     }
 
+    const existingDoc = getMemCol('studyDocuments').get(docId);
     await saveDoc('studyDocuments', docId, {
       userId: uid,
+      ...(!existingDoc?.title && title ? { title } : {}),
       status: 'ready',
       processingStage: 'ready',
       pageCount: res.pageCount || fullPages.length || 1,
