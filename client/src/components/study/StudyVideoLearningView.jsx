@@ -599,7 +599,10 @@ export const StudyVideoLearningView = ({
       await onRefresh?.();
       setMediaRevision(n => n + 1);
     } catch (err) {
-      toast.error(err?.message || `Failed to regenerate chapter ${chIdx + 1}`);
+      const msg = err?.status === 404 || err?.response?.status === 404
+        ? 'This older video lesson is no longer on the server after a restart. Please delete it or generate a new lesson.'
+        : (err?.message || `Failed to regenerate chapter ${chIdx + 1}`);
+      toast.error(msg);
     } finally {
       setRegenChapterIdx(-1);
     }

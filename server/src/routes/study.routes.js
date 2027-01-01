@@ -2106,7 +2106,12 @@ router.get('/videos/:lessonId/stream', async (req, res) => {
     const mp4 = lesson._internalMp4;
     if (!mp4 || !fs.existsSync(mp4)) {
       if (lesson.cloudinaryVideoUrl) return res.redirect(302, lesson.cloudinaryVideoUrl);
-      return res.status(404).json({ error: { message: 'Video file not found' } });
+      return res.status(404).json({
+        error: {
+          code: 'VIDEO_ASSET_EXPIRED',
+          message: 'Video file is no longer available on server storage (ephemeral restart). Please regenerate this lesson.',
+        },
+      });
     }
     const stat = fs.statSync(mp4);
     const range = req.headers.range;
@@ -2169,7 +2174,13 @@ router.get('/videos/:lessonId/captions', async (req, res) => {
     const uid = getUid(req);
     const lesson = await verifyStudyVideoOwnership(uid, req.params.lessonId);
     if (!lesson._internalVtt || !fs.existsSync(lesson._internalVtt)) {
-      return res.status(404).json({ error: { message: 'Captions not found' } });
+      if (lesson.cloudinaryVttUrl) return res.redirect(302, lesson.cloudinaryVttUrl);
+      return res.status(404).json({
+        error: {
+          code: 'VIDEO_ASSET_EXPIRED',
+          message: 'Captions file is no longer available on server storage. Please regenerate this lesson.',
+        },
+      });
     }
     res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
     return fs.createReadStream(lesson._internalVtt).pipe(res);
