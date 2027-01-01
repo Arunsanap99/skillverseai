@@ -519,15 +519,46 @@ export async function generateFlashcardDeck(uid, opts = {}) {
     throw Object.assign(new Error('Provide a document, chapter, note, selected text, or topic.'), { statusCode: 400 });
   }
 
-  const raw = await callGeminiStudy(
-    `Generate ${safeCount} high-retention study flashcards. Return ONLY a JSON array: [{"front":"concise question or term","back":"clear grounded answer","sourcePage":1}].`,
-    `Topic: ${topic || ctx.sourceLabel}\nAvailable Pages: ${ctx.sourcePages.join(', ') || '1'}\n${ctx.contextText ? `\nSource:\n${ctx.contextText}` : ''}`,
-    2000
-  );
+  const topicLabel = String(topic || ctx.sourceLabel || 'General Study Topic').trim();
+  const systemPrompt = [
+    'You are a creative, world-class learning designer who creates high-retention, voice-friendly study flashcards for ANY topic (tech, science, math, history, medicine, law, business, languages, exams, or everyday skills).',
+    `Generate exactly ${safeCount} diverse flashcards adapted specifically to the given topic and source content.`,
+    'Mix card styles creatively across the deck:',
+    '1. Core Concept / Term (clear, crisp definition)',
+    '2. Analogy / Intuition ("Think of it like..." memory hook)',
+    '3. Why / How Mechanism (cause-and-effect understanding)',
+    '4. Real-World Application (concrete example or scenario)',
+    '5. Common Mistake / Exam Trap (what learners confuse)',
+    '6. Quick Recall Check (short active-recall prompt)',
+    'Write answers concisely (1–3 natural sentences) so they read aloud smoothly with text-to-speech. Avoid raw markdown symbols or heavy formatting.',
+    'Return ONLY a valid JSON array: [{"front":"concise question or term","back":"clear, memorable, voice-friendly answer","sourcePage":1,"tag":"concept|analogy|example|trap|recall"}].',
+  ].join('\n');
+
+  let raw = '';
+  try {
+    raw = await callGeminiStudy(
+      systemPrompt,
+      `Topic: ${topicLabel}\nAvailable Pages: ${ctx.sourcePages.join(', ') || '1'}\n${ctx.contextText ? `\nSource:\n${ctx.contextText}` : '\n(No source document attached — use accurate general knowledge for this universal topic.)'}`,
+      2600
+    );
+  } catch {
+    raw = '';
+  }
+
   const parsed = extractJsonBlock(raw, true);
-  const list = Array.isArray(parsed) ? parsed : [];
+  let list = Array.isArray(parsed) ? parsed : [];
   if (list.length === 0) {
-    throw Object.assign(new Error('Could not generate flashcards from the provided content.'), { statusCode: 502 });
+    const universalTemplates = [
+      { front: `In simple words, what is ${topicLabel}?`, back: `${topicLabel} is a core concept you can break into its goal, key building blocks, and how it applies in real problems. Anchor it by stating its purpose in one clear sentence.`, tag: 'concept' },
+      { front: `Think of an analogy: how does ${topicLabel} behave in everyday life?`, back: `Connect ${topicLabel} to a familiar system with inputs, rules, and outputs. Comparing new ideas to something you already know speeds up recall.`, tag: 'analogy' },
+      { front: `Why does ${topicLabel} matter in practice?`, back: `Understanding ${topicLabel} helps you solve problems faster, make stronger decisions, and avoid guesswork when facing real-world or exam scenarios.`, tag: 'example' },
+      { front: `What are the key components to remember inside ${topicLabel}?`, back: `Group ${topicLabel} into three buckets: foundational rules, common tools or methods, and the exact outcome it produces.`, tag: 'concept' },
+      { front: `What is a common mistake beginners make with ${topicLabel}?`, back: `Memorizing definitions of ${topicLabel} without testing them on a real example. Always pair theory with one concrete case.`, tag: 'trap' },
+      { front: `How do you apply ${topicLabel} step by step?`, back: `First define the problem, second pick the right rule or method from ${topicLabel}, third execute cleanly, and fourth verify the result.`, tag: 'example' },
+      { front: `How would you explain ${topicLabel} to a friend in 15 seconds?`, back: `Start with what problem ${topicLabel} solves, give one crisp real-life example, and summarize the main takeaway without jargon.`, tag: 'recall' },
+      { front: `What is the best quick self-test for ${topicLabel}?`, back: `Close your notes and list one definition, one real example, and one common pitfall of ${topicLabel} from memory.`, tag: 'recall' },
+    ];
+    list = universalTemplates.slice(0, safeCount);
   }
 
   const nowIso = new Date().toISOString();
