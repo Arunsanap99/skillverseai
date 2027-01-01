@@ -10,11 +10,6 @@ import {
   Trash2,
   Edit3,
   Bot,
-  Volume2,
-  Pause,
-  Play,
-  Square,
-  RotateCw,
   Bookmark,
   Maximize2,
   Minimize2,
@@ -23,7 +18,7 @@ import {
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { studyStudioApi } from '../../services/studyAssistantService';
-import { useSpeechReader } from '../../hooks/useSpeechReader';
+import { FlashcardVoiceToolbar } from './FlashcardVoiceToolbar';
 import { toast } from 'sonner';
 
 const BOOKMARKS_KEY = 'skillverse_flashcard_bookmarks_v1';
@@ -45,7 +40,7 @@ export const StudyFlashcardsView = ({
   onAskTutorContext,
 }) => {
   const readyDocs = documents.filter((d) => d.status === 'ready');
-  const tts = useSpeechReader();
+  const [voiceToggleTick, setVoiceToggleTick] = useState(0);
 
   const [sourceMode, setSourceMode] = useState('document');
   const [documentId, setDocumentId] = useState('');
@@ -62,7 +57,6 @@ export const StudyFlashcardsView = ({
   const [flipped, setFlipped] = useState(false);
   const [shuffledOrder, setShuffledOrder] = useState(null);
   const [editModal, setEditModal] = useState(null);
-  const [autoRead, setAutoRead] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [bookmarks, setBookmarks] = useState(loadBookmarks);
   const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
@@ -93,15 +87,6 @@ export const StudyFlashcardsView = ({
 
   const currentCard = orderedCards[Math.min(cardIndex, Math.max(0, orderedCards.length - 1))] || null;
   const isBookmarked = Boolean(currentCard && deckBookmarks.includes(currentCard.id));
-
-  // Stop audio automatically when switching cards or decks
-  useEffect(() => {
-    tts.stop();
-    if (autoRead && currentCard) {
-      tts.speak(flipped ? currentCard.back : currentCard.front);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardIndex, activeDeck?.id, flipped, autoRead]);
 
   const toggleBookmark = useCallback(() => {
     if (!activeDeck || !currentCard) return;
@@ -161,13 +146,12 @@ export const StudyFlashcardsView = ({
       } else if (e.key.toLowerCase() === 'b') {
         toggleBookmark();
       } else if (e.key.toLowerCase() === 'v') {
-        if (tts.speaking) tts.togglePause();
-        else tts.speak(flipped ? currentCard.back : currentCard.front);
+        setVoiceToggleTick((t) => t + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editModal, currentCard, flipped, goPrev, goNext, handleShuffle, toggleBookmark, tts]);
+  }, [editModal, currentCard, flipped, goPrev, goNext, handleShuffle, toggleBookmark]);
 
   const toggleFullscreen = async () => {
     try {
@@ -216,7 +200,6 @@ export const StudyFlashcardsView = ({
 
   const handleReview = async (outcome) => {
     if (!activeDeck || !currentCard) return;
-    tts.stop();
     await studyStudioApi.reviewFlashcard(activeDeck.id, currentCard.id, outcome);
     toast.success(outcome === 'known' ? 'Marked Known (scheduled)' : 'Queued for Review Again');
     setFlipped(false);
@@ -238,7 +221,6 @@ export const StudyFlashcardsView = ({
 
   const handleDeleteCard = async (cardId) => {
     if (!activeDeck) return;
-    tts.stop();
     await studyStudioApi.deleteFlashcard(activeDeck.id, cardId);
     setCardIndex(0);
     setFlipped(false);
@@ -386,7 +368,6 @@ export const StudyFlashcardsView = ({
                 <div
                   key={d.id}
                   onClick={() => {
-                    tts.stop();
                     setActiveDeckId(d.id);
                     setCardIndex(0);
                     setFlipped(false);
@@ -491,68 +472,16 @@ export const StudyFlashcardsView = ({
                   </div>
                 </div>
 
-                {/* Voice Toolbar (Free Browser SpeechSynthesis: EN / HI / MR) */}
-                {tts.supported && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#161E32] border border-slate-200/80 dark:border-[#29354D]">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Volume2 className="w-3.5 h-3.5 text-indigo-500 mr-0.5" />
-                      <select
-                        aria-label="Voice language"
-                        value={tts.lang}
-                        onChange={(e) => { tts.stop(); tts.setLang(e.target.value); }}
-                        className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#303C50] bg-white dark:bg-[#11182B] text-[11px] font-medium text-slate-800 dark:text-white"
-                      >
-                        <option value="en">English</option>
-                        <option value="hi">Hindi</option>
-                        <option value="mr">Marathi</option>
-                      </select>
-                      <select
-                        aria-label="Playback speed"
-                        value={tts.rate}
-                        onChange={(e) => tts.setRate(Number(e.target.value))}
-                        className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#303C50] bg-white dark:bg-[#11182B] text-[11px] font-medium text-slate-800 dark:text-white"
-                      >
-                        <option value={0.75}>0.75x</option>
-                        <option value={1}>1x</option>
-                        <option value={1.25}>1.25x</option>
-                        <option value={1.5}>1.5x</option>
-                      </select>
-                      <label className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 ml-1 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={autoRead}
-                          onChange={(e) => setAutoRead(e.target.checked)}
-                          className="rounded border-slate-300 text-indigo-600"
-                        />
-                        Auto-read
-                      </label>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {!tts.speaking ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => tts.speak(flipped ? currentCard.back : currentCard.front)}
-                          className="rounded-lg text-[11px] h-7 px-2.5"
-                          title="Read aloud (V)"
-                        >
-                          <Play className="w-3 h-3 mr-1" /> Listen
-                        </Button>
-                      ) : (
-                        <Button size="sm" variant="outline" onClick={tts.togglePause} className="rounded-lg text-[11px] h-7 px-2.5">
-                          {tts.paused ? <Play className="w-3 h-3 mr-1" /> : <Pause className="w-3 h-3 mr-1" />}
-                          {tts.paused ? 'Resume' : 'Pause'}
-                        </Button>
-                      )}
-                      <Button size="sm" variant="outline" onClick={tts.replay} className="rounded-lg text-[11px] h-7 px-2" title="Replay">
-                        <RotateCw className="w-3 h-3" />
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={tts.stop} className="rounded-lg text-[11px] h-7 px-2" title="Stop">
-                        <Square className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
+                {/* Real Gemini Live AI Voice Toolbar (Auto-reads Question & Answer, EN / HI / MR) */}
+                <FlashcardVoiceToolbar
+                  cardId={currentCard.id}
+                  deckId={activeDeck?.id}
+                  questionText={currentCard.front || ''}
+                  answerText={`${currentCard.back || ''}${currentCard.explanation ? `. ${currentCard.explanation}` : ''}`}
+                  flipped={flipped}
+                  active
+                  toggleTick={voiceToggleTick}
+                />
 
                 {/* 3D Flip Card with Touch Swipe */}
                 <div

@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Volume2, Play, Pause, RotateCw, Square } from 'lucide-react';
-import { useSpeechReader } from '../../hooks/useSpeechReader';
+import React, { useEffect, useRef, useState } from 'react';
+import { Volume2, Play, Pause, RotateCw, Square, Loader2, Sparkles } from 'lucide-react';
+import { useFlashcardAiVoice } from '../../hooks/useFlashcardAiVoice';
 
-const VOICE_PREFS_KEY = 'skillverse_flashcard_voice_prefs_v1';
+const VOICE_PREFS_KEY = 'skillverse_flashcard_voice_prefs_v2';
 
 const loadPrefs = () => {
   try {
@@ -10,17 +10,19 @@ const loadPrefs = () => {
     return {
       lang: ['en', 'hi', 'mr'].includes(raw?.lang) ? raw.lang : 'en',
       rate: [0.75, 1, 1.25, 1.5].includes(Number(raw?.rate)) ? Number(raw.rate) : 1,
-      autoReadQ: Boolean(raw?.autoReadQ),
-      autoReadA: Boolean(raw?.autoReadA),
+      // Auto-read Question & Answer ON by default for immediate clear AI voice playback
+      autoReadQ: typeof raw?.autoReadQ === 'boolean' ? raw.autoReadQ : true,
+      autoReadA: typeof raw?.autoReadA === 'boolean' ? raw.autoReadA : true,
     };
   } catch {
-    return { lang: 'en', rate: 1, autoReadQ: false, autoReadA: false };
+    return { lang: 'en', rate: 1, autoReadQ: true, autoReadA: true };
   }
 };
 
 /**
- * Reusable multilingual (EN / HI / MR) voice toolbar powered by useSpeechReader.js.
- * Persists user voice preferences locally and automatically stops playback on card/deck/tab change.
+ * Real AI Neural Voice toolbar (Gemini Live Kore / Aoede + instant LRU cache + prefetch)
+ * with clean browser SpeechSynthesis fallback only when the AI TTS backend is unreachable.
+ * Automatically reads each question as it appears and each answer on flip.
  */
 export const FlashcardVoiceToolbar = ({
   cardId,
@@ -29,11 +31,13 @@ export const FlashcardVoiceToolbar = ({
   answerText = '',
   flipped = false,
   active = true,
+  toggleTick = 0,
 }) => {
-  const tts = useSpeechReader();
+  const tts = useFlashcardAiVoice();
   const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const [autoReadQ, setAutoReadQ] = useState(false);
-  const [autoReadA, setAutoReadA] = useState(false);
+  const [autoReadQ, setAutoReadQ] = useState(true);
+  const [autoReadA, setAutoReadA] = useState(true);
+  const prevToggleRef = useRef(toggleTick);
 
   // Hydrate persisted preferences once on mount
   useEffect(() => {
@@ -59,19 +63,39 @@ export const FlashcardVoiceToolbar = ({
     }
   }, [prefsLoaded, tts.lang, tts.rate, autoReadQ, autoReadA]);
 
-  // Stop speech when leaving Flashcards tab or changing deck/card; optionally auto-read
+  // Stop previous audio on card/deck/flip/tab change; auto-read current face with real AI voice
   useEffect(() => {
     tts.stop();
     if (!active || !prefsLoaded) return;
-    if (!flipped && autoReadQ && questionText) {
-      tts.speak(questionText);
-    } else if (flipped && autoReadA && answerText) {
-      tts.speak(answerText);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardId, deckId, flipped, active, prefsLoaded]);
 
-  if (!tts.supported) return null;
+    if (!flipped) {
+      if (autoReadQ && questionText) {
+        void tts.speak(questionText);
+      }
+      // Pre-warm answer audio in background so flipping plays immediately with zero lag
+      if (autoReadA && answerText) {
+        const timer = setTimeout(() => {
+          void tts.prefetch(answerText);
+        }, 250);
+        return () => clearTimeout(timer);
+      }
+    } else if (autoReadA && answerText) {
+      void tts.speak(answerText);
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardId, deckId, flipped, active, prefsLoaded, autoReadQ, autoReadA, tts.lang]);
+
+  // Optional keyboard shortcut toggle (e.g. pressing "V" in StudyFlashcardsView)
+  useEffect(() => {
+    if (toggleTick === prevToggleRef.current) return;
+    prevToggleRef.current = toggleTick;
+    if (!active) return;
+    const target = flipped ? answerText : questionText;
+    if (tts.speaking) tts.togglePause();
+    else if (target) void tts.speak(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toggleTick]);
 
   const activeText = flipped ? answerText : questionText;
 
@@ -81,7 +105,24 @@ export const FlashcardVoiceToolbar = ({
       className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161E32] border border-slate-200/90 dark:border-[#29354D]"
     >
       <div className="flex flex-wrap items-center gap-1.5">
-        <Volume2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+            tts.provider === 'ai'
+              ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+              : 'bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+          }`}
+          title={tts.provider === 'ai' ? 'Powered by Gemini Live AI neural voice' : 'Using device fallback voice'}
+        >
+          {tts.loading ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : tts.provider === 'ai' ? (
+            <Sparkles className="w-3 h-3" />
+          ) : (
+            <Volume2 className="w-3 h-3" />
+          )}
+          <span>{tts.loading ? 'Generating...' : tts.provider === 'ai' ? 'AI Voice' : 'Voice'}</span>
+        </span>
+
         <select
           aria-label="Flashcard voice language"
           value={tts.lang}
@@ -124,13 +165,27 @@ export const FlashcardVoiceToolbar = ({
           />
           Auto A
         </label>
+        {tts.autoplayBlocked && (
+          <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+            Click Play once to enable auto-voice
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-1">
-        {!tts.speaking ? (
+        {tts.loading ? (
           <button
             type="button"
-            onClick={() => tts.speak(activeText)}
+            disabled
+            className="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 text-[11px] font-semibold opacity-80"
+          >
+            <Loader2 className="w-3 h-3 animate-spin" />
+            <span>Loading...</span>
+          </button>
+        ) : !tts.speaking ? (
+          <button
+            type="button"
+            onClick={() => void tts.speak(activeText)}
             className="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 text-[11px] font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors cursor-pointer"
             title={flipped ? 'Read answer aloud' : 'Read question aloud'}
           >

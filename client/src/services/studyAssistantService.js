@@ -429,13 +429,17 @@ export const studyStudioApi = {
     const res = await api.post('/study/flashcards/ai-assist', payload, { timeout: 45000 });
     return res?.data;
   },
-  synthesizeFlashcardTts: async ({ text, language = 'English', voiceId = 'gemini:Kore' }) => {
+  synthesizeFlashcardTts: async ({ text, language = 'English', voiceId = 'gemini:Kore', signal }) => {
     const res = await api.post(
       '/study/flashcards/tts',
       { text, language, voiceId },
-      { responseType: 'blob', timeout: 45000 }
+      { responseType: 'blob', timeout: 45000, signal }
     );
-    return URL.createObjectURL(res);
+    const blob = res instanceof Blob ? res : res?.data;
+    if (!(blob instanceof Blob) || blob.size < 256) {
+      throw new Error('Empty TTS audio response');
+    }
+    return { blobUrl: URL.createObjectURL(blob), blob };
   },
   convertDeckToQuiz: async (deckId) => {
     const res = await api.post(`/study/flashcards/decks/${deckId}/to-quiz`, {}, { timeout: 60000 });

@@ -410,7 +410,7 @@ export const StudyQuizFlashcardsView = ({
   }, [subTab, isFullscreen, flipped, handleReviewCard, handleToggleBookmark, handleUndoReview, handleToggleFullscreen]);
 
   const handleSpeakText = useCallback(async (txt, langHint = 'English') => {
-    const clean = String(txt || '').replace(/\{\{c\d+::([^}]+)\}\}/g, '$1').trim();
+    const clean = String(txt || '').replace(/\{\{c\d+::([^}]+)\}\}/g, '$1').replace(/[*_~#>|]+/g, ' ').trim();
     if (!clean || ttsLoading) return;
     try {
       setTtsLoading(true);
@@ -418,10 +418,11 @@ export const StudyQuizFlashcardsView = ({
         ttsAudioRef.current.pause();
         ttsAudioRef.current = null;
       }
-      const blobUrl = await studyStudioApi.synthesizeFlashcardTts({
+      const isHiOrMr = /^(hindi|hinglish|marathi)$/i.test(String(langHint || '')) || /[\u0900-\u097F]/.test(clean);
+      const { blobUrl } = await studyStudioApi.synthesizeFlashcardTts({
         text: clean,
-        language: langHint || 'English',
-        voiceId: 'gemini:Kore',
+        language: isHiOrMr ? 'Hindi' : (langHint || 'English'),
+        voiceId: isHiOrMr ? 'gemini:Aoede' : 'gemini:Kore',
       });
       const audio = new Audio(blobUrl);
       ttsAudioRef.current = audio;
