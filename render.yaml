@@ -25,7 +25,7 @@ services:
       - key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
         value: "1"
       - key: NODE_OPTIONS
-        value: --max-old-space-size=320
+        value: --max-old-space-size=384
       - key: DISABLE_LOCAL_SNAPSHOTS
         value: "true"
       - key: FIREBASE_PROJECT_ID

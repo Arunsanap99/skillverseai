@@ -130,6 +130,7 @@ export const StudyAssistantPage = () => {
           if (isCurrent()) failures.push(label);
         });
 
+    // Batch requests in small groups to avoid flooding Render free-tier RAM (was 13 parallel / 26 with CORS preflight)
     const dashPromise = hydrate('dashboard', studyStudioApi.getDashboard(), (dash) => {
       setDashboard((prev) => ({ ...(prev || {}), ...(dash || {}) }));
     }).finally(() => {
@@ -138,10 +139,6 @@ export const StudyAssistantPage = () => {
 
     await Promise.allSettled([
       dashPromise,
-      hydrate('subjects', studyStudioApi.getSubjects(), (subjs) => {
-        setSubjects(subjs);
-        setDashboard((prev) => ({ ...(prev || {}), subjects: subjs }));
-      }),
       hydrate('workspaces', studyStudioApi.getWorkspaces(), (wss) => {
         setWorkspaces(wss);
         setDashboard((prev) => ({ ...(prev || {}), workspaces: wss }));
@@ -150,14 +147,33 @@ export const StudyAssistantPage = () => {
         setDocuments(docs);
         setDashboard((prev) => ({ ...(prev || {}), documents: docs }));
       }),
+    ]);
+
+    if (!isCurrent()) return;
+
+    await Promise.allSettled([
+      hydrate('subjects', studyStudioApi.getSubjects(), (subjs) => {
+        setSubjects(subjs);
+        setDashboard((prev) => ({ ...(prev || {}), subjects: subjs }));
+      }),
       hydrate('notes', studyStudioApi.getNotes(), (nts) => {
         setNotes(nts);
         setDashboard((prev) => ({ ...(prev || {}), notes: nts }));
       }),
       hydrate('courses', studyStudioApi.getCourses(), setCourses),
+    ]);
+
+    if (!isCurrent()) return;
+
+    await Promise.allSettled([
       hydrate('quizzes', studyStudioApi.getQuizzes(), (qz) => setQuizData(qz || { quizzes: [], attempts: [] })),
       hydrate('flashcards', studyStudioApi.getFlashcardDecks(), setDecks),
       hydrate('playlists', studyStudioApi.getPlaylists(), setPlaylists),
+    ]);
+
+    if (!isCurrent()) return;
+
+    await Promise.allSettled([
       hydrate('tracker', studyStudioApi.getTracker(), setTracker),
       hydrate('videos', studyStudioApi.getVideoLessonsAndJobs(), (vid) => setVideoData(vid || { lessons: [], jobs: [] })),
       hydrate('research', studyStudioApi.getResearchSessions(), setResearchSessions),
