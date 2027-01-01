@@ -2,6 +2,21 @@ import { env } from '../config/env.js';
 
 const CATALOG_TTL_MS = 30 * 60 * 1000;
 let catalogCache = { ts: 0, data: null };
+const providerCooldowns = new Map(); // provider -> timestamp ms
+
+function isProviderCoolingDown(provider) {
+  const until = providerCooldowns.get(provider) || 0;
+  return Date.now() < until;
+}
+
+function noteProviderFailure(provider, status) {
+  if (!provider) return;
+  if (status === 401 || status === 403) {
+    providerCooldowns.set(provider, Date.now() + 30 * 60 * 1000);
+  } else if (status === 429) {
+    providerCooldowns.set(provider, Date.now() + 2 * 60 * 1000);
+  }
+}
 
 function inferCapabilities(id = '', extra = {}) {
   const low = String(id || '').toLowerCase();
@@ -291,8 +306,9 @@ export async function callSelectedModel({
   if (signal?.aborted) throw Object.assign(new Error('Research cancelled'), { name: 'AbortError' });
 
   let rateLimited = false;
+  const attemptTimeoutMs = tier === 'fast' ? 12000 : 45000;
   const tryGemini = async (modelId) => {
-    if (!env.GEMINI_API_KEY || !modelId) return null;
+    if (!env.GEMINI_API_KEY || !modelId || isProviderCoolingDown('gemini')) return null;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:${onChunk ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
     const res = await fetch(url, {
       method: 'POST',
@@ -306,9 +322,14 @@ export async function callSelectedModel({
           ...(json ? { responseMimeType: 'application/json' } : {}),
         },
       }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(attemptTimeoutMs)]) : AbortSignal.timeout(attemptTimeoutMs),
     });
-    if (res.status === 429) rateLimited = true;
+    if (res.status === 429) {
+      rateLimited = true;
+      noteProviderFailure('gemini', 429);
+    } else if (res.status === 401 || res.status === 403) {
+      noteProviderFailure('gemini', res.status);
+    }
     if (!res.ok) return null;
     if (onChunk) {
       const text = await readResearchStream(res, 'gemini', onChunk);
@@ -320,7 +341,7 @@ export async function callSelectedModel({
   };
 
   const tryOpenAiCompat = async (base, apiKey, provider, modelId, extraHeaders = {}) => {
-    if (!apiKey || !modelId) return null;
+    if (!apiKey || !modelId || isProviderCoolingDown(provider)) return null;
     const isGroqReasoning = provider === 'groq' && /gpt-oss|o1|o3|r1/i.test(modelId);
     const res = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
@@ -337,9 +358,14 @@ export async function callSelectedModel({
         max_tokens: Math.min(maxTokens, 6000),
         ...(json && provider === 'groq' ? { response_format: { type: 'json_object' } } : {}),
       }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(attemptTimeoutMs)]) : AbortSignal.timeout(attemptTimeoutMs),
     });
-    if (res.status === 429) rateLimited = true;
+    if (res.status === 429) {
+      rateLimited = true;
+      noteProviderFailure(provider, 429);
+    } else if (res.status === 401 || res.status === 403) {
+      noteProviderFailure(provider, res.status);
+    }
     if (!res.ok) return null;
     if (onChunk) {
       const text = await readResearchStream(res, provider, onChunk);
@@ -396,20 +422,26 @@ export async function callSelectedModel({
       else if (m.provider === 'groq') score += 24;
       else score += 8;
       if (/flash/.test(id) && !/lite/.test(id)) score += 25;
+      if (/gemma/.test(id)) score -= 22;
       if (/120b|70b|72b|671b/.test(id)) score += 28;
       if (/27b|32b|20b/.test(id)) score += 14;
       if (/lite/.test(id)) score -= 12;
       if (/preview|exp/.test(id)) score -= 4;
     } else {
+      // Fast tier: prioritize low-latency Gemini Flash / Flash-Lite & Groq instant models over slow Gemma thinking models
       if (m.provider === 'groq') score += 28;
-      else if (m.provider === 'gemini') score += 24;
-      else score += 8;
-      if (/lite|20b|instant|flash/.test(id)) score += 18;
+      else if (m.provider === 'gemini') score += 26;
+      else score += 4;
+      if (/gemini-.*flash-lite|gemini-flash-lite/.test(id)) score += 45;
+      else if (/gemini-.*flash|gemini-flash-latest/.test(id)) score += 36;
+      if (/instant/.test(id)) score += 30;
+      if (/gemma/.test(id)) score -= 35;
+      if (/preview|exp/.test(id)) score -= 6;
     }
     return score;
   };
   const ranked = catalog.models
-    .filter((m) => eligibleResearchModel(m) && m.id !== selectedModel)
+    .filter((m) => eligibleResearchModel(m) && m.id !== selectedModel && !isProviderCoolingDown(m.provider))
     .sort((a, b) => modelQualityScore(b) - modelQualityScore(a));
   // Try one candidate per available provider before retrying the same endpoint.
   const first = ranked.filter((m, i) => ranked.findIndex(n => n.provider === m.provider) === i);
