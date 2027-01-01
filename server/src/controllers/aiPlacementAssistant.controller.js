@@ -6,6 +6,7 @@ import {
   assertOwnerScope,
   runPlatformTool,
 } from '../services/skillioPlatformTools.service.js';
+import { createStreamAbortGuard } from '../utils/streamAbort.js';
 
 const resolveOptionalUserId = async (req) => {
   const id = await resolveVerifiedIdentity(req);
@@ -254,10 +255,7 @@ export const handleVoiceStream = async (req, res, next) => {
     res.flushHeaders();
   }
 
-  const controller = new AbortController();
-  req.on('close', () => {
-    controller.abort();
-  });
+  const streamGuard = createStreamAbortGuard(req, res);
 
   try {
     const result = await aiPlacementAssistantService.generateVoiceResponseStream({
@@ -270,7 +268,7 @@ export const handleVoiceStream = async (req, res, next) => {
           res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
         }
       },
-      signal: controller.signal,
+      signal: streamGuard.signal,
     });
 
     if (!res.writableEnded) {
@@ -279,12 +277,15 @@ export const handleVoiceStream = async (req, res, next) => {
     }
   } catch (err) {
     if (err.name === 'AbortError') {
-      return res.end();
+      if (!res.writableEnded) return res.end();
+      return;
     }
     if (!res.writableEnded) {
       res.write(`data: ${JSON.stringify({ error: err.message, done: true })}\n\n`);
       res.end();
     }
+  } finally {
+    streamGuard.markComplete();
   }
 };
 

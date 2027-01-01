@@ -9,6 +9,7 @@ import multer from 'multer';
 import { logger } from '../config/logger.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { aiRateLimiter } from '../middleware/rateLimiter.js';
+import { createStreamAbortGuard } from '../utils/streamAbort.js';
 import {
   ALLOWED_EXTENSIONS,
   callGeminiStudy,
@@ -674,8 +675,7 @@ router.post('/generate-notes/stream', async (req, res) => {
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders?.();
 
-  const ac = new AbortController();
-  req.on('close', () => ac.abort());
+  const streamGuard = createStreamAbortGuard(req, res);
 
   const sendEvent = (event, payload) => {
     if (res.writableEnded) return;
@@ -684,14 +684,17 @@ router.post('/generate-notes/stream', async (req, res) => {
 
   try {
     const data = await streamAcademicNotes(uid, req.body || {}, {
-      signal: ac.signal,
+      signal: streamGuard.signal,
       onProgress: (stage, detail) => sendEvent('progress', { stage, detail }),
       onChunk: (delta, fullText) => sendEvent('chunk', { delta, length: fullText.length }),
     });
     sendEvent('done', data);
   } catch (error) {
-    sendEvent('error', { message: error.message || 'Failed to stream notes' });
+    if (!streamGuard.signal.aborted) {
+      sendEvent('error', { message: error.message || 'Failed to stream notes' });
+    }
   } finally {
+    streamGuard.markComplete();
     if (!res.writableEnded) res.end();
   }
 });
@@ -1228,10 +1231,7 @@ router.post('/chat/stream', async (req, res) => {
     return res.end();
   }
 
-  const abortController = new AbortController();
-  req.on('close', () => {
-    abortController.abort();
-  });
+  const streamGuard = createStreamAbortGuard(req, res);
 
   sendEvent('meta', {
     grounded: prep.grounded,
@@ -1242,59 +1242,64 @@ router.post('/chat/stream', async (req, res) => {
 
   const streamFilter = createSafeStreamFilter();
 
-  const result = await callGeminiStudyStream(prep.systemPrompt, prep.userPrompt, {
-    maxTokens: 1800,
-    imageBase64: prep.pageImageBase64,
-    signal: abortController.signal,
-    onChunk: (delta) => {
-      const safeDelta = streamFilter.push(delta);
-      if (safeDelta) {
-        sendEvent('chunk', { delta: safeDelta });
-      }
-    },
-  });
-
-  if (result.aborted) {
-    sendEvent('done', { aborted: true, ttftMs: result.ttftMs, totalMs: result.totalMs });
-    return res.end();
-  }
-
-  if (!result.text) {
-    sendEvent('error', {
-      code: result.errorCode || 'PROVIDER_UNAVAILABLE',
-      message: result.errorMessage || 'AI Tutor provider is temporarily unavailable.',
+  try {
+    const result = await callGeminiStudyStream(prep.systemPrompt, prep.userPrompt, {
+      maxTokens: 1800,
+      imageBase64: prep.pageImageBase64,
+      signal: streamGuard.signal,
+      onChunk: (delta) => {
+        const safeDelta = streamFilter.push(delta);
+        if (safeDelta) {
+          sendEvent('chunk', { delta: safeDelta });
+        }
+      },
     });
-    return res.end();
+
+    if (result.aborted) {
+      sendEvent('done', { aborted: true, ttftMs: result.ttftMs, totalMs: result.totalMs });
+      return;
+    }
+
+    if (!result.text) {
+      sendEvent('error', {
+        code: result.errorCode || 'PROVIDER_UNAVAILABLE',
+        message: result.errorMessage || 'AI Tutor provider is temporarily unavailable.',
+      });
+      return;
+    }
+
+    const { cleanReply, followUps } = parseFollowUpsFromReply(result.text, {
+      allowedPages: prep.allowedPages,
+      history: prep.history,
+      currentQuestion: prep.question,
+      singlePageMode: (prep.allowedPages || []).length === 1,
+    });
+    const sentLen = streamFilter.getSentLength();
+    if (cleanReply.length > sentLen && !streamFilter.getRawText().includes('<<<')) {
+      sendEvent('chunk', { delta: cleanReply.slice(sentLen) });
+    }
+
+    await logStudyActivity(uid, {
+      type: 'tutor_question',
+      documentId: prep.doc?.id || req.body?.documentId || '',
+      title: `Asked AI Tutor: ${String(req.body?.question || '').slice(0, 60)}`,
+    }).catch(() => { });
+
+    sendEvent('done', {
+      reply: cleanReply,
+      grounded: prep.grounded,
+      mode: prep.mode,
+      citations: prep.citations,
+      followUps,
+      provider: result.provider,
+      ttftMs: result.ttftMs,
+      totalMs: result.totalMs,
+    });
+  } finally {
+    streamGuard.markComplete();
+    if (!res.writableEnded) res.end();
   }
-
-  const { cleanReply, followUps } = parseFollowUpsFromReply(result.text, {
-    allowedPages: prep.allowedPages,
-    history: prep.history,
-    currentQuestion: prep.question,
-    singlePageMode: (prep.allowedPages || []).length === 1,
-  });
-  const sentLen = streamFilter.getSentLength();
-  if (cleanReply.length > sentLen && !streamFilter.getRawText().includes('<<<')) {
-    sendEvent('chunk', { delta: cleanReply.slice(sentLen) });
-  }
-
-  await logStudyActivity(uid, {
-    type: 'tutor_question',
-    documentId: prep.doc?.id || req.body?.documentId || '',
-    title: `Asked AI Tutor: ${String(req.body?.question || '').slice(0, 60)}`,
-  }).catch(() => { });
-
-  sendEvent('done', {
-    reply: cleanReply,
-    grounded: prep.grounded,
-    mode: prep.mode,
-    citations: prep.citations,
-    followUps,
-    provider: result.provider,
-    ttftMs: result.ttftMs,
-    totalMs: result.totalMs,
-  });
-  return res.end();
+  return;
 });
 
 // ─── EXISTING QUIZ / FLASHCARDS / MINDMAP / PLAN ENDPOINTS (PRESERVED) ────────
@@ -2280,10 +2285,7 @@ router.post('/research/attachments/parse', upload.single('file'), async (req, re
 router.post('/research/chat', async (req, res) => {
   try {
     if (req.query.stream === '1') {
-      const controller = new AbortController();
-      req.on('close', () => {
-        if (!res.writableEnded) controller.abort();
-      });
+      const streamGuard = createStreamAbortGuard(req, res);
       res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' });
       res.flushHeaders();
       const send = event => {
@@ -2293,17 +2295,19 @@ router.post('/research/chat', async (req, res) => {
       };
       try {
         const session = await answerStudyChat(getUid(req), req.body || {}, {
-          signal: controller.signal,
+          signal: streamGuard.signal,
           onActivity: activity => send({ type: 'activity', activity }),
           onChunk: (chunk, reset = false) => send({ type: 'delta', chunk, reset }),
         });
         send({ type: 'completed', session });
       } catch (err) {
-        if (!controller.signal.aborted) {
+        if (!streamGuard.signal.aborted) {
           send({ type: 'error', message: err.statusCode ? err.message : 'Chat interrupted. Please retry.' });
         }
+      } finally {
+        streamGuard.markComplete();
+        if (!res.writableEnded) res.end();
       }
-      if (!res.writableEnded) return res.end();
       return;
     }
     const session = await answerStudyChat(getUid(req), req.body || {});
@@ -2378,9 +2382,7 @@ router.post('/research/:id/run', async (req, res) => {
 
   const useStream = String(req.headers.accept || '').includes('text/event-stream') || req.query.stream === '1';
   const controller = registerActiveRun(s.id, uid);
-  req.on('close', () => {
-    if (!res.writableEnded) stopActiveRun(s.id, uid);
-  });
+  const streamGuard = createStreamAbortGuard(req, res, () => stopActiveRun(s.id, uid));
 
   if (useStream) {
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -2405,6 +2407,7 @@ router.post('/research/:id/run', async (req, res) => {
         writeEvent({ type: 'error', message: runErr.message || 'Research failed' });
       }
     } finally {
+      streamGuard.markComplete();
       clearActiveRun(s.id, controller);
       if (!res.writableEnded) res.end();
     }
@@ -2422,6 +2425,7 @@ router.post('/research/:id/run', async (req, res) => {
   } catch (runErr) {
     return res.status(runErr.statusCode || 500).json({ error: { message: runErr.message || 'Research failed' } });
   } finally {
+    streamGuard.markComplete();
     clearActiveRun(s.id, controller);
   }
 });
