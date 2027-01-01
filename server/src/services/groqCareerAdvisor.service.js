@@ -140,7 +140,10 @@ export const detectCareerDomain = (goal = '', prompt = '') => {
   if (/\b(java\b|spring\s*boot|microservices|hibernate|jpa|kotlin\s+backend)\b/.test(text)) {
     return 'backend_java';
   }
-  return 'fullstack';
+  if (/\b(full[\s-]?stack|front[\s-]?end|back[\s-]?end|web\s+dev|mern|mean|react|next\.?js|angular|vue|node\.?js|express|html|css|javascript|typescript|software\s+(?:engineer|developer)|sde\b|swe\b)\b/.test(text)) {
+    return 'fullstack';
+  }
+  return 'custom';
 };
 
 const DOMAIN_BLUEPRINTS = {
@@ -615,6 +618,191 @@ export const generateDeterministicCareerPlan = ({ prompt, preferences = {}, stud
     };
   }
 
+  // Universal any-topic plan generator when the prompt is outside the 8 preset tech tracks
+  if (domain === 'custom') {
+    const topic = String(goal || prompt || 'Your Target Topic').trim();
+    const phases = [
+      {
+        phaseNumber: 1,
+        title: `${topic} Fundamentals`,
+        duration: 'Weeks 1-4',
+        description: `Build strong core understanding, terminology, and essential tools for ${topic}.`,
+        learningObjectives: [
+          `Understand core principles and landscape of ${topic}`,
+          `Set up the standard tools and workflow used in ${topic}`,
+          `Complete beginner exercises covering foundational ${topic} concepts`,
+        ],
+        topics: [`${topic} Core Concepts`, 'Key Terminology & Frameworks', 'Essential Tools & Setup', 'Beginner Exercises'],
+        tasks: [
+          { id: 't1_1', title: `Study core fundamentals and glossary of ${topic}`, completed: false, priority: 'High' },
+          { id: 't1_2', title: `Set up primary tools/workspace for ${topic}`, completed: false, priority: 'High' },
+          { id: 't1_3', title: `Complete 3 small guided exercises in ${topic}`, completed: false, priority: 'Medium' },
+        ],
+        recommendedResources: ['Official Documentation & Guides', 'Structured Beginner Course', 'SkillVerse Study Studio Notes'],
+        practicalExercises: [`Summarize core ${topic} concepts in your own notes with 1 practical example`],
+        completionCriteria: `Explain the core concepts of ${topic} clearly and complete 3 beginner exercises independently.`,
+        expectedOutcomes: `Strong foundational fluency in ${topic}.`,
+      },
+      {
+        phaseNumber: 2,
+        title: `Applied ${topic} Skills`,
+        duration: 'Weeks 5-10',
+        description: `Move from theory to hands-on workflows, real-world techniques, and intermediate problem solving in ${topic}.`,
+        learningObjectives: [
+          `Apply standard techniques and best practices in ${topic}`,
+          `Diagnose and fix common beginner mistakes in ${topic}`,
+          `Build a small end-to-end sample project applying ${topic}`,
+        ],
+        topics: [`Core ${topic} Workflows`, 'Intermediate Techniques', 'Best Practices & Standards', 'Common Pitfalls'],
+        tasks: [
+          { id: 't2_1', title: `Practice daily intermediate drills focused on ${topic}`, completed: false, priority: 'High' },
+          { id: 't2_2', title: `Build 1 guided mini-project applying ${topic}`, completed: false, priority: 'High' },
+          { id: 't2_3', title: `Review real-world examples and case studies in ${topic}`, completed: false, priority: 'Medium' },
+        ],
+        recommendedResources: ['Real-World Case Studies', 'Hands-On Labs', 'Community Practice Sets'],
+        practicalExercises: [`Create a mini-project solving a practical ${topic} problem`],
+        completionCriteria: `Finish a working ${topic} mini-project following industry best practices.`,
+        expectedOutcomes: `Confidence executing standard ${topic} tasks end-to-end.`,
+      },
+      {
+        phaseNumber: 3,
+        title: `Real-World ${topic} Projects`,
+        duration: 'Weeks 11-16',
+        description: `Create portfolio-ready deliverables demonstrating advanced competence and measurable results in ${topic}.`,
+        learningObjectives: [
+          `Plan and execute an independent project in ${topic}`,
+          `Optimize quality, reliability, and documentation of your ${topic} work`,
+          `Collect feedback and iterate to production standards`,
+        ],
+        topics: [`Advanced ${topic} Patterns`, 'Project Planning & Execution', 'Quality Review & Optimization', 'Portfolio Documentation'],
+        tasks: [
+          { id: 't3_1', title: `Build and publish a flagship portfolio project in ${topic}`, completed: false, priority: 'High' },
+          { id: 't3_2', title: `Document your approach, results, and lessons learned`, completed: false, priority: 'High' },
+          { id: 't3_3', title: `Get peer/mentor review and apply improvements`, completed: false, priority: 'Medium' },
+        ],
+        recommendedResources: ['Industry Portfolio Benchmarks', 'Official Advanced Guides', 'SkillVerse Resume & Portfolio'],
+        practicalExercises: [`Present your flagship ${topic} project with clear before/after outcomes`],
+        completionCriteria: `Published flagship ${topic} project with clear documentation and measurable outcomes.`,
+        expectedOutcomes: `Portfolio-grade proof of real-world capability in ${topic}.`,
+      },
+      {
+        phaseNumber: 4,
+        title: `Mastery, Interviews & Career Readiness`,
+        duration: 'Weeks 17-24',
+        description: `Consolidate advanced knowledge, practice ${topic} interviews/assessments, and apply strategically.`,
+        learningObjectives: [
+          `Master high-frequency interview questions and scenarios in ${topic}`,
+          `Tailor your resume and portfolio specifically for ${topic} roles`,
+          `Build consistent readiness through mock interviews and timed practice`,
+        ],
+        topics: [`${topic} Interview Questions`, 'Scenario & Case Studies', 'Resume & Portfolio Tailoring', 'Mock Assessments'],
+        tasks: [
+          { id: 't4_1', title: `Review top interview questions and scenarios for ${topic}`, completed: false, priority: 'High' },
+          { id: 't4_2', title: `Complete 4 mock interviews tailored to ${topic}`, completed: false, priority: 'High' },
+          { id: 't4_3', title: `Update resume and start targeted applications for ${topic}`, completed: false, priority: 'High' },
+        ],
+        recommendedResources: ['SkillVerse AI Interview Room', 'Domain Interview Guides', 'Role-Specific Job Boards'],
+        practicalExercises: [`Conduct timed mock sessions answering core ${topic} questions aloud`],
+        completionCriteria: `Demonstrate consistent >85% readiness across ${topic} mock sessions and real applications.`,
+        expectedOutcomes: `Job-ready confidence and verified portfolio for ${topic}.`,
+      },
+    ];
+
+    const projectRecommendations = [
+      {
+        projectName: `${topic} Starter Case Study`,
+        difficulty: 'Beginner',
+        technologies: [topic, 'Core Tools'],
+        description: `Hands-on beginner deliverable applying foundational ${topic} concepts to a clear problem.`,
+        featuresToImplement: ['Clear problem statement', 'Core concept application', 'Documented workflow', 'Self-review checklist'],
+        learningOutcomes: `Practical fluency with ${topic} fundamentals.`,
+        estimatedDuration: '1-2 weeks',
+        portfolioValue: `Shows genuine hands-on start in ${topic}`,
+      },
+      {
+        projectName: `Applied ${topic} Workflow Project`,
+        difficulty: 'Intermediate',
+        technologies: [topic, 'Best Practices'],
+        description: `Complete real-world workflow demonstrating standard tools, quality checks, and problem solving in ${topic}.`,
+        featuresToImplement: ['End-to-end execution', 'Edge-case handling', 'Quality metrics', 'Clean documentation'],
+        learningOutcomes: `Ability to deliver complete ${topic} solutions.`,
+        estimatedDuration: '3-4 weeks',
+        portfolioValue: `Strong proof of applied skill for ${topic} roles`,
+      },
+      {
+        projectName: `Flagship ${topic} Capstone`,
+        difficulty: 'Advanced',
+        technologies: [topic, 'Production Standards'],
+        description: `Independent capstone project with measurable results, portfolio presentation, and interview talking points.`,
+        featuresToImplement: ['Full scope planning', 'Measurable outcome/KPI', 'Peer review iteration', 'Portfolio writeup'],
+        learningOutcomes: `Deep real-world mastery of ${topic}.`,
+        estimatedDuration: '4-6 weeks',
+        portfolioValue: `Top-tier differentiator for ${topic} applications`,
+      },
+    ];
+
+    const mermaid = sanitizeMermaidSyntax(null, phases, projectRecommendations, topic);
+    return {
+      careerOverview: {
+        careerTitle: topic,
+        careerDescription: `Complete, structured roadmap to learn and become job-ready in ${topic} within ${timeline}.`,
+        careerSuitabilityExplanation: `Tailored for your background (${edu}, ${exp}) with ${hours} daily study targeting ${targetCompanies}.`,
+        currentExperienceLevel: exp,
+        targetExperienceLevel: `Job-Ready ${topic}`,
+        estimatedPreparationTimeline: timeline,
+        keyCareerMilestones: phases.map((p) => p.title),
+      },
+      careerAssessment: {
+        currentKnowledge: `Starting ${topic} from ${exp} level.`,
+        existingSkills: (studentProfile.skills || []).map((s) => s.name).slice(0, 5),
+        technicalStrengths: ['Commitment to structured learning'],
+        knowledgeGaps: [`Core ${topic} fundamentals`, `Applied ${topic} workflows`, `Portfolio proof in ${topic}`],
+        areasRequiringImprovement: [`Hands-on practice in ${topic}`],
+        skillsNeedingAssessment: [`Real-world problem solving in ${topic}`],
+      },
+      requiredSkills: [
+        { name: `${topic} Fundamentals`, category: 'Core Foundations', importance: 'Critical', targetProficiency: 'Advanced', currentProficiency: 'Beginner', priority: 'P0', prerequisites: 'None', recommendedActivities: `Master core concepts and terminology of ${topic}.` },
+        { name: `${topic} Tools & Workflows`, category: 'Practical Execution', importance: 'Critical', targetProficiency: 'Advanced', currentProficiency: 'Beginner', priority: 'P0', prerequisites: 'Fundamentals', recommendedActivities: `Practice daily using standard tools for ${topic}.` },
+        { name: `Applied ${topic} Problem Solving`, category: 'Real-World Application', importance: 'High', targetProficiency: 'Intermediate', currentProficiency: 'Beginner', priority: 'P1', prerequisites: 'Core Workflows', recommendedActivities: `Complete case studies and guided mini-projects in ${topic}.` },
+        { name: `${topic} Quality & Best Practices`, category: 'Professional Standards', importance: 'High', targetProficiency: 'Intermediate', currentProficiency: 'Novice', priority: 'P1', prerequisites: 'Applied Practice', recommendedActivities: `Review real examples and apply industry checklists.` },
+        { name: `${topic} Portfolio & Communication`, category: 'Career Readiness', importance: 'Critical', targetProficiency: 'Advanced', currentProficiency: 'Beginner', priority: 'P0', prerequisites: 'Projects', recommendedActivities: `Publish clear writeups and practice explaining your ${topic} work.` },
+      ],
+      learningRoadmap: phases,
+      projectRecommendations,
+      dsaPreparation: {
+        importantTopics: [`${topic} Core Concepts`, 'Structured Problem Solving', 'Real-World Scenarios', 'Case Study Analysis'],
+        recommendedOrder: 'Fundamentals ➔ Guided Practice ➔ Independent Projects ➔ Scenarios',
+        dailyPracticeTarget: `60-90 minutes focused daily practice on ${topic}`,
+        difficultyProgression: '40% Foundational, 45% Applied, 15% Advanced',
+        codingPlatformRecommendations: ['SkillVerse Study Studio', 'Domain-Specific Practice Labs'],
+        interviewPrepFocus: `Explain your ${topic} reasoning, trade-offs, and project outcomes clearly.`,
+      },
+      interviewPreparation: {
+        technicalSubjects: [`${topic} Fundamentals`, `Applied ${topic} Workflows`, 'Case Studies & Scenarios', 'Project Deep-Dive'],
+        frequentlyAssessedConcepts: [`Core principles of ${topic}`, 'Common challenges and trade-offs', 'Real-world project impact'],
+        companySpecificGuidance: `Align your ${topic} examples and portfolio directly with ${targetCompanies}.`,
+        behavioralPreparation: 'Prepare 5 STAR stories covering problem solving, ownership, collaboration, handling setbacks, and measurable impact.',
+        mockInterviewRecommendations: `Complete 2 AI mock interviews per week focused on ${topic}.`,
+      },
+      careerMilestones: phases.map((p, i) => ({
+        id: `m${i + 1}`,
+        title: `${p.title}: Complete Gate Deliverable`,
+        targetWeeks: p.duration,
+        completed: false,
+      })),
+      dailyWeeklyPlan: {
+        dailySchedule: [
+          { timeSlot: 'First 60 mins', activity: `Core ${topic} Concept Study`, focus: 'Deep understanding' },
+          { timeSlot: 'Next 90 mins', activity: `Hands-On ${topic} Practice / Project`, focus: 'Portfolio deliverables' },
+          { timeSlot: 'Final 30 mins', activity: 'Revision, Notes & Summary', focus: 'Retention and tracking' },
+        ],
+        weeklyGoals: phases[0].tasks.map((t) => t.title),
+        practiceTimeAllocation: '35% Fundamentals, 50% Hands-On Practice, 15% Review & Mock Prep',
+      },
+      mermaidRoadmap: mermaid,
+    };
+  }
+
   const phases = [
     {
       phaseNumber: 1,
@@ -1021,12 +1209,13 @@ OUTPUT JSON SCHEMA:
     }
   }
 
-  // 2. Try Gemini API as secondary fallback
+  // 2. Try Gemini API as secondary fallback (with strict JSON responseMimeType for ANY topic)
   try {
     const geminiRes = await geminiRAGService.generateWithGeminiOrFallback({
       systemPrompt,
       userPrompt: userContext,
       temperature: 0.3,
+      responseMimeType: 'application/json',
     });
     if (geminiRes?.text) {
       const jsonMatch = geminiRes.text.match(/\{[\s\S]*\}/);

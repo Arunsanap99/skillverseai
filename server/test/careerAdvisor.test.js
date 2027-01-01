@@ -205,4 +205,16 @@ test('generateDeterministicCareerPlan produces topic-accurate roadmaps for every
     const combined = JSON.stringify({ phases: plan.learningRoadmap, skills: plan.requiredSkills, projects: plan.projectRecommendations });
     assert.ok(expectedKeywordRe.test(combined), `Expected domain-specific content for ${role}`);
   }
+
+  // Verify truly arbitrary custom topics generate a dedicated plan with zero Full-Stack/JWT leakage
+  for (const customTopic of ['Blockchain Solidity', 'Digital Marketing', 'Embedded Systems IoT', 'SAP ABAP']) {
+    assert.equal(detectCareerDomain(customTopic, customTopic), 'custom');
+    const plan = generateDeterministicCareerPlan({ prompt: customTopic, preferences: { targetRole: customTopic } });
+    assert.equal(plan.careerOverview.careerTitle, customTopic);
+    assert.equal(plan.learningRoadmap.length, 4);
+    assert.ok(plan.mermaidRoadmap.startsWith('flowchart TD'));
+    const combined = JSON.stringify({ phases: plan.learningRoadmap, skills: plan.requiredSkills, projects: plan.projectRecommendations });
+    assert.ok(combined.includes(customTopic), `Plan must reference ${customTopic}`);
+    assert.ok(!/JWT Auth|E-Commerce \/ SaaS|Zustand/i.test(combined), `No Full-Stack leakage allowed for ${customTopic}`);
+  }
 });
