@@ -5,6 +5,8 @@ import { sanitizeText } from './deepResearchProviders.service.js';
 
 const IMAGE_CACHE = new Map();
 const IMAGE_CACHE_TTL_MS = 20 * 60 * 1000;
+const GENERATED_IMAGE_CACHE = new Map();
+const GENERATED_IMAGE_CACHE_TTL_MS = 10 * 60 * 1000;
 
 function xmlEsc(str = '') {
   return String(str || '')
@@ -40,7 +42,7 @@ export async function searchImages(query, { limit = 6, license = 'any', signal }
       if (license && license !== 'any') params.set('license_type', license);
       const res = await fetch(`https://api.openverse.org/v1/images/?${params.toString()}`, {
         headers: { 'User-Agent': 'SkillVerseAI-DeepResearch/2.0' },
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000),
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -75,7 +77,7 @@ export async function searchImages(query, { limit = 6, license = 'any', signal }
       });
       const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`, {
         headers: { 'User-Agent': 'SkillVerseAI-DeepResearch/2.0' },
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000),
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -110,7 +112,7 @@ export async function searchImages(query, { limit = 6, license = 'any', signal }
           include_images: true,
           max_results: 3,
         }),
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8000)]) : AbortSignal.timeout(8000),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(5000)]) : AbortSignal.timeout(5000),
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -144,17 +146,32 @@ export async function generateImageWithCloudflare(prompt, { signal } = {}) {
     throw Object.assign(new Error('Cloudflare Workers AI image credentials are not configured'), { statusCode: 503 });
   }
 
+  const cacheKey = cleanPrompt.toLowerCase().slice(0, 240);
+  const cached = GENERATED_IMAGE_CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.ts < GENERATED_IMAGE_CACHE_TTL_MS) {
+    return { ...cached.data, cached: true };
+  }
+
   const model = env.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell';
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(env.CLOUDFLARE_ACCOUNT_ID)}/ai/run/${model}`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ prompt: cleanPrompt }),
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
-  });
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ prompt: cleanPrompt }),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
+    });
+  } catch (err) {
+    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+    throw Object.assign(
+      new Error(isTimeout ? 'Image generation timed out. Please retry with a shorter prompt.' : (err?.message || 'Image provider unreachable')),
+      { statusCode: isTimeout ? 504 : 502 }
+    );
+  }
 
   if (!res.ok) {
     throw Object.assign(new Error(`Cloudflare image generation failed (HTTP ${res.status})`), { statusCode: res.status === 429 ? 429 : 502 });
@@ -170,7 +187,7 @@ export async function generateImageWithCloudflare(prompt, { signal } = {}) {
   if (!png && !jpeg) throw Object.assign(new Error('Image provider returned an invalid or incomplete image. Please retry.'), { statusCode: 502 });
   const dataUrl = `data:image/${png ? 'png' : 'jpeg'};base64,${bytes.toString('base64')}`;
 
-  return {
+  const result = {
     id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     kind: 'ai_generated',
     prompt: cleanPrompt,
@@ -179,6 +196,12 @@ export async function generateImageWithCloudflare(prompt, { signal } = {}) {
     dataUrl,
     createdAt: new Date().toISOString(),
   };
+  if (GENERATED_IMAGE_CACHE.size >= 40) {
+    const oldest = GENERATED_IMAGE_CACHE.keys().next().value;
+    if (oldest) GENERATED_IMAGE_CACHE.delete(oldest);
+  }
+  GENERATED_IMAGE_CACHE.set(cacheKey, { ts: Date.now(), data: result });
+  return result;
 }
 
 // ─── ZERO-DEP ZIP HELPER FOR XLSX & PPTX ──────────────────────────────────────

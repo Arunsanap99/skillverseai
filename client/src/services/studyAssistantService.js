@@ -130,11 +130,22 @@ export const studyStudioApi = {
     return res?.data;
   },
   fetchFileBlobUrl: async (docId, preview = false) => {
+    if (!preview) {
+      try {
+        const cachedBlob = await getPdfBlob(docId);
+        if (cachedBlob && cachedBlob.size > 100) {
+          return URL.createObjectURL(cachedBlob);
+        }
+      } catch (_) { }
+    }
     const res = await api.get(`/study/documents/${docId}/file${preview ? '?preview=true' : ''}`, {
       responseType: 'blob',
       timeout: 60000,
     });
     const blob = res instanceof Blob ? res : res?.data;
+    if (!preview && blob instanceof Blob && blob.size > 100) {
+      savePdfBlob(docId, blob).catch(() => { });
+    }
     return URL.createObjectURL(blob);
   },
   fetchFileBytes: async (docId, preview = false) => {
@@ -577,7 +588,7 @@ export const studyStudioApi = {
     return res?.data?.images || [];
   },
   generateResearchImage: async (prompt) => {
-    const res = await api.post('/study/research/images/generate', { prompt }, { timeout: 45000 });
+    const res = await api.post('/study/research/images/generate', { prompt }, { timeout: 60000 });
     return res?.data?.image ? { ...res.data.image, quota: res.data.quota } : null;
   },
   exportResearchArtifactBlob: async (id, format = 'pdf') => {
@@ -615,7 +626,7 @@ export const studyStudioApi = {
     return res?.data?.session;
   },
   createResearchPlan: async (payload) => {
-    const res = await api.post('/study/research/plan', payload, { timeout: 30000 });
+    const res = await api.post('/study/research/plan', payload, { timeout: 60000 });
     return res?.data || null;
   },
   updateResearchSession: async (id, payload) => {
@@ -626,8 +637,7 @@ export const studyStudioApi = {
     const fd = new FormData();
     fd.append('file', file);
     const res = await api.post('/study/research/attachments/parse', fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 30000,
+      timeout: 45000,
     });
     return res?.data?.attachment || null;
   },

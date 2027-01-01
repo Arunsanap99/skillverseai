@@ -116,9 +116,10 @@ function handleFirestoreErr(err) {
 }
 
 async function saveDoc(col, id, data) {
-  const payload = { ...data, id, updatedAt: new Date().toISOString() };
+  const existing = getMemCol(col).get(id) || {};
+  const payload = { ...existing, ...data, id, updatedAt: new Date().toISOString() };
   getMemCol(col).set(id, payload);
-  invalidateUserListCache(col, payload.userId);
+  invalidateUserListCache(col, payload.userId || existing.userId);
   flushLocalStore();
   if (isFirestoreAvailable()) {
     try {
