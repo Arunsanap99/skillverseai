@@ -25,6 +25,14 @@ import { registerScreenDataProvider, unregisterScreenDataProvider } from '../../
 import './PdfWorkspace.css';
 import { toast } from 'sonner';
 
+const CLIENT_MARKER_RE = /(?:```(?:json)?\s*)?<<<\s*FOLLOW[-_\s]?UPS\s*>>>[\s\S]*?(?:<<<\s*END[-_\s]?FOLLOW[-_\s]?UPS\s*>>>(?:\s*```)?|```|$)/gi;
+const CLIENT_STRAY_RE = /<<<\s*(?:END[-_\s]?)?F[O0-9A-Z_\-\s>]*[\s\S]*$/i;
+const stripClientMarkers = (raw = '') =>
+  String(raw || '').replace(CLIENT_MARKER_RE, '').replace(CLIENT_STRAY_RE, '').trimEnd();
+
+const normalizeQKey = (q = '') =>
+  String(q || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim();
+
 export const StudyPdfWorkspaceView = ({
   workspaces = [],
   documents = [],
@@ -290,10 +298,11 @@ export const StudyPdfWorkspaceView = ({
             },
             onChunk: (delta) => {
               streamedText += delta;
+              const safeDisplay = stripClientMarkers(streamedText);
               setThreadsByDoc((prev) => ({
                 ...prev,
                 [docKey]: (prev[docKey] || []).map((m) =>
-                  m.id === assistantId ? { ...m, text: streamedText } : m
+                  m.id === assistantId ? { ...m, text: safeDisplay } : m
                 ),
               }));
             },
@@ -304,10 +313,25 @@ export const StudyPdfWorkspaceView = ({
           controller.signal
         );
 
-        const finalText = doneData?.reply || streamedText || 'No response generated.';
-        const finalFollowUps = Array.isArray(doneData?.followUps) ? doneData.followUps.slice(0, 3) : [];
+        const finalText = stripClientMarkers(doneData?.reply || streamedText || 'No response generated.');
+        const askedKeys = new Set(
+          [...prevMsgs, userMsg]
+            .filter((m) => m.sender === 'user')
+            .map((m) => normalizeQKey(m.text))
+            .filter(Boolean)
+        );
+        const finalFollowUps = (Array.isArray(doneData?.followUps) ? doneData.followUps : [])
+          .map((item) => String(item || '').trim())
+          .filter((item) => {
+            if (!item || /<<<|>>>/.test(item)) return false;
+            const k = normalizeQKey(item);
+            if (!k || askedKeys.has(k)) return false;
+            askedKeys.add(k);
+            return true;
+          })
+          .slice(0, 3);
 
-        setFollowUpsByDoc((prev) => ({ ...prev, [activeDocKey]: finalFollowUps }));
+        setFollowUpsByDoc((prev) => ({ ...prev, [docKey]: finalFollowUps }));
 
         setThreadsByDoc((prev) => {
           const updated = (prev[docKey] || []).map((m) =>
@@ -732,7 +756,7 @@ export const StudyPdfWorkspaceView = ({
                     {m.sender === 'assistant' ? (
                       <>
                         {m.text ? (
-                          <StudyMarkdownRenderer content={m.text} compact />
+                          <StudyMarkdownRenderer content={stripClientMarkers(m.text)} compact />
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[#6B7280] dark:text-[#94A3B8]">
                             <Loader2 className="w-3 h-3 animate-spin" /> Thinking...
@@ -747,16 +771,30 @@ export const StudyPdfWorkspaceView = ({
                   {/* Citations + Save to Notes + Real Latency */}
                   {m.sender === 'assistant' && !m.streaming && !m.error && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {(m.citations || []).slice(0, 3).map((c, cIdx) => (
+                      {(m.citations || []).length === 1 && (
                         <button
-                          key={cIdx}
                           type="button"
-                          onClick={() => viewerRef.current?.jumpToPage?.(c.page)}
+                          onClick={() => viewerRef.current?.jumpToPage?.(m.citations[0].page)}
                           className="px-2 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#6D4AFF]/20 text-[#6D4AFF] dark:text-[#C4B5FD] text-[10px] font-semibold cursor-pointer hover:underline"
                         >
-                          Page {c.page}
+                          Source: Page {m.citations[0].page}
                         </button>
-                      ))}
+                      )}
+                      {(m.citations || []).length > 1 && (
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                          <span className="text-[10px] font-medium text-[#6B7280] dark:text-[#94A3B8]">Sources:</span>
+                          {m.citations.slice(0, 4).map((c, cIdx) => (
+                            <button
+                              key={cIdx}
+                              type="button"
+                              onClick={() => viewerRef.current?.jumpToPage?.(c.page)}
+                              className="px-2 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#6D4AFF]/20 text-[#6D4AFF] dark:text-[#C4B5FD] text-[10px] font-semibold cursor-pointer hover:underline"
+                            >
+                              Page {c.page}
+                            </button>
+                          ))}
+                        </span>
+                      )}
                       {onSaveTutorNote && m.text && (
                         <button
                           type="button"
