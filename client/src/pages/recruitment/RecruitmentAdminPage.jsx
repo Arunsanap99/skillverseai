@@ -325,7 +325,10 @@ export default function RecruitmentAdminPage() {
     return () => clearInterval(timer);
   }, [activeScan, loadAdmin]);
 
+  const scanTriggeringRef = useRef(false);
   const handleTriggerScan = async (mode, extra = {}) => {
+    if (scanTriggeringRef.current) return null;
+    scanTriggeringRef.current = true;
     try {
       const res = await recruitmentService.triggerScan({ mode, ...extra });
       setActiveScan(res);
@@ -336,6 +339,8 @@ export default function RecruitmentAdminPage() {
     } catch (err) {
       toast.error(err?.message || 'Failed to start scan');
       return null;
+    } finally {
+      scanTriggeringRef.current = false;
     }
   };
 

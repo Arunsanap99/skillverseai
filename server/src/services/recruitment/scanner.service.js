@@ -159,7 +159,7 @@ export const startRecruitmentScan = async ({
     return existingRunning;
   }
 
-  const settings = await getRecruitmentSettings();
+  const settings = await getRecruitmentSettings().catch(() => ({}));
   const scanId = `scan_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const tStart = Date.now();
 
@@ -183,7 +183,7 @@ export const startRecruitmentScan = async ({
   };
   appendScanLog(scanState, `Initialized ${mode} scan (${scanId})`);
   activeScans.set(scanId, scanState);
-  await recordScanHistory(scanState);
+  await recordScanHistory(scanState).catch(() => null);
 
   setImmediate(async () => {
     try {

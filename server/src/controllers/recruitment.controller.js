@@ -244,13 +244,27 @@ export const createAdminCompany = async (req, res) => {
   return res.status(201).json({ success: true, data: company });
 };
 
-export const triggerAdminScan = async (req, res) => {
-  const parsed = scanTriggerSchema.safeParse(req.body || {});
-  if (!parsed.success) {
-    return res.status(400).json({ success: false, error: { message: parsed.error.issues[0]?.message || 'Invalid scan request' } });
+export const triggerAdminScan = async (req, res, next) => {
+  try {
+    const parsed = scanTriggerSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, error: { message: parsed.error.issues[0]?.message || 'Invalid scan request' } });
+    }
+    const scan = await startRecruitmentScan(parsed.data);
+    return res.status(202).json({ success: true, data: scan });
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (err?.code === 8 || /RESOURCE_EXHAUSTED|quota exceeded/i.test(msg)) {
+      return res.status(503).json({
+        success: false,
+        error: {
+          code: 'FIRESTORE_QUOTA_EXCEEDED',
+          message: 'Firestore daily quota is temporarily exhausted. Please retry after quota resets.',
+        },
+      });
+    }
+    return next(err);
   }
-  const scan = await startRecruitmentScan(parsed.data);
-  return res.status(202).json({ success: true, data: scan });
 };
 
 export const getAdminScanProgress = async (req, res) => {
