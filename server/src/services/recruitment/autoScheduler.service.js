@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { logger } from '../../config/logger.js';
-import { getDiscoveryCheckpoint, saveDiscoveryCheckpoint, expireStaleJobsInDb, listAllJobsRaw, scanAllJobsPaginated, upsertJobsBatch } from './recruitmentDb.service.js';
+import { getDiscoveryCheckpoint, saveDiscoveryCheckpoint, expireStaleJobsInDb, purgeExpiredJobsAfterRetention, listAllJobsRaw, scanAllJobsPaginated, upsertJobsBatch } from './recruitmentDb.service.js';
 import { startRecruitmentScan } from './scanner.service.js';
 import { enrichUnresolvedJobs } from './directUrlDiscovery.service.js';
 import { runCompanyDiscovery } from './companyDiscovery.service.js';
@@ -240,8 +240,10 @@ export const runScheduledSourceNow = async (sourceId, { trigger = 'manual' } = {
         logger.info({ count: backup.count, retainedBackups: backup.retainedBackups }, '[AutoScheduler] Rotating 6h database backup saved');
       }
     } else if (entry.mode === 'expired_cleanup') {
-      const res = await expireStaleJobsInDb();
-      jobsAdded = Number(res?.expired || 0);
+      const expRes = await expireStaleJobsInDb();
+      const purgeRes = await purgeExpiredJobsAfterRetention({ retentionDays: 30 });
+      jobsAdded = Number(expRes?.expired || 0);
+      logger.info({ expired: expRes?.expired || 0, deletedAfter30Days: purgeRes?.deleted || 0 }, '[AutoScheduler] Expired cleanup (30-day post-expiry retention)');
     } else if (entry.mode === 'prn_discovery') {
       const res = await runPanIndiaDiscoveryBatch({ maxDistricts: 4, mode: 'all' });
       jobsAdded = Number(res?.batch?.companies || 0) + Number(res?.batch?.jobsInserted || 0);

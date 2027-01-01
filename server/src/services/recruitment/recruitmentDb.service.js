@@ -1461,6 +1461,35 @@ export const expireStaleJobsInDb = async ({ maxStaleDays, maxUpdates = 400 } = {
   return { checked: jobs.length, expired: ops.length };
 };
 
+/**
+ * Permanently delete ONLY expired/closed jobs that have remained expired
+ * for at least `retentionDays` (default 30 days). Active/published jobs and
+ * recently expired jobs are never deleted.
+ */
+export const purgeExpiredJobsAfterRetention = async ({ retentionDays, maxDeletes = 200 } = {}) => {
+  const now = Date.now();
+  const { shouldDeleteExpiredJob, getExpiredDeleteAfterDays } = await import('./deadline.js');
+  const days = Number.isFinite(Number(retentionDays)) && Number(retentionDays) >= 1
+    ? Number(retentionDays)
+    : getExpiredDeleteAfterDays();
+  const jobs = await listAllJobsRaw();
+  const ops = [];
+  for (const j of jobs) {
+    if (ops.length >= maxDeletes) break;
+    if (!shouldDeleteExpiredJob(j, now, days)) continue;
+    ops.push({
+      type: 'delete',
+      collection: COLLECTIONS.jobs,
+      id: j.jobId || j.id,
+    });
+  }
+  if (ops.length > 0) {
+    await chunkedBatchWrite(ops);
+    for (const op of ops) memoryStore.jobs.delete(op.id);
+  }
+  return { checked: jobs.length, deleted: ops.length, retentionDays: days };
+};
+
 export const cleanupInterruptedScans = async ({ activeScanIds = new Set(), maxAgeMs = 2 * 3600000 } = {}) => {
   const now = Date.now();
   const nowIso = new Date(now).toISOString();

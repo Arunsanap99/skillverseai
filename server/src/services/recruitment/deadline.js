@@ -1,9 +1,15 @@
 const DAY_MS = 86400000;
-export const DEFAULT_JOB_MAX_STALE_DAYS = 7;
+export const DEFAULT_JOB_MAX_STALE_DAYS = 30;
+export const DEFAULT_EXPIRED_DELETE_AFTER_DAYS = 30;
 
 export const getJobMaxStaleDays = () => {
   const n = Number(process.env.JOB_MAX_STALE_DAYS);
   return Number.isFinite(n) && n >= 1 ? n : DEFAULT_JOB_MAX_STALE_DAYS;
+};
+
+export const getExpiredDeleteAfterDays = () => {
+  const n = Number(process.env.JOB_EXPIRED_DELETE_AFTER_DAYS);
+  return Number.isFinite(n) && n >= 1 ? n : DEFAULT_EXPIRED_DELETE_AFTER_DAYS;
 };
 
 const parseTimestampMs = (raw) => {
@@ -41,4 +47,16 @@ export function isHiringExpired(job, now = Date.now()) {
     (end !== null && end <= now) ||
     isJobStale(job, now)
   );
+}
+
+/**
+ * Jobs are NEVER deleted while active or immediately after expiry.
+ * Only jobs already marked expired/closed whose expiry timestamp is at least
+ * `retentionDays` (default 30 days) old are eligible for permanent deletion.
+ */
+export function shouldDeleteExpiredJob(job, now = Date.now(), retentionDays = getExpiredDeleteAfterDays()) {
+  if (!job || (job.status !== 'expired' && job.status !== 'closed')) return false;
+  const expiredAtMs = parseTimestampMs(job.expiredAt) ?? jobExpiryMs(job);
+  if (expiredAtMs === null || expiredAtMs > now) return false;
+  return now - expiredAtMs >= retentionDays * DAY_MS;
 }
