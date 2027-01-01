@@ -114,17 +114,506 @@ export const sanitizeMermaidSyntax = (rawMermaid, phases = [], projects = [], go
 };
 
 /**
+ * Detect the student's target career domain from their prompt and preferences
+ * so deterministic/fallback plans are always tailored to the exact topic.
+ */
+export const detectCareerDomain = (goal = '', prompt = '') => {
+  const text = `${goal} ${prompt}`.toLowerCase();
+  if (/\b(cyber\s*security|ethical\s+hack|penetration\s+test|pentest|soc\s+analyst|info(?:rmation)?\s*security|infosec|appsec|devsecops|siem|network\s+security|malware|ctf)\b/.test(text)) {
+    return 'cybersecurity';
+  }
+  if (/\b(ai\b|ml\b|machine\s+learning|deep\s+learning|data\s+scien|data\s+analy|gen(?:erative)?\s*ai|llm|nlp|computer\s+vision|mlops|rag|pytorch|tensorflow)\b/.test(text)) {
+    return 'ai_ml';
+  }
+  if (/\b(devops|cloud\s+engineer|sre|site\s+reliability|kubernetes|terraform|aws|azure|gcp|ci\/cd|docker|platform\s+engineer)\b/.test(text)) {
+    return 'cloud_devops';
+  }
+  if (/\b(android|ios\b|flutter|react\s+native|kotlin|swift|mobile\s+(?:app\s+)?dev)\b/.test(text)) {
+    return 'mobile';
+  }
+  if (/\b(qa\b|sdet|automation\s+test|software\s+test|selenium|playwright|cypress|quality\s+assurance)\b/.test(text)) {
+    return 'qa_testing';
+  }
+  if (/\b(ui\/ux|ux\/ui|ui\s+design|ux\s+design|product\s+design|figma|user\s+research)\b/.test(text)) {
+    return 'ui_ux';
+  }
+  if (/\b(java\b|spring\s*boot|microservices|hibernate|jpa|kotlin\s+backend)\b/.test(text)) {
+    return 'backend_java';
+  }
+  return 'fullstack';
+};
+
+const DOMAIN_BLUEPRINTS = {
+  ai_ml: {
+    targetLevel: 'ML / Data Science Engineer',
+    phases: [
+      {
+        title: 'Python, Math & Data Foundations',
+        duration: 'Weeks 1-4',
+        description: 'Build strong Python, linear algebra, probability, statistics, and data wrangling fluency.',
+        topics: ['Python & NumPy/Pandas', 'Probability & Statistics', 'Linear Algebra', 'SQL & Exploratory Data Analysis'],
+        tasks: ['Complete Python & Pandas data cleaning notebooks', 'Solve 20 SQL aggregation & window queries', 'Perform EDA on 2 Kaggle datasets with visualizations'],
+        completionCriteria: 'Clean, analyze, and visualize a raw dataset end-to-end with reproducible notebooks.',
+      },
+      {
+        title: 'Classical Machine Learning & Feature Engineering',
+        duration: 'Weeks 5-10',
+        description: 'Master supervised/unsupervised learning, cross-validation, metrics, and scikit-learn pipelines.',
+        topics: ['Regression & Classification', 'Tree Models & XGBoost', 'Feature Engineering & PCA', 'Model Evaluation & Tuning'],
+        tasks: ['Build baseline + tuned XGBoost classification pipeline', 'Implement k-fold cross-validation and SHAP explainability', 'Compare precision, recall, F1, and ROC-AUC trade-offs'],
+        completionCriteria: 'Deploy a reproducible scikit-learn pipeline with documented error analysis.',
+      },
+      {
+        title: 'Deep Learning, NLP & Generative AI (RAG)',
+        duration: 'Weeks 11-16',
+        description: 'Build neural networks in PyTorch and production LLM/RAG applications with evaluation.',
+        topics: ['PyTorch Neural Networks', 'Transformers & Embeddings', 'RAG & Vector Databases', 'LLM Evaluation & Guardrails'],
+        tasks: ['Train a CNN or Transformer model on a real dataset', 'Build a cited RAG assistant with embeddings and chunking', 'Benchmark hallucination rate and retrieval latency'],
+        completionCriteria: 'Ship a working ML/GenAI API endpoint with FastAPI and evaluation metrics.',
+      },
+      {
+        title: 'MLOps, Portfolio & ML Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Containerize model serving, monitor drift, and practice ML theory + coding interviews.',
+        topics: ['FastAPI Model Serving', 'Docker & Experiment Tracking', 'ML System Design', 'DSA & SQL Interviews'],
+        tasks: ['Containerize your ML/RAG service with Docker', 'Log runs with MLflow or Weights & Biases', 'Complete 5 AI mock interviews covering ML theory and SQL'],
+        completionCriteria: 'Live deployed ML project plus >85% readiness in mock interviews.',
+      },
+    ],
+    projects: [
+      { projectName: 'End-to-End Predictive Analytics Pipeline', difficulty: 'Beginner', technologies: ['Python', 'Pandas', 'Scikit-learn', 'SQL'], description: 'Cleaned dataset, EDA, feature engineering, baseline vs tuned models, and interactive report.' },
+      { projectName: 'Cited Document Q&A (RAG) Assistant', difficulty: 'Intermediate', technologies: ['Python', 'FastAPI', 'Embeddings', 'Vector DB'], description: 'Upload PDFs, chunk & index embeddings, answer questions with exact source citations.' },
+      { projectName: 'Production ML Serving & Monitoring API', difficulty: 'Advanced', technologies: ['PyTorch', 'FastAPI', 'Docker', 'MLflow'], description: 'Containerized inference service with experiment tracking, latency checks, and drift alerts.' },
+    ],
+    skills: [
+      ['Python, NumPy & Pandas', 'Data Foundations', 'Critical', 'P0'],
+      ['SQL & Data Analysis', 'Data Foundations', 'High', 'P0'],
+      ['Statistics & Probability', 'Math Foundations', 'Critical', 'P0'],
+      ['Scikit-learn & Feature Engineering', 'Machine Learning', 'Critical', 'P0'],
+      ['PyTorch & Deep Learning', 'Deep Learning', 'High', 'P1'],
+      ['LLMs, Embeddings & RAG', 'Generative AI', 'High', 'P1'],
+      ['FastAPI & Docker MLOps', 'MLOps', 'Medium', 'P2'],
+    ],
+    interviewSubjects: ['Statistics & Probability', 'Bias-Variance & Overfitting', 'Feature Engineering & Evaluation Metrics', 'SQL & Python Coding', 'ML System Design'],
+  },
+  cybersecurity: {
+    targetLevel: 'Junior Security / SOC Engineer',
+    phases: [
+      {
+        title: 'Linux, Networking & Security Core',
+        duration: 'Weeks 1-4',
+        description: 'Master TCP/IP, DNS, HTTP, Linux administration, permissions, and packet analysis.',
+        topics: ['TCP/IP, HTTP & DNS', 'Linux CLI & Hardening', 'Cryptography Basics', 'Wireshark Packet Analysis'],
+        tasks: ['Configure firewall rules and SSH hardening in a VM lab', 'Inspect HTTP/TLS handshakes in Wireshark', 'Complete Linux & networking lab challenges'],
+        completionCriteria: 'Diagnose network flows, open ports, and Linux privilege issues cleanly.',
+      },
+      {
+        title: 'Web Application Security (OWASP Top 10)',
+        duration: 'Weeks 5-10',
+        description: 'Understand and remediate XSS, SQLi, SSRF, IDOR, CSRF, and authentication flaws.',
+        topics: ['OWASP Top 10', 'Burp Suite Fundamentals', 'Auth, OAuth & JWT Flaws', 'Secure Code Review'],
+        tasks: ['Solve 25 PortSwigger Web Security Academy labs', 'Audit a sample Express/Node app for injection & auth bugs', 'Write a concise vulnerability remediation report'],
+        completionCriteria: 'Reproduce and fix top OWASP vulnerabilities with verified tests.',
+      },
+      {
+        title: 'SOC, SIEM & Defensive Operations',
+        duration: 'Weeks 11-16',
+        description: 'Learn log analysis, threat detection rules, SIEM dashboards, and incident response.',
+        topics: ['SIEM & Log Triage', 'MITRE ATT&CK Framework', 'Endpoint & Network Detection', 'Incident Response Playbooks'],
+        tasks: ['Build alert queries for brute-force and privilege escalation logs', 'Map simulated attack chains to MITRE ATT&CK', 'Document an incident response post-mortem'],
+        completionCriteria: 'Triage sample security alerts and write an actionable IR summary.',
+      },
+      {
+        title: 'Cloud Security, Labs & Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Cover IAM least privilege, container scanning, CTF practice, and security interviews.',
+        topics: ['Cloud IAM & Secrets', 'Container/SAST Scanning', 'Threat Modeling', 'Security Interviews'],
+        tasks: ['Run Trivy/CodeQL checks in a GitHub Actions workflow', 'Complete 3 blue-team/CTF labs', 'Practice security scenario mock interviews'],
+        completionCriteria: 'Portfolio with lab writeups, remediation PRs, and threat models.',
+      },
+    ],
+    projects: [
+      { projectName: 'Home Lab SIEM & Log Analysis Dashboard', difficulty: 'Beginner', technologies: ['Linux', 'Wireshark', 'SIEM', 'Syslog'], description: 'Ingest auth/network logs, build detection alerts, and document triage playbooks.' },
+      { projectName: 'OWASP Vulnerable App Audit & Patch Report', difficulty: 'Intermediate', technologies: ['Burp Suite', 'OWASP', 'Node/Python', 'Git'], description: 'Identify XSS/SQLi/IDOR flaws in a lab app, patch root causes, and verify fixes.' },
+      { projectName: 'Automated DevSecOps CI Pipeline', difficulty: 'Advanced', technologies: ['GitHub Actions', 'Trivy', 'Semgrep', 'Docker'], description: 'Block secret leaks, vulnerable dependencies, and insecure container layers automatically.' },
+    ],
+    skills: [
+      ['Networking (TCP/IP, DNS, TLS)', 'Security Foundations', 'Critical', 'P0'],
+      ['Linux Administration & Hardening', 'Security Foundations', 'Critical', 'P0'],
+      ['OWASP Top 10 & AppSec', 'Application Security', 'Critical', 'P0'],
+      ['Burp Suite & Wireshark', 'Security Tooling', 'High', 'P1'],
+      ['SIEM, Logs & MITRE ATT&CK', 'Defensive Ops', 'High', 'P1'],
+      ['Cloud IAM & DevSecOps', 'Cloud Security', 'Medium', 'P2'],
+    ],
+    interviewSubjects: ['TCP/IP, TLS & HTTP Security', 'OWASP Top 10 & Remediations', 'Authentication & Session Security', 'Log Analysis & Incident Response', 'Threat Modeling'],
+  },
+  cloud_devops: {
+    targetLevel: 'Cloud / DevOps Engineer',
+    phases: [
+      {
+        title: 'Linux, Git & Networking Essentials',
+        duration: 'Weeks 1-4',
+        description: 'Build strong shell scripting, systemd, DNS, load balancing, and Git workflow skills.',
+        topics: ['Linux & Bash Scripting', 'Git & Branching', 'DNS, TLS & Reverse Proxies', 'Process & Resource Debugging'],
+        tasks: ['Write automated Bash log-rotation and health-check scripts', 'Configure Nginx reverse proxy with HTTPS locally', 'Troubleshoot CPU, memory, and disk bottlenecks'],
+        completionCriteria: 'Automate routine server setup and health checks via reproducible scripts.',
+      },
+      {
+        title: 'Containers, Docker & CI/CD Pipelines',
+        duration: 'Weeks 5-10',
+        description: 'Containerize multi-service apps and automate lint, test, build, and deploy pipelines.',
+        topics: ['Dockerfiles & Multi-Stage Builds', 'Docker Compose Networking', 'GitHub Actions CI/CD', 'Artifact Security & Scanning'],
+        tasks: ['Create slim multi-stage Docker images for web + API', 'Set up GitHub Actions for test, build, and container push', 'Add rollback and health-check verification steps'],
+        completionCriteria: 'Zero-manual-step CI/CD pipeline deploying containerized services.',
+      },
+      {
+        title: 'Cloud Infrastructure & Terraform IaC',
+        duration: 'Weeks 11-16',
+        description: 'Provision VPCs, IAM least privilege, compute, and managed databases with code.',
+        topics: ['AWS/GCP/Azure Core Services', 'Terraform Modules & State', 'IAM & Secrets Management', 'Cost & Quota Controls'],
+        tasks: ['Provision a networked app stack using Terraform', 'Separate staging and production variables safely', 'Document backup, restore, and least-privilege IAM policies'],
+        completionCriteria: 'Reproducible infrastructure deployed and destroyed cleanly with Terraform.',
+      },
+      {
+        title: 'Kubernetes, Observability & SRE Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Learn cluster workloads, Prometheus/Grafana metrics, SLOs, and incident response.',
+        topics: ['Kubernetes Deployments & Ingress', 'Prometheus & Grafana', 'Structured Logging & Alerts', 'SRE System Design'],
+        tasks: ['Deploy a 2-tier app on kind/minikube with readiness probes', 'Create Grafana latency and error-rate dashboards', 'Practice incident triage and DevOps mock interviews'],
+        completionCriteria: 'Observable Kubernetes deployment with working alerts and runbook.',
+      },
+    ],
+    projects: [
+      { projectName: 'Automated CI/CD Container Pipeline', difficulty: 'Beginner', technologies: ['Docker', 'GitHub Actions', 'Nginx'], description: 'Multi-stage builds, automated tests, image scanning, and zero-downtime deploys.' },
+      { projectName: 'Terraform Cloud Environment Blueprint', difficulty: 'Intermediate', technologies: ['Terraform', 'AWS/GCP', 'IAM'], description: 'Reusable IaC modules for networking, compute, secrets, and billing guardrails.' },
+      { projectName: 'Observable Kubernetes Microservices Lab', difficulty: 'Advanced', technologies: ['Kubernetes', 'Prometheus', 'Grafana', 'Docker'], description: 'Auto-scaling workloads with probes, SLO dashboards, and alert playbooks.' },
+    ],
+    skills: [
+      ['Linux, Bash & Networking', 'Core Systems', 'Critical', 'P0'],
+      ['Docker & Containerization', 'Containers', 'Critical', 'P0'],
+      ['CI/CD (GitHub Actions)', 'Automation', 'Critical', 'P0'],
+      ['Cloud (AWS / GCP / Azure)', 'Cloud Platforms', 'High', 'P1'],
+      ['Terraform (IaC)', 'Infrastructure as Code', 'High', 'P1'],
+      ['Kubernetes & Observability', 'Orchestration & SRE', 'Medium', 'P1'],
+    ],
+    interviewSubjects: ['Linux Internals & Networking', 'Docker vs VMs & CI/CD Design', 'Terraform State & Cloud IAM', 'Kubernetes Scheduling & Probes', 'Incident Response & SLOs'],
+  },
+  qa_testing: {
+    targetLevel: 'QA Automation Engineer / SDET',
+    phases: [
+      {
+        title: 'QA Fundamentals & Test Design',
+        duration: 'Weeks 1-4',
+        description: 'Master test planning, boundary/equivalence testing, bug reporting, and SQL verification.',
+        topics: ['SDLC/STLC & Test Cases', 'Boundary Value Analysis', 'Bug Lifecycle & Triage', 'SQL & Data Verification'],
+        tasks: ['Write a complete test plan and 30 test cases for a web app', 'File reproducible bug reports with logs and severity', 'Write SQL validation queries for user and order flows'],
+        completionCriteria: 'Create traceable test suites covering happy, edge, and negative paths.',
+      },
+      {
+        title: 'UI Test Automation (Playwright / Selenium)',
+        duration: 'Weeks 5-10',
+        description: 'Build reliable end-to-end automated browser tests using Page Object Model.',
+        topics: ['Playwright / Selenium Locators', 'Page Object Model', 'Fixtures & Test Data', 'Flake Elimination'],
+        tasks: ['Automate login, search, filter, and checkout flows', 'Run cross-browser tests in headless Chromium/Firefox', 'Attach screenshots and traces automatically on failure'],
+        completionCriteria: 'Stable E2E suite passing consistently with <2% flake rate.',
+      },
+      {
+        title: 'API, Contract & Performance Testing',
+        duration: 'Weeks 11-16',
+        description: 'Test REST APIs, auth boundaries, schema validation, and load thresholds.',
+        topics: ['Postman & REST Assertions', 'Schema & Status Validation', 'Auth/RBAC Negative Tests', 'k6 / JMeter Load Testing'],
+        tasks: ['Build automated API test suite for CRUD and 401/403 checks', 'Add JSON schema validation assertions', 'Run a baseline load test and summarize p95 latency'],
+        completionCriteria: 'Automated API + performance checks integrated in repo scripts.',
+      },
+      {
+        title: 'CI/CD Quality Gates & SDET Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Integrate tests into GitHub Actions and prepare coding + testing scenario interviews.',
+        topics: ['CI/CD Test Sharding', 'HTML/Allure Reporting', 'DSA for SDET', 'Test Strategy Interviews'],
+        tasks: ['Run automated tests on every pull request in GitHub Actions', 'Publish HTML trace reports as CI artifacts', 'Practice 30 coding problems and 4 SDET mock interviews'],
+        completionCriteria: 'CI-gated automation repository plus strong test design interview fluency.',
+      },
+    ],
+    projects: [
+      { projectName: 'Manual Test Plan & Defect Tracker Suite', difficulty: 'Beginner', technologies: ['Test Design', 'SQL', 'Jira/Sheets'], description: 'End-to-end test matrix, negative cases, and reproducible defect reports.' },
+      { projectName: 'Playwright E2E Automation Framework', difficulty: 'Intermediate', technologies: ['Playwright', 'JavaScript/TypeScript', 'POM'], description: 'Cross-browser automated suite with fixtures, retries, screenshots, and traces.' },
+      { projectName: 'CI-Integrated API & Load Testing Suite', difficulty: 'Advanced', technologies: ['Postman/Newman', 'k6', 'GitHub Actions'], description: 'Automated regression, auth-boundary, and p95 latency checks on every PR.' },
+    ],
+    skills: [
+      ['Test Design & Bug Triage', 'QA Core', 'Critical', 'P0'],
+      ['Playwright / Selenium Automation', 'UI Automation', 'Critical', 'P0'],
+      ['API Testing (REST/Postman)', 'API QA', 'Critical', 'P0'],
+      ['SQL & Backend Verification', 'Data QA', 'High', 'P1'],
+      ['Performance Testing (k6/JMeter)', 'Non-Functional', 'Medium', 'P1'],
+      ['CI/CD Test Pipelines', 'DevOps for QA', 'Medium', 'P2'],
+    ],
+    interviewSubjects: ['Test Case Design & Edge Cases', 'Playwright/Selenium Locator Strategy', 'API & Auth Testing', 'Handling Flaky Tests', 'Coding & Debugging Fundamentals'],
+  },
+  mobile: {
+    targetLevel: 'Mobile Application Developer',
+    phases: [
+      {
+        title: 'Mobile Language & Core UI Foundations',
+        duration: 'Weeks 1-4',
+        description: 'Master Dart/Flutter or Kotlin/React Native layouts, navigation, and responsive screens.',
+        topics: ['Language Idioms & Async', 'Responsive Layouts', 'Navigation & Routing', 'Theming & Accessibility'],
+        tasks: ['Build 3 responsive screens with light/dark theme support', 'Implement tab and stack navigation with typed args', 'Handle loading, empty, and error UI states cleanly'],
+        completionCriteria: 'Multi-screen mobile app rendering cleanly on phone and tablet sizes.',
+      },
+      {
+        title: 'State Management, REST APIs & Auth',
+        duration: 'Weeks 5-10',
+        description: 'Connect APIs with typed models, token refresh, secure storage, and optimistic UI.',
+        topics: ['State Management', 'REST/JSON Integration', 'Secure Token Storage', 'Forms & Validation'],
+        tasks: ['Integrate authenticated API calls with error retries', 'Persist tokens securely in Keychain/Keystore', 'Add pull-to-refresh and pagination'],
+        completionCriteria: 'API-backed mobile app with reliable auth and offline error handling.',
+      },
+      {
+        title: 'Offline Storage, Native APIs & Performance',
+        duration: 'Weeks 11-16',
+        description: 'Implement local DB caching, push notifications, camera/location, and profiling.',
+        topics: ['Local DB (SQLite/Hive/Room)', 'Offline Sync Queue', 'Push Notifications', 'Frame-Rate & Memory Profiling'],
+        tasks: ['Cache API responses locally for offline browsing', 'Integrate camera or notification permission flow', 'Profile startup time and eliminate frame drops'],
+        completionCriteria: 'Smooth 60fps offline-capable mobile app with device integrations.',
+      },
+      {
+        title: 'Testing, Store Release & Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Write widget/unit tests, generate signed release builds, and prepare mobile interviews.',
+        topics: ['Unit & Widget Testing', 'Signed APK/AAB/IPA Builds', 'Crash Reporting', 'Mobile Architecture Interviews'],
+        tasks: ['Add unit tests for state logic and API parsers', 'Create signed release bundle and Play Store listing draft', 'Complete 4 mock interviews on mobile lifecycle and architecture'],
+        completionCriteria: 'Published/installable release build with automated test suite.',
+      },
+    ],
+    projects: [
+      { projectName: 'Offline-First Habit & Study Tracker', difficulty: 'Beginner', technologies: ['Flutter/React Native', 'Local Storage'], description: 'Responsive mobile app with reminders, dark mode, and offline persistence.' },
+      { projectName: 'Authenticated API Client & Marketplace App', difficulty: 'Intermediate', technologies: ['Flutter/Kotlin', 'REST API', 'Secure Storage'], description: 'Paginated feed, search, favorites, and clean token-based auth flow.' },
+      { projectName: 'Real-Time Notification & Sync App', difficulty: 'Advanced', technologies: ['Mobile SDK', 'WebSocket/Push', 'SQLite'], description: 'Conflict-safe offline queue, background sync, and performance telemetry.' },
+    ],
+    skills: [
+      ['Dart/Kotlin/Swift/RN Core', 'Mobile Core', 'Critical', 'P0'],
+      ['Responsive UI & Navigation', 'UI Engineering', 'Critical', 'P0'],
+      ['State Management & APIs', 'Architecture', 'Critical', 'P0'],
+      ['Offline Storage & Caching', 'Data Layer', 'High', 'P1'],
+      ['Testing & Release Pipelines', 'Quality & Shipping', 'Medium', 'P1'],
+    ],
+    interviewSubjects: ['App Lifecycle & Memory Management', 'State Management Trade-offs', 'Offline Caching & Sync', 'Performance & Frame Drops', 'Networking & Security'],
+  },
+  ui_ux: {
+    targetLevel: 'UI/UX Product Designer',
+    phases: [
+      {
+        title: 'UX Research & Information Architecture',
+        duration: 'Weeks 1-4',
+        description: 'Learn user interviews, problem framing, user journeys, flows, and low-fidelity wireframes.',
+        topics: ['User Interviews & Personas', 'User Flows & Sitemaps', 'Low-Fi Wireframing', 'Heuristic Evaluation'],
+        tasks: ['Audit an existing app using Nielsen heuristics', 'Map a complete end-to-end user flow', 'Sketch and test 3 low-fidelity wireframes'],
+        completionCriteria: 'Evidence-backed UX flow document solving a clearly defined user problem.',
+      },
+      {
+        title: 'Visual Design & Figma Systems',
+        duration: 'Weeks 5-10',
+        description: 'Master typography, spacing grids, color contrast, auto-layout, and reusable components.',
+        topics: ['Typography & Hierarchy', 'Color & WCAG Contrast', 'Figma Auto-Layout & Variants', 'Design Tokens'],
+        tasks: ['Build a reusable Figma component library (buttons, inputs, cards)', 'Create light and dark theme token variables', 'Verify AA color contrast across all interactive states'],
+        completionCriteria: 'Clean Figma design system usable for multiple responsive screens.',
+      },
+      {
+        title: 'Prototyping, Usability Testing & Iteration',
+        duration: 'Weeks 11-16',
+        description: 'Build clickable prototypes, run moderated tests, and iterate based on findings.',
+        topics: ['Interactive Prototyping', 'Micro-interactions', 'Usability Testing Scripts', 'Design Iteration Metrics'],
+        tasks: ['Prototype a 6-screen core journey with edge/empty states', 'Run 3-5 usability test sessions and log friction points', 'Ship v2 fixes addressing top usability findings'],
+        completionCriteria: 'Tested clickable prototype with documented before/after improvements.',
+      },
+      {
+        title: 'Case Studies, Handoff & Design Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Craft recruiter-ready case studies, developer handoff specs, and whiteboard practice.',
+        topics: ['Portfolio Case Studies', 'Developer Handoff Specs', 'Product Thinking', 'Design Critique Interviews'],
+        tasks: ['Publish 3 detailed problem-to-outcome case studies', 'Prepare clean Figma redlines and responsive breakpoints', 'Practice 4 app-critique and whiteboard design challenges'],
+        completionCriteria: 'Live UX portfolio with 3 tested, outcome-driven case studies.',
+      },
+    ],
+    projects: [
+      { projectName: 'Mobile App UX Redesign Case Study', difficulty: 'Beginner', technologies: ['Figma', 'Heuristic Audit', 'Wireframes'], description: 'End-to-end usability audit, redesigned flows, and measurable task-time gains.' },
+      { projectName: 'Accessible Light/Dark Design System', difficulty: 'Intermediate', technologies: ['Figma', 'Variables', 'WCAG'], description: 'Component library with tokens, variants, states, and developer handoff docs.' },
+      { projectName: '0-to-1 Product Prototype & Usability Study', difficulty: 'Advanced', technologies: ['Figma', 'Prototyping', 'User Testing'], description: 'Research insights, interactive flows, test synthesis, and final iterated UI.' },
+    ],
+    skills: [
+      ['UX Research & User Flows', 'UX Strategy', 'Critical', 'P0'],
+      ['Figma Auto-Layout & Variants', 'Design Tooling', 'Critical', 'P0'],
+      ['Typography, Grid & Contrast', 'Visual Design', 'Critical', 'P0'],
+      ['Prototyping & Usability Testing', 'Validation', 'High', 'P1'],
+      ['Case Studies & Dev Handoff', 'Product Delivery', 'High', 'P1'],
+    ],
+    interviewSubjects: ['UX Process & Research Methods', 'App Critique & Trade-offs', 'Accessibility (WCAG)', 'Design Systems & Tokens', 'Whiteboard Design Challenges'],
+  },
+  backend_java: {
+    targetLevel: 'Java / Spring Boot Backend Engineer',
+    phases: [
+      {
+        title: 'Core Java, OOP & DSA Foundations',
+        duration: 'Weeks 1-4',
+        description: 'Solidify Java 17+, Collections, Streams, Exceptions, Generics, and DSA patterns.',
+        topics: ['OOP & SOLID Principles', 'Java Collections & Streams', 'Concurrency Basics', 'Arrays, Maps & Trees'],
+        tasks: ['Solve 35+ DSA problems in Java', 'Implement custom LRU cache with LinkedHashMap', 'Build unit tests with JUnit 5'],
+        completionCriteria: 'Write clean, tested Java code with strong time/space complexity analysis.',
+      },
+      {
+        title: 'Spring Boot, REST APIs & JPA/SQL',
+        duration: 'Weeks 5-10',
+        description: 'Build production REST services with validation, Spring Data JPA, migrations, and security.',
+        topics: ['Spring Boot & DI', 'REST Controllers & DTOs', 'JPA/Hibernate & SQL Tuning', 'Spring Security & JWT'],
+        tasks: ['Build layered CRUD API with Bean Validation and global error handler', 'Optimize N+1 queries using fetch joins and indexes', 'Add JWT authentication and role-based authorization'],
+        completionCriteria: 'Secured, tested Spring Boot API backed by PostgreSQL/MySQL.',
+      },
+      {
+        title: 'Caching, Messaging & Microservices',
+        duration: 'Weeks 11-16',
+        description: 'Scale services with Redis caching, Kafka/RabbitMQ async events, and Docker.',
+        topics: ['Redis Caching Patterns', 'Async Events (Kafka/RabbitMQ)', 'Docker & Compose', 'Integration Testing'],
+        tasks: ['Add Redis cache-aside layer for hot read endpoints', 'Publish and consume order/notification events asynchronously', 'Containerize app + DB + Redis with Docker Compose'],
+        completionCriteria: 'Resilient multi-service Java backend running via one Compose command.',
+      },
+      {
+        title: 'System Design, Performance & Interviews',
+        duration: 'Weeks 17-24',
+        description: 'Prepare JVM internals, concurrency, database transactions, and backend interviews.',
+        topics: ['JVM & Garbage Collection', 'Transactions & Isolation Levels', 'Distributed System Design', 'Mock Interviews'],
+        tasks: ['Review JVM memory model, GC tuning, and thread pools', 'Study 5 backend system design case studies', 'Complete 5 AI mock interviews on Java & Spring Boot'],
+        completionCriteria: 'Production-ready Java portfolio plus confident backend interview delivery.',
+      },
+    ],
+    projects: [
+      { projectName: 'Task & Inventory REST Service', difficulty: 'Beginner', technologies: ['Java 17', 'Spring Boot', 'PostgreSQL', 'JUnit'], description: 'Layered API with DTO validation, Flyway migrations, and clean exception handling.' },
+      { projectName: 'Secure Booking API with Redis & JWT', difficulty: 'Intermediate', technologies: ['Spring Security', 'JPA', 'Redis', 'Docker'], description: 'RBAC auth, transactional locking, cache invalidation, and integration tests.' },
+      { projectName: 'Event-Driven Order Notification System', difficulty: 'Advanced', technologies: ['Spring Boot', 'Kafka', 'PostgreSQL', 'Docker'], description: 'Idempotent consumers, retry/DLQ handling, and observability metrics.' },
+    ],
+    skills: [
+      ['Core Java, OOP & Collections', 'Language Core', 'Critical', 'P0'],
+      ['Spring Boot & REST APIs', 'Backend Framework', 'Critical', 'P0'],
+      ['JPA/Hibernate & SQL Indexing', 'Database', 'Critical', 'P0'],
+      ['Spring Security & JWT', 'Security', 'High', 'P1'],
+      ['Redis & Kafka/Messaging', 'Distributed Systems', 'High', 'P1'],
+      ['Docker & JVM Internals', 'Production', 'Medium', 'P1'],
+    ],
+    interviewSubjects: ['Java Collections & Concurrency', 'Spring Bean Lifecycle & DI', 'Hibernate N+1 & Transactions', 'SQL Indexing & ACID', 'JVM Memory & System Design'],
+  },
+};
+
+/**
  * High-quality deterministic fallback plan generator
- * Guarantees that any valid career goal produces a comprehensive, multi-phase plan
+ * Produces domain-accurate, multi-phase plans tailored to the student's exact topic.
  */
 export const generateDeterministicCareerPlan = ({ prompt, preferences = {}, studentProfile = {} }) => {
   const goal = preferences.targetRole || prompt || 'Full-Stack Developer';
+  const domain = detectCareerDomain(goal, prompt);
   const timeline = preferences.timeline || '6 months';
   const hours = preferences.dailyHours || '2-4 hours/day';
   const edu = preferences.education || 'Computer Science / Engineering';
   const exp = preferences.experienceLevel || 'Beginner / Student';
   const lang = preferences.preferredLanguage || 'JavaScript / TypeScript, Python';
   const targetCompanies = preferences.targetCompanies || 'Top Product Firms & High-Growth Startups';
+
+  // Use dedicated domain blueprint when the goal is a specialized track
+  const blueprint = DOMAIN_BLUEPRINTS[domain];
+  if (blueprint) {
+    const phases = blueprint.phases.map((p, idx) => ({
+      phaseNumber: idx + 1,
+      title: p.title,
+      duration: p.duration,
+      description: p.description,
+      learningObjectives: p.topics.map((t) => `Master ${t}`),
+      topics: p.topics,
+      tasks: p.tasks.map((t, tIdx) => ({
+        id: `t${idx + 1}_${tIdx + 1}`,
+        title: t,
+        completed: false,
+        priority: tIdx === 0 ? 'High' : 'Medium',
+      })),
+      recommendedResources: ['SkillVerse Practice Hub', 'Official Documentation', 'Curated Hands-On Labs'],
+      practicalExercises: [p.tasks[0]],
+      completionCriteria: p.completionCriteria,
+      expectedOutcomes: `Demonstrable hands-on capability in ${p.title}.`,
+    }));
+
+    const projectRecommendations = blueprint.projects.map((proj) => ({
+      ...proj,
+      featuresToImplement: proj.technologies.map((tech) => `Production-grade ${tech} implementation`),
+      learningOutcomes: `End-to-end delivery for ${goal} using ${proj.technologies.join(', ')}.`,
+      estimatedDuration: proj.difficulty === 'Beginner' ? '1-2 weeks' : proj.difficulty === 'Intermediate' ? '3-4 weeks' : '4-6 weeks',
+      portfolioValue: `High relevance for ${goal} roles`,
+    }));
+
+    const mermaid = sanitizeMermaidSyntax(null, phases, projectRecommendations, goal);
+    return {
+      careerOverview: {
+        careerTitle: goal,
+        careerDescription: `Structured, domain-specific roadmap to become a job-ready ${goal} within ${timeline}, tailored to real industry expectations.`,
+        careerSuitabilityExplanation: `Tailored for your profile (${edu}, ${exp}) with ${hours} daily study targeting ${targetCompanies}.`,
+        currentExperienceLevel: exp,
+        targetExperienceLevel: blueprint.targetLevel,
+        estimatedPreparationTimeline: timeline,
+        keyCareerMilestones: phases.map((p) => p.title),
+      },
+      careerAssessment: {
+        currentKnowledge: `Starting ${goal} track from ${exp} level.`,
+        existingSkills: (studentProfile.skills || []).map((s) => s.name).slice(0, 5),
+        technicalStrengths: ['Structured learning commitment'],
+        knowledgeGaps: blueprint.skills.slice(0, 3).map((s) => s[0]),
+        areasRequiringImprovement: blueprint.skills.slice(0, 2).map((s) => s[0]),
+        skillsNeedingAssessment: blueprint.skills.slice(2, 4).map((s) => s[0]),
+      },
+      requiredSkills: blueprint.skills.map(([name, category, importance, priority]) => ({
+        name,
+        category,
+        importance,
+        targetProficiency: priority === 'P0' ? 'Advanced' : 'Intermediate',
+        currentProficiency: 'Beginner',
+        priority,
+        prerequisites: 'Core fundamentals',
+        recommendedActivities: `Complete hands-on labs and portfolio tasks for ${name}.`,
+      })),
+      learningRoadmap: phases,
+      projectRecommendations,
+      dsaPreparation: {
+        importantTopics: domain === 'ui_ux'
+          ? ['Logical Problem Structuring', 'Information Hierarchy', 'Metrics & Trade-off Analysis']
+          : ['Arrays & Hashing', 'Strings', 'Two Pointers', 'Trees', 'Graphs & BFS/DFS', 'Dynamic Programming'],
+        recommendedOrder: domain === 'ui_ux'
+          ? 'User Problem ➔ Information Architecture ➔ Prototype ➔ Usability Metrics'
+          : 'Arrays ➔ Hashing ➔ Two Pointers ➔ Trees ➔ Graphs',
+        dailyPracticeTarget: domain === 'ui_ux' ? '1 UI critique or wireframe drill daily' : '1-2 targeted problems daily',
+        difficultyProgression: '40% Easy, 50% Medium, 10% Hard',
+        codingPlatformRecommendations: ['SkillVerse Practice Hub', 'Domain-Specific Labs'],
+        interviewPrepFocus: `Explain trade-offs clearly for ${goal} interviews.`,
+      },
+      interviewPreparation: {
+        technicalSubjects: blueprint.interviewSubjects,
+        frequentlyAssessedConcepts: blueprint.skills.slice(0, 4).map((s) => s[0]),
+        companySpecificGuidance: `Focus on hands-on ${goal} proof points aligned with ${targetCompanies}.`,
+        behavioralPreparation: 'Prepare 5 STAR stories covering ownership, debugging/problem solving, collaboration, trade-offs, and learning from failure.',
+        mockInterviewRecommendations: `Complete 2 AI mock interviews per week focused on ${goal}.`,
+      },
+      careerMilestones: phases.map((p, i) => ({
+        id: `m${i + 1}`,
+        title: `${p.title}: Complete Gate Deliverable`,
+        targetWeeks: p.duration,
+        completed: false,
+      })),
+      dailyWeeklyPlan: {
+        dailySchedule: [
+          { timeSlot: 'First 60 mins', activity: `Core ${goal} Study & Drills`, focus: 'Foundations and concepts' },
+          { timeSlot: 'Next 90 mins', activity: 'Hands-On Lab / Project Building', focus: 'Portfolio deliverables' },
+          { timeSlot: 'Final 30 mins', activity: 'Revision, Notes & Commit', focus: 'Retention and progress' },
+        ],
+        weeklyGoals: phases[0].tasks.map((t) => t.title),
+        practiceTimeAllocation: '35% Fundamentals, 50% Hands-On Projects, 15% Interview Practice',
+      },
+      mermaidRoadmap: mermaid,
+    };
+  }
 
   const phases = [
     {
@@ -522,6 +1011,9 @@ OUTPUT JSON SCHEMA:
         } else {
           const errText = await response.text();
           logger.warn({ model: currentModel, status: response.status, errText }, 'Groq model attempt returned error status, trying next candidate');
+          if (response.status === 401 || response.status === 403) {
+            break; // Invalid API key won't succeed on another model — skip straight to Gemini/domain fallback
+          }
         }
       } catch (groqErr) {
         logger.warn({ model: currentModel, err: groqErr.message }, 'Groq model call failed or timed out, trying next candidate');

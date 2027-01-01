@@ -180,3 +180,29 @@ test('authenticate middleware allows valid test token in non-production environm
     process.env.NODE_ENV = prevEnv;
   }
 });
+
+test('generateDeterministicCareerPlan produces topic-accurate roadmaps for every major career domain', async () => {
+  const { detectCareerDomain, generateDeterministicCareerPlan } = await import('../src/services/groqCareerAdvisor.service.js');
+
+  const cases = [
+    ['AI / ML Engineer', 'ai_ml', /PyTorch|Scikit-learn|RAG/i],
+    ['Cybersecurity Analyst', 'cybersecurity', /OWASP|SIEM|Wireshark/i],
+    ['Cloud DevOps Engineer', 'cloud_devops', /Terraform|Kubernetes|Docker/i],
+    ['QA Automation Engineer SDET', 'qa_testing', /Playwright|Selenium|Test/i],
+    ['Flutter Mobile App Developer', 'mobile', /Flutter|Offline|Mobile/i],
+    ['UI/UX Product Designer', 'ui_ux', /Figma|Usability|UX/i],
+    ['Java Spring Boot Backend Developer', 'backend_java', /Spring Boot|JPA|Kafka/i],
+    ['Full-Stack Web Developer', 'fullstack', /REST|Frontend|API/i],
+  ];
+
+  for (const [role, expectedDomain, expectedKeywordRe] of cases) {
+    assert.equal(detectCareerDomain(role, role), expectedDomain, `Domain mismatch for ${role}`);
+    const plan = generateDeterministicCareerPlan({ prompt: `Become a ${role}`, preferences: { targetRole: role } });
+    assert.equal(plan.careerOverview.careerTitle, role);
+    assert.equal(plan.learningRoadmap.length, 4);
+    assert.ok(plan.projectRecommendations.length >= 3);
+    assert.ok(plan.mermaidRoadmap.startsWith('flowchart TD'));
+    const combined = JSON.stringify({ phases: plan.learningRoadmap, skills: plan.requiredSkills, projects: plan.projectRecommendations });
+    assert.ok(expectedKeywordRe.test(combined), `Expected domain-specific content for ${role}`);
+  }
+});
