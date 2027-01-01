@@ -53,17 +53,34 @@ export const discoverUnstopJobs = async ({
   let nextInternPage = cp.internshipPage || 1;
   let nextJobPage = cp.jobPage || 1;
 
+  // Fetch all requested internship + job pages concurrently (cuts ~20s sequential -> ~3s)
+  const requests = [];
   for (const type of ['internships', 'jobs']) {
-    let page = type === 'internships' ? nextInternPage : nextJobPage;
+    const startPage = type === 'internships' ? nextInternPage : nextJobPage;
     for (let i = 0; i < maxPagesPerType; i += 1) {
-      const { items, total, status } = await fetchUnstopPage(type, page, perPage).catch(() => ({ items: [], total: 0, status: 0 }));
-      log(`Unstop ${type} page ${page}: HTTP ${status}, ${items.length} items (total available: ${total})`);
-      if (!items.length) {
-        page = 1;
+      requests.push({ type, page: startPage + i });
+    }
+  }
+
+  const pageResults = await Promise.all(
+    requests.map(async ({ type, page }) => {
+      const data = await fetchUnstopPage(type, page, perPage).catch(() => ({ items: [], total: 0, status: 0 }));
+      log(`Unstop ${type} page ${page}: HTTP ${data.status}, ${data.items.length} items (total available: ${data.total})`);
+      return { type, page, ...data };
+    })
+  );
+
+  for (const type of ['internships', 'jobs']) {
+    const resultsForType = pageResults.filter((r) => r.type === type).sort((a, b) => a.page - b.page);
+    let advanced = type === 'internships' ? nextInternPage : nextJobPage;
+    for (const r of resultsForType) {
+      if (!r.items.length) {
+        advanced = 1;
         break;
       }
-      rawFetched += items.length;
-      for (const item of items) {
+      rawFetched += r.items.length;
+      advanced = r.page + 1;
+      for (const item of r.items) {
         const publicUrl = String(item?.public_url || '').replace(/^\/+/, '');
         if (!publicUrl) continue;
         const canonical = `https://unstop.com/${publicUrl}`;
@@ -107,10 +124,9 @@ export const discoverUnstopJobs = async ({
           locationReason: elig.locationReason,
         });
       }
-      page += 1;
     }
-    if (type === 'internships') nextInternPage = page;
-    else nextJobPage = page;
+    if (type === 'internships') nextInternPage = advanced;
+    else nextJobPage = advanced;
   }
 
   writeCheckpoint({
